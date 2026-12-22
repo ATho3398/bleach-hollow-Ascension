@@ -24,10 +24,15 @@ import { artSrc } from './bha/artIcon';
 import { bulkEnhanceDialog } from './bha/bulkEnhance';
 import { costChip, enhanceInfoBox, openEnhancePopup, stepBox, type EnhancePopup } from './bha/enhancePopup';
 import { iconArt } from './bha/itemUi';
+import { WEAPON_KINDS } from '../data/art/rig/pose';
 import katanaArtRaw from '../data/art/katanaArt.json';
 import { BUILTIN, bladeOptions, keptRuns, partFiles, partPlace, type WeaponLook } from '../engine/weaponLook';
 import { isTestMode, testWeaponLook } from './testMode';
 import { openWeaponLookDialog } from './weaponLookDialog';
+
+/** 무기 형태 변경 (C.924)을 적용할 조합: 칼 스킨이거나 무기 스킨이 없을 때만 — 칼이 아닌 무기 스킨(나뭇가지)을 들었으면 null */
+const formLookOf = (save: Pick<SaveData, 'weaponSkin'>): WeaponLook | null => (hasBlade(save) ? testWeaponLook() : null);
+const hasBlade = (save: Pick<SaveData, 'weaponSkin'>): boolean => WEAPON_KINDS.find((w) => w.id === save.weaponSkin)?.blade ?? true;
 
 const WX = BALANCE.provisional.weapon;
 
@@ -117,8 +122,8 @@ export function pixelScale(box: number, art: number): number {
   return art > 0 ? Math.max(1, Math.floor(box / art)) : 1;
 }
 /** 팝업 확대 칸 그림: 부위 그림 파일이 있으면 그 그림(픽셀 그대로·정수 배율), 없으면 칼 실루엣 확대 */
-function partZoomArt(faction: Pick<FactionConfig, 'weaponPartArt' | 'weaponFormArt'>, p: WeaponSpot, pic: HTMLElement, formId: string | null): Element {
-  const key = lookPartArtKey(testWeaponLook(), p) ?? partArtKey(faction, p, formId);
+function partZoomArt(faction: Pick<FactionConfig, 'weaponPartArt' | 'weaponFormArt'>, p: WeaponSpot, pic: HTMLElement, formId: string | null, look: WeaponLook | null): Element {
+  const key = lookPartArtKey(look, p) ?? partArtKey(faction, p, formId);
   const src = artSrc(key);
   if (!src) return weaponSilhouette({ zoom: p });
   const img = h('img', 'bha-wpzoom__img') as HTMLImageElement;
@@ -174,9 +179,8 @@ export function katanaLayout(m: KatanaArtMeta): { k: number; axis: number; field
 export const metaOf = (key: string): KatanaArtMeta => KATANA_ARTS[key] ?? { w: KATANA_ART.w, h: KATANA_ART.h, box: [0, 0, KATANA_ART.w - 1, KATANA_ART.h - 1], axis: KATANA_ART.h / 2 };
 
 /** 메인 칼 그림: 종족 그림(weaponArt · 진화체 전용 칼 weaponFormArt)이 있으면 도트 그림 + 부위 누름 칸, 없으면 칼 실루엣. 부위 점 x(필드 %)·칼 축(px)·필드 높이(px)도 같이 준다 */
-function weaponMainArt(faction: Pick<FactionConfig, 'weaponArt' | 'weaponFormArt'>, formId: string | null, onPart: (p: WeaponSpot) => void): { sword: HTMLElement; at: (p: WeaponSpot) => number; atY: (p: WeaponSpot) => number; axis: number; fieldH: number } {
+function weaponMainArt(faction: Pick<FactionConfig, 'weaponArt' | 'weaponFormArt'>, formId: string | null, look: WeaponLook | null, onPart: (p: WeaponSpot) => void): { sword: HTMLElement; at: (p: WeaponSpot) => number; atY: (p: WeaponSpot) => number; axis: number; fieldH: number } {
   const sword = h('div', 'bha-wpsword');
-  const look = testWeaponLook();
   const key = lookMainArtKey(faction, formId, look);
   const src = key ? artSrc(key) : null;
   if (!src || !key) {
@@ -317,7 +321,7 @@ function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponSpot
   leads.setAttribute('preserveAspectRatio', 'none');
   leads.setAttribute('aria-hidden', 'true');
   const formId = combatEvolutionOf(save.evolution).formId;
-  const { sword, at, atY, axis, fieldH } = weaponMainArt(faction, formId, open);
+  const { sword, at, atY, axis, fieldH } = weaponMainArt(faction, formId, formLookOf(save), open);
   if (fieldH !== KATANA_FIELD.h) field.style.flexBasis = `${fieldH}px`; // 위아래로 크게 휜 진화체 전용 칼 (C.922)
   field.dataset.axis = String(axis);
   for (const p of WEAPON_SPOTS) {
@@ -522,7 +526,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
   };
   /** 메인과 (열려 있으면) 팝업 오른쪽 반쪽을 지금 값으로 */
   function draw(): void {
-    main.replaceChildren(...weaponMain(faction, save, openModal, isTestMode() ? openLook : undefined));
+    main.replaceChildren(...weaponMain(faction, save, openModal, isTestMode() && hasBlade(save) ? openLook : undefined));
     modal?.refresh();
   }
   /** 무기 형태 변경 창 (C.924, 테스트 모드): 바꿀 때마다 뒤 메인 칼도 다시 그린다 */
@@ -531,7 +535,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     openWeaponLookDialog(root, {
       preview: () => {
         // 미리보기 = 메인 칼과 같은 층(칼 그림 + 고른 부품), 칸 폭에 맞춘 비율 상자
-        const look = testWeaponLook();
+        const look = formLookOf(save);
         const key = lookMainArtKey(faction, combatEvolutionOf(save.evolution).formId, look);
         const src = key ? artSrc(key) : null;
         const box = h('div', 'bha-wplook__pv');
@@ -550,7 +554,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     const pop = openEnhancePopup(root, {
       data: { part: p },
       label: p === 'engrave' ? weaponPartName(faction, p) : `${weaponPartName(faction, p)} 강화`,
-      pic: p === 'engrave' ? undefined : (pic) => pic.append(partZoomArt(faction, p, pic, combatEvolutionOf(save.evolution).formId), h('span', 'bha-wpzoom__t', weaponPartName(faction, p))),
+      pic: p === 'engrave' ? undefined : (pic) => pic.append(partZoomArt(faction, p, pic, combatEvolutionOf(save.evolution).formId, formLookOf(save)), h('span', 'bha-wpzoom__t', weaponPartName(faction, p))),
       info: () => infoOf(p),
       onClose: () => {
         if (modal === pop) modal = null;

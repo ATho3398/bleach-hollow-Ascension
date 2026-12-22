@@ -1636,7 +1636,7 @@
     }
   },
   "parts": {
-    "note": "머리·무기 바꿔 끼우기 목록 (GDD 115-A 113, 사용자 2026-11-11 \"앞으로는 무기랑 머리 따로 분리하자 … 툴에서 머리 변경, 무기 변경 만들어서 내가 넣은 걸로 언제든 바꿀 수 있게\"). hair.<id> = {name, layers(머리카락·뒷머리 마디 그림·자리 — 머리 그림 자리는 사람형 몸 모두 같음), pivots(뒷머리 관절), src(뒷머리 나누기 전 원본)}, weapon.<id> = {name, art, size, d(칼 자리에서 옮긴 칸), scabbard(칼집을 차는가)}. 외형은 hairKind·weaponKind 로 지금 고른 것을 적는다. 사용자가 새 머리·무기 그림을 주면 여기에 더한다",
+    "note": "머리·무기 바꿔 끼우기 목록 (GDD 115-A 113, 사용자 2026-11-11 \"앞으로는 무기랑 머리 따로 분리하자 … 툴에서 머리 변경, 무기 변경 만들어서 내가 넣은 걸로 언제든 바꿀 수 있게\"). hair.<id> = {name, layers(머리카락·뒷머리 마디 그림·자리 — 머리 그림 자리는 사람형 몸 모두 같음), pivots(뒷머리 관절), src(뒷머리 나누기 전 원본)}, weapon.<id> = {name, art, size, d(칼 자리에서 옮긴 칸), scabbard(칼집을 차는가), scabbardArt(칼집 그림이 없던 몸에 이 무기를 끼울 때 칼집 자리), blade(칼날·코등이·손잡이가 있는 칼인가)}. 외형은 hairKind·weaponKind 로 지금 고른 것을 적는다. 사용자가 새 머리·무기 그림을 주면 여기에 더한다",
     "hair": {
       "student": {
         "name": "사신 기본머리",
@@ -1692,7 +1692,9 @@
         "art": "weapon/sword",
         "size": [16, 42],
         "d": [0, 0],
-        "scabbard": true
+        "scabbard": true,
+        "scabbardArt": { "art": "weapon/scabbard", "at": [17, 44], "size": [4, 27] },
+        "blade": true
       },
       "branch": {
         "name": "나뭇가지",

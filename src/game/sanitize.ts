@@ -21,7 +21,8 @@ import { FOOD_IDS } from '../engine/faction';
 import { parseGender } from '../engine/gender';
 import { sanitizeEndless } from '../engine/endless';
 import { sanitizeAdventure } from '../engine/adventure';
-import { canWear, validModelLook } from '../data/skins';
+import { canWear, mergedTierLook, validModelLook } from '../data/skins';
+import { WEAPON_KINDS } from '../data/art/rig/pose';
 import { statSum, sanitizeRebirth } from '../engine/rebirth';
 import { sanitizeTraining } from '../engine/training';
 import { getCosmetic, skinItemId, WEAR_CATEGORIES } from '../data/shop';
@@ -177,6 +178,8 @@ export function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly
   t.runLog.storyRuns = Array.isArray(t.runLog.storyRuns) ? t.runLog.storyRuns : [];
   t.rebirth = sanitizeRebirth(t.rebirth);
   t.runLog.rebirths = Array.isArray(t.runLog.rebirths) ? t.runLog.rebirths : [];
+  t.skin = mergedTierLook(t.factionId, t.skin ?? null); // 그림이 같은 단계 스킨은 합친 카드 하나로 (종족 설정 tierSkinMerge)
+  t.weaponSkin = WEAPON_KINDS.some((w) => w.id === t.weaponSkin) ? t.weaponSkin : null; // 무기 스킨 (형식 147): 모르는 무기는 기본으로
   t.skin = (canWear(t.factionId, t.skin) && owned.includes(skinItemId(t.skin!))) || validModelLook(t.factionId, t.skin) ? t.skin : null; // 모델 고르기 전용 외형은 올바른 id 만 (보유 확인은 입힐 때, C.434)
   t.training = sanitizeTraining(t.training);
   t.runLog.trainings = Array.isArray(t.runLog.trainings) ? t.runLog.trainings : [];

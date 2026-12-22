@@ -16,7 +16,7 @@ import { getSkin, parseTierLookId, skinArtKey, transcendentOfLook, transcendentS
 import { FACTIONS } from '../factions';
 import { tryGetTranscendent } from '../transcendents';
 import { activeGender, FEMALE_KEY_SUFFIX, usesFemaleLook, type Gender } from '../../engine/gender';
-import { rigPackOfLook } from './rig/pose';
+import { rigPackOfLook, weaponLook } from './rig/pose';
 import enemyBodies from '../enemies/bodies.json';
 import practiceRaw from '../enemies/practice.json';
 import enemyTintRaw from './enemyTint.json';
@@ -39,6 +39,18 @@ const MOSAIC_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAA
 export const MOSAIC_MARK = '#mosaic=';
 /** 빈 자리 외형 (GDD 12-4, C.505): 그림 없는 초월자 — 진화체 그림을 빌리지 않고 자리 표시(ArtUrls.empty). artSkinOf 가 돌려준다 */
 export const EMPTY_LOOK = 'empty:';
+// ── 무기 스킨 (GDD 5-2 '무기 스킨') ──
+/** 외형 id 뒤에 붙는 무기 표시: '<외형 id>|w:<무기 id>' (artSkinOf 가 붙인다 — 그 길로 그리는 화면은 모두 같은 무기) */
+const WEAPON_MARK = '|w:';
+export function withWeaponSkin(lookId: string | null, weapon: string | null | undefined): string | null {
+  return weapon && lookId !== EMPTY_LOOK ? `${lookId ?? ''}${WEAPON_MARK}${weapon}` : lookId;
+}
+/** 그림의 무기만 바꾼다. 종이인형이 아니거나 무기가 없는 몸이면 그대로 */
+function swapWeapon(a: ArtUrls, kind: string): ArtUrls {
+  if (!a.rig) return a;
+  const look = weaponLook(a.rig.look, kind);
+  return look === a.rig.look ? a : { ...a, src: a.src!.replace(/[^/]+\.png$/, `${look}.png`), rig: { ...a.rig, look } };
+}
 /** 몸 그림 표시 주소: 1×1 투명 그림 + 표시. 화면 관찰자가 이 주소를 단 그림을 찾아 합성 그림으로 바꾼다 */
 export function mosaicSrc(transcendentId: string): string {
   return `${MOSAIC_BLANK}${MOSAIC_MARK}${transcendentId}`;
@@ -378,6 +390,8 @@ function rigArt(look: string, e: ArtEntry, base: string): ArtUrls {
  *  skinId 가 있고 그 스킨 그림이 하나라도 있으면 단계와 상관없이 스킨 그림(`skin-<id>` 한 장·폴더)만 쓴다(없는 동작은 기존 연출, 진화체 애니로 대신하지 않는다).
  *  성별 (GDD 114장): 여성이고 종족 설정 genderLookFromTier 단계 이상이면 키마다 여성 키(`<키>.f` → 파일 `-f`)를 먼저 찾고, 없으면 그 키(남성) 그대로 — 여성 그림이 없으면 지금과 같은 그림 */
 export function charArt(factionId: string, tierIndex: number, fallbackKey: string, base = '/', manifest: Readonly<Record<string, ArtEntry>> = ART_MANIFEST, files: readonly string[] = ART_FILES, skinId?: string | null, overrides: Readonly<Record<string, AnimOverrides>> = ART_ANIMS as Record<string, AnimOverrides>, gender: Gender = activeGender()): ArtUrls {
+  const mark = skinId?.indexOf(WEAPON_MARK) ?? -1;
+  if (mark >= 0) return swapWeapon(charArt(factionId, tierIndex, fallbackKey, base, manifest, files, skinId!.slice(0, mark) || null, overrides, gender), skinId!.slice(mark + WEAPON_MARK.length));
   const female = usesFemaleLook(gender, tierIndex, FACTIONS.find((f) => f.id === factionId)?.genderLookFromTier);
   const tryKeys = (plain: string[]): ArtUrls | null => {
     const keys = female ? plain.flatMap((k) => [k + FEMALE_KEY_SUFFIX, k]) : plain;

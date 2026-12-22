@@ -26,8 +26,8 @@ const sameArt = (a: ReturnType<typeof charArt>, b: ReturnType<typeof charArt>): 
 
 /** 단계 모델: 그 단계에서 남녀 그림이 다르면 (남)·(여) 두 칸, 같으면 한 칸 */
 export function tierLookOptions(factionId: string): ModelLookOption[] {
-  return tierLookTiers(factionId).flatMap(({ tier, name }) => {
-    const label = `${tier}단계 ${name}`;
+  return tierLookTiers(factionId).flatMap(({ tier, name, merged }) => {
+    const label = merged ? name : `${tier}단계 ${name}`;
     const m = charArt(factionId, tier - 1, '', '/', undefined, undefined, null, undefined, 'male');
     const f = charArt(factionId, tier - 1, '', '/', undefined, undefined, null, undefined, 'female');
     if (sameArt(m, f)) return [{ id: tierLookId(tier), label, group: 'tier' as const, tier }];
@@ -38,10 +38,15 @@ export function tierLookOptions(factionId: string): ModelLookOption[] {
   });
 }
 
-/** 모델 고르기 목록. test = 테스트 모드(단계 모델·초월자 전부·스킨 보유 무시), owned = 가진 꾸밈 id, dex = 이 슬롯이 얻은 초월자 id */
-export function modelLookOptions(factionId: string, o: { test: boolean; owned: readonly string[]; dex: readonly string[]; waiting?: boolean }): ModelLookOption[] {
+/** 목록을 고르는 조건: test = 테스트 모드(단계 모델·초월자 전부·스킨 보유 무시), owned = 가진 꾸밈 id, dex = 이 슬롯이 얻은 초월자 id, tier = 이 종족으로 되어 본 가장 높은 단계(1부터) */
+export interface LookListOptions { test: boolean; owned: readonly string[]; dex: readonly string[]; tier?: number }
+
+/** 모델 고르기 목록 */
+export function modelLookOptions(factionId: string, o: LookListOptions & { waiting?: boolean }): ModelLookOption[] {
   const out: ModelLookOption[] = [];
   if (o.test) out.push(...tierLookOptions(factionId));
+  // 합친 단계 스킨 (종족 설정 tierSkinMerge): 묶음의 한 단계라도 되어 봤으면 일반 플레이에서도 — 성별은 캐릭터를 따른다
+  else for (const t of tierLookTiers(factionId)) if (t.merged?.some((n) => n <= (o.tier ?? 0))) out.push({ id: tierLookId(t.tier), label: t.name, group: 'tier', tier: t.tier });
   // 초월자 외형 + 인간형 스킨 (GDD 12-4 v6.052 — 태초 '현현'·Unknown '디버깅', 기본 모델 바로 뒤): 그 초월자를 얻으면(테스트 모드 = 전부). 그림이 없으면 자리 표시 + 그림 대기
   const looks = new Set(transcendentLooks().map((t) => t.id));
   for (const t of TRANSCENDENTS) {
@@ -116,7 +121,7 @@ export interface SkinEntry {
 }
 
 /** 캐릭터 스킨 목록 (분류 붙임). 옵션은 modelLookOptions 와 같다 */
-export function characterSkinEntries(factionId: string, o: { test: boolean; owned: readonly string[]; dex: readonly string[] }): SkinEntry[] {
+export function characterSkinEntries(factionId: string, o: LookListOptions): SkinEntry[] {
   const groups = formSkinGroups(factionId);
   const groupOfTier = (tier: number | undefined): string => groups.find((g) => tier !== undefined && g.tiers.includes(tier))?.id ?? groups[0]!.id;
   const out: SkinEntry[] = [];
@@ -134,7 +139,7 @@ export function characterSkinEntries(factionId: string, o: { test: boolean; owne
     if (opt.group === 'tier') {
       const p = opt.tier!;
       const t = tierLookTiers(factionId).find((x) => x.tier === p);
-      push(`tier:${p}`, () => ({ key: `tier:${p}`, name: `${p}단계 ${t?.name ?? ''}`.trim(), cls: 'form', sub: groupOfTier(p), group: 'tier', variants: [] }),
+      push(`tier:${p}`, () => ({ key: `tier:${p}`, name: t?.merged ? t.name : `${p}단계 ${t?.name ?? ''}`.trim(), cls: 'form', sub: groupOfTier(p), group: 'tier', variants: [] }),
         { id: opt.id, ...(opt.id.endsWith(':f') ? { gender: 'female' as const } : opt.id.endsWith(':m') ? { gender: 'male' as const } : {}) });
     } else if (opt.group === 'transcendent') {
       push(opt.id, () => ({ key: opt.id, name: opt.label, cls: 'form', sub: TRANSCENDENT_SKIN_GROUP, group: 'transcendent', variants: [], ...(opt.waiting ? { waiting: true } : {}) }), { id: opt.id });

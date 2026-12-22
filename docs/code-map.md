@@ -117,6 +117,7 @@
 | 부활 | `revive.ts` | performRevive |
 | 런 로그 기록 도우미 — 홈 회복·온천·상태 변화·전투 기록 | `runLogs.ts` | logHomeHeal · logSpaEnd · logVital · recordBattle |
 | 세이브 읽을 때 값 보정 — 트랙·진화·돌봄·붕옥·치장 (형식 변환과 따로) | `sanitize.ts` | stripStability · sanitizeIdentities · sanitizeSlotSettings · repairRunLog |
+| 무기 스킨(가진 무기·끼우기) | `weaponSkin.ts` | ownedWeaponSkins · bodyWeaponOf · equipWeaponSkin |
 | 치장·스킨 입기, 시작 모습, 캐릭터 이름·성별 | `skins.ts` | artTierIndexOf · claimSkinUnlocks · setIdentity · needsIdentity |
 | 특수던전(요일던전·레이드·보스 러시) 입장·정산 | `special.ts` | specialState · specialKeyOf · dailyAvailable · enterSpecial |
 | 타일 합성·덱 보정 | `tiles.ts` | synthesizeTile · synthRandomPool · synthPreview · synthesizeTiles |

@@ -159,13 +159,27 @@ export function parseTierLookId(id: string | null | undefined): { tier: number; 
 
 /** 이 종족의 단계 모델 칸 (1부터): 종족 단계 중 단계 외형 표(tierLooks)가 덮지 않는 단계 + 깬 뒤 그림 단계(ascension.lookChange·artTier).
  *  단계 외형 표가 있는 단계(호로 길리안·아쥬커스)·색 카드 단계(skinColors.tier)는 그 외형들이 스킨 목록에 따로 있어 빼고, 이름은 종족 설정 단계 이름 */
-export function tierLookTiers(factionId: string): { tier: number; name: string }[] {
+export function tierLookTiers(factionId: string): { tier: number; name: string; merged?: number[] }[] {
   const f = getFaction(factionId);
   // 색 카드(종족 설정 skinColors, C.884)가 있는 단계도 뺀다 — 그 단계 기본 모습 = 색 카드 하나(옛 'n단계' 단계 모델 카드와 둘로 갈리던 것)
   const out = f.tierNames.map((name, i) => ({ tier: i + 1, name })).filter((t) => !f.tierLooks?.[String(t.tier)] && f.skinColors?.tier !== t.tier);
   const A = f.ascension;
   if (A.lookChange && A.artTier !== undefined && A.artTier > f.tierNames.length) out.push({ tier: A.artTier, name: A.lookName ?? A.name });
-  return out;
+  // 그림이 같은 단계 = 카드 하나 (종족 설정 tierSkinMerge): 묶음의 첫 단계가 대표
+  return out.flatMap((t) => {
+    const g = mergeOfTier(factionId, t.tier);
+    return !g ? [t] : g.tiers[0] === t.tier ? [{ tier: t.tier, name: g.name, merged: g.tiers }] : [];
+  });
+}
+
+/** 이 단계가 든 스킨 묶음 (종족 설정 tierSkinMerge) */
+const mergeOfTier = (factionId: string, tier: number) => getFaction(factionId).tierSkinMerge?.find((g) => g.tiers.includes(tier));
+
+/** 단계 모델 id 를 묶음 대표 id 로 (예 tier:4:f → tier:3:f). 묶음이 아니면 그대로 — 세이브를 읽을 때 쓴다 */
+export function mergedTierLook(factionId: string, id: string | null): string | null {
+  const p = parseTierLookId(id);
+  const g = p ? mergeOfTier(factionId, p.tier) : undefined;
+  return p && g ? tierLookId(g.tiers[0]!, p.gender) : id;
 }
 
 /** 이 종족이 고를 수 있는 단계 모델 id 인가 */

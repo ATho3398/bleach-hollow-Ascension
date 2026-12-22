@@ -25,6 +25,29 @@ LOOK_ARGS = [a for i, a in enumerate(_args) if a != '--rig' and (i == 0 or _args
 ART = os.path.join(ROOT, 'public', 'art', 'rig', RIG_ID)
 RIG = json.load(open(os.path.join(ROOT, 'src', 'data', 'art', 'rig', f'{RIG_ID}.json'), encoding='utf-8'))
 K = 4
+WEAPON_SEP = '--'  # 무기 바꾼 외형 <외형>--<무기> (pose.ts withWeapon 과 같은 규칙, 무기 스킨 GDD 5-2)
+
+
+def add_weapon_looks():
+    kinds = (RIG.get('parts') or {}).get('weapon') or {}
+    for lid, look in list(RIG['looks'].items()):
+        if not isinstance(look.get('weapon'), dict) or 'weaponKind' not in look:
+            continue
+        cur, frm = look['weapon'], kinds.get(look['weaponKind'], {}).get('d', [0, 0])
+        for kind, w in kinds.items():
+            if 'art' not in w or kind == look['weaponKind']:
+                continue
+            d = w.get('d', [0, 0])
+            new = {k: v for k, v in look.items() if k != 'scabbard'}
+            new['weapon'] = {'art': w['art'], 'size': w['size'], 'at': [cur['at'][i] - frm[i] + d[i] for i in (0, 1)]}
+            new['weaponKind'] = kind
+            sheath = (look.get('scabbard') or w.get('scabbardArt')) if w.get('scabbard') else None
+            if sheath:
+                new['scabbard'] = sheath
+            RIG['looks'][f'{lid}{WEAPON_SEP}{kind}'] = new
+
+
+add_weapon_looks()
 
 
 def mul(m, n):
