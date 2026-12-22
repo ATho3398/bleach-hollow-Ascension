@@ -1,4 +1,4 @@
-// 스토리 첫 시도 승률 목표 (GDD 7-16, C.958 — 수치 = balance adventure.storyTarget): 챕터 첫 스테이지 first → 보스 앞 스테이지 last 로 고르게 내려가고, 챕터 보스는 boss
+// 스토리 첫 시도 승률 목표 (GDD 7-16, C.960 — 수치 = balance adventure.storyTarget): 챕터 첫 스테이지 first → 보스 앞 스테이지 last 로 고르게 내려가고, 챕터 보스는 boss
 import { BALANCE } from '../../src/config/balance';
 import { CHAPTERS } from '../../src/data/adventure';
 

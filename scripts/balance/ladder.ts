@@ -61,7 +61,7 @@ export function runLadder(): void {
       prev = r;
     }
 
-    // 탑 마지막 층만 (C.958): 다 키운 몸(가장 센 칸)의 끝 보스 — 챕터 보스 기준. 나머지 층·요일던전·보스전·토벌전·번호 쟁탈전은 장비 낀 봇 몸으로 재는 'story' 구간으로 옮겼다
+    // 탑 마지막 층만 (C.960): 다 키운 몸(가장 센 칸)의 끝 보스 — 챕터 보스 기준. 나머지 층·요일던전·보스전·토벌전·번호 쟁탈전은 장비 낀 봇 몸으로 재는 'story' 구간으로 옮겼다
     const last = towerFloor(BALANCE.provisional.tower.floors);
     const top = rungForR(last.ra.R);
     const w = cellWin(measureFoe(rungBodies(top), last.ra.R, last.enemy, 3, 61000 + last.floor * 1009, last.bossId ?? undefined));

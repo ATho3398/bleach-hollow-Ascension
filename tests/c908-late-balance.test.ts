@@ -26,6 +26,6 @@ describe('C.908 ★별 보스 보정', () => {
   it('탑 강적 층 배율: 덮어쓴 층만 그 값', () => {
     const TX = BALANCE.provisional.tower;
     expect(towerFloorMultiplier(25)).toBe(TX.eliteScaleByFloor[25]);
-    for (const n of [5, 15, 35, 45]) expect(towerFloorMultiplier(n)).toBe(TX.eliteScaleByFloor[n] ?? TX.eliteScale); // C.958 층마다 다시 잼
+    for (const n of [5, 15, 35, 45]) expect(towerFloorMultiplier(n)).toBe(TX.eliteScaleByFloor[n] ?? TX.eliteScale); // C.960 층마다 다시 잼
   });
 });

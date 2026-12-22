@@ -35,12 +35,12 @@ export function powerRow(power: number, key: string, cls: string): HTMLElement {
   return row;
 }
 
-/** 권장 전투력 줄 '권장 전투력 1,813' — 내 전투력과 비교 색(이상 초록 · 80~100% 노랑 · 그 아래 빨강). R = 그 난이도 적 기준 능력치 (같은 세기 스토리 스테이지의 권장 값, C.958) */
+/** 권장 전투력 줄 '권장 전투력 1,813' — 내 전투력과 비교 색(이상 초록 · 80~100% 노랑 · 그 아래 빨강). R = 그 난이도 적 기준 능력치 (같은 세기 스토리 스테이지의 권장 값, C.960) */
 export function recPowerLine(mine: number, R: number, cls = ''): HTMLElement {
   return recPowerLineOf(mine, contentRecommendedPower(R), cls);
 }
 
-/** 권장 전투력 줄 — 권장 값을 바로 받는다 (스토리 스테이지 = 측정 표, C.958) */
+/** 권장 전투력 줄 — 권장 값을 바로 받는다 (스토리 스테이지 = 측정 표, C.960) */
 export function recPowerLineOf(mine: number, rec: number, cls = ''): HTMLElement {
   const grade = powerGrade(mine, rec);
   const line = el('span', `bha-recpower is-${grade}${cls ? ` ${cls}` : ''}`);

@@ -1,4 +1,4 @@
-// 다른 콘텐츠 난이도 측정·맞춤 (GDD 6-16·6-18·11-2, C.958): scripts/lib/contentChain.ts 의 칸들을 이어 깨기 봇 몸(scripts/story-sweep.ts bodies)으로.
+// 다른 콘텐츠 난이도 측정·맞춤 (GDD 6-16·6-18·11-2, C.960): scripts/lib/contentChain.ts 의 칸들을 이어 깨기 봇 몸(scripts/story-sweep.ts bodies)으로.
 // 실행: npx vite-node scripts/content-sweep.ts -- --dir=<폴더> [--only=tower,daily,boss,raid,rank,endless --k=2]        승률 표
 //       npx vite-node scripts/content-sweep.ts -- --dir=<폴더> --fit [--only=tower,daily,boss,raid,rank --k=1]          칸마다 배율을 이분 탐색해 목표 승률에 맞춘 값
 import { spawn } from 'node:child_process';

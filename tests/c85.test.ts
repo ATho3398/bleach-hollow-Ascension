@@ -79,7 +79,7 @@ describe('36장 4·5번: 층 구성·★·배율', () => {
     const boss = towerFloor(10);
     const kb = stageEnemyScale(boss.ra.R, boss.ra.A, 'normal');
     expect(boss.enemy.hpInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.hpInAttacks * kb.hp * boss.floorMult);
-    expect(boss.enemy.attackInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.attackInAttacks * kb.attack * boss.floorMult * (TX.attackByFloor[10] ?? 1)); // C.958 공격만 층마다
+    expect(boss.enemy.attackInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.attackInAttacks * kb.attack * boss.floorMult * (TX.attackByFloor[10] ?? 1)); // C.960 공격만 층마다
   });
   it('탑 전투: 체력 가득, ★ 기준 능력치, 보스 층은 보스 재료(페이즈·기믹·시간)', () => {
     const s = createTowerCombat(towerFloor(25), { playerStartHpFraction: 0.3 }, 7);

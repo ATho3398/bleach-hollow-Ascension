@@ -23,7 +23,7 @@ describe('코딩 F 탑 층 R·A', () => {
   });
   it('층 배율 = 강적·보스 층은 층마다 표(없으면 eliteScale·bossScale) · 보통 층 1', () => {
     expect(towerFloorMultiplier(3)).toBe(1);
-    expect(towerFloorMultiplier(15)).toBe(TX.eliteScaleByFloor[15] ?? TX.eliteScale); // C.958 층마다 다시 잼
+    expect(towerFloorMultiplier(15)).toBe(TX.eliteScaleByFloor[15] ?? TX.eliteScale); // C.960 층마다 다시 잼
     expect(towerFloorMultiplier(20)).toBe(TX.bossScaleByFloor[20]);
     expect(towerFloorMultiplier(30)).toBe(TX.bossScaleByFloor[30] ?? TX.bossScale);
     for (const [n, v] of Object.entries(TX.attackByFloor)) { expect(Number(n) % 5).toBe(0); expect(v).toBeGreaterThan(0); }

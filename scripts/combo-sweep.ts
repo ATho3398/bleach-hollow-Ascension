@@ -1,4 +1,4 @@
-// 조합 점검 (GDD 7-16, C.958): 스토리 끝에 닿은 봇 몸(story-sweep bodies)에 전설 하나·칭호 하나·뽑기 특성 하나만 바꿔 끼워 같은 스테이지 승률이 얼마나 달라지나. 고치지 않고 보기만 한다
+// 조합 점검 (GDD 7-16, C.960): 스토리 끝에 닿은 봇 몸(story-sweep bodies)에 전설 하나·칭호 하나·뽑기 특성 하나만 바꿔 끼워 같은 스테이지 승률이 얼마나 달라지나. 고치지 않고 보기만 한다
 // 실행: npx vite-node scripts/combo-sweep.ts -- --dir=<폴더> [--stage=8-12 --only=legend,title,trait,pair --k=1 --pairs=3]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

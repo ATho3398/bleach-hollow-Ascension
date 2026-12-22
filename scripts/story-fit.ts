@@ -1,4 +1,4 @@
-// 스토리 공격 지수 A 자동 맞춤 (GDD 6-8·7-16, C.958): 저장된 몸(story-sweep bodies)으로 스테이지마다 A 를 이분 탐색해 목표 첫 시도 승률에 맞춘다. R(체력·전투 시간)은 손으로 정한 값 그대로.
+// 스토리 공격 지수 A 자동 맞춤 (GDD 6-8·7-16, C.960): 저장된 몸(story-sweep bodies)으로 스테이지마다 A 를 이분 탐색해 목표 첫 시도 승률에 맞춘다. R(체력·전투 시간)은 손으로 정한 값 그대로.
 // 실행: npx vite-node scripts/story-fit.ts -- --dir=<폴더> --out=<A json> [--over=<R 등 덮어쓰기> --diff=hard --k=2 --stages=..]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

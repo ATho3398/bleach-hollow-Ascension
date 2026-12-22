@@ -61,7 +61,7 @@ describe('C.738 무한 모험 열림·난이도', () => {
     }
   });
   it('R·A = 1-1 → top 지수 보간 · 바퀴마다 R × (1 + lapGrowth) 누적', () => {
-    const b = { R: BALANCE.provisional.adventure.content.refR['1-1']!, A: 1 }; // C.903·C.958: 바닥 R·A = 다른 콘텐츠용 고정표
+    const b = { R: BALANCE.provisional.adventure.content.refR['1-1']!, A: 1 }; // C.903·C.960: 바닥 R·A = 다른 콘텐츠용 고정표
     expect(endlessRA(1).R).toBeCloseTo(b.R, 6);
     expect(endlessRA(1).A).toBeCloseTo(b.A, 6);
     expect(endlessRA(20).R).toBeCloseTo(EX.top.R, 6);

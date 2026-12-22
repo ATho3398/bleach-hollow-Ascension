@@ -105,7 +105,7 @@ export const ADVENTURE = {
       { id: '8-1', R: 354, A: 3.23, kind: 'normal' }, { id: '8-2', R: 358, A: 3.33, kind: 'normal' }, { id: '8-3', R: 362, A: 2.74, kind: 'normal' }, { id: '8-4', R: 366, A: 4.53, kind: 'normal' }, { id: '8-5', R: 370, A: 2.59, kind: 'normal' }, { id: '8-6', R: 374, A: 3.72, kind: 'normal' }, { id: '8-7', R: 378, A: 3.62, kind: 'normal' }, { id: '8-8', R: 382, A: 3.32, kind: 'normal' }, { id: '8-9', R: 387, A: 4.05, kind: 'normal' }, { id: '8-10', R: 392, A: 4.16, kind: 'normal' }, { id: '8-11', R: 397, A: 3.06, kind: 'normal' }, { id: '8-12', R: 404, A: 3.72, kind: 'boss' },
     ] as { id: string; R: number; A: number; kind: 'normal' | 'elite' | 'boss' }[],
     /** 어려움 모험 (GDD 6-8 v6.423 — 사용자 2026-12-08 "아예 일반 모험, 어려움 모험 따로 있는거임 … 어려움 모험 1챕터는 일반 모험 4단계 난이도 정도로", provisional):
-     *  같은 56스테이지·같은 종류(kind)에 R·A 만 따로 — 1-1 = ★4 기준(97.5) → 8-12 = 520. C.958: 이어 깨기 봇으로 다시 잼 — 1~2챕터 = 갓 4단계 몸, 3~5챕터 = 일반 그 챕터를 깬 뒤 몸, 6·7·8챕터 = 환생 1·2·3~5회(8-10부터 붕옥 30강) 몸이 목표 승률(storyTarget)이 되게(scripts/lib/storyBodies.ts). 모든 스테이지가 일반보다 R 이 높고 권장 전투력도 높다 */
+     *  같은 56스테이지·같은 종류(kind)에 R·A 만 따로 — 1-1 = ★4 기준(97.5) → 8-12 = 520. C.960: 이어 깨기 봇으로 다시 잼 — 1~2챕터 = 갓 4단계 몸, 3~5챕터 = 일반 그 챕터를 깬 뒤 몸, 6·7·8챕터 = 환생 1·2·3~5회(8-10부터 붕옥 30강) 몸이 목표 승률(storyTarget)이 되게(scripts/lib/storyBodies.ts). 모든 스테이지가 일반보다 R 이 높고 권장 전투력도 높다 */
     hardStages: [
       { id: '1-1', R: 97.5, A: 2.35 }, { id: '1-2', R: 108, A: 1.41 }, { id: '1-3', R: 119, A: 1.41 }, { id: '1-4', R: 132, A: 1.08 },
       { id: '2-1', R: 140, A: 3.08 }, { id: '2-2', R: 145, A: 2.64 }, { id: '2-3', R: 150, A: 2.26 }, { id: '2-4', R: 155, A: 1.47 }, { id: '2-5', R: 161, A: 2.35 }, { id: '2-6', R: 166, A: 3.2 }, { id: '2-7', R: 172, A: 1.72 },
@@ -116,19 +116,19 @@ export const ADVENTURE = {
       { id: '7-1', R: 388, A: 4.37 }, { id: '7-2', R: 395, A: 3.6 }, { id: '7-3', R: 403, A: 3.6 }, { id: '7-4', R: 410, A: 3.46 }, { id: '7-5', R: 418, A: 3.89 },
       { id: '8-1', R: 428, A: 3.74 }, { id: '8-2', R: 436, A: 4.54 }, { id: '8-3', R: 443, A: 3.08 }, { id: '8-4', R: 451, A: 5.3 }, { id: '8-5', R: 459, A: 3.2 }, { id: '8-6', R: 468, A: 4.91 }, { id: '8-7', R: 476, A: 5.1 }, { id: '8-8', R: 484, A: 4.37 }, { id: '8-9', R: 493, A: 5.3 }, { id: '8-10', R: 502, A: 5.1 }, { id: '8-11', R: 511, A: 3.74 }, { id: '8-12', R: 520, A: 3.74 },
     ] as { id: string; R: number; A: number }[],
-    /** 스토리 첫 시도 승률 목표 (C.958, GDD 7-16, provisional — 이어 깨기 봇, 소모품·펫 없음): 챕터마다 first(첫 스테이지) → last(보스 앞) 고르게 내려가고 boss = 챕터 보스. */
+    /** 스토리 첫 시도 승률 목표 (C.960, GDD 7-16, provisional — 이어 깨기 봇, 소모품·펫 없음): 챕터마다 first(첫 스테이지) → last(보스 앞) 고르게 내려가고 boss = 챕터 보스. */
     storyTarget: {
       1: { first: 0.95, last: 0.8, boss: 0.62 }, 2: { first: 0.92, last: 0.74, boss: 0.6 }, 3: { first: 0.92, last: 0.72, boss: 0.58 }, 4: { first: 0.92, last: 0.72, boss: 0.57 },
       5: { first: 0.9, last: 0.72, boss: 0.56 }, 6: { first: 0.9, last: 0.71, boss: 0.55 }, 7: { first: 0.88, last: 0.7, boss: 0.52 }, 8: { first: 0.88, last: 0.68, boss: 0.5 },
     } as Record<number, { first: number; last: number; boss: number }>,
-    /** 스토리 회귀 가드 폭 (C.958, npm run balance -- --only=story, provisional): 봇 24명(스테이지마다 24판)이라 스테이지 하나는 stageTol, 챕터 평균은 chapterTol 안 · 권장 전투력 초록 몸 승률 greenMin 이상 ·
+    /** 스토리 회귀 가드 폭 (C.960, npm run balance -- --only=story, provisional): 봇 24명(스테이지마다 24판)이라 스테이지 하나는 stageTol, 챕터 평균은 chapterTol 안 · 권장 전투력 초록 몸 승률 greenMin 이상 ·
      *  content = 다른 콘텐츠 승률 [아래, 위] (보스전·토벌전 = 노멀) · walls = 지금 스펙으로 못 깨는 게 의도인 곳(유하바하·천년혈전·탑 50층 — 50층은 사다리 L13 몸으로 따로 본다) */
     storyGuard: {
       stageTol: { normal: 0.25, hard: 0.25 } as Record<'normal' | 'hard', number>, chapterTol: 0.12, greenMin: 0.7,
       content: { towerNormal: [0.85, 1], towerElite: [0.5, 0.97], towerBoss: [0.3, 0.85], daily: [0.65, 0.97], boss: [0.3, 0.85], raid: [0.3, 0.85], rank10: [0.6, 0.9], rank: [0.2, 0.8], rank1: [0.2, 0.3] } as Record<string, [number, number]>,
       walls: ['br-yhwach', 'raid-tybw', '50'] as readonly string[],
     },
-    /** 스토리 스테이지 권장 전투력 (C.958, GDD 6-8, provisional — scripts/story-rec.ts 측정): 이 전투력 이상(초록) = 소모품·펫 없이 첫 시도 승률 70% 이상. 뒤 스테이지일수록 낮아지지 않는다 */
+    /** 스토리 스테이지 권장 전투력 (C.960, GDD 6-8, provisional — scripts/story-rec.ts 측정): 이 전투력 이상(초록) = 소모품·펫 없이 첫 시도 승률 70% 이상. 뒤 스테이지일수록 낮아지지 않는다 */
     recPower: {
       normal: {
         '1-1': 1000, '1-2': 1050, '1-3': 1140, '1-4': 1280,
@@ -151,7 +151,7 @@ export const ADVENTURE = {
         '8-1': 14270, '8-2': 14280, '8-3': 14290, '8-4': 14300, '8-5': 14310, '8-6': 15000, '8-7': 16190, '8-8': 16200, '8-9': 16210, '8-10': 16980, '8-11': 16990, '8-12': 19770,
       },
     } as Record<'normal' | 'hard', Readonly<Record<string, number>>>,
-    /** 보상 ★5 가 시작되는 스테이지 (C.958, provisional): 스토리 R 을 다시 재도 먹이·골드·대기 보상 배율(★)은 옛 표(R 554.6 이상 = 일반 8-8 · 어려움 8-5)와 같게 */
+    /** 보상 ★5 가 시작되는 스테이지 (C.960, provisional): 스토리 R 을 다시 재도 먹이·골드·대기 보상 배율(★)은 옛 표(R 554.6 이상 = 일반 8-8 · 어려움 8-5)와 같게 */
     star5From: { normal: '8-8', hard: '8-5' } as Record<'normal' | 'hard', string>,
     /** 모험 갈래 (일반·어려움, v6.423 — 옛 쉬움·노멀·어려움 3단 대체): 보상(먹이·노력치·골드) 배율 · 장비·출정품 드롭 확률 배율 · 배고픔 차는 속도 배율 · 리스크 게이지(광기·호로화 등 종족 설정 게이지) 오르는 속도 배율 */
     modes: { normal: { reward: 1, drop: 1, hunger: 1, risk: 1 }, hard: { reward: 1.5, drop: 1.5, hunger: 1.3, risk: 1.3 } } as Record<'normal' | 'hard', { reward: number; drop: number; hunger: number; risk: number }>,
@@ -196,7 +196,7 @@ export const ADVENTURE = {
         '7-1': 425, '7-2': 438, '7-3': 452, '7-4': 466, '7-5': 480,
         '8-1': 490, '8-2': 499, '8-3': 508, '8-4': 518, '8-5': 527, '8-6': 537, '8-7': 547, '8-8': 557, '8-9': 568, '8-10': 578, '8-11': 589, '8-12': 600,
       } as Readonly<Record<string, number>>,
-      /** 다른 콘텐츠용 공격 지수 A 고정표 (C.958 전 4~8챕터 스테이지 A — 스토리 A 를 다시 재도 탑·보스전·토벌전은 안 움직이게). 없는 스테이지 = 1 */
+      /** 다른 콘텐츠용 공격 지수 A 고정표 (C.960 전 4~8챕터 스테이지 A — 스토리 A 를 다시 재도 탑·보스전·토벌전은 안 움직이게). 없는 스테이지 = 1 */
       refA: { '7-2': 1.1, '7-3': 1.1, '7-4': 1.2, '7-5': 1.3, '8-1': 3.5, '8-2': 4.5, '8-3': 5.5, '8-4': 9.5, '8-5': 16, '8-6': 29, '8-7': 29, '8-8': 35, '8-9': 35, '8-10': 36.5, '8-11': 39, '8-12': 47, } as Readonly<Record<string, number>>,
       daily: ['1-3', '2-7', '3-7', '3-10', '4-6', '5-6', '6-4', '7-5'] as readonly string[],
       diffs: { easy: { R: 0.85, reward: 0.7 }, normal: { R: 1, reward: 1 }, hard: { R: 1.2, reward: 1.5 } } as Record<'easy' | 'normal' | 'hard', { R: number; reward: number }>,
@@ -209,9 +209,9 @@ export const ADVENTURE = {
         rankAttack: [6.71, 4.01, 4.22, 10.76, 6.37, 7.91, 16.88, 8.73, 9.14, 8.01] as readonly number[] },
       /** 보스전 보스 추가 배율 (사다리 가드): 그랜드 피셔 = 성향 없는 입문 보스라 2단계 몸 노멀 ×1 0% → ×0.6 61% (나머지는 숨은 피해 성향 '문턱 아래 약 30%' 설계 그대로) */
       bossRushScale: { 'br-grand-fisher': 1.99, 'br-byakuya': 1.69, 'br-ulquiorra': 1.23, 'br-aizen': 1.08, 'br-ginjo': 0.89 } as Record<string, number>,
-      /** 보스전 보스 공격만 더 곱하는 배율 (C.958, provisional): 체력 = bossRushScale(전투 시간), 승률 = 여기. 없으면 1 */
+      /** 보스전 보스 공격만 더 곱하는 배율 (C.960, provisional): 체력 = bossRushScale(전투 시간), 승률 = 여기. 없으면 1 */
       bossRushAttack: { 'br-grand-fisher': 0.66, 'br-byakuya': 3.63, 'br-ulquiorra': 6.17, 'br-aizen': 9.89, 'br-ginjo': 1.6 } as Record<string, number>,
-      /** 토벌전 작전마다 적 공격 배율 (C.958, provisional): 장비 % 뒤 몸으로 노멀 약 60% (길 전투 + 끝 보스, 체력 이어짐). 없으면 1 */
+      /** 토벌전 작전마다 적 공격 배율 (C.960, provisional): 장비 % 뒤 몸으로 노멀 약 60% (길 전투 + 끝 보스, 체력 이어짐). 없으면 1 */
       raidAttack: { 'raid-seireitei': 7.76, 'raid-hueco': 5.63, 'raid-karakura': 1.21, 'raid-oken': 3.31 } as Record<string, number>,
     },
     /** 끝방 보스 확률 (GDD 6-17 v6.430, 사용자 2026-12-08 "보스방을 미리 정해놓는게 아니라, 모험3회차? 4회차부터는, 모험 끝방에서 보스 나올 확률이 n만큼 생기는거야. … 한 7회차 가면 90% 확률로 나오고" · 값 확정 "5바퀴 65% 6바퀴 80%으로 ㄱㄱ" — 사용자 지정, provisional 아님):
@@ -252,7 +252,7 @@ export const ADVENTURE = {
     bossScale: 1,
     /** 20층 canyon-king(★4 설계 보스, 졸개 기믹) = 3단계 몸 ×1 6% → ×0.7 50% (조정 1회 스윕 0.55~0.7) · 50층 = 아래 */
     bossScaleByFloor: { 10: 2.26, 20: 1.53, 30: 1.69, 40: 1.35, 50: 0.54 } as Record<number, number>, // 50층(v6.446, 8-12 R·A = A 44) = 초월자 6 몸 ×1 11% · ×0.5 70% · ×0.52 59% · ×0.55 48% → 0.52 (목표 55~70%, 8-12 챕터 보스 ×0.55 와 같은 자리)
-    /** 강적·보스 층마다 공격만 더 곱하는 배율 (C.958, provisional — 장비 % 뒤 몸): 체력 = 위 층 배율(전투 시간), 승률 = 여기. 없으면 1 */
+    /** 강적·보스 층마다 공격만 더 곱하는 배율 (C.960, provisional — 장비 % 뒤 몸): 체력 = 위 층 배율(전투 시간), 승률 = 여기. 없으면 1 */
     attackByFloor: { 5: 0.6, 10: 0.48, 15: 1.68, 20: 1.64, 25: 5.07, 30: 3.54, 35: 11.78, 40: 9.69, 45: 7.17 } as Record<number, number>,
     eliteEvery: 5,
     bossEvery: 10,
@@ -276,7 +276,7 @@ export const ADVENTURE = {
       /** 단계마다 적 체력·공격 배율 (코딩 F 사다리 가드 — 그 단계 기준 스테이지 칸 몸 한 입장 승률 85% 목표, provisional): ×1 이면 1단계 83% · 2단계 19% · 3단계 26% · 4단계 46% · 5단계 86% · 6단계 90% · 7단계 100% · 8단계 92%
        *  (3판 연속·체력 이어감이라 스테이지 한 판보다 어렵다 — 2~4단계 강적이 끝 판). 조정 1회 스윕 ×0.6~1 */
       levelScale: [2.77, 2.24, 2.08, 2.17, 1.93, 1.64, 1.4, 0.98] as readonly number[],
-      /** 단계마다 공격만 더 곱하는 배율 (C.958, provisional — 체력은 levelScale) */
+      /** 단계마다 공격만 더 곱하는 배율 (C.960, provisional — 체력은 levelScale) */
       levelAttack: [0.6, 0.79, 1.67, 2.91, 4.22, 7.22, 9.9, 8.2] as readonly number[],
       /** 요일표 (GDD 6-16 v6.248, 0 = 일요일): 일요일 = 전부, 월~토 3개씩 */
       days: {

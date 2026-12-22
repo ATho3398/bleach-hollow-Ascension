@@ -1,4 +1,4 @@
-// 스토리 권장 전투력 재기 (GDD 6-8, C.958): 스테이지마다 앞뒤 진행 몸(전투력이 다른 몸)을 여럿 넣어 '전투력 → 첫 시도 승률' 곡선(로지스틱)을 만들고 승률 70% 지점을 읽는다.
+// 스토리 권장 전투력 재기 (GDD 6-8, C.960): 스테이지마다 앞뒤 진행 몸(전투력이 다른 몸)을 여럿 넣어 '전투력 → 첫 시도 승률' 곡선(로지스틱)을 만들고 승률 70% 지점을 읽는다.
 // 그 뒤 앞 스테이지보다 낮아지지 않게 올려 채운다 → balance adventure.recPower. 실행: npx vite-node scripts/story-rec.ts -- --dir=<폴더> [--diff=hard --over=.. --out=..]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

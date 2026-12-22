@@ -11,7 +11,7 @@ import { MAX_DIFFICULTY, stageEnemyScale, stageRA, starForR } from './difficulty
 const CX = BALANCE.provisional.adventure.content;
 /** 다른 콘텐츠가 보는 스테이지 표 (C.903): R = content.refR 고정값(있으면) — 스토리 스테이지 R 을 다시 잡아도 탑·요일던전·보스전·토벌전은 안 움직인다 */
 const STAGES = BALANCE.provisional.adventure.stages.map((s) => ({ ...s, R: BALANCE.provisional.adventure.content.refR[s.id] ?? s.R }));
-/** 다른 콘텐츠용 스테이지 R·A (노멀): 둘 다 고정표 (C.958 — A 도 스토리와 갈라 둔다) */
+/** 다른 콘텐츠용 스테이지 R·A (노멀): 둘 다 고정표 (C.960 — A 도 스토리와 갈라 둔다) */
 export function contentStageRA(id: string): RA {
   return { R: CX.refR[id] ?? stageRA(id, 'normal').R, A: CX.refA[id] ?? 1 };
 }
@@ -54,7 +54,7 @@ export function stageEquivOf(R: number): string {
   return best.id;
 }
 
-/** 스토리가 아닌 콘텐츠의 권장 전투력 (C.958, GDD 6-8 — provisional): 그 R 이 스토리(고정표 refR)의 어디쯤인지 찾아 그 스테이지 권장 전투력(adventure.recPower, 측정값) 사이를 로그 보간.
+/** 스토리가 아닌 콘텐츠의 권장 전투력 (C.960, GDD 6-8 — provisional): 그 R 이 스토리(고정표 refR)의 어디쯤인지 찾아 그 스테이지 권장 전투력(adventure.recPower, 측정값) 사이를 로그 보간.
  *  표 밖(1-1 아래·8-12 위)은 끝 값 × 기준 몸 전투력 비 */
 export function contentRecommendedPower(R: number): number {
   const rec = BALANCE.provisional.adventure.recPower.normal;
@@ -122,7 +122,7 @@ export function bossRushRA(id: string, d: ContentDiff): RA {
 }
 export function raidRA(id: string, d: ContentDiff): RA {
   const ra = contentStageRA(raidStage(id));
-  return scaleRA({ R: ra.R, A: ra.A * (CX.raidAttack[id] ?? 1) }, d); // 작전마다 공격 배율 (C.958)
+  return scaleRA({ R: ra.R, A: ra.A * (CX.raidAttack[id] ?? 1) }, d); // 작전마다 공격 배율 (C.960)
 }
 
 // ── 번호 쟁탈전 ──

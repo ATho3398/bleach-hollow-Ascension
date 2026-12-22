@@ -1367,7 +1367,7 @@ export function chapterBossScaleOf(stageId: string, diff: StageDiff): number {
   return (diff === 'normal' && no !== undefined ? ADV.chapterBossScaleBy[no] : undefined) ?? ADV.chapterBossScale;
 }
 
-/** 스토리 스테이지 권장 전투력 (GDD 6-8, C.958 — provisional): 표 adventure.recPower(측정한 '이 전투력이면 첫 시도 70% 이상' 값, 뒤 스테이지일수록 안 낮아짐 — scripts/story-rec.ts).
+/** 스토리 스테이지 권장 전투력 (GDD 6-8, C.960 — provisional): 표 adventure.recPower(측정한 '이 전투력이면 첫 시도 70% 이상' 값, 뒤 스테이지일수록 안 낮아짐 — scripts/story-rec.ts).
  *  표에 없는 스테이지는 R 로 (챕터 보스는 × 챕터 보스 배율 ÷ 일반 미로 보스 배율) */
 export function stageRecommendedPower(stageId: string, diff: StageDiff = 'normal'): number {
   const v = BALANCE.provisional.adventure.recPower[diff][stageId];

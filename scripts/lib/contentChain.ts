@@ -1,4 +1,4 @@
-// 다른 콘텐츠 한 판 (GDD 6-16·6-18·11-2, C.958): 이어 깨기 봇이 남긴 몸으로 탑·요일던전·보스전·토벌전·번호 쟁탈전·무한 모험을 게임 식 그대로 한 판씩 —
+// 다른 콘텐츠 한 판 (GDD 6-16·6-18·11-2, C.960): 이어 깨기 봇이 남긴 몸으로 탑·요일던전·보스전·토벌전·번호 쟁탈전·무한 모험을 게임 식 그대로 한 판씩 —
 // 측정(scripts/content-sweep.ts)·맞춤(--fit)·회귀 가드(scripts/balance/story.ts)가 같이 쓴다. 몸 = 그 콘텐츠 기준 스테이지를 막 깬 몸(다음 스테이지에 처음 닿은 몸)
 import { STAGES } from '../../src/data/adventure';
 import { RANK_HOLDERS } from '../../src/data/ranks';

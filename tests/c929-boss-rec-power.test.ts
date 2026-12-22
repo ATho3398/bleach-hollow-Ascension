@@ -1,4 +1,4 @@
-// C.958 (GDD 6-8, 옛 C.929): 스토리 권장 전투력 = 측정 표 adventure.recPower — 뒤 스테이지일수록 안 낮아짐 (챕터 보스 → 다음 챕터도)
+// C.960 (GDD 6-8, 옛 C.929): 스토리 권장 전투력 = 측정 표 adventure.recPower — 뒤 스테이지일수록 안 낮아짐 (챕터 보스 → 다음 챕터도)
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { STAGES } from '../src/data/adventure';

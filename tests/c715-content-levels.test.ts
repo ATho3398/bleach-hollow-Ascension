@@ -56,10 +56,10 @@ describe('보스전·토벌전 쉬움·노멀·어려움', () => {
     expect(bossRushRA('br-byakuya', 'easy').R).toBeCloseTo(contentStageRA('3-10').R * 0.85, 9);
     expect(bossRushRA('br-byakuya', 'hard').R).toBeCloseTo(contentStageRA('3-10').R * 1.2, 9);
     expect(bossRushRA('br-byakuya', 'hard').A).toBe(1);
-    const g = contentStageRA('8-3'); // C.958: 다른 콘텐츠 R·A 는 고정표
+    const g = contentStageRA('8-3'); // C.960: 다른 콘텐츠 R·A 는 고정표
     expect(bossRushRA('br-ginjo', 'hard').A).toBeCloseTo(g.A * 1.2, 9);
     expect(scaleRA({ R: 100, A: 1.1 }, 'easy').A).toBe(1); // 1 아래로는 안 내려감
-    const oken = contentStageRA('7-5'), ok = raidRA('raid-oken', 'normal'); // C.958: 작전마다 공격 배율 raidAttack
+    const oken = contentStageRA('7-5'), ok = raidRA('raid-oken', 'normal'); // C.960: 작전마다 공격 배율 raidAttack
     expect(ok.R).toBe(oken.R);
     expect(ok.A).toBeCloseTo(oken.A * (CX.raidAttack['raid-oken'] ?? 1), 9);
     expect([1, 2, 3].map((n) => contentRewardMult(contentDiffOf(n)))).toEqual([0.7, 1, 1.5]);

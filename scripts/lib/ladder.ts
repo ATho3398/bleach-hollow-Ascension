@@ -55,7 +55,7 @@ const RB = BALANCE.provisional.rebirth as { evCapPerRebirth: number; evCapRebirt
 const EV_MAX = (BALANCE.provisional.stats.evCapTotal as readonly number[])[3] ?? 3200;
 const EV_REBIRTH = EV_MAX + RB.evCapPerRebirth * RB.evCapRebirthMax;
 
-/** 사다리 칸이 싸우는 고정 세기 (C.958): 성장 한 칸의 체감을 재는 자라서 스토리 표를 다시 재도 안 움직인다(스토리 난이도 자체는 balance 'story' 구간). 1~3챕터 = C.906 R, 4챕터부터 = 다른 콘텐츠와 같은 고정표 */
+/** 사다리 칸이 싸우는 고정 세기 (C.960): 성장 한 칸의 체감을 재는 자라서 스토리 표를 다시 재도 안 움직인다(스토리 난이도 자체는 balance 'story' 구간). 1~3챕터 = C.906 R, 4챕터부터 = 다른 콘텐츠와 같은 고정표 */
 const RUNG_R: Record<string, number> = { '1-3': 56, '1-4': 58, '2-3': 75, '2-7': 122, '3-1': 126, '3-10': 176 };
 export const rungRA = (id: string): { R: number; A: number } => { const c = contentStageRA(id); return { R: RUNG_R[id] ?? c.R, A: c.A }; };
 
