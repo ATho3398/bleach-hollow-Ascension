@@ -1,6 +1,7 @@
 // C.520 진화체 고유 능력 밸런스 (사용자 2026-11-23 "진화체는 지금 구현한 애들 밸런스 맞춰놓고, 다음 짤 애들은 이 밸런스에 맞춰서 진행하자", 마스터AR provisional 기준)
 // 측정 도구(scripts/lib/evoUniqueBalance.ts) · 판정(중앙값 ±10%p 기여 · ±15%p 강적 승률) · balance.ts 가드 구간 · 점검D 밸런스 도구 2건 · 백련 수치
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { FORM_TABLE } from '../src/data/evolution';
@@ -128,7 +129,7 @@ describe('밸런스 도구 연결 (scripts/balance.ts)', () => {
     expect(src).toContain('for (const f of v.failures) failures.push(f);');
   });
   it('점검D ①: 물공 6속성 측정은 진화체 고유 능력을 뺀다 (evo = null, 테스트 c105b 와 같이)', () => {
-    const phys = src.slice(src.indexOf("if (want('phys'))"), src.indexOf("if (want('difficulty'))"));
+    const phys = readFileSync('scripts/balance/phys.ts', 'utf8'); // 구간 phys (C.934 나눔)
     expect(phys).toMatch(/applyEvolutionToParams\(params, \{ \.\.\.body\.evolution, formId, abilities: undefined \}, 'hollow'\);\s*\/\/[^\n]*\n\s*params\.evo = null;/);
   });
   it('점검D ②: 흙 강적 패배율 비교는 표시(정수 %) 기준 — 0% 와 0% 는 같다', () => {
