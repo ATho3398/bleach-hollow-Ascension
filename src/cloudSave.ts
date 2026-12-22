@@ -9,8 +9,9 @@
 // - 로그아웃: 마지막 저장을 올리고(못 올리면 막는다) 이 기기의 그 계정 데이터를 지운 뒤 처음 로그인 창으로.
 // - 서버 판을 모르는 동안(읽기 실패·오프라인으로 켬)에는 올리지 않는다 — 모르는 채 덮으면 다른 기기의 진행을 지운다. 연결되면 읽고 맞춘다.
 // - 한 기기만(devices/{uid}), 오류 표시·다시 올리기, Google 팝업만·SDK 미리 받기는 C.325·C.383 그대로.
-// - Firebase SDK 는 여기서 import 하지 않는다 — CloudBackend 뒤(cloudFirebase.ts, 동적 import). 테스트는 가짜 백엔드. 기기 세이브 구조(SAVE_FORMAT_VERSION)는 건드리지 않는다. 종족 분기 없음.
+// - Firebase SDK 는 여기서 import 하지 않는다 — CloudBackend 뒤(cloudFirebase.ts, 동적 import). 테스트는 가짜 백엔드. 기기 세이브 구조는 건드리지 않는다. 큰 슬롯 원문은 올릴 때만 묶는다(cloudPack, C.934). 종족 분기 없음.
 import { migrateSave, saveFormatGate, SAVE_FORMAT_VERSION, tutorialFinished, type SaveData, type StorageLike } from './game';
+import { packCloudText, unpackCloudText } from './cloudPack';
 import { parseSaveText } from './saveCodec';
 import { parseImport, serializeSave } from './saveBackup';
 import { collectSlotChunks, markTutorialDoneHere, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, stashRescue, touchSlot, TUTORIAL_DONE_KEY, tutorialDoneHere, writeBackupMeta } from './saveSlots';
@@ -364,6 +365,7 @@ export function classifyUserDoc(raw: unknown): { kind: 'account'; meta: CloudAcc
  */
 export function normalizeRead(r: CloudRead): CloudAccount | null {
   if (!r) return null;
+  // 올릴 때 묶은 원문(cloudPack)은 여기서 풀어, 그 뒤로는 묶은 꼴을 아무도 모른다. 깨져서 못 풀면 그대로 두고 받을 때 '읽을 수 없는 원문' 으로 본다
   if (r.kind === 'legacy') {
     const d = r.doc;
     if (d.format < saveFormatGate.min) return { meta: { v: 0, format: d.format, savedAt: d.savedAt, device: d.device, build: d.build, base: d.base, slots: [], common: {} }, slots: [] };
@@ -376,7 +378,11 @@ export function normalizeRead(r: CloudRead): CloudAccount | null {
   const { meta } = r.account;
   const byNo = new Map(r.account.slots.map((s) => [s.slot, s]));
   const slots = meta.slots.filter((s) => s.format >= saveFormatGate.min && byNo.has(s.slot));
-  return { meta: { ...meta, slots }, slots: slots.map((s) => ({ ...byNo.get(s.slot)!, slot: s.slot })) };
+  return { meta: { ...meta, slots }, slots: slots.map((s) => {
+    const doc = byNo.get(s.slot)!;
+    const text = unpackCloudText(doc.text);
+    return { ...doc, slot: s.slot, text: text !== null && (text === doc.text || textHash(text) === s.hash) ? text : doc.text };
+  }) };
 }
 
 /** 계정에 진행이 있는가 */
@@ -1251,7 +1257,7 @@ export class CloudSync {
   }
 
   /** 이 기기 슬롯이 전부 그 계정 서버 판에 있는가: null = 있다. 올렸다는 기록과 저장소 원문을 견준다 (C.933) */
-  private unsentReason(uid: string): 'unsent' | 'too-big' | 'unreadable' | null {
+  private unsentReason(uid: string): 'unsent' | 'unreadable' | null {
     const st = this.host.storage;
     const synced = this.readSynced();
     const up = this.uploadedRaw?.uid === uid ? this.uploadedRaw.raw : null;
@@ -1268,7 +1274,7 @@ export class CloudSync {
       const s = local.find((x) => x.slot === n);
       if (!s) return 'unreadable';
       if (synced?.uid === uid && synced.hashes?.[String(n)] === s.hash) continue;
-      return utf8Bytes(s.text) > CLOUD_TEXT_MAX_BYTES ? 'too-big' : 'unsent';
+      return 'unsent';
     }
     return null;
   }
@@ -1725,25 +1731,32 @@ export class CloudSync {
     const raws = new Map<number, string | null>();
     for (const n of slotNumbers()) raws.set(n, this.host.storage.getItem(slotKey(n)));
     const local = collectDevice(this.host.storage, this.host.current(), this.cache, this.now());
-    const commonText = JSON.stringify(local.common);
-    const commonBig = utf8Bytes(commonText) > CLOUD_COMMON_MAX_BYTES;
-    // 문서 한도를 넘는 슬롯만 빼고 나머지는 올린다. 뺀 슬롯의 서버 판은 그대로 둔다 (C.933)
-    const big = local.slots.filter((s) => utf8Bytes(s.text) > CLOUD_TEXT_MAX_BYTES);
+    this.dirty = false; // 여기서 모은 판을 올린다 — 아래에서 기다리는 사이의 새 저장은 다시 dirty 가 된다. 못 올리면 되돌린다
+    const synced = this.readSynced();
+    const prev = synced && synced.uid === u.uid ? synced : null;
+    // 바뀐 슬롯 원문은 묶어서(cloudPack) 잰다. 그래도 문서 한도를 넘는 슬롯만 빼고 나머지는 올린다 — 뺀 슬롯의 서버 판은 그대로 둔다 (C.933)
+    const put: CloudSlotDoc[] = [];
+    const big: LocalSlot[] = [];
+    for (const s of local.slots) {
+      if (prev?.hashes?.[String(s.slot)] === s.hash) continue;
+      const text = await packCloudText(s.text);
+      if (utf8Bytes(text) > CLOUD_TEXT_MAX_BYTES) big.push(s);
+      else put.push({ slot: s.slot, format: SAVE_FORMAT_VERSION, savedAt: s.savedAt, text });
+    }
+    if (this.user?.uid !== u.uid || this.blockedBy || !this.serverKnown) {
+      if (this.user?.uid === u.uid) this.dirty = true;
+      return;
+    }
     const fit = local.slots.filter((s) => !big.includes(s));
+    const commonBig = utf8Bytes(JSON.stringify(local.common)) > CLOUD_COMMON_MAX_BYTES;
     const isBig = commonBig || big.length > 0;
     this.tooBig = isBig;
     if (isBig && !this.toldTooBig) {
       this.toldTooBig = true;
       this.notify('세이브가 너무 커 올리지 못했습니다. 내보내기를 해 두세요', '이 기기에는 저장됐습니다.');
     }
-    if (commonBig || (big.length > 0 && fit.length === 0)) {
-      this.dirty = false;
-      return;
-    }
-    const synced = this.readSynced();
-    const prev = synced && synced.uid === u.uid ? synced : null;
+    if (commonBig || (big.length > 0 && fit.length === 0)) return;
     const hashes = hashesOfLocal(fit);
-    const put: CloudSlotDoc[] = fit.filter((s) => prev?.hashes?.[String(s.slot)] !== s.hash).map((s) => ({ slot: s.slot, format: SAVE_FORMAT_VERSION, savedAt: s.savedAt, text: s.text }));
     // 없어진 슬롯만 서버에서 지운다 — 원문은 있는데 열 수 없는(깨진) 슬롯은 서버 원문을 남긴다 (C.904: 기기 쪽 손상이 서버 사본까지 지우지 않게)
     const gone = (n: number): boolean => {
       try {
@@ -1758,10 +1771,7 @@ export class CloudSync {
     for (const n of [...missing, ...big.map((s) => s.slot)]) if (!del.includes(n) && prev?.hashes?.[String(n)]) hashes[String(n)] = prev.hashes[String(n)]!;
     // 이번에 올리지 않는 슬롯의 서버 줄도 목록에 남긴다 — 빠지면 다른 기기·다시 로그인 때 없는 슬롯이 된다 (C.933)
     const kept = this.serverSlots.filter((m) => !fit.some((s) => s.slot === m.slot) && !del.includes(m.slot));
-    if (big.length > 0 && put.length === 0 && del.length === 0) {
-      this.dirty = false;
-      return;
-    }
+    if (big.length > 0 && put.length === 0 && del.length === 0) return;
     const nowMs = this.now();
     const meta: CloudAccountMeta = {
       v: CLOUD_ACCOUNT_VERSION, format: SAVE_FORMAT_VERSION, savedAt: nowMs, device: this.device, build: this.host.build, base: prev?.savedAt ?? null,
@@ -1772,12 +1782,12 @@ export class CloudSync {
     try {
       b = await this.ensureBackend();
     } catch (e) {
+      this.dirty = true;
       this.recordError('sdk', e);
       this.failed = this.host.online() ? 'error' : 'offline';
       this.armRetry(() => void this.flush());
       return;
     }
-    this.dirty = false;
     this.emit();
     try {
       if (this.blockedBy) throw new Error('blocked');

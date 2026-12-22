@@ -87,7 +87,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 142; // C.919 (GDD 4절 v6.635): 특식 잔칫상(feast) 삭제. 141 → 142 변환 SAVE_MIGRATIONS[141](가진 잔칫상·받을 보상·진행 중 원정의 잔칫상 → 영력 차(tonic) 같은 개수, 런 로그는 그대로)
+export const SAVE_FORMAT_VERSION = 143; // C.934 (GDD 16-4 v6.652): 필드 모양은 그대로 — 클라우드 슬롯 원문을 묶어 올린다(cloudPack `bhz1:`). 묶은 꼴을 모르는 옛 앱이 '더 새 버전' 으로 막히게 번호만 올렸다. 142 → 143 변환 SAVE_MIGRATIONS[142](할 일 없음)
+// 이전: SAVE_FORMAT_VERSION = 142; // C.919 (GDD 4절 v6.635): 특식 잔칫상(feast) 삭제. 141 → 142 변환 SAVE_MIGRATIONS[141](가진 잔칫상·받을 보상·진행 중 원정의 잔칫상 → 영력 차(tonic) 같은 개수, 런 로그는 그대로)
 // 이전: SAVE_FORMAT_VERSION = 141; // C.915 (GDD 3-5 v6.631): 둥지 overfeedCount·overfed(과식 셈·다음 모험 최대 체력 −, 옛 먹이 한도 대체). 140 → 141 변환 SAVE_MIGRATIONS[140](두 트랙 0·false)
 // 이전: SAVE_FORMAT_VERSION = 140; // C.878 (GDD 6-11 v6.591): 런 로그 runs giveUp(모험 [포기]로 끝냄 + 건 컨디션 패널티, 선택) · 원정 gaveUp(선택). 139 → 140 변환 SAVE_MIGRATIONS[139](구조 보정 없음, 옛 기록 그대로)
 // 이전: SAVE_FORMAT_VERSION = 139; // C.870 (GDD 8-1·11-4 v6.584): 트랙 rebirth.evCapBonus(환생으로 오른 노력치 상한 몫, 능력치별 누적). 138 → 139 변환 SAVE_MIGRATIONS[138](옛 '환생마다 +340' × min(횟수, 5) 를 똑같이 나눠 이어 쓰기)
@@ -3340,6 +3341,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   140: (save) => forEachTrack(save, (t) => { if (isRec(t.nest)) Object.assign(t.nest as unknown as Record<string, unknown>, { overfeedCount: 0, overfed: false }); }),
   // 141 → 142 (C.919, GDD 4절 v6.635): 특식 잔칫상(feast) 삭제 — 세이브 어디든(런 로그 빼고) 잔칫상 개수·id 를 영력 차(tonic)로 옮긴다
   141: (save) => replaceRemovedFood(save as unknown, 'feast', 'tonic'),
+  // 142 → 143 (C.934, GDD 16-4 v6.652): 기기 세이브는 그대로 — 클라우드 원문 꼴만 바뀌었다(cloudPack)
+  142: () => {},
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 
