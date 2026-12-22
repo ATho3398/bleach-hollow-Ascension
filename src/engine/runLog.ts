@@ -831,7 +831,7 @@ export interface WeaponRecord {
   success?: boolean;
   mats?: string[];
   amount?: number;
-  source?: 'drop' | 'wanderer' | 'daily' | 'boss' | 'raid' | 'shop' | 'test'; // shop = 영옥 상점 각인석 뽑기 (C.931)
+  source?: 'drop' | 'wanderer' | 'daily' | 'boss' | 'raid' | 'shop' | 'test'; // shop = 뽑기 상점 각인석 뽑기 (C.931)
   from?: 'normal' | 'elite' | 'boss';
   runId?: number;
 }

@@ -15,7 +15,7 @@ import { fixParticles } from '../../engine/josa';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../../engine/transcend';
 
 export const GOLD_KINDS = ['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'tileDraw', 'rareTile', 'deckSlot', 'gear', 'sortie', 'specialTicket', 'evReset', 'traitDraw', 'engraveDraw'] as const;
-/** 영옥 상점(옛 이름 가챠 상점, C.931 사용자 2026-12-22) 품목 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로" · "타일, 특성도 가챠샵에 넣으면 됨"): 뽑기 종류. 새 뽑기 = 여기 kind 하나 + items.json 한 줄 */
+/** 뽑기 상점(옛 이름 가챠 상점) 품목 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로" · "타일, 특성도 가챠샵에 넣으면 됨"): 뽑기 종류. 새 뽑기 = 여기 kind 하나 + items.json 한 줄 */
 export const GACHA_KINDS: readonly GoldKind[] = ['tileDraw', 'traitDraw', 'engraveDraw'];
 /** 뽑기 화면 모양 (gacha.json, C.931): 배너 아이콘 · 장면 가운데 그림 키와 크기(px) · 배경 그림에서 보일 자리(%) */
 export interface GachaLook { icon: string; art: string; size: number; bg: { x: number; y: number } }
@@ -38,7 +38,7 @@ export const ITEM_CATEGORY_NAMES: Record<ItemCategory, string> = { food: '음식
 export const MEDICINE_NAME = '약';
 export const BATTLE_ITEMS_NAME = '전투 소모품';
 
-/** 상점 4곳 (GDD 150장 1, C.227): 소모품 상점 = 음식·약·소모품·타일·기타 탭, 장비 상점 = 장비, 스킨 상점 = 스킨(하위 탭 그대로), 특성 상점 = 탈착 특성.
+/** 상점 4곳 (GDD 150장 1, C.227): 소모품 상점 = 음식·약·소모품·타일·기타 탭, 장비 상점 = 장비, 영옥 상점 = 스킨(하위 탭 그대로), 특성 상점 = 탈착 특성.
  *  'medicine' = 약 칸(GDD 102-4·145장 4, 보관함에서는 소모품), 'trait' = 특성 상점 칸, 'accessory' = 장비 상점 장신구 칸(장신구 해금 = 해방 클리어 전엔 잠긴 카드). 이름은 종족 설정 market.props(자리 이름) */
 export const SHOP_KINDS = ['consumable', 'gear', 'skin', 'trait'] as const;
 export type ShopKind = (typeof SHOP_KINDS)[number];
@@ -46,8 +46,8 @@ export type ShopTabId = ItemCategory | 'medicine' | 'trait' | 'gacha' | 'accesso
 export const SHOP_KIND_TABS: Record<ShopKind, readonly ShopTabId[]> = {
   consumable: ['food', 'medicine', 'consumable', 'tile'], // '약' 탭 다시 (C.909 검수490 1번, 마스터BA 2026-12-17 — 구급상자만 상시 판매, balance nest.consumableShopMedicine). 옛: '약' 탭 삭제 (C.664, 사용자 2026-12-05 "회복물건 탭 자체를 뺴" — 약은 우라하라 전용) // '기타' 탭 삭제 (C.662 — 수련권·초기화권·입장권은 우라하라 전용, 뽑기는 가챠 상점)
   gear: ['equipment', 'accessory'], // C.663 (GDD 5-3 v6.390, 사용자 2026-12-05 "장비 상점에 장비랑 장신구 나눠서 팔게 해라"): [장비] = 방어구 · [장신구] = 일반 장신구
-  skin: ['skin', 'deco', 'jadeItem'], // 스킨 상점 (C.931 에서 이름만 되돌림 — 옛 이름 영옥 상점, 코딩393, GDD 5-3 v6.413 — 사용자 2026-12-07 "영옥으로 스킨이랑 초기화권같은 소모템 구매하게 하자"): [스킨] 캐릭터 스킨 · [꾸밈] 이펙트·키링·기기·연출 하위 탭 · [소모품] 영옥 소모품(JADE_ITEM_PREFIX)
-  trait: ['gacha'], // 영옥 상점 = 뽑기 화면 한 장, 판매 없음 (C.931, 옛 가챠 상점 C.662): 옛 특성 상점 자리 — 뽑기 품목(GACHA_KINDS)만
+  skin: ['skin', 'deco', 'jadeItem'], // 영옥 상점 (코딩393, GDD 5-3 v6.413 — 사용자 2026-12-07 "영옥으로 스킨이랑 초기화권같은 소모템 구매하게 하자"): [스킨] 캐릭터 스킨 · [꾸밈] 이펙트·키링·기기·연출 하위 탭 · [소모품] 영옥 소모품(JADE_ITEM_PREFIX)
+  trait: ['gacha'], // 뽑기 상점 = 뽑기 화면 한 장, 판매 없음 (C.931, 옛 가챠 상점 C.662): 옛 특성 상점 자리 — 뽑기 품목(GACHA_KINDS)만
 };
 
 /** '스킨' 탭 안의 하위 탭 (C.153, GDD 95장 A3): 상점·보관함이 같은 구분을 쓴다. 꾸밈 분류(skin·fx·trail·keyring·device …) → 하위 탭 */

@@ -270,7 +270,7 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
   }
 }
 
-/** 특성 뽑기 풀 (영옥 상점, C.662): 아직 없는 탈착 특성 */
+/** 특성 뽑기 풀 (뽑기 상점, C.662): 아직 없는 탈착 특성 */
 export function traitDrawPool(save: Pick<SaveData, 'shared'>): string[] {
   return DETACH_TRAITS.map((t) => t.id).filter((id) => !save.shared.traits.includes(id));
 }
@@ -352,7 +352,7 @@ export function jadeRows(save: SaveData, faction?: FactionConfig, files?: readon
   });
 }
 
-// ── 스킨 상점(옛 영옥 상점) [소모품] (코딩393, GDD 5-3 v6.413 — 사용자 2026-12-07 "영옥으로 스킨이랑 초기화권같은 소모템 구매하게 하자"): 줄 id = jade:<골드 품목 id>, 값·수량 = balance provisional.jadeShop ──
+// ── 영옥 상점 [소모품] (코딩393, GDD 5-3 v6.413 — 사용자 2026-12-07 "영옥으로 스킨이랑 초기화권같은 소모템 구매하게 하자"): 줄 id = jade:<골드 품목 id>, 값·수량 = balance provisional.jadeShop ──
 
 const JS = BALANCE.provisional.jadeShop;
 /** 영옥 소모품 줄 id 목록 (balance 순서) */

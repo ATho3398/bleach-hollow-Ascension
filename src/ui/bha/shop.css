@@ -403,7 +403,7 @@
 .bha-costlines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); color: var(--bha-text-1); }
 .bha-costlines li + li { color: var(--bha-text-2); }
 
-/* ═════ 영옥 상점 뽑기 화면 (GDD 5-3 v6.649, C.931 — 사용자 2026-12-22 배치): 왼쪽 배너 목록 · 오른쪽 큰 장면. 재화 칩은 공용 오른쪽 위 칩 자리 그대로(고정) — 위 줄은 그만큼 비운다. 토큰만 ═════ */
+/* ═════ 뽑기 상점 뽑기 화면 (GDD 5-3 v6.649, C.931 — 사용자 2026-12-22 배치): 왼쪽 배너 목록 · 오른쪽 큰 장면. 재화 칩은 공용 오른쪽 위 칩 자리 그대로(고정) — 위 줄은 그만큼 비운다. 토큰만 ═════ */
 .bha-lcd .bha-app.bha-gacha { flex-direction: row; gap: 0; padding: 0; }
 .bha-gacha__side { flex: 0 0 30%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bha-sp-4); padding: var(--bha-sp-5) var(--bha-sp-4); background: var(--bha-bg-1); border-right: 1px solid var(--bha-line-2); }
 .bha-gacha__shop { flex: none; margin: 0; padding: 0 var(--bha-sp-2); font-family: var(--bha-font-display); font-weight: var(--bha-fw-heavy); font-size: var(--bha-fs-xl); line-height: 1.15; }
