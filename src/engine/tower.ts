@@ -127,7 +127,7 @@ export function towerFloor(floor: number): TowerFloor {
   const floorMult = towerFloorMultiplier(n);
   // R·A 배율: 보스는 스토리처럼 'normal' 로(강적 입문 보정 없음), 강적은 등급대로
   const k = raEnemyScale(ra, kind === 'boss' ? 'normal' : kind);
-  const enemy = scaleEnemy(applyFoeLeaning(towerBaseEnemy(n), kind === 'boss' ? towerLeaning(n) : null), { hp: k.hp * floorMult, attack: k.attack * floorMult }); // 보스 층 숨은 피해 성향 (C.576)
+  const enemy = scaleEnemy(applyFoeLeaning(towerBaseEnemy(n), kind === 'boss' ? towerLeaning(n) : null), { hp: k.hp * floorMult, attack: k.attack * floorMult * (TX.attackByFloor[n] ?? 1) }); // 보스 층 숨은 피해 성향 (C.576)
   return { floor: n, star: contentStar(ra.R), ra, kind, bossId: towerBossId(n), final: n === TOWER_FLOORS, floorMult, enemy, reward: towerReward(n) };
 }
 

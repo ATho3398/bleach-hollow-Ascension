@@ -283,10 +283,11 @@ export function dailyEnemies(id: DailyDungeonId, level: number, dayStart: number
   const ti = Math.max(0, DAILY_DUNGEONS.indexOf(id));
   const rng = createRng((Math.floor(dayStart / DAY) * 131 + ti * 977 + s * 53 + 7) >>> 0);
   const m = SX.daily.enemyScale * (SX.daily.levelScale[s - 1] ?? 1); // 단계마다 배율 (코딩 F 사다리 가드 — 3판 연속이라)
+  const am = m * (SX.daily.levelAttack[s - 1] ?? 1);
   const day = Math.floor(dayStart / DAY);
   return SX.daily.battles.map((cls, i) => {
     const k = raEnemyScale(ra, cls);
-    return scaleEnemy(raceVariant(pickFromPool(rng, enemyPool(cls, Number.MAX_SAFE_INTEGER)), dailyRace(day, ti, i)), { hp: k.hp * m, attack: k.attack * m });
+    return scaleEnemy(raceVariant(pickFromPool(rng, enemyPool(cls, Number.MAX_SAFE_INTEGER)), dailyRace(day, ti, i)), { hp: k.hp * m, attack: k.attack * am });
   });
 }
 
@@ -341,7 +342,7 @@ export function bossRushReward(e: Pick<BossRushEntry, 'def'>, diff: number): Bos
 export function bossRushEnemy(e: Pick<BossRushEntry, 'def'>, diff: number): EnemyDef {
   const k = raEnemyScale(bossRushRA(e.def.id, contentDiffOf(diff)), 'normal');
   const m = SX.boss.enemyScale * e.def.scale * (BALANCE.provisional.adventure.content.bossRushScale[e.def.id] ?? 1); // 보스마다 추가 배율 (코딩 F 사다리 가드)
-  return scaleEnemy(applyBossWall(applyFoeLeaning(e.def.enemy, bossRushLeaning(e.def.id)), e.def.id), { hp: k.hp * m, attack: k.attack * m }); // 숨은 피해 성향 · 지금 스펙으로 못 잡는 보스 (C.576)
+  return scaleEnemy(applyBossWall(applyFoeLeaning(e.def.enemy, bossRushLeaning(e.def.id)), e.def.id), { hp: k.hp * m, attack: k.attack * m * (BALANCE.provisional.adventure.content.bossRushAttack[e.def.id] ?? 1) }); // 숨은 피해 성향 · 지금 스펙으로 못 잡는 보스 (C.576)
 }
 
 /** 보스전 난이도의 적 기준 능력치 R·A */

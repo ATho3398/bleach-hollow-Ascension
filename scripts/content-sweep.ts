@@ -13,22 +13,24 @@ const argv = process.argv.slice(2).filter((a) => a !== '--');
 const arg = (k: string, d = ''): string => argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const DIR = arg('dir'), K = Number(arg('k', '2')), WORKERS = 4, FIT = argv.includes('--fit');
 const want = (m: string): boolean => !arg('only') || arg('only').split(',').includes(m);
-interface Row { key: string; order: number; win: number; n: number; power: number; laps?: number; fit?: number }
+interface Row { key: string; order: number; win: number; n: number; power: number; laps?: number; fit?: string }
 
 const CX = BALANCE.provisional.adventure.content;
-/** 맞춤 때 움직이는 배율 하나 (balance 값 그대로 덮어써 본다) */
-function knob(c: ContentCell): { get: () => number; set: (v: number) => void } | null {
-  const n = Number(c.id);
+type Knob = { get: () => number; set: (v: number) => void };
+const at = (t: Record<string | number, number>, k: string | number, dflt: number): Knob => ({ get: () => t[k] ?? dflt, set: (v) => { t[k] = v; } });
+/** 맞춤 때 움직이는 두 배율: hp = 전투 시간(secs 목표), attack = 승률. 토벌전은 길 전투가 섞여 공격만 */
+function knobs(c: ContentCell): { hp: Knob | null; attack: Knob; secs: number; /** 체력 배율이 공격에도 곱해지나 */ joint: boolean } | null {
+  const n = Number(c.id), T = BALANCE.provisional.tower, D = BALANCE.provisional.specialDungeon.daily;
   if (c.group === 'tower') {
-    const T = BALANCE.provisional.tower, t = c.label.includes('보스') ? T.bossScaleByFloor : c.label.includes('강적') ? T.eliteScaleByFloor : null;
-    return t ? { get: () => t[n] ?? (t === T.bossScaleByFloor ? T.bossScale : T.eliteScale), set: (v) => { t[n] = v; } } : null;
+    const boss = c.label.includes('보스');
+    if (n === 50 || (!boss && !c.label.includes('강적'))) return null; // 50층 = 다 키운 몸 기준(사다리 가드)
+    return { hp: at(boss ? T.bossScaleByFloor : T.eliteScaleByFloor, n, boss ? T.bossScale : T.eliteScale), attack: at(T.attackByFloor, n, 1), secs: boss ? 45 : 35, joint: true };
   }
-  if (c.group === 'daily') { const t = BALANCE.provisional.specialDungeon.daily.levelScale as number[]; return { get: () => t[n - 1]!, set: (v) => { t[n - 1] = v; } }; }
-  if (c.diff !== undefined && c.diff !== 2) return null;
-  if (c.group === 'boss') return { get: () => CX.bossRushScale[c.id] ?? 1, set: (v) => { CX.bossRushScale[c.id] = v; } };
-  if (c.group === 'raid') return { get: () => CX.raidAttack[c.id] ?? 1, set: (v) => { CX.raidAttack[c.id] = v; } };
-  const t = CX.rank.rankAttack as number[];
-  return { get: () => t[n - 1]!, set: (v) => { t[n - 1] = v; } };
+  if (c.group === 'daily') return { hp: at(D.levelScale as unknown as Record<number, number>, n - 1, 1), attack: at(D.levelAttack as unknown as Record<number, number>, n - 1, 1), secs: 70, joint: true };
+  if (c.diff !== undefined && (c.diff !== 2 || c.id === 'br-yhwach' || c.id === 'raid-tybw')) return null; // 벽
+  if (c.group === 'boss') return { hp: at(CX.bossRushScale, c.id, 1), attack: at(CX.bossRushAttack, c.id, 1), secs: 45, joint: true };
+  if (c.group === 'raid') return { hp: null, attack: at(CX.raidAttack, c.id, 1), secs: 0, joint: false };
+  return { hp: at(CX.rank.rankHp as unknown as Record<number, number>, n - 1, 1), attack: at(CX.rank.rankAttack as unknown as Record<number, number>, n - 1, 1), secs: 45, joint: false };
 }
 /** 목표 승률 (provisional): 탑 강적 78%·보스 60% · 요일던전 85% · 보스전·토벌전 노멀 60% · 쟁탈전 10번 66% → 1번 25% */
 function targetOf(c: ContentCell): number {
@@ -47,7 +49,7 @@ if (!arg('shard')) {
   const rows = outs.flatMap((o) => o.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as Row));
   const by = new Map<string, Row>();
   for (const r of rows) { const b = by.get(r.key); if (b) { b.win += r.win; b.n += r.n; b.power += r.power; if (r.laps !== undefined) b.laps = (b.laps ?? 0) + r.laps; } else by.set(r.key, { ...r }); }
-  for (const r of [...by.values()].sort((a, b) => a.order - b.order)) console.log(`${r.key}: ${r.fit !== undefined ? `배율 ${r.fit} → ` : ''}${r.laps !== undefined ? `${(r.laps / r.n).toFixed(2)}바퀴 · 보스 잡음 ` : ''}${Math.round((r.win / r.n) * 100)}% (전투력 ${Math.round(r.power / r.n)})`);
+  for (const r of [...by.values()].sort((a, b) => a.order - b.order)) console.log(`${r.key}: ${r.fit !== undefined ? `${r.fit} → ` : ''}${r.laps !== undefined ? `${(r.laps / r.n).toFixed(2)}바퀴 · 보스 잡음 ` : ''}${Math.round((r.win / r.n) * 100)}% (전투력 ${Math.round(r.power / r.n)})`);
 } else {
   const me = Number(arg('shard'));
   const files = fs.readdirSync(DIR).filter((f) => /^p\d+\.json$/.test(f)).sort((a, b) => Number(a.slice(1, -5)) - Number(b.slice(1, -5)));
@@ -55,18 +57,30 @@ if (!arg('shard')) {
   const seedOf = (c: ContentCell, p: number, k: number): number => 300000 + p * 1009 + k * 7919 + c.order * 31;
   if (FIT) { // 칸을 워커에 나눠 이분 탐색
     const players = files.map(load);
-    const cells = contentCells().filter((c) => want(c.group) && knob(c));
+    const cells = contentCells().filter((c) => want(c.group) && knobs(c));
     for (const c of cells.filter((_, i) => i % WORKERS === me)) {
-      const k = knob(c)!, t = targetOf(c), bodies = players.map((d) => ({ p: d.player, s: c.body(d) }));
-      const win = (v: number): number => { k.set(v); let w = 0; for (const b of bodies) for (let i = 0; i < K; i++) if (c.play(b.s, seedOf(c, b.p, i))) w++; return w / (bodies.length * K); };
-      let best = { v: k.get(), w: win(k.get()) }, lo = best.w > t ? best.v : best.v / 8, hi = best.w > t ? best.v * 12 : best.v;
-      for (let i = 0; i < 7; i++) {
-        const v = Math.round(Math.sqrt(lo * hi) * 100) / 100, w = win(v);
-        if (Math.abs(w - t) <= Math.abs(best.w - t)) best = { v, w };
-        if (w > t) lo = v; else hi = v;
+      const k = knobs(c)!, t = targetOf(c), bodies = players.map((d) => ({ p: d.player, s: c.body(d) })), n = bodies.length * K;
+      const run = (every = 1): { w: number; secs: number } => { let w = 0, s = 0, g = 0; bodies.forEach((b, bi) => { if (bi % every) return; for (let i = 0; i < K; i++) { const r = c.play(b.s, seedOf(c, b.p, i)); g++; s += r.secs; if (r.win) w++; } }); return { w: w / g, secs: s / g }; };
+      if (k.hp && !argv.includes('--keep-hp')) { // ① 약한 공격으로 시간만: 체력 배율 이분 탐색
+        const h0 = k.hp.get(), a0 = Math.min(0.8, k.attack.get()); // 센 공격으로 재면 봇이 먼저 쓰러져 시간이 짧게 나온다
+        let lo = h0 / 6, hi = h0 * 10;
+        for (let i = 0; i < 7; i++) {
+          const h = Math.sqrt(lo * hi);
+          k.hp.set(h); k.attack.set(k.joint ? (a0 * h0) / h : a0);
+          if (run(2).secs < k.secs) lo = h; else hi = h;
+        }
+        k.hp.set(Math.round(Math.sqrt(lo * hi) * 100) / 100);
       }
-      const n = bodies.length * K;
-      console.log(JSON.stringify({ key: c.label, order: c.order, win: best.w * n, n, power: bodies.reduce((a, b) => a + combatPowerOfSave(b.s), 0) * K, fit: best.v } satisfies Row));
+      // ② 승률: 공격 배율 이분 탐색
+      let lo = 0.05, hi = 40, best = { v: 1, w: -9, secs: 0 };
+      for (let i = 0; i < 10; i++) {
+        const v = Math.round(Math.sqrt(lo * hi) * 100) / 100;
+        k.attack.set(v);
+        const r = run();
+        if (Math.abs(r.w - t) <= Math.abs(best.w - t)) best = { v, ...r };
+        if (r.w > t) lo = v; else hi = v;
+      }
+      console.log(JSON.stringify({ key: c.label, order: c.order, win: best.w * n, n, power: bodies.reduce((a, b) => a + combatPowerOfSave(b.s), 0) * K, fit: `체력 ${k.hp?.get() ?? '-'} 공격 ${best.v} (${best.secs.toFixed(0)}초)` } satisfies Row));
     }
   } else for (const f of files.filter((_, i) => i % WORKERS === me)) {
     const d = load(f);
@@ -74,7 +88,7 @@ if (!arg('shard')) {
       if (!want(c.group)) continue;
       const s = c.body(d);
       let w = 0;
-      for (let k = 0; k < K; k++) if (c.play(s, seedOf(c, d.player, k))) w++;
+      for (let k = 0; k < K; k++) if (c.play(s, seedOf(c, d.player, k)).win) w++;
       console.log(JSON.stringify({ key: c.label, order: c.order, win: w, n: K, power: combatPowerOfSave(s) * K } satisfies Row));
     }
     if (want('endless')) for (const [gi, g] of [{ rebirths: 1, hogyoku: 0 }, { rebirths: 5, hogyoku: 0 }, { rebirths: 5, hogyoku: 150 }].entries()) for (const lv of [1, 5, 10, 15, 20]) {

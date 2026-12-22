@@ -1,5 +1,5 @@
 // 스토리 난이도 측정 몸 고르기 (GDD 6-8 어려움·7-16, C.958): 일반 = 그 스테이지에 처음 닿은 몸 · 어려움 = HARD_AT 표(1챕터 = 4단계 몸 — 사용자 2026-12-08 "어려움 모험 1챕터는 일반 모험 4단계 난이도 정도로"),
-// 어려움 8챕터 = 일반을 다 깬 뒤 환생·붕옥으로 더 키운 몸. 종족 분기 없음
+// 어려움 6챕터부터 = 환생·붕옥으로 더 키운 몸(일반 6~8챕터 몸은 노력치 상한이라 전투력이 같다 — 어려움이 일반보다 세려면 더 키워야 한다). 종족 분기 없음
 import { STAT_IDS } from '../../src/data/schema';
 import { STAGES } from '../../src/data/adventure';
 import type { StageDiff } from '../../src/engine/difficulty';
@@ -11,12 +11,14 @@ import type { EntryBody } from './storyChain';
 
 export interface PlayerFile { player: number; entries: EntryBody[]; final: SaveData }
 export interface Grow { rebirths: number; hogyoku: number }
-/** 어려움 1~7챕터를 도전하는 몸 = 일반 이 스테이지에 처음 닿은 몸 (provisional 측정 가정) */
-export const HARD_AT: Readonly<Record<number, string>> = { 1: '3-2', 2: '3-6', 3: '3-9', 4: '4-3', 5: '5-1', 6: '6-1', 7: '7-2' };
-/** 어려움 8챕터를 도전하는 몸 (provisional 측정 가정): 이 스테이지부터 이만큼 키운 몸 */
-export const HARD8_GROW: readonly { from: string; grow: Grow }[] = [
-  { from: '8-1', grow: { rebirths: 1, hogyoku: 0 } },
-  { from: '8-4', grow: { rebirths: 3, hogyoku: 0 } },
+/** 어려움 1~5챕터를 도전하는 몸 (3챕터부터 일반 그 챕터를 깬 뒤) = 일반 이 스테이지에 처음 닿은 몸 (provisional 측정 가정) */
+export const HARD_AT: Readonly<Record<number, string>> = { 1: '3-2', 2: '3-6', 3: '4-1', 4: '5-2', 5: '6-3' };
+/** 어려움 6~8챕터를 도전하는 몸 (provisional 측정 가정): 이 스테이지부터 이만큼 키운 몸 */
+export const HARD_GROW: readonly { from: string; grow: Grow }[] = [
+  { from: '6-1', grow: { rebirths: 1, hogyoku: 0 } },
+  { from: '7-1', grow: { rebirths: 2, hogyoku: 0 } },
+  { from: '8-1', grow: { rebirths: 3, hogyoku: 0 } },
+  { from: '8-4', grow: { rebirths: 4, hogyoku: 0 } },
   { from: '8-7', grow: { rebirths: 5, hogyoku: 0 } },
   { from: '8-10', grow: { rebirths: 5, hogyoku: 30 } },
 ];
@@ -55,6 +57,6 @@ export function bodyFor(f: PlayerFile, stage: string, diff: StageDiff): EntryBod
   const next = f.entries.find((b) => b.stage === HARD_AT[ch]);
   if (next) return { ...next, stage };
   const at = (id: string) => STAGES.findIndex((s) => s.id === id);
-  const save = growBody(f.final, HARD8_GROW.filter((g) => at(g.from) <= at(stage)).at(-1)!.grow);
+  const save = growBody(f.final, HARD_GROW.filter((g) => at(g.from) <= at(stage)).at(-1)!.grow);
   return { ...own, save, power: combatPowerOfSave(save) };
 }

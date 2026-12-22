@@ -62,7 +62,7 @@ export function runStory(): void {
   for (const c of contentCells()) {
     const K = c.group === 'daily' ? 2 : c.group === 'rank' ? 4 : 1;
     let w = 0;
-    for (const f of files) { const s = c.body(f); for (let k = 0; k < K; k++) if (c.play(s, 300000 + f.player * 1009 + k * 7919 + c.order * 31)) w++; }
+    for (const f of files) { const s = c.body(f); for (let k = 0; k < K; k++) if (c.play(s, 300000 + f.player * 1009 + k * 7919 + c.order * 31).win) w++; }
     const win = w / (files.length * K);
     const [lo, hi] = G.content[c.group === 'tower' ? (c.label.includes('보스') ? 'towerBoss' : c.label.includes('강적') ? 'towerElite' : 'towerNormal') : c.group === 'rank' ? (c.id === '10' ? 'rank10' : c.id === '1' ? 'rank1' : 'rank') : c.group] ?? [0, 1];
     const wall = G.walls.includes(c.id) && (c.group === 'boss' || c.group === 'raid' || c.group === 'tower');

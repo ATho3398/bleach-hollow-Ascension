@@ -35,9 +35,9 @@ describe('C.123 C.118 뒤 밸런스 목표 맞추기', () => {
 
   it('탑 강적 층 = 층 R·A 의 강적 배율 × eliteScale (코딩 F — 옛 ★ 구간 보정 eliteScaleByBand 삭제)', () => {
     const f = towerFloor(15);
-    expect(f.floorMult).toBeCloseTo(TX.eliteScale);
+    expect(f.floorMult).toBeCloseTo(TX.eliteScaleByFloor[15] ?? TX.eliteScale); // C.958 강적 층마다 다시 잼
     expect(towerFloorMultiplier(25)).toBeCloseTo(TX.eliteScaleByFloor[25]!); // C.908 강적 층마다 덮어쓰기 (25층 1.5)
-    expect(towerFloorMultiplier(35)).toBeCloseTo(TX.eliteScale);
+    expect(towerFloorMultiplier(35)).toBeCloseTo(TX.eliteScaleByFloor[35] ?? TX.eliteScale);
   });
 
   it('체인 보상 수치는 C.118 그대로 (66장 사용자: 수정하지 말 것)', () => {

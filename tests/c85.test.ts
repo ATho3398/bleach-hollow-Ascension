@@ -71,7 +71,7 @@ describe('36장 4·5번: 층 구성·★·배율', () => {
   });
   it('층 배율 = 종류 배율만 (코딩 F: 층 세기 = 층 R·A — 옛 구간 +4%·finalFloorBonus 삭제)', () => {
     expect(towerFloorMultiplier(1)).toBeCloseTo(1);
-    expect(towerFloorMultiplier(5)).toBeCloseTo(TX.eliteScale);
+    expect(towerFloorMultiplier(5)).toBeCloseTo(TX.eliteScaleByFloor[5] ?? TX.eliteScale);
     expect(towerFloorMultiplier(49)).toBeCloseTo(1);
     expect(towerFloorMultiplier(50)).toBeCloseTo(TX.bossScaleByFloor[50] ?? TX.bossScale);
   });
@@ -79,7 +79,7 @@ describe('36장 4·5번: 층 구성·★·배율', () => {
     const boss = towerFloor(10);
     const kb = stageEnemyScale(boss.ra.R, boss.ra.A, 'normal');
     expect(boss.enemy.hpInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.hpInAttacks * kb.hp * boss.floorMult);
-    expect(boss.enemy.attackInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.attackInAttacks * kb.attack * boss.floorMult);
+    expect(boss.enemy.attackInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.attackInAttacks * kb.attack * boss.floorMult * (TX.attackByFloor[10] ?? 1)); // C.958 공격만 층마다
   });
   it('탑 전투: 체력 가득, ★ 기준 능력치, 보스 층은 보스 재료(페이즈·기믹·시간)', () => {
     const s = createTowerCombat(towerFloor(25), { playerStartHpFraction: 0.3 }, 7);

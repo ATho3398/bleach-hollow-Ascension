@@ -21,17 +21,19 @@ describe('코딩 F 탑 층 R·A', () => {
     expect(towerFloorRA(50).A).toBe(contentStageRA('8-12').A);
     expect(stageEquivOf(towerFloorRA(40).R)).toBe('6-1');
   });
-  it('층 배율 = 강적 층 eliteScale · 보스 층 bossScale(20층 0.7) · 보통 층 1', () => {
+  it('층 배율 = 강적·보스 층은 층마다 표(없으면 eliteScale·bossScale) · 보통 층 1', () => {
     expect(towerFloorMultiplier(3)).toBe(1);
-    expect(towerFloorMultiplier(15)).toBe(TX.eliteScale);
-    expect(towerFloorMultiplier(20)).toBe(0.7);
-    expect(towerFloorMultiplier(30)).toBe(TX.bossScale);
+    expect(towerFloorMultiplier(15)).toBe(TX.eliteScaleByFloor[15] ?? TX.eliteScale); // C.958 층마다 다시 잼
+    expect(towerFloorMultiplier(20)).toBe(TX.bossScaleByFloor[20]);
+    expect(towerFloorMultiplier(30)).toBe(TX.bossScaleByFloor[30] ?? TX.bossScale);
+    for (const [n, v] of Object.entries(TX.attackByFloor)) { expect(Number(n) % 5).toBe(0); expect(v).toBeGreaterThan(0); }
   });
   it('20층 적(canyon-king) 체력·공격 = 바탕 × 층 R·A 배율(보스 = normal 분류) × 층 배율', () => {
     const f = towerFloor(20);
     const k = stageEnemyScale(f.ra.R, f.ra.A, 'normal');
     expect(f.bossId).toBe('canyon-king');
-    expect(f.enemy.hpInAttacks).toBeCloseTo(getBoss('canyon-king').enemy.hpInAttacks * k.hp * 0.7);
+    expect(f.enemy.hpInAttacks).toBeCloseTo(getBoss('canyon-king').enemy.hpInAttacks * k.hp * TX.bossScaleByFloor[20]!);
+    expect(f.enemy.attackInAttacks).toBeCloseTo(getBoss('canyon-king').enemy.attackInAttacks * k.attack * TX.bossScaleByFloor[20]! * (TX.attackByFloor[20] ?? 1));
     expect(towerStar(20)).toBe(4);
   });
   it('10층마다 첫 클리어 영웅 장신구 1개', () => {

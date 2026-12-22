@@ -5,6 +5,7 @@
 //  - 번호 쟁탈전: No.10 R200 → No.1 R575 · A 1 → 2.0 (번호 사이 로그 보간)
 // 수치는 전부 BALANCE.provisional.adventure.content. 종족 무관.
 import { BALANCE } from '../config/balance';
+import { recommendedPower } from './combatPower';
 import { MAX_DIFFICULTY, stageEnemyScale, stageRA, starForR } from './difficulty';
 
 const CX = BALANCE.provisional.adventure.content;
@@ -51,6 +52,21 @@ export function stageEquivOf(R: number): string {
   let best = STAGES[0]!;
   for (const s of STAGES) if (Math.abs(Math.log(s.R / R)) < Math.abs(Math.log(best.R / R))) best = s;
   return best.id;
+}
+
+/** 스토리가 아닌 콘텐츠의 권장 전투력 (C.958, GDD 6-8 — provisional): 그 R 이 스토리(고정표 refR)의 어디쯤인지 찾아 그 스테이지 권장 전투력(adventure.recPower, 측정값) 사이를 로그 보간.
+ *  표 밖(1-1 아래·8-12 위)은 끝 값 × 기준 몸 전투력 비 */
+export function contentRecommendedPower(R: number): number {
+  const rec = BALANCE.provisional.adventure.recPower.normal;
+  const pts = STAGES.map((s) => ({ R: s.R, p: rec[s.id] ?? recommendedPower(s.R) })).sort((a, b) => a.R - b.R);
+  let i = pts.findIndex((q) => q.R >= R);
+  if (i <= 0) {
+    const end = i < 0 ? pts[pts.length - 1]! : pts[0]!;
+    return Math.round((end.p * recommendedPower(R)) / recommendedPower(end.R) / 10) * 10;
+  }
+  while (i > 1 && pts[i - 1]!.R === pts[i]!.R) i--;
+  const a = pts[i - 1]!, b = pts[i]!;
+  return Math.round(a.p * Math.pow(b.p / a.p, Math.log(R / a.R) / Math.log(b.R / a.R)) / 10) * 10;
 }
 
 // ── 탑 ──

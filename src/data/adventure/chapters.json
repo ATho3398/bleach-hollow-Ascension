@@ -85,15 +85,15 @@
         },
         {
           "id": "2-5",
-          "rec": "t2"
+          "rec": "t3"
         },
         {
           "id": "2-6",
-          "rec": "t2"
+          "rec": "t3"
         },
         {
           "id": "2-7",
-          "rec": "t2"
+          "rec": "t3"
         }
       ]
     },
@@ -110,39 +110,39 @@
         },
         {
           "id": "3-2",
-          "rec": "t3"
+          "rec": "t4"
         },
         {
           "id": "3-3",
-          "rec": "t3"
+          "rec": "t4"
         },
         {
           "id": "3-4",
-          "rec": "t3"
+          "rec": "t4"
         },
         {
           "id": "3-5",
-          "rec": "t3"
+          "rec": "t4"
         },
         {
           "id": "3-6",
-          "rec": "t3"
+          "rec": "t4"
         },
         {
           "id": "3-7",
-          "rec": "t3"
+          "rec": "t4"
         },
         {
           "id": "3-8",
-          "rec": "t4"
+          "rec": "ascended"
         },
         {
           "id": "3-9",
-          "rec": "t4"
+          "rec": "ascended"
         },
         {
           "id": "3-10",
-          "rec": "t4"
+          "rec": "ascended"
         }
       ]
     },
@@ -160,31 +160,31 @@
       "stages": [
         {
           "id": "4-1",
-          "rec": "t4"
+          "rec": "ascended"
         },
         {
           "id": "4-2",
-          "rec": "t4"
+          "rec": "rankLow"
         },
         {
           "id": "4-3",
-          "rec": "t4"
+          "rec": "rankLow"
         },
         {
           "id": "4-4",
-          "rec": "ascended"
+          "rec": "rankLow"
         },
         {
           "id": "4-5",
-          "rec": "ascended"
+          "rec": "rankLow"
         },
         {
           "id": "4-6",
-          "rec": "ascended"
+          "rec": "rankLow"
         },
         {
           "id": "4-7",
-          "rec": "ascended"
+          "rec": "rankMid"
         }
       ]
     },
@@ -202,27 +202,27 @@
       "stages": [
         {
           "id": "5-1",
-          "rec": "rankLow"
+          "rec": "rankMid"
         },
         {
           "id": "5-2",
-          "rec": "rankLow"
+          "rec": "rankMid"
         },
         {
           "id": "5-3",
-          "rec": "rankLow"
+          "rec": "rankHigh"
         },
         {
           "id": "5-4",
-          "rec": "rankLow"
+          "rec": "rankHigh"
         },
         {
           "id": "5-5",
-          "rec": "rankLow"
+          "rec": "rankHigh"
         },
         {
           "id": "5-6",
-          "rec": "rankLow"
+          "rec": "rankHigh"
         }
       ]
     },
@@ -240,23 +240,23 @@
       "stages": [
         {
           "id": "6-1",
-          "rec": "rankMid"
+          "rec": "rankHigh"
         },
         {
           "id": "6-2",
-          "rec": "rankMid"
+          "rec": "rankHigh"
         },
         {
           "id": "6-3",
-          "rec": "rankMid"
+          "rec": "rankHigh"
         },
         {
           "id": "6-4",
-          "rec": "rankMid"
+          "rec": "rankHigh"
         },
         {
           "id": "6-5",
-          "rec": "rankMid"
+          "rec": "evMax"
         }
       ]
     },
@@ -274,23 +274,23 @@
       "stages": [
         {
           "id": "7-1",
-          "rec": "rankHigh"
+          "rec": "evMax"
         },
         {
           "id": "7-2",
-          "rec": "rankHigh"
+          "rec": "evMax"
         },
         {
           "id": "7-3",
-          "rec": "rankHigh"
+          "rec": "evMax"
         },
         {
           "id": "7-4",
-          "rec": "rankHigh"
+          "rec": "evMax"
         },
         {
           "id": "7-5",
-          "rec": "rankHigh"
+          "rec": "evMax"
         }
       ]
     },
@@ -320,39 +320,39 @@
         },
         {
           "id": "8-4",
-          "rec": "hogyoku"
+          "rec": "evMax"
         },
         {
           "id": "8-5",
-          "rec": "hogyoku"
+          "rec": "evMax"
         },
         {
           "id": "8-6",
-          "rec": "hogyoku"
+          "rec": "evMax"
         },
         {
           "id": "8-7",
-          "rec": "hogyoku"
+          "rec": "evMax"
         },
         {
           "id": "8-8",
-          "rec": "hogyoku"
+          "rec": "evMax"
         },
         {
           "id": "8-9",
-          "rec": "hogyoku"
+          "rec": "evMax"
         },
         {
           "id": "8-10",
-          "rec": "transcend"
+          "rec": "evMax"
         },
         {
           "id": "8-11",
-          "rec": "transcend"
+          "rec": "evMax"
         },
         {
           "id": "8-12",
-          "rec": "transcend"
+          "rec": "evMax"
         }
       ]
     }

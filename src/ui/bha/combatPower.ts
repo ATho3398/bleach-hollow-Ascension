@@ -1,7 +1,8 @@
 // 전투력 표시 부품 (GDD 8-1·6-8·14절 v6.495, C.764): 방 상태 박스 줄 · 능력치 창 맨 위 줄 · 고르는 화면 '권장 전투력 n' (비교 색) · 바뀌면 +/− 숫자가 잠깐 떠오름.
 // 종족 무관 — 숫자는 엔진 combatPower(능력치 창과 같은 출처). 모양은 room.css·screens-lcd.css 의 .bha-power* (기존 토큰만)
 import { BALANCE } from '../../config/balance';
-import { powerGrade, powerText, recommendedPower } from '../../engine/combatPower';
+import { powerGrade, powerText } from '../../engine/combatPower';
+import { contentRecommendedPower } from '../../engine/contentLevels';
 import { el, icon } from './dom';
 
 /** 지난번에 보여 준 전투력 (캐릭터 키별 — 화면을 다시 그려도 바뀐 몫만 뜬다). 처음 보는 키는 떠오름 없음 */
@@ -34,9 +35,9 @@ export function powerRow(power: number, key: string, cls: string): HTMLElement {
   return row;
 }
 
-/** 권장 전투력 줄 '권장 전투력 1,813' — 내 전투력과 비교 색(이상 초록 · 80~100% 노랑 · 그 아래 빨강). R = 그 난이도 적 기준 능력치 */
+/** 권장 전투력 줄 '권장 전투력 1,813' — 내 전투력과 비교 색(이상 초록 · 80~100% 노랑 · 그 아래 빨강). R = 그 난이도 적 기준 능력치 (같은 세기 스토리 스테이지의 권장 값, C.958) */
 export function recPowerLine(mine: number, R: number, cls = ''): HTMLElement {
-  return recPowerLineOf(mine, recommendedPower(R), cls);
+  return recPowerLineOf(mine, contentRecommendedPower(R), cls);
 }
 
 /** 권장 전투력 줄 — 권장 값을 바로 받는다 (스토리 스테이지 = 측정 표, C.958) */
