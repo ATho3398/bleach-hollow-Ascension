@@ -2,7 +2,18 @@
 
 - 기준 커밋 `3f2f167`(C.931). 줄 번호는 이 커밋 기준이라 밀릴 수 있다 — **심볼 이름으로 찾는다**.
 - 마스터 지시로 도중에 멈췄다(코딩515·516 이 실제로 나눔). 파일마다 "시험함 / 설계만 / 미확인"을 그대로 적었다. 미확인 단계는 그대로 믿지 말고 `npx tsc --noEmit` 과 관련 테스트로 확인한다.
-- 도구 원문은 끝 부록에 있다. 임시 폴더에서 쓰던 것이라 경로(`<도구>`)는 자기 폴더로 바꿔 쓴다.
+- 한눈에:
+
+| 원본 | 단계 | 새 파일 | 가장 큰 새 파일 | 시험 | 아직 안 본 것 |
+|---|---|---|---|---|---|
+| src/game.ts | 준비 1 + 이동 8 | 25 | migrations.ts 525줄 | 8단계 모두 옮김, 단계마다 tsc 오류 0 | 옮긴 뒤 테스트·세이브 전후 비교·빌드 |
+| combat.ts | 준비 1 + 이동 8 | 23 | paramTypes 515줄 | 이동 안 함(설계만). 전투 해시 기준값은 두 번 같음 | 이동 전부 |
+| app.ts·battleView.ts | 준비 1 + 전투 10 + 앱 12 + 마무리 1 | 24 | battle/react.ts 488줄 | 최종 상태만 tsc 오류 0 | 단계별 중간 상태·테스트·화면 |
+| config/balance.ts | 2(+주석 정리·규칙 문구 2) | 11 | nest.ts 301줄 | 2단계까지 tsc·값 해시 같음·관련 테스트 43파일 통과 | 전체 테스트·balance:check |
+| scripts/balance.ts | 1 | 10 | — | 옮김, tsc 오류 1건 남음 | 새 출력 비교·테스트 |
+
+- **공통으로 제일 위험한 것**: 소스 파일을 글자로 읽는 테스트가 많다(game.ts 14개 · combat.ts 13개 · 화면 100개 넘음). 그냥 옮기면 깨지거나, `not.toContain` 은 빈 글을 보고 거짓으로 통과한다. **옮기기 전에 '나눈 파일을 합쳐 읽는 도우미'로 먼저 바꾼다.**
+- 도구 원문은 끝 부록에 있다. 임시 폴더에서 쓰던 것이라(저장소에 없는 파일은 못 받는다 — 세이브 표본 corpus.jsonl 은 크기 때문에 뺐고 capsetup.ts 로 다시 모은다) 경로(`<도구>`)는 자기 폴더로 바꿔 쓴다.
 
 
 ---
@@ -319,7 +330,266 @@ npx vite-node scripts/combat-hash.ts -- /tmp/after.json /tmp/before.json   # 옮
 
 # [ui] src/ui/app.ts · src/ui/battleView.ts
 
-(정리 중 — 곧 이 자리에 추가)
+## ui 나누기 — src/ui/app.ts · src/ui/battleView.ts (기준 3f2f167, C.931)
+
+줄 번호는 3f2f167 기준 참고용. 기준은 심볼 이름이다.
+
+### 0. 한눈에 — 된 것과 안 된 것
+| 항목 | 상태 |
+|---|---|
+| 두 파일 전체를 스크립트로 이동 (worktree `wt-ui`, 커밋 안 함) | 됨 — app.ts 3210 → 355줄, battleView.ts 2531 → 33줄 |
+| 모든 이동을 합친 상태의 `npx tsc --noEmit` | 오류 0 |
+| 단계별(`--upto N`) 중간 상태의 typecheck | **미확인** (전부 옮긴 최종 상태만 돌렸다) |
+| vitest | **하나도 안 돌림**. 소스 글자를 읽는 시험이 많아 그대로면 깨질 것으로 본다 (6절) |
+| 옮긴 본문 동일성 비교 · 모듈 평가 순서 비교 | **미확인** (방법만 적음) |
+| dev 서버 + Playwright 연기 시험 · 빌드 | **미확인** (서버를 띄우지 않았다) |
+
+범위가 중간에 줄어 여기서 멈췄다. typecheck 통과는 실행 동작이 같다는 증명이 아니다.
+
+### 1. 지금 구조
+**app.ts**: import 157줄 + 최상위 도우미 6개 + `startApp(host)` 클로저 하나(201~3210). export 는 `startApp` 뿐, 쓰는 곳은 `src/main.ts`.
+**battleView.ts**: 최상위 도우미·타입 16개(95~400) + `battleView(root, faction, s, opts)` 클로저 하나(402~2531).
+export = `ITEM_URGE_HP` `BattleViewBaseOptions` `BattleExit` `BattleViewOptions` `blockName` `blockAbbr` `battleView`. import 하는 곳은 src 에서 app.ts, 그 밖은 시험 파일.
+- 두 파일 모두 최상위 가변 전역(let)은 없다. 상태는 전부 클로저 안 let.
+- 모듈을 읽을 때의 자체 부작용은 없다(상수·함수 선언뿐). 대신 import 순서가 다른 모듈의 평가 순서를 정한다 (5절).
+- app.ts 클로저는 함수 선언이 많아 끌어올림(hoisting)에 기댄다. battleView 클로저는 DOM 만들기·붙이기·이벤트 등록이 const 사이에 섞여 **문장 순서가 곧 동작**이다.
+
+### 2. 방식 (두 파일이 다르다)
+- `ctx` 객체 하나를 만들어 각 파일의 `installX(ctx)` 에 넘긴다. 타입은 `app/ctx.ts` 의 `AppCtx`(97항목), `battle/ctx.ts` 의 `BattleCtx`(146항목).
+- 규칙: **둘 이상 파일이 쓰는 let 은 언제나 `ctx.이름`** 으로 읽고 쓴다. 지역 변수로 풀어 두면 옛 값이 남는다. 한 파일만 쓰는 let 은 그 파일의 지역 let 그대로.
+- **app = 끌어올리기(hoist)**: 함수·전용 상태만 파일로 옮기고, 최상위 문장(타이머·이벤트 등록·부팅)은 app.ts 에 원래 순서로 남긴다. install 11개는 `const root = dev.view` 바로 뒤에서 부른다. 다른 파일의 함수는 부를 때 `ctx.fn()` 으로 찾으므로 서로 불러도 import 순환이 없다. `testOn store nav dev root` 만 앞에서 풀어 쓴다.
+- **battle = 이어진 구간(inline)**: 클로저를 원래 순서 그대로 8토막 내어 차례로 실행한다. 앞 구간의 const·함수는 머리에서 풀어 쓰고(본문 그대로), 뒤 구간 것과 공유 let 만 `ctx.` 가 붙는다. 구간 순서를 바꾸면 안 된다.
+- 배럴: `battleView.ts` 가 `battle/types`·`battle/text` 의 옛 export 를 re-export 한다. 호출부를 새 경로로 옮긴 뒤(시험 포함) 걷는다. app.ts 는 `startApp` 이 남아 배럴이 필요 없다.
+- 새 파일은 `src/ui/app/`·`src/ui/battle/` 하위 폴더에 둔다. `tests/c826`·`c363`·`c602` 가 `src/ui` 바로 아래 .ts 만 훑으므로 그 목록에 새로 끼지 않는다(대신 새 파일은 그 검사에서 빠진다).
+
+### 3. 나눈 뒤 파일 (실제 이동 결과 줄 수)
+| 파일 | 줄 | | 파일 | 줄 |
+|---|---|---|---|---|
+| app.ts (뼈대) | 355 | | battleView.ts (뼈대+배럴) | 33 |
+| app/ctx.ts (타입만) | 140 | | battle/ctx.ts (타입만) | 178 |
+| app/labels.ts | 34 | | battle/types.ts | 79 |
+| app/chrome.ts | 232 | | battle/text.ts | 249 |
+| app/arena.ts | 360 | | battle/stage.ts | 279 |
+| app/special.ts | 256 | | battle/panel.ts | 249 |
+| app/growth.ts | 129 | | battle/script.ts | 245 |
+| app/help.ts | 152 | | battle/pause.ts | 137 |
+| app/title.ts | 296 | | battle/react.ts | 488 (가장 큼) |
+| app/tutorial.ts | 464 | | battle/draw.ts | 433 |
+| app/adventure.ts | 229 | | battle/input.ts | 189 |
+| app/expedition.ts | 360 | | battle/loop.ts | 277 |
+| app/expeditionEnd.ts | 243 | | | |
+| app/room.ts | 391 | | | |
+
+파일별 한 줄 역할은 plan JSON 의 `doc` (새 파일 첫 줄 주석으로도 들어간다).
+
+### 4-A. app.ts — 옮길 심볼과 상태
+상태 표는 **파일을 넘나드는 let 만**(= ctx 로 간다). 숫자는 그 파일에서 쓰는/읽는 선언 수. 파일 안 전용 let 은 `tools/facts.md`.
+
+##### labels.ts
+trackFaction, battleBasis, titleLabel, AUTO_STOP_TEXT, AUTO_STOP_CARE, ROOM_PREDECODE_DELAY_MS
+
+##### chrome.ts (322~1469줄)
+WCHIP_TAP, WCHIP_SHOW, wchip, wchipTap, tickWandererChip, tickCorner, goWanderer, TUTORIAL_SKIP_SCREENS, tutSkipBtn, canSkipTutorial, askSkipTutorial, tickTutorialSkip, rotate, rotateCard, rotateTimer, rotateEvent, renderRotateCard, askReturnToTitle, trapWanted, trapId, armBackTrap, tryArmBackTrap
+
+##### arena.ts (592~3169줄)
+lastPractice, lastArena, renderTest, testBattle, arenaBattle, practiceScreen, askAscension, practiceArena, trackLockedText, rankScreen, runRankBattle, runAscensionBattle
+
+##### special.ts (2114~2385줄)
+specialTab, towerScreen, raidRuns, raidCaption, startRaid, prepareRaidEnd, startSpecialRun, towerBattle, runTower
+
+##### growth.ts (1808~1914줄)
+renderHogyoku, renderFusionConfirm, doFusion, renderTraining, trainLocked, playTraining, renderRebirth, doRebirth
+
+##### help.ts (1040~1158줄)
+saveProgress, helpFaction, tutorialFor, openHelp, guideReplays, tutorialDemo, runTutorialDemo, settingsReturnTab, settingsOpener, bindSlotSettings, reloadSlot
+
+##### title.ts (473~1364줄)
+CLOUD_BLOCKED_SESSION_KEY, readBlockedFlag, writeBlockedFlag, closeBlocked, closeGate, onCloudBlocked, onCloudUnblocked, showLoginGate, titleScreen, renderTitle, exportOldSlot, renderSlotPick, renderSpecies, identityFlow, editIdentity, enterSlot
+
+##### tutorial.ts (602~1037줄)
+guideOpen, TUTORIAL_REWARD_TOAST_MS, recoverOpen, recoverFedHook, cureRewardToast, firstMealToast, runRecover, homeIntroOpen, forceAdventure, FORCE_HINT, homeIntroScenes, runHomeIntro, UNLOCK_GUIDE_ORDER, runGuide, runUnlockGuides, runActedGuide, runWandererGuide, runGearGuide, birthOpen, runBirth
+
+##### adventure.ts (1917~2110줄)
+askDying, askLowHp, careBlocked, chapterMapScreen, endlessRecOf, buildAdventure, launchAdventure, endlessDepartOpts, featureUnlockText, storyDepartOpts
+
+##### expedition.ts (2294~2651줄)
+sideBattleParams, armBattleItem, battleItemOpts, expBattleItemOpts, startTutorialRun, lastGround, resumeExpedition, warnOpen, runBattle, beginBattle, autoPilotOf, setAutoBlocksLive, afterBattle, showExpedition
+
+##### expeditionEnd.ts (2654~2855줄)
+breakthroughScreen, petNotes, showPetNotes, playEvolveCut, playPendingEvolution, resumePendingEvolution, settledEnds, settleExpeditionEnd, endExpedition, autoRunAfter, prepareExpeditionEnd
+
+##### room.ts (585~1805줄)
+resumeNote, hungryGreet, absence, idleReport, holdRoomGuides, skinUnlockQueue, skinUnlockOpen, nestScreen, spaLeaving, openSpa, roomOnlyToast, openMarket, worldAt, openWorldMap, renderWorldMap, departFromHome, renderRoom
+
+##### 뼈대에 남음
+testOn, store, save, slot, activeExp, confirmingTitle, nav, dev, root, lockedBack, tama, dress, playTick, tickPlay, awayAt, open, kept, keptFor, prebuildBox, keepSig, openKept, cloudFake, cloud, cloudUi, onCloudReplaced, persist, storageWarned, abandonNote, ABANDON_TOAST_MS, showAbandonCard, bootTitle, bootView, bootCards, afterBoot
+
+| 상태(let) | 주인 | 쓰는 곳 | 읽는 곳 |
+|---|---|---|---|
+| **save** | 뼈대 | title×3 arena | 뼈대×6 chrome×4 title×3 tutorial×7 help×8 room×2 adventure×5 special×6 expedition×7 expeditionEnd×3 arena×7 |
+| **slot** | 뼈대 | title×3 | 뼈대×5 chrome×4 title×2 help×3 room growth×2 arena×2 |
+| **activeExp** | 뼈대 | title×2 room adventure special×2 expedition×6 expeditionEnd | 뼈대×2 chrome×2 title |
+| **confirmingTitle** | 뼈대 | chrome | chrome×2 |
+| **playTick** | 뼈대 | 뼈대 title | 뼈대 |
+| **tutSkipBtn** | chrome | chrome | chrome×2 뼈대×2 |
+| **closeBlocked** | title | title×2 뼈대 | title×3 뼈대 |
+| **resumeNote** | room | title adventure×2 expedition | room |
+| **hungryGreet** | room | title room arena | room |
+| **absence** | room | title room arena | title room arena |
+| **idleReport** | room | title room | room |
+| **holdRoomGuides** | room | expeditionEnd×2 | room |
+| **recoverOpen** | tutorial | tutorial | tutorial×2 room×2 |
+| **recoverFedHook** | tutorial | tutorial room | tutorial room |
+| **homeIntroOpen** | tutorial | tutorial | tutorial room |
+| **forceAdventure** | tutorial | tutorial | room×2 |
+| **settingsReturnTab** | help | help title | help |
+| **rotate** | chrome | title chrome | chrome×2 |
+
+모듈 사이 호출:
+- 뼈대 → chrome, room, title
+- chrome → 뼈대, room, title, help
+- title → 뼈대, help, chrome, room, expedition, expeditionEnd
+- tutorial → 뼈대, room
+- help → 뼈대, tutorial, title
+- room → title, adventure, 뼈대, arena, special, expedition, tutorial, help, growth, chrome
+- growth → 뼈대, room, adventure
+- adventure → 뼈대, expedition, help
+- special → help, adventure, 뼈대, expedition
+- expedition → 뼈대, adventure, help, expeditionEnd, special
+- expeditionEnd → 뼈대, room, special
+- arena → 뼈대, room, title, expeditionEnd, help, expedition, growth, adventure
+
+이름 있는 것 말고 뼈대에는 최상위 문장(저장소 정리, storage/visibilitychange/popstate 등록, setInterval, onAppAway, runBootLoad)이 원래 순서로 남는다.
+
+### 4-B. battleView.ts — 옮길 심볼과 상태
+각 구간은 표의 첫 심볼부터 다음 구간 첫 심볼 앞까지 **문장까지 통째로**.
+##### types.ts
+ITEM_URGE_HP, BattleViewBaseOptions, BattleExit, BattleViewOptions
+
+##### text.ts
+AUTO_RESULT_MS, gearActiveText, blockName, blockAbbr, eventBlockLabel, elemText, LogLine, catWord, eventLine, safeStorage, statusChip, setMeterValue
+
+##### stage.ts (404~648줄)
+bf, labels, p, enemy, enemyName, top, capNow, overTierName, hardName, cap, fx, fillElementChip, elementChip, foeElDot, fillFoeElDot, foeName, foeTitle, foeHead, fieldTags, patternView, patternChipEl, phaseChip, phaseText, minionText, minionChip, castGauge, stanceGauge, sealGauge, guardGauge, weakenGauge, blockedUntil, blockedDamage, heads, foeHeads, meHeads, totals, foe, heroArt, hero, secondArtKey, secondArt, heroSecond, heroAnimBase, heroAnim, liveData, liveFlame, foeAnim, hpBar, enemyHp, shownMaxHp, playerHp, foeImmortal, drawEnemyHp, execLines, execShown, drawExecLines, meMarks, foeMarks, unit, execAcc, units, foeUnit, execRing, petId, petEl, pet2Id, pet2El, floats, log, arena, fxFlash, fxLayer, voidChip, meStatus
+
+##### panel.ts (651~872줄)
+tray, trayNote, libOn, auraEl, libBtn, libTime, hintFull, hintDuring, libChip, libChipValue, libChipName, libChipRoot, marks, stanceKit, stanceBtn, stanceShown, kitLine, cineCaption, cineCapTimer, libCut, libReadyNotice, libReadyRose, bankaiAura, guardShield, actBtn, guardBtn, guardNameEl, guardBar, guardFill, itemBtn, gearBtn, roles, legendRow, controls, paused, overlayOpen, armedItem, tutorialOpen, stopped, autoOn, autoResultTimer, releaseAutoLock, unhold, unaway, unflip, stop, halted, pauseBtn, helpBtn, timeNum, timeEl, bar, quitBtn, logBtn, riskChipValue, riskChipRoot, riskRel, kitRelBtn, riskDrn, riskChipName, riskChipExtra, flashVoid, flashHit, topRow, v2, app, quit
+
+##### script.ts (875~1103줄)
+overlayEl, showOverlay, hideOverlay, ovMark, tutorial, tutorialPractice, tutorialAuto, syncPausedLook, scripted, SCRIPT_ACT_DELAY_MS, scriptReady, scriptCard, scriptCardStage, scriptAckOpen, SCRIPT_CARDS, scriptHold, scriptPending, scriptResumed, scriptWants, pumpScriptInput, syncScript, evoOffNote, scriptVars, scriptStepOf, scriptAckNear, scriptBackFrom, scriptReview, startTutorial, openHelp, trayFlip, applyTrayFlip, onTrayFlip
+
+##### pause.ts (1107~1223줄)
+unregPause, setPaused, heldByApp, awayPause
+
+##### react.ts (1225~1685줄)
+lines, say, floatCount, petFloatCount, hurtCount, floatGroup, pool, probe, note, spawnFloat, nudgeFloatGroup, FLASH_CLASSES, flash, shake, cues, heroBodyKey, stagesOf, familyFx, bodySlot, foeRigLook, foePack, foeBodyKey, heavyPixel, attack, n0, myUnit, hurtUnit, blockFloats, kitClone, cloneSeq, cloneSeqTimer, stanceClone, heavyGuarded, heavyInFlight, heldBlock, react
+
+##### draw.ts (1689~2098줄)
+down, indexOfUid, blockEls, placedAt, seeded, startReveal, runSig, settleUntil, spawnMs, spawnDurMs, runEls, cutEls, noteKey, releaseArt, makeBlock, fireAway, drawTray, wrapNote, meterCache, placeLegend, setAttr, setTitle, drawHud
+
+##### input.ts (2101~2272줄)
+queue, slotOf, libDown, overLib, canAct, pressAct, pickItem, endPress, pressExecRing, EXEC_RING_START, drawExecRing, offToldAt, tellEvoOff, drawPtr, isDrawBlock, endDraw, offKeys
+
+##### loop.ts (2275~2530줄)
+ended, showResult, tickMs, acc, fxHalted, last, frame, encounter, stats, showElementBand, encounterOverlay, encounterDone, offEncounter, endEncounter
+
+##### 뼈대에 남음
+없음 (ctx 만들기 + install 8개)
+
+| 상태(let) | 주인 | 쓰는 곳 | 읽는 곳 |
+|---|---|---|---|
+| **blockedUntil** | stage | react | draw |
+| **blockedDamage** | stage | react | draw |
+| **execAcc** | stage | loop | input |
+| **stanceShown** | panel | draw | draw |
+| **cineCaption** | panel | draw | draw |
+| **cineCapTimer** | panel | draw | draw |
+| **paused** | panel | pause | panel script pause×4 |
+| **overlayOpen** | panel | script×3 pause input loop×3 | panel script pause×4 loop |
+| **armedItem** | panel | input | draw loop |
+| **tutorialOpen** | panel | script | script loop |
+| **stopped** | panel | panel | panel script pause×3 input×7 loop |
+| **autoOn** | panel | loop | loop×2 |
+| **autoResultTimer** | panel | loop | loop×2 |
+| **releaseAutoLock** | panel | loop | loop×2 |
+| **unhold** | panel | pause | panel |
+| **unaway** | panel | pause | panel pause |
+| **unflip** | panel | script | panel script |
+| **riskChipValue** | panel | panel | panel draw |
+| **riskChipRoot** | panel | panel | draw |
+| **overlayEl** | script | script×2 | script×2 loop×2 |
+| **tutorial** | script | script pause | script pause react draw loop |
+| **scriptReady** | script | loop | script |
+| **scriptCard** | script | script×3 pause loop | script×2 pause loop |
+| **scriptPending** | script | script | script×2 loop |
+| **scriptResumed** | script | script loop | loop |
+| **trayFlip** | script | script | script×2 input |
+| **heavyInFlight** | react | react | loop |
+| **down** | draw | input×2 | draw input×2 |
+| **acc** | loop | loop | react loop×2 |
+
+모듈 사이 호출:
+- script → draw
+- pause → panel, script
+- react → stage
+- draw → stage, script
+- input → panel, draw, script
+- loop → script, panel, react, stage, draw, input
+
+뒤 구간을 앞에서 부르는 것(원래도 나중에 실행): script → draw 의 `drawHud`/`drawTray`, 해방·초월 버튼·script → input 의 `queue`, pause·script → react 의 `attack`. 모두 `ctx.` 로 늦게 찾는다.
+
+### 5. 순환 · 초기화 순서
+- 나눈 파일끼리의 import 는 `labels`/`types`/`text` 와 `import type ./ctx` 뿐이다(grep 확인). `app/*` → `app.ts`, `battle/*` → `battleView.ts` 로 되돌아가는 import 도 없다. 그래서 **나눈 파일들 안에는 새 실행 시 순환이 없다**. 저장소 전체 import 그래프의 기존 순환 계산은 하지 않았다(미확인).
+- `app/arena·expedition·help·special` 은 `../battleView` 를 import 한다(한 방향).
+- TDZ 가 "undefined 호출"로 바뀐다: 원래는 선언 전 접근이 ReferenceError, ctx 는 `undefined`. 타입도 못 잡는다(`as unknown as AppCtx`). install 위치·구간 순서를 바꿀 때 가장 위험하다.
+- app: `installAfter: root` 를 앞당기면 안 된다 — prelude 가 `nav dev root` 를 바로 읽는다. `const nav`·`dev` 의 콜백은 `ctx.askReturnToTitle`·`ctx.rotateEvent` 를 나중에 부르므로 괜찮다. `tama`·`persist`·`open`·`cloud`·`cloudUi` 는 install 뒤에 생기므로 모듈에서 풀어 쓰지 말고 `ctx.` 로만.
+- 초기값이 일찍 계산되는 것 3개(스크립트 경고): `WCHIP_SHOW`(같은 파일 `WCHIP_TAP` 만 읽음), `UNLOCK_GUIDE_ORDER`(import 상수), `trapId`(Date.now·Math.random — 실행 시점과 난수 호출 순서가 조금 앞당겨짐, 값은 표지용). 그 밖의 옮긴 let/const 초기값에는 걸린 것이 없다.
+- battle: `Object.assign(ctx, …)` 가 구간 **끝**에 있다. 구간 안 문장이 앞 구간 함수를 바로 불러 그 함수가 이 구간 const 를 읽으면 undefined 다. 스크립트의 정적 검사는 0건. 콜백을 거친 동기 호출까지 보장하지는 않으니 브라우저 확인이 필요하다.
+- app.ts 에서 import 가 빠져 새 파일로 가면 **다른 모듈의 평가 순서가 바뀐다**. CSS 는 거의 전부 main.ts 가 직접 import 해 영향이 작아 보이지만, 로드 시 등록을 하는 모듈이 있는지는 미확인.
+
+### 6. 가장 큰 걸림돌 — 소스 글자를 읽는 시험
+`tests/` 의 100개가 넘는 파일이 `src/ui/app.ts`·`src/ui/battleView.ts` 를 글자로 읽어 `toContain`·정규식·함수 잘라 보기로 검사한다. 코드가 다른 파일로 가고 `save` 가 `ctx.save` 가 되면 동작이 같아도 깨진다. 목록: `grep -lE "ui/(app|battleView)\.ts" -r tests`.
+권장(**설계만, 안 해 봄**): 이동 전에 시험 도우미 하나를 둔다 — 두 경로를 읽으면 뼈대 + 나눈 파일을 원래 순서로 이어 붙이고 `ctx.` 를 지운 글자를 돌려준다(`이름: ctx.이름` → `이름` 도).
+- 방법 1: 시험들의 읽기를 도우미로 바꾼다(정직하지만 100개 넘게 고침).
+- 방법 2: vitest `setupFiles` 에서 `node:fs` 의 `readFileSync` 를 그 두 경로만 감싼다(시험 안 고침, 숨은 동작이라 주석 필수).
+- "없어야 한다"(`not.toContain`) 시험은 이어 붙이지 않으면 **거짓 초록**이 된다. c826 은 app.ts·battleView.ts 말고 `src/ui` 바로 아래에서 battleView 를 여는지 보므로 `src/ui/app/` 도 보게 넓혀야 뜻이 산다.
+
+### 7. 단계 (한 단계 = 커밋 하나)
+| 단계 | 할 것 | 상태 |
+|---|---|---|
+| 0 | 6절 시험 도우미. src 는 안 바꾼다 | 설계만 |
+| B1~B2 | battle `types`, `text` (순수, 가장 안전) | 최종 상태만 tsc 통과 |
+| B3~B10 | `stage` → `panel` → `script` → `pause` → `react` → `draw` → `input` → `loop` | 최종 상태만 tsc 통과 |
+| A1 | app `labels` (순수) | 최종 상태만 tsc 통과 |
+| A2~A12 | `chrome` `arena` `special` `growth` `help` `title` `tutorial` `adventure` `expedition` `expeditionEnd` `room` | 최종 상태만 tsc 통과 |
+| 끝 | CLAUDE.md 폴더 구조·"큰 파일" 목록 갱신, 배럴 걷기 | 설계만 |
+
+- 순서는 plan JSON 의 modules 순서. `--upto N` 이 앞 N개만 옮긴 상태를 만든다. ctx 타입은 단계마다 다시 만들어진다.
+- 단계마다: `npx tsc --noEmit` → 관련 시험(위 grep 목록, battle 은 `bha-battle`·`c103`·`family`) → 8절. 되돌리기 = 그 커밋 revert.
+- battle 을 중간 N 에서 끊으면 남은 문장은 battleView.ts 뼈대에 있다. inline 의 중간 단계는 특히 안 돌려 봤으니 막히면 B3~B10 을 한 커밋으로 묶는다.
+
+#### 스크립트
+```
+T=<도구>/tools
+node $T/split-closure.cjs <저장소> $T/plan-battle.json [--upto N]
+node $T/split-closure.cjs <저장소> $T/plan-app.json [--upto N]
+node $T/closure.cjs <저장소> <파일> <함수> [state|uses]   # 분석 표만
+```
+- **원본은 언제나 `git show HEAD:파일`** 이다. 커밋하지 않은 수정은 버려지고, 한 단계를 커밋하면 HEAD 가 이미 나뉜 파일이라 다음 `--upto` 가 깨진다. 단계별 커밋을 하려면 스크립트의 `HEAD` 를 나누기 전 커밋으로 고정한다. 그 사이 다른 세션이 두 파일을 고치지 않아야 한다.
+- 대상 폴더(`src/ui/app`, `src/ui/battle`)를 **지우고 다시 만든다**. 손으로 고친 것이 있으면 사라진다.
+- 새 심볼이 생겼으면: app 은 plan 의 `이름..이름` 범위 안이면 따라가고 밖이면 뼈대에 남는다. battle 은 구간 경계 이름만 살아 있으면 된다.
+- import 는 자동으로 갈라 붙이고 경로를 고친다(동적 import 포함). 빈 줄 3개 이상은 하나로 준다. scratchpad 는 지워질 수 있으니 쓸 거면 저장소로 옮긴다.
+
+### 8. 동작이 같다는 확인 (모두 **아직 안 함**)
+1. 본문 동일성: 새 파일들에서 `ctx.` 를 지우고 `이름: ctx.이름` 을 되돌린 뒤, 함수별 글자를 원본과 비교(import·install 머리·`const {…} = ctx`·`Object.assign` 줄 제외).
+2. 평가 순서: main.ts 에서 import 를 깊이 우선으로 따라간 모듈 순서를 전후 비교하고, 순서가 바뀐 것 중 최상위 부작용이 있는 모듈만 본다.
+3. 연기 시험: `npx vite --port 5192` + Playwright(Chromium 은 /opt/pw-browsers). 같은 세이브·고정 시계·고정 난수로 전후 두 번 — 둥지, 월드맵, 전투 한 판(조우 → 블록 누름 → 일시정지·계속 → 결과)에서 `#app` 의 DOM 을 떠 비교하고 콘솔 오류 0 확인. 전투는 프레임 시간에 따라 흔들리므로 구조·클래스 위주로 비교한다.
+4. 손으로 볼 것: 전투 중 ◀(뒤로), 앱 전환 뒤 일시정지, 세로 회전 멈춤, 각본 전투 [이전], 자동 진행 [중지], 처음 화면 → 다른 슬롯(`ctx.save` 교체).
+5. `npm run build`. 전투 매 프레임의 속성 읽기가 조금 는다 — 영향은 재지 않았다.
+
+### 9. worktree 상태
+`wt-ui` 에 두 파일을 끝까지 나눈 결과가 커밋 없이 남아 있다(`src/ui/app.ts`·`battleView.ts` 수정, `src/ui/app/`·`src/ui/battle/` 새 폴더). 실제 작업 세션은 이걸 참고본으로 보거나, 최신 HEAD 에 스크립트를 다시 돌리면 된다.
+
 
 ---
 
@@ -898,6 +1168,221 @@ const count=(t,m=new Map())=>{for(const l of t.split('\n')){const n=norm(l);if(n
 const nm=new Map();for(const f of ['src/config/balance.ts',...(fs.existsSync('src/config/balance')?fs.readdirSync('src/config/balance'):[]).map(x=>'src/config/balance/'+x)])count(fs.readFileSync(f,'utf8'),nm);
 if(fs.existsSync('docs/balance-history.md'))count(fs.readFileSync('docs/balance-history.md','utf8').replace(/^- /gm,'// '),nm);
 let miss=0;for(const [l,n] of count(fs.readFileSync(old,'utf8')))if((nm.get(l)||0)<n){miss++;console.log('빠진 줄',l.slice(0,140))}console.log('빠진 줄 수',miss);
+```
+
+</details>
+
+<details><summary>game-tools/split-game.cjs (7KB)</summary>
+
+```js
+// 사용: node split-game.cjs <저장소 루트> <plan.json> <단계 번호> [--dry]
+// src/game.ts 의 최상위 선언을 plan 대로 src/game/<file>.ts 로 줄 단위로 옮긴다. import 는 타입체커로 계산. 한 단계씩 순서대로 실행.
+const fs=require('fs'),path=require('path');
+const [root,planF,stepS]=process.argv.slice(2),dry=process.argv.includes('--dry');
+const ts=require(path.join(root,'node_modules/typescript'));
+const plan=JSON.parse(fs.readFileSync(planF,'utf8')).filter(p=>p.step===+stepS).map(p=>({...p,syms:p.syms.split(/\s+/)}));
+const G=path.join(root,'src/game.ts');
+const cfg=ts.parseJsonConfigFileContent(ts.readConfigFile(path.join(root,'tsconfig.json'),ts.sys.readFile).config,ts.sys,root);
+const prog=ts.createProgram([G],{...cfg.options,noEmit:true});
+const ck=prog.getTypeChecker(),sf=prog.getSourceFile(G),lines=sf.text.split('\n');
+const lineOf=p=>sf.getLineAndCharacterOfPosition(p).line;
+const imports=new Map(),mods=[];const reexports=[];const blocks=[];let prevEnd=-1,header=null;
+for(const s of sf.statements){
+  const a=prevEnd+1,b=lineOf(s.getEnd());
+  if(b<=prevEnd)throw Error('한 줄에 선언 둘: '+(b+1));
+  prevEnd=b;
+  if(ts.isImportDeclaration(s)){
+    if(header===null)header=lines.slice(0,lineOf(s.getStart())).join('\n');
+    const m=s.moduleSpecifier.text;if(!mods.includes(m))mods.push(m);
+    const c=s.importClause;if(!c||!c.namedBindings||!ts.isNamedImports(c.namedBindings)||c.name)throw Error('모르는 import 꼴: '+s.getText());
+    for(const e of c.namedBindings.elements)imports.set(e.name.text,{m,imp:(e.propertyName||e.name).text,decl:e});
+    continue;}
+  if(ts.isExportDeclaration(s)){reexports.push(lines.slice(a,b+1).join('\n'));continue;}
+  const names=ts.isVariableStatement(s)?s.declarationList.declarations.map(d=>d.name.text):[s.name.text];
+  const exp=!!s.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword);
+  blocks.push({names,exp,a,b,s,decl:lineOf(s.getStart())});
+}
+const tail=lines.slice(prevEnd+1).join('\n');
+const own=new Map();for(const bl of blocks)for(const n of bl.names)own.set(n,bl);
+const dest=new Map();for(const p of plan)for(const n of p.syms){if(!own.has(n))throw Error('없는 심볼 '+n);if(dest.has(n))throw Error('겹친 심볼 '+n);dest.set(n,p.file);}
+for(const bl of blocks){const d=new Set(bl.names.map(n=>dest.get(n)));if(d.size>1)throw Error('한 문장이 둘로: '+bl.names);bl.to=[...d][0]??null;}
+const importByDecl=new Map([...imports].map(([n,i])=>[i.decl,n]));
+const topDecl=new Map();for(const bl of blocks){if(ts.isVariableStatement(bl.s))for(const d of bl.s.declarationList.declarations)topDecl.set(d,d.name.text);else topDecl.set(bl.s,bl.names[0]);}
+for(const bl of blocks){bl.use=new Map();
+  (function w(n,ty){
+    if(ts.isIdentifier(n)){
+      let sy=ts.isShorthandPropertyAssignment(n.parent)&&n.parent.name===n?ck.getShorthandAssignmentValueSymbol(n.parent):ck.getSymbolAtLocation(n);
+      for(const d of sy?.declarations??[]){const nm=importByDecl.get(d)??topDecl.get(d);
+        if(nm&&!bl.names.includes(nm)&&nm===n.text&&!(ts.isPropertyAccessExpression(n.parent)&&n.parent.name===n))bl.use.set(nm,(bl.use.get(nm)??false)||!ty);}
+    }
+    const t=ty||ts.isTypeNode(n)&&!ts.isExpressionWithTypeArguments(n)||ts.isInterfaceDeclaration(n)||ts.isTypeAliasDeclaration(n);
+    ts.forEachChild(n,c=>w(c,t));
+  })(bl.s,false);}
+const needExport=new Set(),errs=[];
+for(const bl of blocks)for(const n of bl.use.keys())if(own.has(n)){const o=own.get(n);if(o.to!==bl.to){
+  if(bl.to&&!o.to)errs.push(`${bl.to}:${bl.names[0]} → 아직 game.ts 에 있는 ${n}`);
+  if(!o.exp)needExport.add(n);}}
+if(errs.length){console.error('못 옮김(먼저 옮기거나 같이 옮길 것):\n'+[...new Set(errs)].join('\n'));process.exit(1);}
+for(const bl of blocks)if(ts.isVariableStatement(bl.s)&&!(bl.s.declarationList.flags&ts.NodeFlags.Const))for(const n of bl.names)if(needExport.has(n))throw Error('let 을 파일 밖에서 쓴다(대입 불가): '+n);
+const reb=m=>m.startsWith('./game/')?'./'+m.slice(7):m.startsWith('./')?'../'+m.slice(2):m;
+function importBlock(file,bls){const use=new Map();for(const bl of bls)for(const [n,v] of bl.use)if(!(own.has(n)&&own.get(n).to===file))use.set(n,(use.get(n)??false)||v);
+  const by=new Map();for(const [n,v] of use){const i=imports.get(n);const m=i?(file?reb(i.m):i.m):(file?'./':'./game/')+own.get(n).to;if(!by.has(m))by.set(m,[]);by.get(m).push({n,imp:i?i.imp:n,v});}
+  const order=[...mods.map(m=>file?reb(m):m)];const ms=[...by.keys()].sort((x,y)=>{const i=order.indexOf(x),j=order.indexOf(y);return (i<0?1e6:i)-(j<0?1e6:j)||(x<y?-1:1)});
+  return ms.map(m=>{const l=by.get(m).sort((x,y)=>x.n<y.n?-1:1),allT=l.every(x=>!x.v);
+    return `import ${allT?'type ':''}{ ${l.map(x=>(!allT&&!x.v?'type ':'')+(x.imp===x.n?x.n:`${x.imp} as ${x.n}`)).join(', ')} } from '${m}';`}).join('\n');}
+const text=bl=>{const l=lines.slice(bl.a,bl.b+1);if(!bl.exp&&bl.names.some(n=>needExport.has(n)))l[bl.decl-bl.a]='export '+l[bl.decl-bl.a];return l.join('\n')};
+const out={};
+for(const p of plan){const bls=blocks.filter(b=>b.to===p.file);const imp=importBlock(p.file,bls);out[path.join(root,'src/game',p.file+'.ts')]=`// ${p.role} (src/game.ts 에서 나눔 — 밖에서는 './game' 으로 import)\n\n${imp}${imp?'\n':''}${bls.map(text).join('\n').replace(/^\n*/,'\n')}\n`;}
+const rest=blocks.filter(b=>!b.to);
+const re=plan.map(p=>{const pub=blocks.filter(b=>b.to===p.file&&b.exp).flatMap(b=>b.names.map(n=>((ts.isInterfaceDeclaration(b.s)||ts.isTypeAliasDeclaration(b.s))?'type ':'')+n));return pub.length?`export { ${pub.join(', ')} } from './game/${p.file}';`:''}).filter(Boolean);
+out[G]=[header.replace(/\n+$/,''),'',importBlock(null,rest),...reexports.map(x=>x.replace(/^\n+/,'')),...re,rest.map(text).join('\n'),].filter((x,i)=>x!==''||i===1).join('\n').replace(/\n*$/,'\n')+tail;
+for(const [f,t] of Object.entries(out)){console.log(path.relative(root,f),t.split('\n').length-1,'줄',Buffer.byteLength(t),'B');if(!dry){fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,t);}}
+console.log('새로 export 한 안쪽 심볼:',[...needExport].join(' ')||'없음');
+```
+
+</details>
+
+<details><summary>game-tools/plan.json (8KB)</summary>
+
+```json
+[
+{"step":1,"file":"util","role":"안쪽 도우미(값 검사·반올림·복사)","syms":"nonNegInt r2 jsonClone isRec"},
+{"step":1,"file":"format","role":"저장 형식 번호·이력 주석·문턱","syms":"SAVE_FORMAT_VERSION MIN_LOADABLE_SAVE_FORMAT LEGACY_MIGRATION_FLOOR saveFormatGate SaveFormatStatus saveFormatStatus"},
+{"step":1,"file":"types","role":"세이브 구조 타입 전부 + 트랙 칸 이름(TRACK_KEYS)·SAVE_KEY","syms":"ScreenKey SCREEN_KEYS SaveMeta SlotSettingsData SaveData DifficultyState TowerState MachineRecord WearState TRACK_KEYS MazeMemory TrackKey TrackData HogyokuState TranscendentEntry BossDexEntry TutorialClaim SharedState ShopDaily TileStock IdlePending SAVE_KEY StorageLike"},
+{"step":2,"file":"tracks","role":"트랙 읽기·전환 없는 도우미, 트랙 규칙, 난이도 칸","syms":"rememberMaze maxTierReached sanitizeDifficulty streakFor settleStreak unlockDifficultyFor defaultDifficulty activeTrackOf putActiveTrack allTracks forEachTrack TRANSCENDENT_TRACK_PREFIX trackIdOf trackRulesOf characterTracks trackNameOf noEvolutionLabel chapterBossCleared trackIsTopRank cloneBuildOf syncTrackFormMain combatFactionIdOf runsCompleted nextRunId failLineageOf"},
+{"step":2,"file":"newSave","role":"새 세이브·새 트랙·새 슬롯 공유 칸 만들기","syms":"newSaveMeta emptyHogyokuTracks newHogyokuState freeCosmeticIds defaultWear newSharedState newTileStock newSaveData newTrack"},
+{"step":2,"file":"unlocks","role":"기능 해금·해금 선물·펫 칸","syms":"isTutorialAbort firstRunPending tilesUnlocked grantStarterTiles unlockProgressOf checkUnlocks giftStarterGear giftFirstPet petsUnlocked petSlotsOf carriedPetsOf syncPetSlots gearUnlocked weaponUnlocked battleItemUnlocked"},
+{"step":3,"file":"looks","role":"스킨·시작 외형·방 그림 키","syms":"artSkinOf roomKeyOf equipSkin pickStartLook applyStartLook artTierIndexOf"},
+{"step":3,"file":"tiles","role":"타일 합성·점검용 덱","syms":"referenceTileStock SynthResult synthesizeTile synthMaterialOk synthRandomPool SynthPreview synthPreview synthesizeTiles tileGuideSynthTile canSynthesize sanitizeDeck"},
+{"step":3,"file":"care","role":"돌보기·방치·부활·회복 기록","syms":"foodReactionFor feedNest isFullyFed tutorialInProgress TUTORIAL_FLOW_GUIDES tutorialFinished careClockOf tickCare careNest touchCharacter holdTutorialDying absenceOf applyAbsence logHomeHeal logSpaEnd departHpOf logVital careBlock departCareOf battleCareOf dieIfDyingLost cureNest deathReasonOf ReviveResult performRevive markSeen applyTrackRiskFloor settleLiberationRisk"},
+{"step":3,"file":"hogyoku","role":"붕옥 진행·개발·드롭·칭호 판정(능력치 몫)","syms":"hogyokuPercent rollHogyokuDrops statBonusOf hogyokuDamageOfSave DevelopBlock developGate developHogyoku developReach DevelopToResult developHogyokuTo developAll checkTitles"},
+{"step":3,"file":"goals","role":"튜토리얼 목표·도감 보상·스킨 해금 받기·이름 정하기","syms":"TutorialGrant claimTutorialGoals DexGrant dexCounts claimDexRewards claimSkinUnlocks setIdentity needsIdentity"},
+{"step":4,"file":"trackSwitch","role":"두 번째 트랙 열림·종족 전환·공명","syms":"trackOpenChapter checkTrackOpen canSwitchFaction switchTrack checkResonance"},
+{"step":4,"file":"fusion","role":"합체·초월자 트랙·전투 기반·전투 모드","syms":"fusionInputOf FusionBlock fusionGate fusionPreview FusionResult summaryOf performFusion inheritTranscendentTrack basisBuildOf combatBasisFor basisChoices BasisSwitchResult switchCombatBasis kitModeChoices switchKitMode upgradeTranscendentBlock"},
+{"step":4,"file":"evolve","role":"진화 판정·대기·취소·진화 실행","syms":"judgeContextOf firstEvolutionGated evolutionWaitsForChapter evolutionReady evolutionCancelAllowed pendingEvolution evolveAfterReturn cancelEvolution applySpecialLook performEvolution"},
+{"step":4,"file":"idle","role":"대기 보상 쌓기·받기, 켜져 있을 때 시간 흐름","syms":"petLaps splitEv IdleAccrual accrueIdle tickIdle finishGuide fastForward idleTimeClaimable idleHeldClaimable idleClaimable idleStarOf idlePendingYield idleGearOutlook grantIdleGear claimIdle settleIdle"},
+{"step":4,"file":"rankAscend","role":"번호 쟁탈전·승급·환생·해방 수련·전투 기록","syms":"rankChallenge recordRankBattle rankRecordRA ascensionAccess recordAscension liberationAccess recordTraining RebirthResult performRebirth recordBattle"},
+{"step":4,"file":"towerSpecial","role":"도전의 탑·특별 던전 정산","syms":"towerTicketDrop TowerOutcome grantTowerAccessory recordTowerBattle specialState specialKeyOf dailyAvailable enterSpecial recordSpecialBattle SpecialOutcome grantStageGear grantSpecialGear grantSpecialEvBook specialRunRA settleSpecialRun"},
+{"step":5,"file":"expeditionSettle","role":"원정 귀환 정산·우라하라 마주침","syms":"RecordExpeditionOptions spendBranchTiles grantMazeSupplies recordExpedition settleTrainingTickets settleWanderer wandererHere expireWanderer meetWanderer settlePets settleSortieFinds settleEngraves settleGear settleFreeBoss"},
+{"step":5,"file":"resume","role":"원정 중간 저장 읽기·이어하기","syms":"ActiveExpeditionRead resumeWindowMs markBattleEntry restoreBattleEntry restartBattleOnResume readActiveExpedition logCorruptExpedition resumeTarget"},
+{"step":6,"file":"sanitizeShared","role":"슬롯 공유·기기·붕옥 등 슬롯 칸 보정","syms":"sanitizeBossDex sanitizeShared sanitizeShopDaily sanitizeEngraveStock sanitizeItems sanitizeClaims earliestStamp sanitizeMachine sanitizeIdlePending sanitizeIdentities sanitizeSlotSettings sanitizeHogyoku sanitizeTranscendentDex"},
+{"step":6,"file":"sanitizeTrack","role":"트랙 칸 보정·뼈대와 값 검사","syms":"sanitizeTower sanitizeMazeMemory repairRunLog repairCore stripStability sanitizeCare sanitizeTrackFields sanitizeEvolutionExtras sanitizeLoadout sanitizeTranscendentTraits sanitizeKitState sanitizeCombatBasis sanitizeTranscendentId isTrackShape trackShapeProblem coreValuesProblem sanitizeWear"},
+{"step":7,"file":"migrateItems","role":"형식 변환 함수 — 장비·무기·각인·펫·먹이·원정","syms":"replaceRemovedFood migrateWeaponDrops migratePetUps migrateEngraveTrack migrateGearRework migrateEngraveEffects migrateRemovedReroll settleOldBranchExpedition migrateWeaponParts migrateUniqueWeapon migrateLegendGear migrateRemovedPets migrateSplitCrowButterfly PET_POOL_VISIBLE migrateDailyDungeon migrateWandererStay"},
+{"step":7,"file":"migrateGrowth","role":"형식 변환 함수 — 진화·블록·스킨·초월자·능력치","syms":"remapSpecialVastoId migrateTierLooks migrateFormLooks migrateSpecialVasto migrateSkinUnlocks migrateRetiredKindBlocks migrateEvolutionCancel migrateSpecialPathCounters migrateMergedBlocks migrateEnemyOnlyBlocks migrateLookDex renameSpeedStat migrateCombatBasis migrateTranscendentTracks raiseFromFusionRecord migrateEvFree"},
+{"step":8,"file":"migrations","role":"형식 n → n+1 변환 표 SAVE_MIGRATIONS 와 실행기","syms":"SAVE_MIGRATIONS runSaveMigrations"},
+{"step":8,"file":"load","role":"migrateSave·불러오기·저장·거절 까닭","syms":"migrateRejectDetail migrateSave lastLoadError lastLoadSaveError saveRejectReason loadSave writeSave"}
+]
+```
+
+</details>
+
+<details><summary>game-tools/check-plan.cjs (1KB)</summary>
+
+```js
+const p=require('./plan.json'),{execFileSync:x}=require('child_process');const it=JSON.parse(x('node',['graph.cjs',process.argv[2],'json'],{maxBuffer:1e8}));
+const d=new Map();p.forEach(q=>q.syms.split(/\s+/).forEach(s=>{if(d.has(s))console.log('dup',s);d.set(s,q)}));
+const all=new Set(it.flatMap(i=>i.names));for(const n of all)if(!d.has(n))console.log('빠짐',n);for(const n of d.keys())if(!all.has(n))console.log('없음',n);
+const E={};for(const i of it)for(const n of i.names)for(const v of i.v){const a=d.get(n)?.file,b=d.get(v)?.file;if(a&&b&&a!==b&&v!=='evolution')((E[a]??={})[b]??=[]).push(n+'>'+v);}
+const ln={};for(const i of it)for(const n of i.names){const f=d.get(n)?.file;ln[f]=(ln[f]||0)+i.b-i.a+1}
+const ord=p.map(q=>q.file);console.log(ln);
+for(const a in E)for(const b in E[a])if(ord.indexOf(b)>ord.indexOf(a))console.log('뒤로',a,'->',b,E[a][b].join(' '));
+```
+
+</details>
+
+<details><summary>game-tools/graph.cjs (2KB)</summary>
+
+```js
+// usage: node graph.cjs <file.ts> -> 최상위 선언, 줄, 내부 의존
+const ts=require('/home/user/bleach-hollow-Ascension/node_modules/typescript');const fs=require('fs');
+const f=process.argv[2];const src=fs.readFileSync(f,'utf8');const sf=ts.createSourceFile(f,src,99,true);
+const L=p=>sf.getLineAndCharacterOfPosition(p).line+1;
+const items=[];
+for(const s of sf.statements){ if(ts.isImportDeclaration(s))continue;
+ let names=[];let kind=ts.SyntaxKind[s.kind];
+ if(ts.isVariableStatement(s)){names=s.declarationList.declarations.map(d=>d.name.getText());kind=(s.declarationList.flags&ts.NodeFlags.Const)?'const':'LET'}
+ else if(s.name)names=[s.name.text]; 
+ const exp=!!(s.modifiers&&s.modifiers.some(m=>m.kind===ts.SyntaxKind.ExportKeyword));
+ items.push({names,kind:kind.replace('Declaration',''),exp,a:L(s.getFullStart()),b:L(s.getEnd()),s0:L(s.getStart()),node:s,text:names.length?'':s.getText().slice(0,150)});}
+const by=new Map();items.forEach(i=>i.names.forEach(n=>by.set(n,i)));
+for(const it of items){const v=new Set(),t=new Set(),eager=new Set();
+ (function w(n,ty,lazy){ if(ts.isIdentifier(n)&&by.has(n.text)&&by.get(n.text)!==it){const p=n.parent;
+   if(!((ts.isPropertyAccessExpression(p)&&p.name===n)||(ts.isPropertyAssignment(p)&&p.name===n)||(ts.isPropertySignature(p)&&p.name===n))) {(ty?t:v).add(n.text); if(!ty&&!lazy)eager.add(n.text);}}
+   const nt=ty||ts.isTypeNode(n)||ts.isInterfaceDeclaration(n)||ts.isTypeAliasDeclaration(n);
+   const nl=lazy||ts.isFunctionLike(n); ts.forEachChild(n,c=>w(c,nt,nl));})(it.node,false,false);
+ it.v=[...v];it.t=[...t].filter(x=>!v.has(x));it.eager=[...eager];}
+if(process.argv[3]==='json'){console.log(JSON.stringify(items.map(({node,...r})=>r)))}
+else for(const i of items)console.log(`${i.s0}-${i.b} ${i.exp?'E':'-'} ${i.kind} ${i.names.join(',')||'<<'+i.text+'>>'}${i.v.length?' v:'+i.v.join(','):''}${i.eager.length?' EAGER:'+i.eager.join(','):''}`);
+```
+
+</details>
+
+<details><summary>game-tools/save-compare.ts (4KB)</summary>
+
+```ts
+// 사용: (저장소 루트에서) npx vite-node save-compare.ts <corpus.jsonl> <out.json>  — 전/후 두 트리에서 돌려 out 을 cmp
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+const T0 = 1_797_900_000_000; Date.now = () => T0;
+let rs = 1; const seed = () => { rs = 12345; }; Math.random = () => { rs = (rs * 48271) % 2147483647; return rs / 2147483647; };
+console.warn = () => {};
+const args = process.argv.slice(-2);
+const g: any = await import(pathToFileURL(process.cwd() + '/src/game.ts').href);
+const md = (x: unknown) => createHash('md5').update(typeof x === 'string' ? x : JSON.stringify(x) ?? 'undefined').digest('hex').slice(0, 12);
+const raws = readFileSync(args[0]!, 'utf8').split('\n').filter(Boolean);
+const store = () => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } }; };
+const tryit = (f: () => unknown) => { seed(); try { return f(); } catch (e) { return 'THROW ' + String((e as Error).message).split('\n')[0]; } };
+const out: Record<string, string> = {}; const stat = { ok: 0, reject: 0, threw: 0 }; const okBy: Record<string, number> = {}; const reasons: Record<string, number> = {};
+function one(id: string, text: string, fmt: unknown) {
+  const a = tryit(() => g.migrateSave(JSON.parse(text)));
+  const why = tryit(() => g.saveRejectReason(JSON.parse(text)));
+  const st = store(); st.m.set(g.SAVE_KEY, text);
+  const l: any = tryit(() => g.loadSave(st)); const err = g.lastLoadSaveError();
+  let again: unknown = null, disk: unknown = null;
+  if (l && typeof l === 'object') { tryit(() => g.writeSave(st, l)); disk = [...st.m]; again = tryit(() => g.loadSave(st)); }
+  if (typeof a === 'string') stat.threw++; else if (a) { stat.ok++; okBy[String(fmt)] = (okBy[String(fmt)] ?? 0) + 1; } else { stat.reject++; const w = String(why).replace(/\d+/g, 'N').slice(0, 40); reasons[w] = (reasons[w] ?? 0) + 1; }
+  out[id] = [md(a), md(l), String(why), String(err), md(disk), md(again)].join('|'); // 키 순서까지 본다(JSON 문자열 해시)
+}
+const rich: string[] = [];
+raws.forEach((t, i) => { const r = JSON.parse(t); one(`c${i}`, t, r.meta.format); if (r.meta.format === g.SAVE_FORMAT_VERSION && i % 1 === 0) rich.push(t); });
+rich.sort((x, y) => y.length - x.length);
+const pick = [...rich.slice(0, 6), ...raws.filter((_, i) => i % Math.ceil(raws.length / 12) === 0)];
+pick.forEach((t, i) => { for (let f = 85; f <= g.SAVE_FORMAT_VERSION + 1; f++) { const r = JSON.parse(t); r.meta.format = f; one(`f${i}-${f}`, JSON.stringify(r), f); } });
+// 깨진 값: 칸을 하나씩 지우거나 이상한 값으로 (보정·거절 경로)
+pick.slice(0, 8).forEach((t, i) => { const top = Object.keys(JSON.parse(t)); for (const k of top) for (const bad of [undefined, null, 'x', -1, [], {}]) { const r = JSON.parse(t); r[k] = bad; one(`b${i}-${k}-${JSON.stringify(bad)}`, JSON.stringify(r), 'broken'); }
+  for (const p of ['shared', 'evolution', 'nest', 'build', 'runLog']) for (const k of Object.keys(JSON.parse(t)[p] ?? {})) for (const bad of [undefined, 'x', -1, {}]) { const r = JSON.parse(t); r[p][k] = bad; one(`d${i}-${p}.${k}-${JSON.stringify(bad)}`, JSON.stringify(r), 'broken'); } });
+const consts = Object.keys(g).sort().map((k) => `${k}:${typeof g[k] === 'function' ? 'fn' : md(typeof g[k] === 'object' ? Object.keys(g[k]) : String(g[k]))}`);
+writeFileSync(args[1]!, JSON.stringify({ exports: consts, out }, null, 1));
+console.log(JSON.stringify({ corpus: raws.length, cases: Object.keys(out).length, stat, formatsOk: Object.keys(okBy).filter((k) => +k).length, formats: Object.keys(okBy).filter((k) => +k).join(','), reasons }));
+```
+
+</details>
+
+<details><summary>game-tools/capsetup.ts (1KB)</summary>
+
+```ts
+import { appendFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const seen = new Set<string>();
+(globalThis as any).__cap = (raw: any) => {
+  try {
+    const f = raw?.meta?.format; if (!(f >= 87)) return;
+    const s = JSON.stringify(raw); if (s.length > 400000) return;
+    const h = createHash('md5').update(s).digest('hex'); if (seen.has(h)) return; seen.add(h);
+    appendFileSync('<임시>/game-cap/cap-' + process.pid + '.jsonl', s + '\n');
+  } catch {}
+};
+```
+
+</details>
+
+<details><summary>game-tools/vitest.config.ts (1KB)</summary>
+
+```ts
+import base from './vite.config';
+import { defineConfig, mergeConfig } from 'vitest/config';
+export default defineConfig(async (e) => mergeConfig(typeof base === 'function' ? await (base as any)(e) : base, { test: { setupFiles: ['./capsetup.ts'] } }) as any);
 ```
 
 </details>
