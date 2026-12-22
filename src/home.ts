@@ -1,6 +1,7 @@
 // 홈 체력·회복 (GDD 123장 2·4, C.198): 세이브 쪽 API. 수치 계산은 src/engine/nest.ts(homeHpOf·passHomeHp·enterSpa·soakSpa·healHomeHp),
 // 수치는 balance.ts provisional.nest.homeHp. 런 로그 homeHeals(온천, 옛 기록은 포션도)를 여기서 남긴다. 종족 무관 — 온천 이름은 종족 설정 spaName.
 // 튜토리얼(C.199 회복 안내)도 이 함수들을 부른다: spaEnter → spaSoak(분) → spaLeave, grantFood → feedNest.
+import { hasOwnBlock } from './engine/combat/combat';
 import { trait4CondsOfNest } from './engine/evolution/traitPool';
 import { buildCombatParams } from './engine/absorb';
 import { BALANCE } from './config/balance';
@@ -198,3 +199,6 @@ export function statusHitStats(save: SaveData): { basic: HitStatLine; block: Hit
     elementDamage: { ...p.elementDamage },
   };
 }
+
+/** 이 몸에 고유 블록이 있나 (고유 효과 설명용) */
+export const ownBlockOf = (save: SaveData): boolean => hasOwnBlock(expeditionParamsOf(save));

@@ -17,6 +17,8 @@ export interface EnemyDef {
   id: string;
   name: PerFaction<string>;
   class: 'normal' | 'elite';
+  /** 종족 (GDD 6-7, src/data/enemies/races.json): 사신·퀸시·호로·인간. 필수. 내 종족에 따라 이름이 바뀌는 적(번호 보유자)은 종족별 표. 상성 없음 */
+  race: string | PerFaction<string>;
   /** 체력: 절대값이 아니라 "플레이어 기본 공격 N회 분량" (CLAUDE.md 규칙 3, GDD 3-5) */
   hpInAttacks: number;
   /** 기본 공격 1회 피해: "플레이어 기본 공격 N회 분량" (절대값 금지, CLAUDE.md 규칙 3) */
@@ -272,6 +274,8 @@ export type TitleCondition =
   | { type: 'defeatedAtTier'; tier: number; min: number; enemyClass?: string }
   /** 해방 수련을 완료한 적이 있다 (GDD 22-5, C.54) */
   | { type: 'trainingCompleted' }
+  /** 이 전설 장비를 대장장이에서 만든 적이 있다 (GDD 11-3 v6.658) */
+  | { type: 'legendCrafted'; legendId: string }
   /** 등급전으로 이 번호 이상(숫자가 같거나 작음)에 오른 적이 있다 (GDD 21장, C.49) */
   | { type: 'rankReached'; rank: number }
   /** 이 보스를 처치한 적이 있다 (GDD 25-3, C.58) */
@@ -287,6 +291,8 @@ export type TitleCondition =
   | { type: 'lineageStatTotal'; lineageKind: string; minTier: number; totalOfTier: number };
 
 export interface TitleDef {
+  /** 달았을 때 효과 (GDD 11-3, 데이터 uniqueFx — 장비 고유 효과와 같은 종류). 없으면 이름만 */
+  effects?: readonly import('./uniqueFx').UniqueFx[];
   id: string;
   kind: TitleKind;
   /** 숨김 항목은 달성 전까지 도감에 물음표로 보인다 (GDD 8-3, 8-4) */

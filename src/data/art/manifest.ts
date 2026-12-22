@@ -21,6 +21,7 @@ import enemyBodies from '../enemies/bodies.json';
 import practiceRaw from '../enemies/practice.json';
 import enemyTintRaw from './enemyTint.json';
 import { ENEMIES } from '../enemies';
+import { variantLook } from '../enemies/races';
 import { getElement } from '../elements';
 
 /** 종이인형 여성 외형 id 꼬리 (humanoid.json looks: shinigami-base → shinigami-base-f) */
@@ -341,6 +342,9 @@ const withAnims = (a: ArtUrls, anims: AnimSet): ArtUrls => (hasAnims(anims) ? { 
 export function enemyArt(enemyId: string, base = '/', manifest: Readonly<Record<string, ArtEntry>> = ART_MANIFEST, files: readonly string[] = ART_FILES, overrides: Readonly<Record<string, AnimOverrides>> = ART_ANIMS as Record<string, AnimOverrides>): ArtUrls | null {
   const key = `enemy.${enemyId}`;
   // 종이인형 적 (GDD 115-A 85): 목록에 rig 가 있으면 그 외형이 움직인다(정지 그림 = 쉬는 자세 한 장)
+  // 종족 변형(탑·요일던전 '<적 id>@<종족>'): 전용 그림 줄이 없으면 종족 표의 임시 외형 (GDD 6-7)
+  const vl = manifest[key] ? null : variantLook(enemyId);
+  if (vl) return rigArt(vl.rig, vl, base);
   const rig = manifest[key]?.rig;
   if (rig && rigPackOfLook(rig)) {
     // 속성 색 바꾸기 (C.546, GDD 15-5): 몸이 표(enemyTint.json)에 있으면 — 길리안 몸 눈동자 = 그 적 속성 색

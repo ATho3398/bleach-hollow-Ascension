@@ -4,6 +4,8 @@ import { isElement } from '../elements';
 import { tryGetForm } from '../evolution';
 import raw from './titles.json';
 import { isBossId } from '../bosses';
+import { getGearLegend } from '../gear';
+import { parseUniqueFx } from '../uniqueFx';
 import { CHAPTERS } from '../adventure';
 import { BALANCE } from '../../config/balance';
 
@@ -26,6 +28,8 @@ export function validateCondition(c: TitleCondition): string[] {
       return Number.isInteger(c.rank) && c.rank >= 1 && c.rank <= 10 ? [] : [`rankReached: rank 는 1~10`];
     case 'bossDefeated':
       return isBossId(c.bossId) ? [] : [`알 수 없는 보스 ${c.bossId}`];
+    case 'legendCrafted':
+      return getGearLegend(c.legendId) ? [] : [`알 수 없는 전설 ${c.legendId}`];
     case 'towerFloorCleared':
       return Number.isInteger(c.floor) && c.floor >= 1 && c.floor <= TOWER_FLOORS ? [] : [`towerFloorCleared: floor 는 1~${TOWER_FLOORS}`];
     case 'lineageStatTotal': {
@@ -54,6 +58,7 @@ export function parseTitle(r: unknown): TitleDef {
     const errors = validateCondition(t.condition);
     if (errors.length > 0) throw new Error(`칭호 데이터 오류 (${t.id}): ${errors.join(', ')}`);
   }
+  parseUniqueFx(t.effects, `칭호 ${t.id}`);
   return { ...(t as TitleDef), condition: t.condition ?? null };
 }
 

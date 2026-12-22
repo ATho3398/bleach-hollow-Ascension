@@ -4,7 +4,10 @@ import { TITLES, titleName, titlesForFaction } from '../data/titles';
 import type { TitleDef, TitleKind } from '../data/schema';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
-import { h, icon, seg } from './bha/dom';
+import { ownBlockOf } from '../home';
+import { wearTitle, wornTitle } from '../titleWear';
+import { button, h, icon, seg } from './bha/dom';
+import { uniqueFxLines } from './uniqueText';
 import { lcdHead, lcdPage, masterDetail, selectLast, type ListRow } from './bha/lcdpage';
 import { showToast } from './bha/nest';
 import { getOverlayHost } from './bha/overlayHost';
@@ -36,12 +39,15 @@ export function titleCellView(def: TitleDef, factionId: string, unlockedAt: numb
   return { locked: false, text: titleName(def, factionId), sub: '미해금' };
 }
 
-function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null): ListRow {
+interface WearCtl { save: SaveData; faction: FactionConfig; changed: () => void }
+
+function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null, ctl: WearCtl): ListRow {
+  const worn = wornTitle(ctl.save)?.id === def.id;
   const v = titleCellView(def, factionId, unlockedAt);
   const rk = titleRowKind(def, unlockedAt);
   const ic = icon(rk === 'unlocked' ? 'i-title' : rk === 'locked' ? 'i-lock' : 'i-unknown');
   const name = rk === 'hidden' ? '???' : v.text;
-  const state = rk === 'unlocked' ? '해금' : '미해금';
+  const state = worn ? '착용 중' : rk === 'unlocked' ? '해금' : '미해금';
   return {
     label: rk === 'hidden' ? '숨겨진 칭호' : name,
     cls: `bha-mdrow--${rk}`,
@@ -54,16 +60,25 @@ function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null): 
       else {
         body.append(rk === 'unlocked' ? (v.sub ?? '') : TITLE_CONDITION_SOON);
       }
-      return [head, body]; // 개발 메모 줄 삭제 (GDD 168장 4)
+      if (rk === 'hidden') return [head, body];
+      // 단 효과 · 달기/해제 (GDD 11-3)
+      const fx = h('p', 'bha-mddetail__body', def.effects?.length ? `달면: ${uniqueFxLines(def.effects, ctl.faction, ownBlockOf(ctl.save)).join(' · ')}` : '효과 없음');
+      fx.dataset.titleFx = '';
+      if (rk !== 'unlocked') return [head, body, fx];
+      const locked = ctl.save.activeExpedition != null;
+      const btn = button({ label: worn ? '해제' : '달기', variant: worn ? 'ghost' : 'primary', disabled: locked, onClick: () => { if (wearTitle(ctl.save, worn ? null : def.id)) ctl.changed(); } });
+      btn.dataset.wearTitle = def.id;
+      return [head, body, fx, btn, ...(locked ? [h('p', 'bha-small bha-dim', '모험 중에는 바꿀 수 없습니다')] : [])];
     },
   };
 }
 
-export function titleDexView(root: HTMLElement, faction: FactionConfig, save: SaveData, kind: TitleKind = 'rank', title: string | Node = '칭호 도감'): void {
+export function titleDexView(root: HTMLElement, faction: FactionConfig, save: SaveData, kind: TitleKind = 'rank', title: string | Node = '칭호 도감', persist?: () => void): void {
   const at = new Map(save.titles.map((t) => [t.titleId, t.at]));
   // 종족 전용 칭호(특별 태그 등, GDD 49-8)는 그 종족 트랙에서만 보인다
   const defsAll = titlesForFaction(faction.id);
-  const rowsOf = (k: TitleKind) => defsAll.filter((d) => d.kind === k).map((d) => titleRow(d, faction.id, at.get(d.id) ?? null));
+  const rowsOf = (k: TitleKind) => defsAll.filter((d) => d.kind === k).map((d) => titleRow(d, faction.id, at.get(d.id) ?? null, { save, faction, changed: () => { persist?.(); md.setRows(rowsOf(cur), defsAll.filter((x) => x.kind === cur).indexOf(d)); } }));
+  let cur = kind;
   const md = masterDetail(rowsOf(kind), 0, '칭호');
   const tabs = seg(
     TITLE_TABS.map((t) => {
@@ -71,7 +86,7 @@ export function titleDexView(root: HTMLElement, faction: FactionConfig, save: Sa
       return { id: t.kind, label: t.label, count: `${defs.filter((d) => at.has(d.id)).length}/${defs.length}` };
     }),
     kind,
-    (id) => md.setRows(rowsOf(id as TitleKind)),
+    (id) => { cur = id as TitleKind; md.setRows(rowsOf(cur)); },
     { stack: true },
   );
   tabs.setAttribute('aria-label', '칭호 종류');

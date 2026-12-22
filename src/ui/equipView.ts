@@ -9,12 +9,12 @@ import { STAT_IDS, type StatId } from '../data/schema';
 import { statName } from '../data/elements';
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { combatEvolutionOf, currentStats, formDisplayName } from '../engine/evolution';
-import { weaponCarryOf } from '../weapon';
+import { carryWith } from '../weapon';
 import { statConvertNote } from '../home';
 import { getMaterial } from '../data/materials';
 import { costBlock } from '../smith';
 import { costBody, goldCard, materialCards } from './bha/costCards';
-import { carryOfItems, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
+import { carryStatBonus, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
 import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import {
@@ -108,9 +108,10 @@ function wornItems(save: Pick<SaveData, 'shared'>, swap?: { slot: GearSlot; uid:
 /** 능력치 줄 값: 진화 능력치 + 장비 합계 (치명은 장비 몫만 %) */
 export function equipStats(save: SaveData, swap?: { slot: GearSlot; uid: string | null }): Record<StatId | 'crit', number> {
   const base = currentStats(save.evolution, save.factionId, statBonusOf(save).total);
-  const c = carryOfItems([...wornItems(save, swap), ...weaponCarryOf(save)]); // 고유 무기 몫 포함 (C.583)
-  const out = { crit: c.crit } as Record<StatId | 'crit', number>;
-  for (const k of STAT_IDS) out[k] = base[k] + (c.stats[k] ?? 0);
+  const c = carryWith(save, wornItems(save, swap)); // 고유 무기·단 칭호 몫 포함
+  const add = c ? carryStatBonus(c, base) : {};
+  const out = { crit: c?.crit ?? 0 } as Record<StatId | 'crit', number>;
+  for (const k of STAT_IDS) out[k] = base[k] + (add[k] ?? 0);
   return out;
 }
 
@@ -124,7 +125,7 @@ export function compareLines(it: GearItem, cur: GearItem | undefined, faction: P
     const d = (a[k] ?? 0) - (b[k] ?? 0);
     if (Math.abs(d) < 1e-9) continue;
     // 줄 이름은 상세 문구와 같게 ('불 피해 +7%' → '불 피해 ▲7%')
-    const label = gearLineLabel(k, Math.abs(isIntStat(k) ? Math.round(d) : Math.round(d * 10000) / 10000), faction.id);
+    const label = gearLineLabel(k, Math.abs(Math.round(d * 10000) / 10000), faction.id);
     out.push(label.replace(/ [+−](?=[\d.]+%?p?$)/, ` ${d > 0 ? '▲' : '▼'}`));
   }
   return out;
@@ -225,7 +226,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   const lines = [
     `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
-    `능력치: ${gearStatText(it, faction)}`,
+    `능력치: ${gearStatText(it, faction, undefined, currentStats(save.evolution, save.factionId, statBonusOf(save).total))}`,
     ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`]),
   ];
   if (!slot) {

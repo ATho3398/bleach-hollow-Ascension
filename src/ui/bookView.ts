@@ -22,5 +22,5 @@ export function bookView(root: HTMLElement, faction: FactionConfig, save: SaveDa
   else if (tab === 'enemies') enemyDexView(root, faction, save, title, persist);
   else if (tab === 'illusts') illustView(root, faction, save, title, isTestMode());
   else if (tab === 'anims') animView(root, faction, save, title, isTestMode(), () => bookView(root, faction, save, 'anims', persist));
-  else titleDexView(root, faction, save, 'rank', title);
+  else titleDexView(root, faction, save, 'rank', title, persist);
 }

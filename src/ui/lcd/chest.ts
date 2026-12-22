@@ -2,7 +2,7 @@
 
 import { roomOf, type FactionConfig } from '../../engine/faction';
 import { baseTilesFor, deckTilesFor, tileName } from '../../data/tiles';
-import { combatFactionIdOf, canSynthesize, type SaveData } from '../../game';
+import { combatFactionIdOf, canSynthesize, statBonusOf, type SaveData } from '../../game';
 import { ownedTileList } from '../../tilePresets';
 import { loadoutCarry } from '../../weapon';
 import { battleSlotButton, equipTab, equipTitle } from '../equipView';
@@ -19,7 +19,8 @@ import { featureLockScreen } from '../bha/lockScreen';
 import { lcdHead, lcdPage, selectLast } from '../bha/lcdpage';
 import type { Device } from '../bha/device';
 import { tileKindOf } from '../bha/nest';
-import { kitActive, combatEvolutionOf } from '../../engine/evolution';
+import { kitActive, combatEvolutionOf, currentStats } from '../../engine/evolution';
+import { carryStatBonus } from '../../engine/gear';
 import { getFaction } from '../../data/factions';
 import { STAT_IDS } from '../../data/schema';
 import { statName } from '../../data/elements';
@@ -221,8 +222,9 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
 /** 상태 화면의 장비 바로가기 한 줄 (GDD 108장 1번 · 109장 4번): [가방 · 장비] 버튼(가방 장비 탭) + 장비 합산 능력치 숫자 */
 export function gearShortcut(faction: FactionConfig, save: SaveData, onGear: () => void): HTMLElement {
   const c = loadoutCarry(save);
+  const add = c ? carryStatBonus(c, currentStats(save.evolution, save.factionId, statBonusOf(save).total)) : {}; // % 줄을 실제 오르는 값으로
   const sum = c ? [
-    ...STAT_IDS.filter((k) => c.stats[k]).map((k) => `${statName(k, faction.id)} +${c.stats[k]}`),
+    ...STAT_IDS.filter((k) => add[k]).map((k) => `${statName(k, faction.id)} +${add[k]}`),
     ...(c.crit > 0 ? [`치명 +${Math.round(c.crit * 1000) / 10}%`] : []),
   ].join(' · ') : '';
   const row = h('div', 'bha-row bha-gearshortcut');

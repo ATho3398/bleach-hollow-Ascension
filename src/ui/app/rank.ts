@@ -11,6 +11,7 @@ import { battleCareOf, artSkinOf, carriedPetsOf, rankChallenge, recordRankBattle
 import type { RankHolderDef } from '../../data/ranks';
 import { duelRuleOfHolder } from '../../data/ranks/rules';
 import { duelAllows, withDuelRule } from '../../engine/combat/duelRule';
+import { uniqueContext } from '../../engine/combat/legendUnique';
 import { duelRuleView } from '../duelRuleText';
 import { ascensionResultView, rankLabel, rankResultView, rankView } from '../rankView';
 import { holderEnemy, holderRA } from '../../engine/rank';
@@ -64,6 +65,7 @@ export function installRank(ctx: AppCtx): void {
     // 상대 규칙 (GDD 11-2): 막힌 펫·소모품은 싣지 않고, 나머지는 withDuelRule 이 전투 재료에 입힌다
     const rule = duelRuleOfHolder(holder.id);
     const allow = duelAllows(rule);
+    uniqueContext(params, 'rank'); // 번호 쟁탈전에서 꺼지는 고유 효과 (의혼환)
     if (allow.pet) applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0)); // 빈사 (GDD 102장 수정): 지면 사망
     const s = createCombat(Math.floor(Math.random() * 2 ** 32), withDuelRule({ enemy: holderEnemy(holder), params }, rule));

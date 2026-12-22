@@ -5,6 +5,7 @@
   "dummyArt": "prop.altar",
   "dummy": {
     "id": "training-dummy",
+    "race": "hollow",
     "name": { "*": "훈련 인형" },
     "class": "normal",
     "hpInAttacks": 30,

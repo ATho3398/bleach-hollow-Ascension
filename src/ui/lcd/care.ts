@@ -14,6 +14,8 @@ import { loadoutCarry } from '../../weapon';
 import { moreHint, moreHintTop } from '../bha/itemUi';
 import { afterFirstPaint } from '../bha/afterPaint';
 import { lateParts, onScreenReattach } from '../bha/screenKeep';
+import { wornTitle } from '../../titleWear';
+import { titleName } from '../../data/titles';
 import { bonusLine } from '../hogyokuView';
 import { abilityParagraph, evoUniqueParagraph, evolutionColumns, transcendentTraitBlock, type EvoInvestNow } from '../evolutionPanel';
 import { button, h, icon, panel, seg } from '../bha/dom';
@@ -253,6 +255,12 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     const cols = evolutionColumns(faction, evo, own);
     const evoMark = rebirthMark(save.rebirth.count);
     if (evoMark) cols.left[0]?.querySelector('.bha-evo__formname')?.append(' ', evoMark);
+    const worn = wornTitle(save); // 단 칭호 = 이름 옆 (GDD 11-3)
+    if (worn) {
+      const chip = h('span', 'bha-chip', titleName(worn, faction.id));
+      chip.dataset.wornTitle = worn.id;
+      cols.left[0]?.querySelector('.bha-evo__formname')?.append(' ', chip);
+    }
     // 이름 줄 전체 폭 (GDD 189장 16): 임시 칩은 이름 줄에서 빼 아래 '단계 · 속성' 줄 앞으로
     const formEl = cols.left[0];
     const formTag = formEl?.querySelector('.bha-evo__formname > .bha-tag');

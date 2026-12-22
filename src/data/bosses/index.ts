@@ -1,6 +1,6 @@
 // 보스 테이블 (GDD 25-3·25-7, 적 테이블처럼 두 종족 공유, 이름만 종족별). 엔진은 페이즈(체력 구간)·기믹 종류만 읽고 보스 id 로 분기하지 않는다.
 // 수치(시간 제한·기믹 간격·보상)는 BALANCE.provisional.boss, 체력·공격은 여기의 "기본 공격 N회 분량"(CLAUDE.md 규칙 3)
-import { ENEMIES, parseEnemy } from '../enemies';
+import { parseEnemy, tryGetEnemy } from '../enemies';
 import { getTrait } from '../traits';
 import { pickFaction, type EnemyDef, type PerFaction } from '../schema';
 import { isElement } from '../elements';
@@ -95,5 +95,5 @@ export function groundBossId(_factionId: string, groundId: string): string | nul
 
 /** 적 id 로 정의 찾기: 적 테이블, 없으면 보스 (흡수 화면 등 offer.enemyId 를 읽는 곳) */
 export function findEnemyDef(id: string): EnemyDef {
-  return ENEMIES.find((x) => x.id === id) ?? getBoss(id).enemy;
+  return tryGetEnemy(id) ?? getBoss(id).enemy;
 }

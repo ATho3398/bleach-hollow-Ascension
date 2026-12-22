@@ -38,7 +38,7 @@ export interface UnlockedTitle {
   seen: boolean;
 }
 
-export type TitleTrigger = 'expedition' | 'evolution' | 'load' | 'rank' | 'training' | 'fusion' | 'tower';
+export type TitleTrigger = 'expedition' | 'evolution' | 'load' | 'rank' | 'training' | 'fusion' | 'tower' | 'craft';
 
 /** 평가기가 읽는 세이브 상태 (SaveData 의 일부) */
 export interface TitleEvalState {
@@ -85,6 +85,8 @@ export function checkCondition(c: TitleCondition, log: RunLog, live?: TitleLive)
       return (log.rankBattles ?? []).some((r) => r.won && r.rankAfter !== null && r.rankAfter <= c.rank);
     case 'trainingCompleted':
       return (log.trainings ?? []).some((t) => t.completedNow);
+    case 'legendCrafted':
+      return (log.smith ?? []).some((r) => r.kind === 'craft' && r.legend === c.legendId) || (log.gear ?? []).some((r) => r.kind === 'get' && r.source === 'craft' && r.legend === c.legendId);
     case 'bossDefeated':
       return (log.bossBattles ?? []).some((b) => b.won && b.bossId === c.bossId);
     case 'chapterBossCleared': {

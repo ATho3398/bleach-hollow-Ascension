@@ -1593,6 +1593,7 @@ function startBattleAt(
   if (so.guard > 0) params.damageTakenMultiplier = (params.damageTakenMultiplier ?? 1) * Math.max(0, 1 - so.guard);
   // 장비 (GDD 91장 4번): 능력치·치명·계열 블록 피해·치명 피해·시작 보호막, 강적·보스면 강적 피해
   applyGearToParams(params, exp.gear, cls === 'elite' || bossId !== null);
+  if (params.unique) params.unique.risk = exp.risk; // 고유 효과가 읽는 게이지 = 지금 원정 값
   // 펫 (GDD 9-4 v6.377, C.650): 같이 공격(1·2번째 칸) · 고유 특성 버프 · 공통 특성 — 장비 뒤(능력치 % = 장비 더한 값). 튜토리얼 원정은 펫을 싣지 않는다
   applyPetsToParams(params, exp.pet, exp.pet2);
   // 보스는 보스 데이터의 적 (원정 ★·연속 클리어·사냥터 강도만 입힌다 — 바퀴 강화 없음, GDD 37장 3번), 아니면 출현 풀에서

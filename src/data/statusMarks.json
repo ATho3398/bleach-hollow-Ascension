@@ -16,6 +16,11 @@
     "selfDot": { "on": "self", "icon": "i-weak", "name": "지속 피해" },
     "foeDot": { "on": "foe", "icon": "i-weak", "name": "지속 피해" },
     "knockback": { "on": "foe", "icon": "i-pause", "name": "넉백 — 행동 못 함" },
+    "uniqueNext": { "on": "self", "icon": "i-chain-2", "name": "다음 블록 강화" },
+    "uniqueHurt": { "on": "self", "icon": "i-attack", "name": "맞아서 피해 증가" },
+    "uniqueLowHp": { "on": "self", "icon": "i-weak", "name": "낮은 체력 피해 증가" },
+    "uniqueRisk": { "on": "self", "icon": "i-rare", "name": "안정 피해 증가" },
+    "uniqueGuard": { "on": "self", "icon": "i-guard", "name": "무적" },
     "evoSelf": { "on": "self", "icon": "i-special", "name": "고유 능력" },
     "evoFoe": { "on": "foe", "icon": "i-weak", "name": "고유 능력" }
   }

@@ -1,0 +1,30 @@
+{
+  "about": "적 종족 (GDD 6-7, 사용자 2026-12-22 \"적 종족도 만들건데, 사신, 퀸시, 호로, 인간으로 나누고, 따로 상성은 만들지 마. 모든 적한테는 이 종족을 달아야돼.\"): 종족끼리 상성은 없다 — 장비 전설 고유 효과(종족별 피해)만 읽는다. variants = 도전의 탑·요일던전에서 적 테이블의 적을 능력치·패턴·속성 그대로 다른 종족으로 바꾼 적(이름·임시 그림만 다름). id = '<적 id>@<종족>'. 새 종족은 order·names 에 더한다.",
+  "provisional": true,
+  "order": ["shinigami", "quincy", "hollow", "human"],
+  "names": { "shinigami": "사신", "quincy": "퀸시", "hollow": "호로", "human": "인간" },
+  "variants": {
+    "shinigami": {
+      "look": "shinigami-base",
+      "names": { "basic": "사신 대원", "swift": "사신 정찰대원", "sturdy": "사신 수문대원", "heavy-seal": "사신 귀도술사", "heavy-chain": "사신 돌격대원", "stance": "사신 석관" }
+    },
+    "quincy": {
+      "look": "arrancar-base",
+      "names": { "basic": "퀸시 병사", "swift": "퀸시 척후병", "sturdy": "퀸시 방패병", "heavy-seal": "퀸시 술사", "heavy-chain": "퀸시 저격수", "stance": "퀸시 기사" }
+    },
+    "human": {
+      "look": "shinigami-student",
+      "names": { "basic": "완현술자", "swift": "완현술자 추격꾼", "sturdy": "완현술자 문지기", "heavy-seal": "완현술자 술사", "heavy-chain": "완현술자 싸움꾼", "stance": "완현술자 무도가" }
+    }
+  },
+  "lookScale": 1.78,
+  "lookFieldScale": 1.33,
+  "tower": [
+    { "from": 1, "to": 10, "races": ["hollow"] },
+    { "from": 11, "to": 20, "races": ["human"] },
+    { "from": 21, "to": 30, "races": ["shinigami"] },
+    { "from": 31, "to": 40, "races": ["quincy"] },
+    { "from": 41, "to": 50, "races": ["shinigami", "quincy", "human", "hollow"] }
+  ],
+  "daily": ["hollow", "shinigami", "quincy", "human"]
+}

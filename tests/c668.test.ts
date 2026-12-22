@@ -14,11 +14,11 @@ describe('혈·독·허무 칸', () => {
     for (const sp of SPECIAL_ELEMENT_IDS) {
       expect(ELEMENT_DAMAGE_IDS).toContain(sp);
       expect(ACC_OPTIONS).toContain(`el:${sp}`);
-      expect(accLines(`el:${sp}`, 'normal', 1)).toEqual({ [`el:${sp}`]: accLines('el:fire', 'normal', 1)['el:fire'] });
+      expect(accLines(`el:${sp}`, 'normal')).toEqual({ [`el:${sp}`]: accLines('el:fire', 'normal')['el:fire'] });
     }
     const r = rollGear({ kind: 'accessory', grade: 'normal', star: 2, opt: 'el:blood' }, () => 0);
     expect(gearName(r, H)).toBe('혈 장신구');
-    expect(gearStatText({ ...r, plus: 0 }, H)).toBe('혈 피해 +5%');
+    expect(gearStatText({ ...r, plus: 0 }, H)).toBe('혈 피해 +4%');
   });
   it('올속성 = 8칸 전부 · 각인석 속성은 혈 몸이면 혈 칸(옛 노멀 칸)', () => {
     const p: Record<string, any> = {};

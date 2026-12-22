@@ -24,13 +24,13 @@ describe('전설 상세 창', () => {
 
 describe('상세정보 수치 = 같은 엔진 값', () => {
   it('등급 구간 4개가 최소~최대를 이어 덮고, 줄 값(강화 0)은 전체 범위 안', () => {
-    const g = legendOptGradeRanges('armor', 4, 'hp');
-    const r = legendOptRange('armor', 4, 'hp');
+    const g = legendOptGradeRanges('armor', 'hp');
+    const r = legendOptRange('armor', 'hp');
     expect(g.map((x) => x.grade)).toEqual(['normal', 'rare', 'epic', 'legendary']);
     expect(g[0]!.min).toEqual(r.min);
     expect(g[3]!.max).toEqual(r.max);
     for (let i = 0; i < 3; i++) expect(g[i]!.max).toEqual(g[i + 1]!.min);
-    const v = legendOptLines('armor', 4, { key: 'hp', q: 0.55, up: 0 }).hp!;
+    const v = legendOptLines('armor', { key: 'hp', q: 0.55, up: 0 }).hp!;
     expect(v).toBeGreaterThanOrEqual(r.min.hp!);
     expect(v).toBeLessThanOrEqual(r.max.hp!);
   });

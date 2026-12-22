@@ -3,6 +3,7 @@
   "bosses": [
     {
       "id": "sand-maw",
+      "race": "hollow",
       "groundId": "outskirts",
       "name": {
         "*": "아레나 보라스"
@@ -42,6 +43,7 @@
     },
     {
       "id": "canyon-king",
+      "race": "hollow",
       "groundId": "canyon",
       "name": {
         "*": "엠버 스론"
@@ -81,6 +83,7 @@
     },
     {
       "id": "forest-lord",
+      "race": "hollow",
       "groundId": "forest",
       "name": {
         "*": "썬더우드"

@@ -1,6 +1,7 @@
 [
   {
     "id": "test-a",
+    "race": "hollow",
     "name": {
       "*": "테스트 적 A"
     },
@@ -17,6 +18,7 @@
   },
   {
     "id": "test-b",
+    "race": "hollow",
     "name": {
       "*": "테스트 적 B"
     },
@@ -33,6 +35,7 @@
   },
   {
     "id": "test-d",
+    "race": "hollow",
     "name": {
       "*": "테스트 적 D"
     },
@@ -52,6 +55,7 @@
   },
   {
     "id": "test-e",
+    "race": "hollow",
     "name": {
       "*": "테스트 적 E"
     },
@@ -68,6 +72,7 @@
   },
   {
     "id": "test-elite",
+    "race": "hollow",
     "name": {
       "*": "테스트 강적"
     },
@@ -97,6 +102,7 @@
   },
   {
     "id": "normal-basic",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -121,6 +127,7 @@
   },
   {
     "id": "normal-swift",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -150,6 +157,7 @@
   },
   {
     "id": "normal-sturdy",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -180,6 +188,7 @@
   },
   {
     "id": "normal-heavy-seal",
+    "race": "hollow",
     "name": {
       "*": "스티치마우스"
     },
@@ -218,6 +227,7 @@
   },
   {
     "id": "normal-heavy-chain",
+    "race": "hollow",
     "name": {
       "*": "본크러셔"
     },
@@ -253,6 +263,7 @@
   },
   {
     "id": "normal-stance",
+    "race": "hollow",
     "name": {
       "*": "카파라손"
     },
@@ -289,6 +300,7 @@
   },
   {
     "id": "water-basic",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -313,6 +325,7 @@
   },
   {
     "id": "water-swift",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -345,6 +358,7 @@
   },
   {
     "id": "water-sturdy",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -374,6 +388,7 @@
   },
   {
     "id": "water-heavy-seal",
+    "race": "hollow",
     "name": {
       "*": "잉크베일"
     },
@@ -412,6 +427,7 @@
   },
   {
     "id": "water-heavy-chain",
+    "race": "hollow",
     "name": {
       "*": "마레하다"
     },
@@ -454,6 +470,7 @@
   },
   {
     "id": "water-stance",
+    "race": "hollow",
     "name": {
       "*": "셸그레이브"
     },
@@ -489,6 +506,7 @@
   },
   {
     "id": "fire-basic",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -515,6 +533,7 @@
   },
   {
     "id": "fire-swift",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -544,6 +563,7 @@
   },
   {
     "id": "fire-sturdy",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -573,6 +593,7 @@
   },
   {
     "id": "fire-heavy-seal",
+    "race": "hollow",
     "name": {
       "*": "스모크 위도우"
     },
@@ -616,6 +637,7 @@
   },
   {
     "id": "fire-heavy-chain",
+    "race": "hollow",
     "name": {
       "*": "브라세로"
     },
@@ -651,6 +673,7 @@
   },
   {
     "id": "fire-stance",
+    "race": "hollow",
     "name": {
       "*": "옵시디아나"
     },
@@ -686,6 +709,7 @@
   },
   {
     "id": "earth-basic",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -710,6 +734,7 @@
   },
   {
     "id": "earth-swift",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -739,6 +764,7 @@
   },
   {
     "id": "earth-sturdy",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -770,6 +796,7 @@
   },
   {
     "id": "earth-heavy-seal",
+    "race": "hollow",
     "name": {
       "*": "샌드트랩"
     },
@@ -808,6 +835,7 @@
   },
   {
     "id": "earth-heavy-chain",
+    "race": "hollow",
     "name": {
       "*": "록폴"
     },
@@ -843,6 +871,7 @@
   },
   {
     "id": "earth-stance",
+    "race": "hollow",
     "name": {
       "*": "듄워든"
     },
@@ -879,6 +908,7 @@
   },
   {
     "id": "thunder-basic",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -903,6 +933,7 @@
   },
   {
     "id": "thunder-swift",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -934,6 +965,7 @@
   },
   {
     "id": "thunder-sturdy",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -963,6 +995,7 @@
   },
   {
     "id": "thunder-heavy-seal",
+    "race": "hollow",
     "name": {
       "*": "숨비도"
     },
@@ -1001,6 +1034,7 @@
   },
   {
     "id": "thunder-heavy-chain",
+    "race": "hollow",
     "name": {
       "*": "스톰후프"
     },
@@ -1043,6 +1077,7 @@
   },
   {
     "id": "thunder-stance",
+    "race": "hollow",
     "name": {
       "*": "파라라요스"
     },
@@ -1078,6 +1113,7 @@
   },
   {
     "id": "blood-basic",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1105,6 +1141,7 @@
   },
   {
     "id": "blood-swift",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1134,6 +1171,7 @@
   },
   {
     "id": "blood-sturdy",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1163,6 +1201,7 @@
   },
   {
     "id": "blood-heavy-seal",
+    "race": "hollow",
     "name": {
       "*": "만 명을 먹은 자"
     },
@@ -1205,6 +1244,7 @@
   },
   {
     "id": "blood-heavy-chain",
+    "race": "hollow",
     "name": {
       "*": "카르메시"
     },
@@ -1240,6 +1280,7 @@
   },
   {
     "id": "blood-stance",
+    "race": "hollow",
     "name": {
       "*": "손하이드"
     },
@@ -1275,6 +1316,7 @@
   },
   {
     "id": "poison-basic",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1299,6 +1341,7 @@
   },
   {
     "id": "poison-swift",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1328,6 +1371,7 @@
   },
   {
     "id": "poison-sturdy",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1358,6 +1402,7 @@
   },
   {
     "id": "poison-heavy-seal",
+    "race": "hollow",
     "name": {
       "*": "비우다"
     },
@@ -1396,6 +1441,7 @@
   },
   {
     "id": "poison-heavy-chain",
+    "race": "hollow",
     "name": {
       "*": "롯팽"
     },
@@ -1431,6 +1477,7 @@
   },
   {
     "id": "poison-stance",
+    "race": "hollow",
     "name": {
       "*": "블로트스파인"
     },
@@ -1468,6 +1515,7 @@
   },
   {
     "id": "kyo-basic",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1492,6 +1540,7 @@
   },
   {
     "id": "kyo-swift",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1523,6 +1572,7 @@
   },
   {
     "id": "kyo-sturdy",
+    "race": "hollow",
     "name": {
       "*": "호로"
     },
@@ -1552,6 +1602,7 @@
   },
   {
     "id": "kyo-heavy-seal",
+    "race": "hollow",
     "name": {
       "*": "오호 우에코"
     },
@@ -1590,6 +1641,7 @@
   },
   {
     "id": "kyo-heavy-chain",
+    "race": "hollow",
     "name": {
       "*": "나이트램"
     },
@@ -1633,6 +1685,7 @@
   },
   {
     "id": "kyo-stance",
+    "race": "hollow",
     "name": {
       "*": "마스커레이드"
     },

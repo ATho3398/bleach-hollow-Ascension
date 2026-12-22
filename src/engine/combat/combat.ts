@@ -13,6 +13,10 @@ import type { PetBuffSpec, PetTraitSum } from '../pet';
 import { createRng, nextFloat, nextInt, type Rng } from '../rng';
 import { newPrdCounters, prdRoll, type PrdCounters } from './prd';
 import { chainGroup, inTray, type Block, type Tray } from './tray';
+import {
+  newUniqueState, uniqueBlockEnd, uniqueBlockStart, uniqueDealtMult, uniqueExtraRate, uniqueInvulnerable, uniqueMatchup, uniqueOnHurt, uniqueSpawnEntries, uniqueSurvive, uniqueHeavyMult, uniqueTakenMult, uniqueTick,
+  type UniqueParams, type UniqueState,
+} from './legendUnique';
 import { newT4State, t4AbsorbShield, t4AfterFoeHp, t4BasicPost, t4BasicPre, t4BlockCtx, t4BlockPost, t4BlockPre, t4CritDmgNow, t4CritPerChance, t4DealtMult, t4DoubleHit, t4EnemySwing, t4FoeDamageMult, t4FoeIntervalMult, t4FoeStunned, t4Hurt, t4Incoming, t4Interval, t4PetHit, t4Revive, t4ShieldExpire, t4SpawnMult, t4Start, t4Tick, type T4State, type Trait4Params } from './trait4';
 import {
   EVO_TRAIT_PREFIX, EXECUTE_TEXT, evoBasicPost, evoChainCapOf, evoChainMultOf, evoChainTierOf, evoGroupHardened, evoBasicPre, evoBlockPost, evoBlockPre, evoDamageAdjust, evoHpFloor, evoOnShield, evoOnSpawn, evoReleaseEnd, evoReleaseSecondsOf, evoReleaseStart,
@@ -305,6 +309,8 @@ export interface CombatParams {
   /** 붕옥 데미지 (GDD 12-3 v6.406, C.679 — 사용자 "붕옥 부위 강화별 1%씩 올려서 총 150%" · "다름거 적용 안된 기본 뎀에서 … 붕옥뎀 증가된 만큼만"): 비율(1.5 = +150%).
    *  내 일반 공격·블록 1타마다 1차 피해(위력 × 기본 공격 1회분 × 공격 능력치 ÷ 적 방어 능력치 × 분류 배율 — 상성·속성·치명·증가 데미지·버프 전) × 비율을 최종 피해에 더한다(한 숫자). 펫·반사·추가 데미지는 없음. 없으면 0 */
   hogyokuDamage?: number;
+  /** 전설 고유 효과·칭호 효과 합 (GDD 9-1·11-3 — legendUnique.ts). 없으면 상태·난수·결과가 예전과 같다 */
+  unique?: UniqueParams | null;
   /** 물공 특수 블록 (GDD 49장, C.103): 물공 진화체의 기술(효과)·몸 보정(평타형 대가). C.757 (GDD 8-7 v6.487 진화체 고유 블록): 바뀌는 블록은 formBlock 하나뿐 — 옛 '기본 공격 블록 3계열 전부 + 자기 타이머' 폐지 */
   physBlock: PhysBlock | null;
   /** 진화체 고유 블록 (GDD 8-7 v6.487, C.757): 지금 진화체에서 이름·기술이 바뀌는 블록 = element 속성 흡수 블록(null = 기본 공격 블록)의 family 계열(null = 계열 무관).
@@ -1018,6 +1024,8 @@ export interface PendingHit {
 export interface CombatState {
   /** 4단계 특성 시뮬레이션 상태 (params.trait4 가 있을 때만) */
   t4?: T4State;
+  /** 고유 효과 상태 (params.unique 가 있을 때만) */
+  ufx?: UniqueState;
   seed: number;
   params: CombatParams;
   rng: Rng;
@@ -1470,8 +1478,23 @@ export function spawnTableOf(p: CombatParams, releasing = false, kitRisk: number
   const v = Math.max(0, voidChanceOf(p));
   const entries: SpawnEntry[] = rates.map((x) => ({ kind: x.kind, source: x.source, family: x.family, chance: (x.rate / total) * (1 - v), ...(x.phys ? { phys: true } : {}) }));
   if (v > 0) entries.push({ kind: 'void', source: null, family: null, chance: v });
-  return { seconds: 1 / total, entries };
+  return { seconds: 1 / total, entries: uniqueSpawnEntries(p, entries, (e) => isOwnEntry(p, e)) }; // 고유 블록 몫 (전설 견성겸)
 }
+
+/** 출현표 칸이 진화체 고유 블록인가 */
+const isOwnEntry = (p: CombatParams, e: SpawnEntry): boolean => e.source !== null && isFormBlockUse(p, e.source.id, e.family, e.source.element);
+
+/** 고유 블록 1개를 바로 놓는다 (전설 향전의 발톱): 초월자 = 전용 블록 하나, 진화체 = 고유 블록. 고유 블록이 없거나 바가 차 있으면 false */
+function spawnOwnBlock(s: CombatState): boolean {
+  const p = s.params;
+  if (s.tray.length >= p.trayCapacity) return false;
+  if (p.kit) return grantExtraBlocks(s, 1) > 0;
+  const own = spawnTableOf(p).entries.filter((e) => isOwnEntry(p, e)).sort((a, b) => b.chance - a.chance)[0];
+  return !!own?.source && spawn(s, 'skill', own.source.id, own.family);
+}
+
+/** 이 몸에 고유 블록이 있나 (진화체 고유 블록 · 초월자 전용 블록) — 고유 블록 효과 설명용 */
+export const hasOwnBlock = (p: CombatParams): boolean => !!p.kit || spawnTableOf(p).entries.some((e) => isOwnEntry(p, e));
 
 /** 초월자 전용 블록 출현표 (GDD 12-4 v6.048, C.441 → v6.052 C.443): 일반 블록(기본·흡수·물공)이 없고 전용 블록만. 간격 = 흡수 0칸 몸의 기본 간격(같은 가속 보정).
  *  해방 밖 = releaseOnly·voidSlot 아닌 블록끼리 weight 로 나눔, 해방 중 = releaseSwap 가 없는 블록(바뀌어 사라지는 블록 빼고 releaseOnly 포함)끼리.
@@ -1876,6 +1899,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
   const playerHp = params.playerMaxHp * (pStats.hp / params.playerRefStat) * params.playerHpScale * evoMaxHpMultOf(params); // 진화체 최대 체력 배율 (C.643 아라포)
   const evo = newEvoState(params);
   const t4 = newT4State(params, seed);
+  const ufx = newUniqueState(params, seed);
   const state: CombatState = {
     seed,
     params,
@@ -1936,6 +1960,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
     ...(params.kit ? { kit: newKitState(params) } : {}),
     ...(evo ? { evo } : {}),
     ...(t4 ? { t4 } : {}),
+    ...(ufx ? { ufx } : {}),
   };
   // 진화체 고유 능력 (GDD 8-7 1차, C.499): 고정 특수 블록(바 맨 앞)·전투 시작 규칙
   if (evo) { evoStart(state); syncPrismBlocks(state); }
@@ -1959,7 +1984,7 @@ export function timeLeftSeconds(s: CombatState): number {
 
 /** 블록 하나가 공허 블록으로 바뀔 확률 (GDD 101장): 기본 몫 + 리스크 게이지·환경·바퀴·돌파 가산 (상한 있음, C.513 컨디션 가산 폐기). 가산은 전투 시작 때 원정 리스크로 정한다(riskBonus) */
 export function voidChanceOf(p: CombatParams): number {
-  return Math.min(p.voidChanceMax, p.voidChance + p.voidChanceBonus);
+  return Math.min(p.voidChanceMax, (p.voidChance + p.voidChanceBonus) * (p.unique?.voidMult ?? 1));
 }
 
 /** 내 공격 1단위(기본 공격 1회) 피해: 육성·환경 반영 */
@@ -1996,7 +2021,7 @@ export const PLAYER_BLOCK_CATEGORY: AttackCategory = 'special';
 function playerHitMultiplier(s: CombatState, elements: readonly string[], cat: AttackCategory, ignore = 0): { mult: number; matchup: Matchup } {
   const p = s.params;
   const m = elements.length > 0 ? matchup(elements, enemyElements(s.enemy.def)) : 'neutral';
-  const mm = m === 'weak' && p.abilityEffects.noWeak ? 1 : matchupMultiplier(p, m);
+  const mm = m === 'weak' && p.abilityEffects.noWeak ? 1 : matchupMultiplier(uniqueMatchup(p), m); // 전설 메달리온 = 내가 주는 피해만
   let ign = Math.max(ignore, p.abilityEffects.ignoreDefense ?? 0);
   // 적 마법방어 − (GDD 8-7 2차 토르멘타 강화 자기장, C.515): 블록 피해(정신력) 쪽만, 다른 방어 무시와 곱으로 겹친다
   const magicCut = cat === 'special' && p.evo ? Math.min(0.95, Math.max(0, evoStat(s, 'foeMagicDefCut'))) : 0;
@@ -2217,7 +2242,7 @@ function playerHit(s: CombatState, damage: number, block: boolean, elements: rea
   const masteryMult = p.kit?.mastery && kitMasteryOn(s) && !s.kit?.second ? p.kit.mastery.damageMult : 1;
   // 진화체 고유 능력 주는 피해 + (GDD 8-7 1차, C.499: 화상·호로화 게이지 비례 등)
   const evoDealt = p.evo ? 1 + evoStat(s, 'dealt') : 1;
-  const hit = playerCrit(s, damage * (s.t4 ? t4DealtMult(s, block) : 1) * abilityPowerOf(s, block) * blockMult * physMult * masteryMult * evoDealt * (elem ? 1 + elem.pct / 100 : 1), (blockPlay ? (p.blockPlayCrit ?? 0) : 0) + extraCrit, block, evoCrit);
+  const hit = playerCrit(s, damage * (s.t4 ? t4DealtMult(s, block) : 1) * abilityPowerOf(s, block) * blockMult * physMult * masteryMult * evoDealt * uniqueDealtMult(s, block) * (elem ? 1 + elem.pct / 100 : 1), (blockPlay ? (p.blockPlayCrit ?? 0) : 0) + extraCrit, block, evoCrit);
   return elem ? { ...hit, elem } : hit;
 }
 
@@ -2606,7 +2631,7 @@ function emit(s: CombatState, e: CombatEvent): void {
 function landHit(s: CombatState, h: PendingHit): void {
   if (s.status !== 'playing') return;
   // 마무리 평타 연출 중 무적 (C.473): 이미 날아오던 적 공격도 피해 0
-  if (h.target === 'player' && kitCineOn(s)) h = { ...h, amount: 0, reflected: 0, event: 'damage' in h.event ? ({ ...h.event, damage: 0 } as SwingHit) : h.event };
+  if (h.target === 'player' && (kitCineOn(s) || uniqueInvulnerable(s))) h = { ...h, amount: 0, reflected: 0, event: 'damage' in h.event ? ({ ...h.event, damage: 0 } as SwingHit) : h.event };
   h = petWard(s, h);
   emit(s, { ...h.event, landed: true });
   if (h.target === 'enemy') {
@@ -2655,6 +2680,7 @@ function hitPlayer(s: CombatState, h: Omit<PendingHit, 'atTick'>): void {
   const before = s.player.hp;
   if (h.reflected && h.reflected > 0) dealDamage(s, h.reflected, { kind: 'reflect', traitId: null, element: null });
   if (s.t4 && (h.event.kind === 'enemy-attack' || h.event.kind === 'heavy-hit' || h.event.kind === 'counter')) t4EnemySwing(s);
+  if (h.amount > 0 && (h.event.kind === 'enemy-attack' || h.event.kind === 'heavy-hit' || h.event.kind === 'counter')) uniqueOnHurt(s);
   takeDamage(s, h.amount, h.event.kind === 'heavy-hit');
   if (h.elements) onHit(s, 'player', h.elements, h.amount);
   const kb = s.params.kit?.blocks.find((b) => b.counter);
@@ -2688,7 +2714,7 @@ function strike(s: CombatState, delaySeconds: number, h: Omit<PendingHit, 'atTic
     h = { ...h, echo: h.amount * pbk.value };
   }
   // 추가 데미지 (GDD 7-3 v6.399, C.672): 내 일반 공격(basic)·블록 타의 최종 피해 × 비율 — 닿는 순간 따로 한 번 더
-  const xr = h.target === 'enemy' && h.amount > 0 && !s.script ? extraDamageRateOf(s.params, h) : 0;
+  const xr = h.target === 'enemy' && h.amount > 0 && !s.script ? extraDamageRateOf(s.params, h) + uniqueExtraRate(s, h) : 0;
   if (xr > 0) h = { ...h, extra: h.amount * xr };
   const d = s.script?.holdHit || (h.amount <= 0 && !swingsAtZero(h.event)) ? 0 : hitDelayTicks(s.params, delaySeconds);
   if (d <= 0) {
@@ -2871,7 +2897,7 @@ function onHit(s: CombatState, target: 'enemy' | 'player', elements: readonly st
 
 function takeDamage(s: CombatState, amount: number, heavy = false): void {
   if (s.status !== 'playing') return;
-  if (kitCineOn(s)) return; // 마무리 평타 연출 중 무적 (C.473, GDD 12-4 v6.102)
+  if (kitCineOn(s) || uniqueInvulnerable(s)) return; // 마무리 평타 연출 중 무적 (C.473, GDD 12-4 v6.102) · 전설 의혼환 무적
   if (amount > 0 && s.t4) amount = t4Incoming(s, amount);
   if (amount > 0) {
     // 바위 자세 (GDD 49장 흙 블록): 받는 피해 감소 + 맞을 때마다 다음 평타 보너스 쌓기
@@ -2911,6 +2937,7 @@ function takeDamage(s: CombatState, amount: number, heavy = false): void {
   // 각본 전투는 지지 않는다 (체력 1 아래로 안 내려감) · 진화체 해방 중 체력 하한 (GDD 8-7 1차 주홍장, C.499)
   const evoFloor = s.evo ? evoHpFloor(s) : 0;
   s.player.hp = Math.max(s.script ? Math.min(s.player.hp, 1) : evoFloor > 0 ? Math.min(s.player.hp, evoFloor) : 0, s.player.hp - amount);
+  if (s.player.hp <= 0) uniqueSurvive(s); // 전설 의혼환: 쓰러질 공격을 버팀 — 다른 되살아나기보다 먼저
   const last = s.params.abilityEffects.lastStand;
   if (s.player.hp <= 0 && last && !s.lastStandUsed) {
     s.lastStandUsed = true;
@@ -3107,6 +3134,17 @@ function evoBasicUnitOf(s: CombatState, ignore = 0): number {
 
 /** 블록 사용 (클릭). 스킬 블록 = 붙어 있는 완전히 같은 블록이 함께 발동(체인) → 역할 효과 + 피해, 공허 = 큰 피해 + 리스크 상승 (SP 필살 블록은 C.118, 저장형 필살기는 C.134 에 삭제 — GDD 66·83장) */
 function useBlock(s: CombatState, index: number): boolean {
+  if (!s.ufx) return useBlockInner(s, index);
+  // 고유 효과 (다음 블록 강화 · 한 번 더 나감): 쓰기 직전·직후 두 지점
+  const from = s.events.length;
+  uniqueBlockStart(s);
+  const ok = useBlockInner(s, index);
+  if (ok) uniqueBlockEnd(s, from);
+  else s.ufx.now = 0;
+  return ok;
+}
+
+function useBlockInner(s: CombatState, index: number): boolean {
   const b = s.tray[index];
   if (!b) return false;
   // 공격 불가(막기·공허 경직) 동안에는 블록을 쓸 수 없다 (GDD 105장 1번) · 진화체 '쉼'(C.643 아라포 지침) 동안도
@@ -3120,7 +3158,7 @@ function useBlock(s: CombatState, index: number): boolean {
     // 경직 (GDD 101장 추가 결정 2번): 막기처럼 기본 공격·블록 생성이 멈춘다 (히든 진화체는 voidStunSeconds 0)
     if (p.voidStunSeconds > 0) s.stunTicks = Math.max(s.stunTicks ?? 0, ticksOf(p, p.voidStunSeconds));
     const evo = evoBlockPre(s, { kind: 'void', element: 'void', chain: 1, block: b });
-    const dmg0 = blockDamage(s, b) * abilityPowerOf(s, true) * evoBlockMultOf(s, 1, evo);
+    const dmg0 = blockDamage(s, b) * abilityPowerOf(s, true) * uniqueDealtMult(s, true) * evoBlockMultOf(s, 1, evo);
     const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BLOCK_CATEGORY, p.voidPowerInAttacks) : dmg0; // 붕옥 데미지 (C.679)
     emit(s, { kind: 'block', block: 'void', traitId: null, family: null, element: null, matchup: 'neutral', role: null, chain: 1, damage, weak: false, heal: 0, guardSeconds: 0, bonus: null });
     dealDamage(s, damage, { kind: 'void', traitId: null, element: null });
@@ -3490,6 +3528,9 @@ export function applyInput(s: CombatState, input: CombatInput): boolean {
   return ok;
 }
 
+/** 해방 지속(초): 진화체 예외 → 기본, 전설·칭호가 준 초를 더함 */
+const releaseSecondsOf = (p: CombatParams): number => ((p.liberationUnique ? evoReleaseSecondsOf(p) : null) ?? p.liberationSeconds) + (p.unique?.releaseSeconds ?? 0);
+
 /** 해방 시작 (GDD 83장): 지속 동안 생성 타이머가 빨리 돈다(나오는 블록은 평소 출현표 그대로, 106장 4). 고유 효과(레스렉시온/만해)면
  *  전 능력치 ×배율(체력은 최대 체력과 함께 늘어난 만큼 채운다) + 공격 속도·블록 생성 배율. 게이지는 0 이 된다 */
 function liberate(s: CombatState): boolean {
@@ -3533,7 +3574,7 @@ function liberate(s: CombatState): boolean {
       k.modeEnters++;
       k.drainTimer = ticksOf(p, p.kit.riskDrain.tickSeconds);
     }
-  } else lb.ticksLeft = ticksOf(p, (p.liberationUnique ? evoReleaseSecondsOf(p) : null) ?? p.liberationSeconds); // 진화체 해방 지속 예외 (GDD 8-7 1차 주홍장, C.499)
+  } else lb.ticksLeft = ticksOf(p, releaseSecondsOf(p)); // 진화체 해방 지속 예외 (GDD 8-7 1차 주홍장, C.499)
   lb.spawnAcc = 0;
   lb.nextSlot = 0;
   if (p.liberationUnique) {
@@ -3547,7 +3588,7 @@ function liberate(s: CombatState): boolean {
   }
   const endlessLib = !!rr || !!p.kit?.riskDrain || !!p.kit?.stance;
   const relName = s.kit?.second ? p.kit!.mastery!.releaseName : stanceOf(s)?.releaseName;
-  emit(s, { kind: 'liberate', seconds: endlessLib ? 0 : (p.liberationUnique ? evoReleaseSecondsOf(p) : null) ?? p.liberationSeconds, // 실제 지속 = 위 ticksLeft 와 같은 값 (C.508 점검B 4 — 주홍장 예외)
+  emit(s, { kind: 'liberate', seconds: endlessLib ? 0 : releaseSecondsOf(p), // 실제 지속 = 위 ticksLeft 와 같은 값 (C.508 점검B 4 — 주홍장 예외)
     unique: p.liberationUnique, ...(endlessLib ? { endless: true } : {}), ...(relName ? { name: relName } : {}) });
   kitSwapTray(s, true);
   grantLiberationBlocks(s, LB.instantBlocks);
@@ -4084,7 +4125,7 @@ function enemyDamage(s: CombatState, inAttacks: number, cat: AttackCategory = s.
   const em = enemyMatchup(s);
   const mm = em === 'strong' && p.abilityEffects.noWeak ? 1 : matchupMultiplier(p, em);
   const mutation = 1 - (p.abilityEffects.mutation?.taken ?? 0);
-  return inAttacks * p.playerAttackDamage * jitter * p.damageTakenMultiplier * ratio * mm * p.categoryTaken[cat] * mutation * (s.t4 ? t4FoeDamageMult(s) : 1);
+  return inAttacks * p.playerAttackDamage * jitter * p.damageTakenMultiplier * ratio * mm * p.categoryTaken[cat] * mutation * uniqueTakenMult(s) * (s.t4 ? t4FoeDamageMult(s) : 1);
 }
 
 /** 지금 막기 상태의 경감 (GDD 105장 수정 v5.233): 강공격 = 완전히 막음, 일반 공격 = 경감 없음 */
@@ -4171,6 +4212,7 @@ function resolveHeavy(s: CombatState, wound = false, chainLeft = 0): void {
   }
   // 천쇄참월 불 켠 블록 (C.460): 강공격에 맞으면 1개당 받는 피해 + (막기로 막아도 맞은 몫에) — 뒤에 모두 꺼짐
   if (!guarded) damage *= lanternTakenOf(s);
+  damage *= uniqueHeavyMult(s);
   let reflected = 0;
   if (guarded) {
     const blocked = damage * guardReductionOf(s, true);
@@ -4324,6 +4366,7 @@ function advanceTick(s: CombatState): void {
   if (s.stunTicks && s.stunTicks > 0) s.stunTicks--;
   stanceTick(s);
   if (s.status !== 'playing') return;
+  uniqueTick(s, () => spawnOwnBlock(s));
   chargeButtons(s);
   if (!s.liberation.endless) {
     if (s.liberation.ticksLeft === 1) endLiberation(s);

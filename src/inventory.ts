@@ -20,7 +20,7 @@ import { cureNest, feedNest, logHomeHeal, petSlotsOf, statBonusOf } from './game
 import { applyEvItem, evItemDelta, evItemMaxUse, evItemOf, EV_ITEM_IDS, TRAIT_RESET_ID } from './engine/evItems';
 import { applyTraitReset, traitResetTargets } from './engine/evolution/traitReset';
 import { currentStats, evCounted, evTotal } from './engine/evolution/evolution';
-import { STAT_IDS, type StatId } from './data/schema';
+import { STAT_IDS, type StatId, type Stats } from './data/schema';
 import { wandererAmount } from './engine/wanderer';
 import { kitRiskFloorOf } from './engine/transcendKit';
 import { guidePending } from './engine/tutorial';
@@ -788,9 +788,9 @@ export function gearName(it: Pick<GearItem, 'grade' | 'kind'> & { plus?: number;
   return `${lg?.name ?? it.name ?? own ?? `${grade}${opt}${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
 }
 
-/** 줄 하나 문구: "힘 +5" · "치명 +1.5%" · "회피 +2%" · "장착 블록 등장 +3%p" · "받는 피해 −3%" · "불 피해 +7%" · "모든 속성 피해 +3%" */
-export function gearLineLabel(k: GearStat, v: number, factionId: string): string {
-  if (isIntStat(k)) return `${statName(k, factionId)} +${v}`;
+/** 줄 하나 문구 (능력치 = 내 능력치의 %, base 를 주면 실제 오르는 값도): "힘 +12% (+30)" · "치명 +1.5%" · "회피 +2%" · "장착 블록 등장 +3%p" · "받는 피해 −3%" · "불 피해 +7%" · "모든 속성 피해 +3%" */
+export function gearLineLabel(k: GearStat, v: number, factionId: string, base?: Stats): string {
+  if (isIntStat(k)) return `${statName(k, factionId)} +${pct(v)}${base ? ` (+${Math.round(base[k] * v)})` : ''}`;
   switch (k) {
     case 'crit': return `치명 +${pct(v)}`;
     case 'dodge': return `회피 +${pct(v)}`;
@@ -802,19 +802,19 @@ export function gearLineLabel(k: GearStat, v: number, factionId: string): string
 }
 
 /** 줄 묶음 문구 (다섯 능력치가 같은 값이면 '모든 능력치 +n' 한 줄) */
-export function gearLinesText(st: Partial<Record<GearStat, number>>, faction: Pick<FactionConfig, 'id'>): string {
+export function gearLinesText(st: Partial<Record<GearStat, number>>, faction: Pick<FactionConfig, 'id'>, base?: Stats): string {
   const keys = Object.keys(st) as GearStat[];
   const five = GEAR_OPTION_STATS.map((k) => st[k]);
   const all = five.every((v) => v !== undefined && v === five[0]) ? five[0] : undefined;
   const parts: string[] = [];
-  if (all !== undefined) parts.push(`모든 능력치 +${all}`);
-  for (const k of keys) if (all === undefined || !(GEAR_OPTION_STATS as readonly string[]).includes(k)) parts.push(gearLineLabel(k, st[k]!, faction.id));
+  if (all !== undefined) parts.push(`모든 능력치 +${pct(all)}`);
+  for (const k of keys) if (all === undefined || !(GEAR_OPTION_STATS as readonly string[]).includes(k)) parts.push(gearLineLabel(k, st[k]!, faction.id, base));
   return parts.join(' · ');
 }
 
 /** 능력치 줄 문구 (기본 + 랜덤 옵션 합, plus 를 주면 그 단계로) */
-export function gearStatText(it: Pick<GearItem, 'stats' | 'plus' | 'extra'>, faction: Pick<FactionConfig, 'id'>, plus?: number): string {
-  return gearLinesText(gearStatsOf(it, plus), faction);
+export function gearStatText(it: Pick<GearItem, 'stats' | 'plus' | 'extra'>, faction: Pick<FactionConfig, 'id'>, plus?: number, base?: Stats): string {
+  return gearLinesText(gearStatsOf(it, plus), faction, base);
 }
 
 /** 각인석 특수 효과 문구 (없으면 ''): "조(爪) 블록 피해 +10%" · "강적·보스에게 피해 +8%" · "치명 피해 +0.15배" · "전투 시작 보호막 (최대 체력 3%)" — 장비 특수 효과는 삭제(GDD 9-1 v6.384), 무기 각인석만 */

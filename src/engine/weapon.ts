@@ -233,7 +233,7 @@ export function weaponCarryItems(w: WeaponState, evo: EvoRef, factionId: string)
     else stats[p.effect] = (stats[p.effect] ?? 0) + v;
   }
   if (!Object.values(stats).some((v) => v) && !damage && !share && !element) return [];
-  return [{ stats, plus: 0, special: null, ...(damage ? { damage } : {}), ...(share ? { blockShare: Math.round(share * 10000) / 10000 } : {}), ...(element ? { ownElement: element } : {}) }];
+  return [{ stats, flat: true, plus: 0, special: null, ...(damage ? { damage } : {}), ...(share ? { blockShare: Math.round(share * 10000) / 10000 } : {}), ...(element ? { ownElement: element } : {}) }];
 }
 
 /** 각인석 등급 굴림용 — 장비 등급표(gear.dropGrades)를 그대로 쓰고 효과는 6종 고르게 */

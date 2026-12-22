@@ -1,3 +1,4 @@
+import { currentStats } from '../src/engine/evolution';
 // C.179 장비 화면 따로 · 소모품 칸 (GDD 108장): 자동 착용·일괄 판매·정렬·비교 ▲▼·소모품 칸 세이브·방/상태/보관함 연결
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -68,17 +69,18 @@ describe('정렬·비교·미리 보기 (108장 2·4번)', () => {
   });
   it('비교 ▲▼ 줄 · 끼울 칸 · 능력치 줄 미리 보기', () => {
     const s = newSaveData('hollow', 0);
-    const cur = give(s, { kind: 'weapon', grade: 'normal', stats: { atk: 5, crit: 0.01 } });
-    const nxt = give(s, { kind: 'weapon', grade: 'rare', stats: { atk: 8 } });
+    const cur = give(s, { kind: 'weapon', grade: 'normal', stats: { atk: 0.05, crit: 0.01 } });
+    const nxt = give(s, { kind: 'weapon', grade: 'rare', stats: { atk: 0.09 } });
     equipGearItem(s, cur.uid, 'weapon');
     const lines = compareLines(nxt, cur, H);
-    expect(lines.some((l) => l.includes('▲3'))).toBe(true);
+    expect(lines.some((l) => l.includes('▲4%'))).toBe(true);
     expect(lines.some((l) => l.startsWith('치명 ▼1%'))).toBe(true);
     expect(targetSlotOf(s, nxt)).toBe('weapon');
     expect(targetSlotOf(s, cur)).toBeNull();
     const now = equipStats(s);
     const after = equipStats(s, { slot: 'weapon', uid: nxt.uid });
-    expect(after.atk - now.atk).toBe(3);
+    const atk = currentStats(s.evolution, 'hollow').atk;
+    expect(after.atk - now.atk).toBe(Math.round(atk * 0.09) - Math.round(atk * 0.05));
     expect(now.crit).toBeCloseTo(0.01);
     expect(after.crit).toBe(0);
   });
@@ -86,7 +88,7 @@ describe('정렬·비교·미리 보기 (108장 2·4번)', () => {
 
 describe('소모품 칸 세이브 (108장 3·6번)', () => {
   it('형식·문턱 48, 새 세이브 battleItem = null, 전투용이 아닌 품목은 못 넣고 깨진 값은 버린다', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([144, 87]); // C.919 형식 142 // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([145, 87]); // C.919 형식 142 // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181
     const s = newSaveData('hollow', 0);
     expect(s.shared.battleItem).toBeNull();
     expect(setBattleItem(s, 'calm')).toBe(false); // 정화제 = 둥지용
