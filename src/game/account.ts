@@ -19,7 +19,7 @@ import { newPetState, sanitizePets } from '../engine/pet';
 import { BATTLE_ITEM_IDS, CONSUMABLE_IDS } from '../inventory';
 import { MATERIAL_IDS } from '../data/materials';
 import { EV_ITEM_IDS } from '../engine/evItems';
-import type { BossDexEntry, HogyokuState, MachineRecord, MazeMemory, SaveData, SharedState, ShopDaily, TowerState, TutorialClaim, WearState } from './types';
+import type { BossDexEntry, HogyokuState, MachineRecord, MazeMemory, OwedGear, SaveData, SharedState, ShopDaily, TowerState, TutorialClaim, WearState } from './types';
 import { isRec, nonNegInt } from './util';
 
 /** 탑 상태 보정: best 는 0~꼭대기 정수 */
@@ -108,9 +108,22 @@ export function sanitizeShared(raw: unknown): SharedState {
     traits: sanitizeTraitBag(r.traits),
     sortie: sanitizeSortie(r.sortie),
     unlocks: sanitizeUnlocks(r.unlocks),
+    ...sanitizeRetro(r.retroPaid, r.gearOwed),
     specialLooks: Array.isArray(r.specialLooks) ? [...new Set(r.specialLooks.filter((x): x is string => typeof x === 'string'))] : [],
     special: sanitizeSpecial(r.special),
   };
+}
+
+/** 소급 지급 기록·남긴 장비 정리: 장비 모양은 보관함과 같은 규칙(sanitizeGear)으로 거른다 */
+function sanitizeRetro(paid: unknown, owed: unknown): Pick<SharedState, 'retroPaid' | 'gearOwed'> {
+  const p = isRec(paid) ? paid : {};
+  const list = (Array.isArray(owed) ? owed : []).filter(isRec).flatMap((v): OwedGear[] => {
+    const it = sanitizeGear({ items: [{ ...v, uid: 'g1' }] }).items[0];
+    if (!it) return [];
+    const { uid: _uid, plus: _plus, gotAt: _gotAt, ...roll } = it;
+    return [{ ...roll, source: v.source === 'stage' ? 'stage' : 'tower' }];
+  });
+  return { ...(isRec(paid) ? { retroPaid: { ...(p.gear === true ? { gear: true } : {}), ...(p.weapon === true ? { weapon: true } : {}) } } : {}), ...(list.length > 0 ? { gearOwed: list } : {}) };
 }
 
 /** 상점 하루 판매 기록 정리: 날짜 글자 + 회복 물건 id 의 1 이상 정수만 */

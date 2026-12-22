@@ -21,6 +21,7 @@ import { tutorialInProgress } from './tutorial';
 import { carriedPetsOf, gearUnlocked } from './unlocks';
 import { absenceOf, careClockOf, holdTutorialDying, markSeen } from './care';
 import { petLaps } from './expedition';
+import { grantOwedGear } from './retroRewards';
 
 /** 튜토리얼 흐름 안내를 마칠 때 (GDD 13-5 v6.200): 끝나기 직전까지 흐른 시간을 멈춘 시계로 먼저 정산한 뒤 끝낸다 — 1분 시계 사이 몫이 끝난 뒤 평소대로 빠지지 않게 */
 export function finishGuide(save: SaveData, id: GuideId, nowMs: number = Date.now()): void {
@@ -105,8 +106,11 @@ function idleTimeClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Partia
 }
 
 /** 남긴 장비를 지금 받을 수 있나 (GDD 3-8 v6.505, C.777): 남긴 장비가 있고 가방에 빈 칸이 있다 */
-function idleHeldClaimable(save: { idleGearHeld?: number; shared?: Pick<SharedState, 'gear'> & Partial<Pick<SharedState, 'unlocks'>> }): boolean {
-  return (save.idleGearHeld ?? 0) > 0 && save.shared !== undefined && featureUnlocked({ shared: save.shared }, 'gear') && !gearFull(save.shared.gear);
+/** 남긴 장비 수 = 대기 보상에서 남긴 것 + 소급 지급에서 남긴 것 */
+export const heldGearCount = (save: { idleGearHeld?: number; shared?: Partial<Pick<SharedState, 'gearOwed'>> }): number => (save.idleGearHeld ?? 0) + (save.shared?.gearOwed?.length ?? 0);
+
+function idleHeldClaimable(save: { idleGearHeld?: number; shared?: Pick<SharedState, 'gear'> & Partial<Pick<SharedState, 'unlocks' | 'gearOwed'>> }): boolean {
+  return heldGearCount(save) > 0 && save.shared !== undefined && featureUnlocked({ shared: save.shared }, 'gear') && !gearFull(save.shared.gear);
 }
 
 /** 받을 수 있나 (95장 B1 · GDD 3-8 v6.505): 시간 몫(합계 minMinutes 이상·한 바퀴 이상) 또는 남긴 장비(가방 빈 칸 있음) — 배지·[받기]·복귀 창의 기준 */
@@ -133,7 +137,7 @@ export function idlePendingYield(save: Pick<SaveData, 'idlePending' | 'tiles' | 
 /** 대기 보상 장비 칸 미리 보기 (GDD 3-8 v6.505): 받을 장비(이번 확정 수 + 남긴 수) · 가방 빈 칸 · 가방이 차서 못 받을 수 */
 export function idleGearOutlook(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest' | 'idleGearHeld' | 'shared' | 'adventure'>): { owed: number; space: number; blocked: number } {
   const y = idleTimeClaimable(save) ? idlePendingYield(save) : null;
-  const owed = gearUnlocked(save) ? (y?.gear ?? 0) + (save.idleGearHeld ?? 0) : 0;
+  const owed = gearUnlocked(save) ? (y?.gear ?? 0) + heldGearCount(save) : 0;
   const space = Math.max(0, BALANCE.provisional.gear.cap - save.shared.gear.items.length);
   return { owed, space, blocked: Math.max(0, owed - space) };
 }
@@ -167,9 +171,11 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
   const IX = BALANCE.provisional.idle;
   if (!timed) {
     // 남긴 장비만 (GDD 3-8 v6.505): 가방 빈 칸만큼 받고 나머지는 계속 남긴다. 시간 몫(idlePending)은 그대로
-    const got = grantIdleGear(save, save.idleGearHeld, nowMs, rand);
-    save.idleGearHeld -= got;
-    const rec: IdleRecord = { at: nowMs, factionId: save.factionId, from: nowMs, hours: 0, activeHours: 0, share: 0, laps: 0, steps: 0, gold: 0, ev: 0, tiles: [], food: 0, gear: got, ...(save.idleGearHeld > 0 ? { gearHeld: save.idleGearHeld } : {}) };
+    const retro = grantOwedGear(save, nowMs);
+    const idleGot = grantIdleGear(save, save.idleGearHeld, nowMs, rand);
+    save.idleGearHeld -= idleGot;
+    const got = retro + idleGot;
+    const rec: IdleRecord = { at: nowMs, factionId: save.factionId, from: nowMs, hours: 0, activeHours: 0, share: 0, laps: 0, steps: 0, gold: 0, ev: 0, tiles: [], food: 0, gear: got, ...(heldGearCount(save) > 0 ? { gearHeld: heldGearCount(save) } : {}) };
     save.runLog.idle.push(rec);
     return rec;
   }
@@ -194,8 +200,10 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
   const gearOpen = gearUnlocked(save);
   const gearN = !gearOpen ? 0 : y.gear + (y.gearChance > 0 && rand() < y.gearChance ? 1 : 0);
   const owed = gearOpen ? save.idleGearHeld + gearN : 0;
-  const gotGear = grantIdleGear(save, owed, nowMs, rand);
-  save.idleGearHeld = owed - gotGear;
+  const retro = gearOpen ? grantOwedGear(save, nowMs) : 0; // 소급 장비 먼저
+  const idleGot = grantIdleGear(save, owed, nowMs, rand);
+  save.idleGearHeld = owed - idleGot;
+  const gotGear = retro + idleGot;
   // 음식 (GDD 3-8 v6.650, C.932): 정수 부분 + 남은 확률 굴림 (자주 받아도 평균이 같다)
   const food = addFood(save.shared.food, IX.foodId as FoodId, y.food + (y.foodChance > 0 && rand() < y.foodChance ? 1 : 0));
   // 대기 모드 바퀴도 데리고 다니는 펫의 친밀도에 센다 (GDD 90장 5번, 바퀴는 이미 × 효율) — 받을 때 반영
@@ -203,7 +211,7 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
   const pet2 = carriedPetsOf(save).pet2;
   if (pet) petLaps(save, pet.id, y.laps, nowMs);
   if (pet2) petLaps(save, pet2.id, y.laps, nowMs); // 2번째 칸 펫 (C.506)
-  const rec: IdleRecord = { at: nowMs, factionId: save.factionId, from: p.from, hours: r2(p.hours), activeHours: r2(p.activeHours), share: r2(rate), laps: y.laps, steps, gold: y.gold, ev, tiles, food, gear: gotGear, ...(save.idleGearHeld > 0 ? { gearHeld: save.idleGearHeld } : {}) };
+  const rec: IdleRecord = { at: nowMs, factionId: save.factionId, from: p.from, hours: r2(p.hours), activeHours: r2(p.activeHours), share: r2(rate), laps: y.laps, steps, gold: y.gold, ev, tiles, food, gear: gotGear, ...(heldGearCount(save) > 0 ? { gearHeld: heldGearCount(save) } : {}) };
   save.runLog.idle.push(rec);
   return rec;
 }

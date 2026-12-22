@@ -9,7 +9,7 @@ import type { FactionConfig, FoodId } from '../engine/faction';
 import type { IdleYield } from '../engine/idle';
 import { CARE_STATUS_NAMES } from '../engine/nest';
 import type { IdleRecord } from '../engine/runLog';
-import { idleClaimable, idleGearOutlook, idlePendingYield, type IdleAccrual, type SaveData } from '../game';
+import { heldGearCount, idleClaimable, idleGearOutlook, idlePendingYield, type IdleAccrual, type SaveData } from '../game';
 import { idleCounts, idleRateOf, type IdleLost } from '../engine/idle';
 import { el, meter } from './bha/dom';
 import { confirmDialog } from './confirmDialog';
@@ -25,13 +25,13 @@ export const hm = (h: number): string => {
 };
 
 /** 대기 보상 표시에 쓰는 세이브 조각 — 받을 수 있나는 교감 보너스(nest.bond)까지 본다 (GDD 241-A 7) */
-type IdleSave = Pick<SaveData, 'idlePending'> & { nest?: Pick<SaveData, 'nest'>['nest']; idleGearHeld?: number; shared?: Pick<SaveData['shared'], 'gear'> };
+type IdleSave = Pick<SaveData, 'idlePending'> & { nest?: Pick<SaveData, 'nest'>['nest']; idleGearHeld?: number; shared?: Pick<SaveData['shared'], 'gear' | 'gearOwed'> };
 
 /** 방 아이콘 배지: 쌓인 시간(시간 단위로 내림, 1시간 미만이면 분). 받을 만큼(합계 minMinutes 이상, 95장 B1) 안 쌓였으면 null */
 export function idleBadge(save: IdleSave): string | null {
   const p = save.idlePending;
   if (!idleClaimable(save)) return null;
-  if (!p || !idleCounts(p.hours)) return `장비 ${save.idleGearHeld ?? 0}`; // 남긴 장비만 받을 수 있을 때 (GDD 3-8 v6.505)
+  if (!p || !idleCounts(p.hours)) return `장비 ${heldGearCount(save)}`; // 남긴 장비만 받을 수 있을 때 (GDD 3-8 v6.505)
   return p.hours >= 1 ? `${Math.floor(p.hours)}시간` : `${Math.round(p.hours * 60)}분`;
 }
 
@@ -159,7 +159,7 @@ function listOf(save: SaveData, faction: FactionConfig): HTMLElement {
   const blocked = idleGearBlockedLine(save);
   if (!p || !y) {
     // 남긴 장비만 있을 때 (GDD 3-8 v6.505): 몇 개 남았는지 + 가방이 차 있으면 그 줄
-    if (save.idleGearHeld > 0) ul.append(el('li', '', blocked ?? `남겨 둔 장비 ${save.idleGearHeld}개`));
+    if (heldGearCount(save) > 0) ul.append(el('li', '', blocked ?? `남겨 둔 장비 ${heldGearCount(save)}개`));
     else ul.append(el('li', 'bha-small', '쌓인 보상이 없습니다.'));
     return box;
   }
@@ -220,7 +220,7 @@ export function showIdlePanel(save: SaveData, faction: FactionConfig, onClaim: (
   const pr = idleProgress(save);
   const box = el('div', 'bha-idlebox');
   box.append(meter({ kind: 'sp', label: '쌓인 시간', icon: 'i-timer', value: Math.min(pr.minutes, pr.max), max: pr.max, valueText: pr.text, compact: true }));
-  if ((save.idlePending && idlePendingYield(save)) || save.idleGearHeld > 0) box.append(listOf(save, faction));
+  if ((save.idlePending && idlePendingYield(save)) || heldGearCount(save) > 0) box.append(listOf(save, faction));
   confirmDialog({
     title: '대기 보상',
     // 규칙 설명 줄(idleRuleText) 삭제 (C.720 — 검수 1208 #10): 창 = 진행 막대 + 받을 것 + [받기]

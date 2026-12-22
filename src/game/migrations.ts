@@ -545,6 +545,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
   // 152 → 153 (C.957): 특수던전 싸우는 중 표시·확정 타일 칸(둘 다 선택)뿐 — 할 일 없음
   152: () => {},
+  // 153 → 154 (C.959): 소급 지급 기록·남긴 장비 칸(둘 다 선택) — 지급은 읽기 끝의 checkUnlocks 가 한다
+  153: () => {},
 };
 
 /** 형식 54 이상 세이브를 지금 형식까지 한 단계씩 올린다. 빠진 단계가 있으면 false (못 연다) */

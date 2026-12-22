@@ -8,6 +8,8 @@ export const ECONOMY = {
    *  jadeToGold: 영옥으로 산 물건을 팔 때 영옥 1 = 골드 n (지금 영옥 물건은 전부 영구 해금이라 팔 수 없음 — 표만). confirmAt: 한 번에 이 골드 이상이면 확인 창 */
   sell: {
     shopRate: 0.02, // C.917: 0.5 → 0.02 — 산 값이 C.915 에 ×25 가 됐으니 판매가는 옛 값(옛 산 값 × 0.5)과 같게 (사용자 "판매로 골드 불어나지 않게", 마스터BB)
+    rateById: { 'med-cure': 0.2 } as Record<string, number>, // 산 값이 ×25 에서 빠진 물건은 비율도 따로 — 구급상자 100 → 20
+    engrave: { normal: 5000, rare: 20000, epic: 60000, legendary: 200000 } as Record<string, number>, // 각인석 (강화해도 등급 값 그대로)
     prices: { 'food-sushi': 15, 'food-roast': 15, 'food-fizz': 15, 'food-mushroom': 15, 'food-elixir': 200, 'food-relic': 600, 'food-tutorial': 1, 'food-flesh': 80, 'food-purify': 80, 'food-tonic': 50, 'food-scrap': 6, 'food-basic': 17, 'food-hearty': 30 } as Record<string, number>, // C.591: 상점에서 빠진 식은 죽·주먹밥·군고구마 = 옛 산 값 절반 그대로
     wandererGrade: { normal: 20, rare: 60, epic: 150, legendary: 300 } as Record<string, number>,
     jadeToGold: 10,

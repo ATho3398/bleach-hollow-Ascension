@@ -4,7 +4,7 @@ import { numText } from '../../numText';
 import { BALANCE } from '../../config/balance';
 import { TRADE_CURRENCY_NAME } from '../../data/economy';
 import { getTrait, traitName } from '../../data/traits';
-import { goldAvailable, resolveEvent, treasureLootOf } from '../../engine/expedition';
+import { crossroadsGold, goldAvailable, resolveEvent, treasureLootOf } from '../../engine/expedition';
 import { eventHint } from '../labels';
 import { button, el, icon } from '../bha/dom';
 import { elementDot } from '../bha/element';
@@ -167,7 +167,7 @@ export function setupChest(ctx: ExpeditionCtx): void {
     } else {
       choices.append(
         button({ label: `보호막 ${Math.round(E.crossroads.shield * 100)}% (다음 전투)`, icon: 'i-guard', onClick: () => act(0) }),
-        button({ label: `${TRADE_CURRENCY_NAME} +${numText(E.crossroads.gold)}`, icon: 'i-rare', onClick: () => act(1) }),
+        button({ label: `${TRADE_CURRENCY_NAME} +${numText(crossroadsGold(exp))}`, icon: 'i-rare', onClick: () => act(1) }),
       );
     }
     // 실패 이유 줄은 늘 자리를 둔다(한 줄, 비면 안 보임) — 생겼다 없어지며 아래 선택 버튼이 내려가지 않게 (GDD 173장 2)

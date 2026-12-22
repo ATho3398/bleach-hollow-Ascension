@@ -4,6 +4,7 @@
 // C.605 (GDD 8-9 v6.316): 기본 훈련 인형 = 방 수련장 짚 인형 그림 · 무적 · 공격 안 함(창 기본값도).
 import { ENEMIES, PRACTICE_DUMMY, PRACTICE_DUMMY_DEFAULTS } from '../data/enemies';
 import type { EnemyDef } from '../data/schema';
+import type { CombatParams } from './combat/combat';
 import { clampDifficulty, enemyAtDifficulty } from './difficulty';
 import type { EnemyDex } from './enemyDex';
 import { arenaStatsOf, withArenaStats, type TestArenaChoice } from './testMode';
@@ -18,6 +19,11 @@ export function practiceFlagsOf(foeId: string): { attacks: boolean; immortal: bo
 /** 창의 적 목록: 기본 훈련 인형 → 적 도감에서 만난(seen ≥ 1) 일반·강적 (적 테이블 순서). includeTest = 테스트 모드면 테스트 적도 */
 export function practiceFoes(dex: Readonly<EnemyDex> | null | undefined, includeTest = false): EnemyDef[] {
   return [PRACTICE_DUMMY, ...ENEMIES.filter((e) => (e.testOnly ? includeTest : (dex?.[e.id]?.seen ?? 0) > 0))];
+}
+
+/** 연습 전투의 감응도 (GDD 12-4): 게이지로 해방하는 초월자(kit.riskRelease)는 방의 지금 리스크로 시작한다 — 둥지 값은 바꾸지 않는다 */
+export function applyPracticeRisk(params: Pick<Partial<CombatParams>, 'kit' | 'riskStart'>, nestRisk: number): void {
+  if (params.kit?.riskRelease) params.riskStart = nestRisk;
 }
 
 /** ★ 를 1 ~ 연 ★ 안으로 */

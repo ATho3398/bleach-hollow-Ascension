@@ -12,6 +12,7 @@ import { applyUnlocks, featureUnlocked, UNLOCK_GUIDES, type FeatureId, type Unlo
 import { carriedPet, carriedPet2, grantPet, pickNewPet, petAllowed, type PetCarry } from '../engine/pet';
 import type { SaveData, TrackKey } from './types';
 import { maxTierReached } from './tracks';
+import { settleRetroRewards } from './retroRewards';
 
 /** 타일이 열렸나 (GDD 64장): 첫 진화 전이면 false */
 export function tilesUnlocked(save: Pick<SaveData, 'tiles'>): boolean {
@@ -57,6 +58,7 @@ export function checkUnlocks(save: SaveData, nowMs: number = Date.now()): Featur
     if (id === 'gear') giftStarterGear(save, nowMs);
     (save.runLog.unlocks ??= []).push({ at: nowMs, factionId: save.factionId, featureId: id, tierIndex: save.evolution.tierIndex, rebirths: p.rebirths });
   }
+  settleRetroRewards(save, nowMs); // 잠겨 못 받은 첫 보상 (한 번만)
   return fresh;
 }
 

@@ -10,6 +10,7 @@ import { towerFloorText, towerLabels, type FactionConfig } from '../engine/facti
 import { powerText } from './specialDungeonView';
 import { nextTowerFloor, TOWER_FLOORS, towerFloor, towerOpen, type TowerFloor, type TowerReward } from '../engine/tower';
 import type { SaveData, TowerOutcome } from '../game';
+import { gearUnlocked } from '../game';
 import { combatPowerOfSave } from '../home';
 import { recPowerLine } from './bha/combatPower';
 import { button, el, icon, panel, tag } from './bha/dom';
@@ -39,13 +40,13 @@ export function towerEnemyName(faction: FactionConfig, f: TowerFloor): string {
 export const TOWER_KIND_LABEL: Record<TowerFloor['kind'], string> = { normal: '일반', elite: '강적', boss: '보스' };
 
 /** 보상 한 줄: "골드 30 · 든든한 먹이 1 · 영옥 3 · 칭호 「탑 30층 돌파」" */
-export function towerRewardText(faction: FactionConfig, r: TowerReward): string {
+export function towerRewardText(faction: FactionConfig, r: TowerReward, gearOpen = true): string {
   const parts = [`골드 ${numText(r.gold)}`];
   if (r.food) parts.push(`${faction.foodNames[r.food]} 1`);
   if (r.jade > 0) parts.push(`영옥 ${numText(r.jade)}`);
   const t = r.titleId ? TITLES.find((x) => x.id === r.titleId) : undefined;
   if (t) parts.push(`칭호 「${titleName(t, faction.id).replace(/ /g, '\u00a0')}」`); // 칭호 이름은 한 덩어리 (C.770)
-  if (r.accessory) parts.push('영웅 장신구 1개'); // 10층마다 (GDD 6-16 v6.445, 코딩 F)
+  if (r.accessory) parts.push(gearOpen ? '영웅 장신구 1개' : '영웅 장신구 1개(장비가 열리면 받음)'); // 10층마다 (GDD 6-16 v6.445, 코딩 F)
   return parts.join(' · ');
 }
 
@@ -89,7 +90,7 @@ export function towerView(root: HTMLElement, faction: FactionConfig, save: SaveD
     // 강적·보스 층 배율은 ⓘ 를 눌러야 보인다 (GDD 159장 41) — 세기 자체는 층 R(스테이지와 같은 축, 코딩 F)
     if (f.floorMult > 1) meta.append(infoTip('층 세기', { lead: '높은 층일수록 적이 셉니다', groups: [{ title: '이 층', lines: [`${TOWER_KIND_LABEL[f.kind]} 층 · 적 체력·공격 +${Math.round((f.floorMult - 1) * 100)}%`] }] }));
     const reward = el('p', 'bha-tower__reward');
-    reward.append(icon('i-rare'), `첫 클리어 · ${towerRewardText(faction, f.reward)}`);
+    reward.append(icon('i-rare'), `첫 클리어 · ${towerRewardText(faction, f.reward, gearUnlocked(save))}`);
     const go = button({ label: '도전', icon: 'i-play', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(f) });
     go.dataset.go = 'tower';
     card.append(title, meta, recPowerLine(combatPowerOfSave(save), f.ra.R), reward, go); // 권장 전투력 (GDD 6-16 v6.495, C.764) // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")

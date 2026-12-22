@@ -457,8 +457,8 @@ export const ADVENTURE = {
       treasure: { foodChance: 0.5, foodTable: { tonic: 17, flesh: 16, elixir: 17, purify: 16, relic: 17 } as Record<string, number>, gold: [20, 40] as [number, number] },
       /** 함정: 다음 전투 시작 체력 비율, 이기면 보상 배율 */
       trap: { startHpFraction: 0.8, rewardMult: 1.25 },
-      /** 갈림길: 다음 전투 보호막(최대 체력 비율) / 골드 */
-      crossroads: { shield: 0.3, gold: 25 },
+      /** 갈림길: 다음 전투 보호막(최대 체력 비율) / 골드 = 그 챕터 클리어 골드의 약 10%(측정 scripts/c959-stage-gold.ts) × 갈래 보상 배율, 최소 gold */
+      crossroads: { shield: 0.3, gold: 25, goldByChapter: { 3: 28, 4: 57, 5: 63, 6: 75, 7: 75, 8: 83 } as Readonly<Record<number, number>> },
     },
   },
   /** 타일 배치 프리셋 (GDD 85장 11번, C.140 provisional): 종족마다 저장 칸 수. 배치 칸 수 = expedition.deckSize(8) + 상점 배치 칸(shared.deckSlots) */

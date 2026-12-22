@@ -38,7 +38,7 @@ export {
 export { type ReviveResult, performRevive } from './game/revive';
 export {
   finishGuide, fastForward, sanitizeIdlePending, type IdleAccrual, accrueIdle, tickIdle, idleClaimable, idleStarOf, idlePendingYield,
-  idleGearOutlook, claimIdle, settleIdle,
+  heldGearCount, idleGearOutlook, claimIdle, settleIdle,
 } from './game/idle';
 export {
   basisChoices, combatFactionIdOf, type BasisSwitchResult, switchCombatBasis, syncTrackFormMain, kitModeChoices, switchKitMode,

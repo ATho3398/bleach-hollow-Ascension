@@ -211,7 +211,10 @@
 .bha-eqfoot__count { margin-right: auto; }
 .bha-eqfoot .bha-btn { white-space: nowrap; }
 .bha-eqnote { margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-2); text-align: center; }
-.bha-gearshortcut { align-items: center; gap: var(--bha-sp-2); flex-wrap: wrap; }
+.bha-gearshortcut { align-items: center; gap: var(--bha-sp-2); }
+.bha-gearshortcut > .bha-btn { flex: none; }
+/* C.959: 장비 합계는 버튼 옆 남은 폭에서 접는다 — 버튼 아래로 꺾이면 상태 화면 왼쪽 칸이 넘쳐 가려졌다 */
+.bha-gearshortcut > .bha-small { flex: 1 1 0; min-width: 0; font-size: var(--bha-fs-xs); line-height: 1.2; word-break: keep-all; }
 
 /* ═════ 걷기 가방 — 회복 물건 (GDD 144장 3): v2 창 모양 ═════ */
 .bha-healbag .bha-modal { width: min(560px, 96%); gap: var(--bha-sp-3); padding: var(--bha-sp-5) var(--bha-sp-5) var(--bha-sp-4); background: var(--bha-bg-1); border: 0; box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi), var(--bha-shadow-3); }

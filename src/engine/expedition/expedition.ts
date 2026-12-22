@@ -2220,6 +2220,13 @@ export function goldAvailable(exp: Pick<ExpeditionState, 'goldBank' | 'goldLoot'
   return (exp.goldBank ?? 0) + (exp.goldLoot ?? []).reduce((a, g) => a + g.amount, 0);
 }
 
+/** 갈림길 골드 (GDD 6-4): 챕터 표 × 갈래 보상 배율(어려움·무한 바퀴), 최소 crossroads.gold. 스테이지 모험이 아니면 최소값 */
+export function crossroadsGold(exp: Pick<ExpeditionState, 'stage'>): number {
+  const C = TV.events.crossroads;
+  const base = exp.stage ? C.goldByChapter[getStage(exp.stage.id)?.chapter ?? 0] ?? 0 : 0;
+  return Math.max(C.gold, Math.round(base * stageRewardMult(exp)));
+}
+
 export type EventResult = { ok: true; text: string } | { ok: false; reason: string };
 
 /** 이벤트 타일 고르기 (GDD 25-5 ③). choice: 상인 = 판매 줄 번호(null 그냥 지나감), 제단 = 특성 후보 번호(null 거절), 갈림길 = 0 보호막 / 1 골드, 보물·함정 = 무시.
@@ -2283,9 +2290,10 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
       log = 'shield';
       text = `다음 전투 보호막 ${Math.round(E.crossroads.shield * 100)}%`;
     } else if (choice === 1) {
-      exp.goldLoot.push({ amount: E.crossroads.gold, lap: lapNoOf(exp) });
+      const gold = crossroadsGold(exp);
+      exp.goldLoot.push({ amount: gold, lap: lapNoOf(exp) });
       log = 'gold';
-      text = `골드 +${numText(E.crossroads.gold)}`;
+      text = `골드 +${numText(gold)}`;
     } else return { ok: false, reason: '길을 골라야 합니다' };
   }
   exp.variantLog.events.push({ event: ev.event, choice: log, lap: lapNoOf(exp) });

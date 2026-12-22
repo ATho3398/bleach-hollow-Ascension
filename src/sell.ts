@@ -13,18 +13,20 @@ import { petTraitSellable, petTraitTier, PET_TRAIT_KINDS, takePetTraits } from '
 import type { SaveData } from './game';
 import { BATTLE_ITEM_IDS, CONSUMABLE_IDS, consumableName, gearName, petTraitName, sortedGear } from './inventory';
 import { consumableGroupOf, shopBuyPrice } from './shop';
+import { parseEngraveId } from './engine/weapon';
+import { engraveName, engraveOrder } from './weapon';
 import { SORTIE_IDS } from './engine/sortie';
 
 const SL = BALANCE.provisional.sell;
 
 /** 팔기 목록 묶음 (카테고리 칩) */
-export const SELL_GROUPS = ['all', 'food', 'medicine', 'battle', 'equipment', 'trait', 'etc'] as const;
+export const SELL_GROUPS = ['all', 'food', 'medicine', 'battle', 'equipment', 'engrave', 'trait', 'etc'] as const;
 export type SellGroup = (typeof SELL_GROUPS)[number];
-export const SELL_GROUP_NAMES: Record<SellGroup, string> = { all: '전부', food: '음식', medicine: '약', battle: '전투 소모품', equipment: '장비', trait: '특성', etc: '기타' };
+export const SELL_GROUP_NAMES: Record<SellGroup, string> = { all: '전부', food: '음식', medicine: '약', battle: '전투 소모품', equipment: '장비', engrave: '각인', trait: '특성', etc: '기타' };
 
 /** 팔 수 있는 것 한 줄 */
 export interface SellEntry {
-  /** 팔기 키: food-<id> · 소모품 id · gear:<uid> · trait-<id>(남는 특성) · traitbody-<id>(강화한 본체) · pettrait-<종류>(펫 공통 특성) */
+  /** 팔기 키: food-<id> · 소모품 id · gear:<uid> · trait-<id>(남는 특성) · traitbody-<id>(강화한 본체) · engrave-<각인석 id> · pettrait-<종류>(펫 공통 특성) */
   key: string;
   group: Exclude<SellGroup, 'all'>;
   name: string;
@@ -34,7 +36,7 @@ export interface SellEntry {
   unit: number;
   /** 장비 등급 · 펫 공통 특성 티어 (그림 색 · 일괄 판매 체크칸) */
   grade?: string;
-  /** 강화한 특성 본체 — 하나씩만 판다(일괄 판매로 못 고름) */
+  /** 강화한 특성 본체·강화한 각인석 — 따로 판다(일괄 판매로 못 고름) */
   single?: boolean;
   /** 팔 수 없는 이유 (튜토리얼 필수 등). 없으면 null */
   lock: string | null;
@@ -43,7 +45,7 @@ export interface SellEntry {
 /** 상점 물건이면 산 값 × sell.shopRate(내림, 최소 1), 아니면 null */
 function shopSellPrice(id: string): number | null {
   const p = shopBuyPrice(id);
-  return p === null ? null : Math.max(1, Math.floor(p * SL.shopRate));
+  return p === null ? null : Math.max(1, Math.floor(p * (SL.rateById[id] ?? SL.shopRate)));
 }
 
 /** 먹이 한 개 판매가 (GDD 236장 2): 상점 먹이 = 산 값 × shopRate, 그 밖 = 표 */
@@ -84,6 +86,11 @@ export function sellRows(save: SaveData, faction: FactionConfig): SellEntry[] {
   for (const it of sortedGear(save)) {
     if (equippedSlotOf(save.shared.gear, it.uid)) continue; // 낀 장비는 빼고 판다
     out.push({ key: `gear:${it.uid}`, group: 'equipment', name: gearName(it, faction), count: 1, unit: sellGold(it), grade: it.grade, lock: null });
+  }
+  for (const id of Object.keys(save.shared.engraves).sort(engraveOrder)) { // 가방의 각인석만 — 장착한 것은 무기에 있어 여기 없다
+    const p = parseEngraveId(id);
+    const n = save.shared.engraves[id] ?? 0;
+    if (p && n > 0) out.push({ key: `engrave-${id}`, group: 'engrave', name: engraveName(id, faction), count: n, unit: SL.engrave[p.grade]!, grade: p.grade, lock: null, ...(p.plus > 0 ? { single: true } : {}) });
   }
   const worn = wornTraits(save);
   for (const id of ownedTraits(save.shared.traits)) {
@@ -136,6 +143,11 @@ function sellOne(save: SaveData, e: SellEntry | undefined, count: number, where:
     logId = `gear:${it.grade}:${it.kind}`;
   } else if (key.startsWith('pettrait-')) {
     if (!takePetTraits(save.shared.pets, key.slice(9), n)) return { ok: false, reason: '판매할 수 없는 특성입니다' };
+  } else if (e.group === 'engrave') {
+    logId = key.slice('engrave-'.length);
+    const left = save.shared.engraves[logId]! - n;
+    if (left > 0) save.shared.engraves[logId] = left;
+    else delete save.shared.engraves[logId];
   } else if (e.group === 'trait') {
     const id = sellTraitOf(key)!.id;
     const s = save.shared.traits[id]!;
@@ -163,7 +175,7 @@ const BULK_WARN_GRADES = new Set<string>(['epic', 'legendary']);
 
 /** 켠 등급의 물건 키 (판매 불가 줄 제외) */
 export function bulkGradeKeys(rows: readonly SellEntry[], grades: ReadonlySet<string>): string[] {
-  return rows.filter((e) => e.lock === null && e.group === 'equipment' && e.grade !== undefined && grades.has(e.grade)).map((e) => e.key);
+  return rows.filter((e) => bulkPickable(e) && (e.group === 'equipment' || e.group === 'engrave') && e.grade !== undefined && grades.has(e.grade)).map((e) => e.key);
 }
 
 /** 이 줄을 일괄 판매로 고를 수 있나 */

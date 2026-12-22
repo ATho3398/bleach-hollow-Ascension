@@ -97,10 +97,13 @@ describe('사서 되팔아 이득 없음', () => {
     expect(G.sellGold.rare!).toBeLessThan(P.wanderer.items['w-gear-rare']!.price);
     expect(G.sellGold.epic!).toBeLessThan(P.wanderer.items['w-gear-epic']!.price);
   });
-  it('각인석은 팔 수 없다', () => {
+  it('각인석: 우라하라·뽑기에서 사서 팔면 손해 (C.959 부터 판매 가능)', () => {
     const s = newSaveData('hollow', 0);
     for (const id of ENGRAVE_IDS) s.shared.engraves[id] = 3;
-    expect(sellRows(s, H).filter((r) => r.key.startsWith('eg') || r.name.includes('각인석'))).toEqual([]);
+    const rows = sellRows(s, H).filter((r) => r.group === 'engrave');
+    expect(rows).toHaveLength(ENGRAVE_IDS.length);
+    for (const [g, id] of [['rare', 'w-engrave-int-rare'], ['epic', 'w-engrave-int-epic'], ['legendary', 'w-engrave-int-legend']] as const)
+      expect(rows.find((r) => r.grade === g)!.unit).toBeLessThan(wandererPrice(id));
   });
   it('각인석 값: 뽑기 10만 · 우라하라 전설 300만, 그 등급을 뽑기로 얻는 평균 비용보다 우라하라가 싸다', () => {
     const d = P.gacha.engraveDraw;
