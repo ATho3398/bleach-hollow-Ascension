@@ -101,7 +101,7 @@ export function switchStance(s: CombatState): boolean {
   k.drawPower = 1;
   k.switches++;
   const toB = kit.blocks.find((b) => b.id === to.block);
-  for (const b of s.tray) {
+  for (const b of [...s.tray, ...(s.useQueue ?? []).flatMap((r) => r.blocks)]) { // 예약해 둔 블록도 같이 (GDD 12-4 v6.664)
     if (b.traitId !== KIT_TRAIT_PREFIX + from.block) continue;
     b.traitId = KIT_TRAIT_PREFIX + to.block;
     b.uid = s.nextUid++; // 다른 블록이 됐다 — 화면이 새 블록으로 그린다

@@ -524,6 +524,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   146: (save) => forEachTrack(save, (t) => { t.weaponSkin ??= null; }),
   // C.949: 못 읽는 쉬는 트랙 보관 칸(stranded, 선택)뿐 — 할 일 없음
   147: () => {},
+  // 148 → 149 (C.950): 지나온 날 기록은 선택 칸 · 이미 합체한 초월자의 otherWeapons(다른 쪽 = 새 무기)는 sanitizeTrackFields 가 채운다
+  148: () => {},
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 

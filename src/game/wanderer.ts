@@ -1,5 +1,6 @@
 // 떠돌이 상인(우라하라) 만남·만료
 
+import { featureUnlocked } from '../engine/unlocks';
 import type { ExpeditionState } from '../engine/expedition';
 import { getFaction } from '../data/factions';
 import { queueGuide } from '../engine/tutorial';
@@ -22,8 +23,8 @@ export function wandererHere(save: Pick<SaveData, 'shared'>, nowMs: number = Dat
 /** 머무는 시간이 끝났으면 떠나보낸다 (GDD 5-5): 런 로그 leave(at = 떠난 시각). 떠났으면 true — 부른 쪽이 저장·화면 갱신 */
 export function expireWanderer(save: SaveData, nowMs: number = Date.now()): boolean {
   const v = save.shared.wanderer.visit;
-  if (!v || nowMs < wandererLeaveAt(v)) return false;
-  save.runLog.wanderer.push({ at: wandererLeaveAt(v), factionId: save.factionId, kind: 'leave', tier: v.tier, unsold: v.stock.filter((x) => !x.sold).length });
+  if (!v || wandererHereAt(save.shared.wanderer, nowMs)) return false;
+  save.runLog.wanderer.push({ at: Math.min(nowMs, wandererLeaveAt(v)), factionId: save.factionId, kind: 'leave', tier: v.tier, unsold: v.stock.filter((x) => !x.sold).length });
   save.shared.wanderer.visit = null;
   return true;
 }
@@ -47,13 +48,16 @@ export function meetWanderer(save: SaveData, exp: Pick<ExpeditionState, 'seed' |
   const petsOpen = petsUnlocked(save);
   const gearOpen = gearUnlocked(save);
   const weaponOpen = weaponUnlocked(save);
+  const accOpen = featureUnlocked(save, 'accessory');
+  const smithOpened = featureUnlocked(save, 'smith');
   const rarePool = tileDrawGroup('rare', save.factionId);
   const skip = (id: string): boolean => {
     const w = getWandererItem(id);
     if (w?.kind === 'pet') return !petsOpen || (w.item !== undefined && (save.shared.pets.owned[w.item] !== undefined || !getFaction(save.factionId).pets.includes(w.item)));
     if (w?.kind === 'rareTile') return !save.tiles.unlocked || (w.item !== undefined && !rarePool.includes(w.item)); // 타일 해금 전에는 안 나온다 (GDD 5-5)
     // 장비·무기 해금 전에는 그 품목이 목록에 안 나온다 (C.840, GDD 10-2 — 장비 = 장비 품목 · 무기 = 각인석·제련석, 따로 판정)
-    if (w?.kind === 'gear') return !gearOpen;
+    if (w?.kind === 'gear') return !gearOpen || (!accOpen && w.item?.startsWith('accessory') === true); // 장신구 = 해방 클리어 뒤
+    if (w?.kind === 'blueprint') return !smithOpened || (!accOpen && w.item?.startsWith('bp:accessory') === true); // 설계도 = 대장장이가 열린 뒤
     if (w?.kind === 'engrave' || w?.kind === 'refine') return !weaponOpen;
     return false;
   };

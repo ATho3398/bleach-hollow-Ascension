@@ -1,6 +1,7 @@
 // 둥지 / 대원실 (GDD 7장, P2 → 102장 돌봄 패널티 C.175): 허기·컨디션·교감 수치(영압 안정도는 C.391 에서 삭제)와 돌봄 행동, 시간 흐름, 쇠약·피곤·쓰러짐·사망 상태. 종족 무관 순수 로직.
 // 행동 이름·문구는 종족 설정(FactionConfig.nestActions)에서 읽는다. 수치는 balance.ts provisional.nest(care·bond).
 
+import { capAhead, dayTurn, keepDay } from './dayStamp';
 import { BALANCE } from '../config/balance';
 import { nestRiskAction, settleRiskToNest } from './absorb/risk';
 import type { FoodId, NestAction } from './faction';
@@ -31,9 +32,11 @@ export interface NestState {
   cureOnReturn: { weak: boolean; tired: boolean };
   /** 교감 (GDD 102-6): 0~bond.max. 먹이·재우기·쓰다듬기로만 오르고(약 안 됨) 하루 최대 dailyMax */
   bond: number;
-  /** 교감이 오른 날(기기 시계 0시 기준 'YYYY-MM-DD')과 그날 오른 양 */
+  /** 교감이 오른 날(한국 시각 0시 기준 'YYYY-MM-DD')과 그날 오른 양 */
   bondDay: string;
   bondToday: number;
+  /** 지나온 날 (dayStamp.ts — 시계를 되돌려도 하루 상한이 다시 풀리지 않게) */
+  bondDays?: string[];
   /** 리스크 게이지(호로 광기 / 사신 호로화) 둥지 저장값. 원정은 이 값으로 시작하고 귀환하면 합쳐진다 */
   risk: number;
   /** 마지막으로 방치 허기를 계산한 시각(ms) */
@@ -407,18 +410,25 @@ export function bondIdleRate(bond: number): number {
   return IX.rateMin + (IX.rateMax - IX.rateMin) * t;
 }
 
-/** 기기 시계 날짜 키 (0시 기준) */
+/** 날짜 키 'YYYY-MM-DD' (한국 시각 0시 기준 — 기기 시간대를 바꿔도 같다) */
 export function dayKey(nowMs: number): string {
-  const d = new Date(nowMs);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return new Date(nowMs + 9 * HOUR).toISOString().slice(0, 10);
+}
+
+/** 오늘 이미 오른 교감 (읽기만) */
+function bondUsedToday(nest: Pick<NestState, 'bondDay' | 'bondToday' | 'bondDays'>, day: string): number {
+  const t = dayTurn(nest.bondDay, day, nest.bondDays);
+  return t === 'same' ? nest.bondToday : t === 'fresh' ? 0 : BX.dailyMax;
 }
 
 /** 교감 오름 (GDD 102-6): 하루 dailyMax 까지. 오른 양 */
 export function gainBond(nest: NestState, amount: number, nowMs: number): number {
   const day = dayKey(nowMs);
   if (nest.bondDay !== day) {
+    nest.bondToday = bondUsedToday(nest, day); // 되돌린 날 = 이미 다 찬 것으로
+    const days = keepDay(nest.bondDays, nest.bondDay);
+    if (days) nest.bondDays = days;
     nest.bondDay = day;
-    nest.bondToday = 0;
   }
   const add = Math.max(0, Math.min(amount, BX.dailyMax - nest.bondToday, BX.max - nest.bond));
   nest.bond += add;
@@ -498,7 +508,9 @@ export function applyAbsenceHunger(nest: NestState, lastSeenAt: number, nowMs: n
 /** 켜 둔 동안 시간 흐름 (GDD 102-1): 마지막으로 셈한 시각(lastTickMs)부터 지금까지. 48시간 미접속 빈사는 없다(접속이 곧 '왔다').
  *  빈사 시간은 켜 있어도 흐른다(v5.228) — 다 되면 사망. paused(원정 중 — 원정은 자기 허기·컨디션을 쓴다, 빈사 사망은 귀환 때 본다)·사망이면 시각만 옮긴다. 시계를 되돌렸으면 그대로 */
 export function tickNestOnline(nest: NestState, nowMs: number, paused = false, decay = true, idleHeal = true): TimeFlow | null {
-  if (!Number.isFinite(nest.lastTickMs) || nowMs <= nest.lastTickMs) return null;
+  if (!Number.isFinite(nest.lastTickMs)) return null;
+  nest.lastTickMs = capAhead(nest.lastTickMs, nowMs); // 앞섰다 돌아온 시계 (GDD 3-3)
+  if (nowMs <= nest.lastTickMs) return null;
   const hours = (nowMs - nest.lastTickMs) / HOUR;
   nest.lastTickMs = nowMs;
   if (paused || nest.dead) return null;
@@ -567,7 +579,7 @@ export function foodEffectList(food: FoodId): FoodFx[] {
 
 /** 지금 먹이면 실제로 움직이는 효과만 (GDD 193장 16 '가득이면 안 보임' + 211장): 가득·상한·하루 교감 한도에 닿은 값은 뺀다. 줄이는 효과는 0 이 아닐 때만 */
 export function foodEffectsNow(food: FoodId, nest: NestState, nowMs: number = Date.now()): FoodFx[] {
-  const bondLeft = Math.min(BX.max - nest.bond, nest.bondDay === dayKey(nowMs) ? BX.dailyMax - nest.bondToday : BX.dailyMax);
+  const bondLeft = Math.min(BX.max - nest.bond, BX.dailyMax - bondUsedToday(nest, dayKey(nowMs)));
   return foodEffectList(food).filter((e) => {
     switch (e.key) {
       case 'hunger': return nest.hunger > 0;
@@ -593,7 +605,7 @@ export function isFullNest(nest: Pick<NestState, 'hunger'>): boolean {
  *  (교감 −bondLoss · 다음 모험 한 번 최대 체력 −maxHpCut). 가득이 아닐 때 먹이면 과식 횟수 0. 먹이 개수 차감은 부르는 쪽 */
 export function feedFood(nest: NestState, food: FoodId, nowMs: number, reaction: FoodReaction = null): 'ate' | 'overfed' {
   const full = isFullNest(nest);
-  const bond0 = { bond: nest.bond, day: nest.bondDay, today: nest.bondToday }; // 과식이면 이 먹이의 교감은 없던 것으로 (아래)
+  const bond0 = { bond: nest.bond, day: nest.bondDay, today: nest.bondToday, days: nest.bondDays }; // 과식이면 이 먹이의 교감은 없던 것으로 (아래)
   doNestAction(nest, 'feed', food, nowMs, reaction);
   nest.feedCount = (nest.feedCount ?? 0) + 1;
   nest.lastFedAt = nowMs;
@@ -607,6 +619,7 @@ export function feedFood(nest: NestState, food: FoodId, nowMs: number, reaction:
   // 과식 패널티: 이 먹이로 오른 교감(하루 상한 셈 포함)은 되돌리고 그 값에서 −bondLoss — 먹이 교감 +1 이 −1 을 지우지 않게
   nest.bondDay = bond0.day;
   nest.bondToday = bond0.today;
+  if (bond0.days) nest.bondDays = bond0.days; else delete nest.bondDays;
   nest.bond = Math.max(0, Math.min(nest.bond, bond0.bond) - OF.bondLoss);
   nest.overfed = true;
   return 'overfed';

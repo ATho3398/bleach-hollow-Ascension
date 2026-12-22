@@ -795,7 +795,7 @@ export function isStageLapEnd(exp: Pick<ExpeditionState, 'phase' | 'stage' | 'br
 }
 
 /** 지금 몇 바퀴째인가 (기록용): 무한 모험의 바퀴는 stage.run 이 세고 exp.lap 은 1 그대로다(미로 한 판).
- *  얻은 것·전투·소모품 기록의 바퀴 = 이 값 — '지면 마지막 바퀴 것만 잃는다'(6-11)·사냥꾼 조건(8-8)이 본다. 적 배율·허기·승리 회복 같은 바퀴 규칙은 exp.lap 을 그대로 쓴다 */
+ *  얻은 것·전투·소모품 기록의 바퀴 = 이 값 — '지면 마지막 바퀴 것만 잃는다'(6-11)·사냥꾼 조건(8-8)이 본다. 승리 회복(6-10)도 이 값. 적 배율·허기 같은 바퀴 규칙은 exp.lap 을 그대로 쓴다 */
 export function lapNoOf(exp: Pick<ExpeditionState, 'lap'> & { stage?: StageRunState }): number {
   return exp.stage?.mode === 'endless' ? Math.max(exp.lap, exp.stage.run ?? 1) : exp.lap;
 }
@@ -804,6 +804,25 @@ export function lapNoOf(exp: Pick<ExpeditionState, 'lap'> & { stage?: StageRunSt
 function doneLapsOf(exp: ExpeditionState): number {
   if (exp.stage?.mode !== 'endless' || !exp.branch) return exp.lapsCompleted;
   return exp.branch.at === branchMapOf(exp)?.goal ? lapNoOf(exp) : lapNoOf(exp) - 1;
+}
+
+/** 펫 친밀도에 세는 바퀴 (GDD 9-4 v6.664): 스토리 = 이긴 판 1 · 무한 모험 = 마친 바퀴 수(져도 그 전 바퀴는 셈 — 끝방 보스에게 졌으면 그 바퀴는 빼고) · 토벌전 0 */
+export function petLapsOf(exp: ExpeditionState): number {
+  if (exp.raid || !exp.branch) return exp.raid ? 0 : exp.lapsCompleted;
+  if (exp.stage?.mode === 'endless') return exp.outcome === 'returned' ? doneLapsOf(exp) : lapNoOf(exp) - 1;
+  return exp.outcome === 'returned' && exp.endReason === 'map-clear' ? 1 : 0;
+}
+
+/** 스토리 스테이지·미로 클리어 = 모험 끝. 바퀴 끝 펫 굴림도 여기서 한 번 */
+function clearMap(exp: ExpeditionState): StepEvent {
+  lapPetRolls(exp);
+  return endExpedition(exp, 'returned', 'map-clear');
+}
+
+/** 무한 모험 바퀴 끝 창 (바퀴마다 한 번): 펫 굴림 뒤 창 */
+function endStageLap(exp: ExpeditionState, cell: number): StepEvent {
+  exp.phase = 'nest-choice';
+  return { kind: 'stage-lap-end', cell, run: exp.stage!.run ?? 1, ...lapPetRolls(exp) };
 }
 
 /** 다음 바퀴 (무한 모험 — v6.463, 스토리 스테이지는 바퀴 없음 v6.613): 새 미로(시드 = 원정 시드 + 바퀴 번호), 출발 칸부터. 체력·배고픔·빌드·얻은 것·소모품 횟수는 그대로 */
@@ -960,7 +979,7 @@ export function settleStageClear(exp: ExpeditionState): StepEvent | null {
   if (exp.phase !== 'moving' || !exp.branch || !exp.stage || exp.branch.dungeon) return null;
   if (stageModeOf(exp) !== 'stage' || !stageGoalWon(exp)) return null;
   if (exp.branch.at !== branchMapOf(exp)?.goal) return null;
-  return endExpedition(exp, 'returned', 'map-clear');
+  return clearMap(exp);
 }
 
 /** 미로에서 한 걸음 (advance 가 부른다): 목적지(보스)를 이겼으면 클리어 귀환 · 갈림길이 아니면 그 길로 · 갈림길이면 자동은 무작위 카드, 수동은 카드를 기다린다(null) */
@@ -969,12 +988,10 @@ function advanceBranch(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent 
   const b = exp.branch!;
   // 끝방: 스토리 스테이지(v6.613 — 바퀴 없음) = 보스방, 보스를 잡았으면 클리어 = 모험 끝 · 무한 모드(v6.463) = 보스를 잡아도·안 나와도 바퀴 끝 창(다음 바퀴/귀환)
   if (b.at === m.goal && exp.stage) {
-    if (stageModeOf(exp) === 'stage') return stageGoalWon(exp) ? endExpedition(exp, 'returned', 'map-clear') : null;
-    const run = exp.stage.run ?? 1;
-    exp.phase = 'nest-choice';
-    return { kind: 'stage-lap-end', cell: exp.pos, run };
+    if (stageModeOf(exp) === 'stage') return stageGoalWon(exp) ? clearMap(exp) : null;
+    return endStageLap(exp, exp.pos);
   }
-  if (b.at === m.goal) return exp.freeBoss?.result?.won || m.goalKind === 'exit' ? endExpedition(exp, 'returned', 'map-clear') : null;
+  if (b.at === m.goal) return exp.freeBoss?.result?.won || m.goalKind === 'exit' ? clearMap(exp) : null;
   const ch = mazeChoices(m, b.at);
   if (ch.length === 1) return enterMazeCell(exp, ch[0]!, meet);
   if (ch.length === 0 || !b.auto) return null;
@@ -1086,15 +1103,11 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
         const roll = nextFloat(createRng((b.seed ^ STAGE_BOSS_SALT) >>> 0));
         exp.stage.boss = stageModeOf(exp) === 'endless' && roll < bossChanceOfRun(exp.stage.run ?? 1);
         const bossId = exp.stage.boss ? groundBossId(exp.factionId, exp.groundId) : null;
-        if (!bossId) {
-          const run = exp.stage.run ?? 1;
-          exp.phase = 'nest-choice';
-          return { kind: 'stage-lap-end', cell, run };
-        }
+        if (!bossId) return endStageLap(exp, cell);
         if (exp.freeBoss) exp.freeBoss.appear = { bossId, lap: exp.lap, cell };
         return startBattleAt(exp, cell, 'elite', false, null, null, false, bossId);
       }
-      return endExpedition(exp, 'returned', 'map-clear');
+      return clearMap(exp);
     }
     case 'boss': {
       if (exp.stage) exp.stage.boss = true; // 스토리 스테이지 보스방 (맵 끝, v6.613)
@@ -1420,7 +1433,7 @@ export type StepEvent =
   | { kind: 'rest'; cell: number }
   | { kind: 'checkpoint'; cell: number }
   /** 스테이지 모험 바퀴 끝 (v6.463): 끝방에서 보스가 안 나옴 → [계속](다음 바퀴)/[귀환] 창. run = 끝난 바퀴 */
-  | { kind: 'stage-lap-end'; cell: number; run: number }
+  | { kind: 'stage-lap-end'; cell: number; run: number; petTile?: string | null; petFound?: string | null }
   | { kind: 'supply'; cell: number }
   | { kind: 'event'; cell: number; event: string }
   | { kind: 'lap-complete'; lap: number; rewardTile: string | null; petTile?: string | null; petFound?: string | null }
@@ -1802,7 +1815,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
     else exp.phase = 'moving';
     return record;
   }
-  healCarry(exp, winHealOf(exp.lap)); // 사냥 힐 (GDD 121장 6): 바퀴가 갈수록 줄고 4바퀴부터 0
+  healCarry(exp, winHealOf(lapNoOf(exp))); // 사냥 힐 (GDD 121장 6): 바퀴가 갈수록 줄고 4바퀴부터 0
   // 4단계 육성 특성 (GDD 8-6, 코딩381): 수습 = 이기면 체력 n% · 회복 = 전투가 끝날 때 바에 남은 블록 1개당 n%
   const tg = traitGrowthOf(exp.evolution.abilities?.equipped);
   if (tg.winHeal > 0 || tg.endHealPerBlock > 0) healCarry(exp, tg.winHeal + tg.endHealPerBlock * battle.tray.length);
@@ -2289,7 +2302,7 @@ export function ticketDropOf(exp: ExpeditionState, battleIndex: number = exp.bat
 /** 바퀴 끝 펫 굴림 (GDD 90장): 바퀴 끝 보상 펫(petDrops, 2%) · pet-seek 타일 +1장(10%). 바퀴마다 따로 만든 난수라 다른 굴림을 밀지 않는다 */
 function lapPetRolls(exp: ExpeditionState): { petTile?: string | null; petFound?: string | null } {
   if (exp.tutorial || (!exp.pet && !exp.petDrops)) return {};
-  const rng = createRng((exp.seed ^ PET_SEED_SALT ^ Math.imul(exp.lap, 2654435761)) >>> 0);
+  const rng = createRng((exp.seed ^ PET_SEED_SALT ^ Math.imul(lapNoOf(exp), 2654435761)) >>> 0);
   const out: { petTile?: string | null; petFound?: string | null } = {};
   if (exp.petDrops) {
     const hit = nextFloat(rng) < BALANCE.provisional.pets.lapDropChance;

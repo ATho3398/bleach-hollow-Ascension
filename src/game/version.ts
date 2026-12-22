@@ -1,7 +1,8 @@
 // 세이브 형식 번호·형식 이력·읽을 수 있는 최소 형식·세이브 키
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 148; // C.949 (GDD 12-4·16-3 v6.663): 못 읽는 쉬는 트랙을 버리지 않고 두는 칸 stranded(선택 필드). 옛 앱이 초월자 트랙을 다시 버리지 못하게 번호를 올린다. 147 → 148 변환 SAVE_MIGRATIONS[147](할 일 없음)
+export const SAVE_FORMAT_VERSION = 149; // C.950 (GDD 3·6-16·12-4 v6.664): 지나온 날 기록 nest.bondDays·tower.tickets.days/weeks·shared.shopDaily.days · 초월자의 다른 무기 트랙 otherWeapons(모두 선택). 148 → 149 변환 SAVE_MIGRATIONS[148]
+// 이전: SAVE_FORMAT_VERSION = 148; // C.949 (GDD 12-4·16-3 v6.663): 못 읽는 쉬는 트랙을 버리지 않고 두는 칸 stranded(선택 필드). 옛 앱이 초월자 트랙을 다시 버리지 못하게 번호를 올린다. 147 → 148 변환 SAVE_MIGRATIONS[147](할 일 없음)
 // 이전: 147 = C.947 (GDD 5-2 v6.661): 트랙 weaponSkin(무기 스킨, 기본 null). 146 → 147 변환 SAVE_MIGRATIONS[146](두 트랙 null)
 // 이전: SAVE_FORMAT_VERSION = 146; // C.943 (GDD 7-14·11-2): 번호 쟁탈전 싸우는 중 표시 rank.pending(상대·시드·소모품) · 원정 중간 저장 battleEntry.used·charges(소모품 사용 횟수) — 모두 선택 칸. 145 → 146 변환 SAVE_MIGRATIONS[145](할 일 없음)
 // 이전: SAVE_FORMAT_VERSION = 145; // C.941 (GDD 9-1·11-3 v6.658): 장비 능력치 줄 = 내 능력치의 % · 단 칭호 칸(titleWorn, 선택). 144 → 145 변환 SAVE_MIGRATIONS[144](migratePercentGear)

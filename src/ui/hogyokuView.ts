@@ -643,6 +643,7 @@ export function fusionLists(): { gone: string[]; keeps: string[] } {
     ],
     keeps: [
       '초월자 = 새 캐릭터 하나: 두 캐릭터의 능력치(높은 쪽)·블록·특성·속성 강화를 그대로 이어받습니다. 진화·등급전·환생 없음, 시간이 지나도 수치가 안 닳습니다',
+      '두 캐릭터의 무기 (강화·장착한 각인석 그대로 — 초월자가 둘 다 이어받아 각각 강화합니다. 새 두 캐릭터는 새 무기)',
       '도감·칭호 기록, 초월자 도감',
       `붕옥 강화 ${HX.afterFusionLevel}강까지·공명, 붕옥 데미지 +${pct(HX.trackMax * HOGYOKU_MATERIALS.length * HX.damagePerStep)} (새 캐릭터에도)`,
       `음식·가진 타일·${TRADE_CURRENCY_NAME}·${JADE_NAME}·남은 붕옥 재료`,

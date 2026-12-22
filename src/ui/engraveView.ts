@@ -2,11 +2,12 @@
 //  · "합성도 가능하고 합성한걸 강화도 할거임. 아래등급 각인석 3개 합성하면 확률로 윗등급 각인석 뜸. 각인석 강화는 단순히 수치 증가고 +3강까지 가능").
 // 공용 상세 창 틀(itemDialog) 안에 목록·지금 → 다음·비용·버튼을 그리고, 누를 때마다 창 안만 다시 그린다. 종족 무관 — 이름은 종족 설정, 계산은 engine/weapon.ts, 기록은 src/weapon.ts.
 import { GEAR_GRADE_NAMES } from '../data/gear';
+import { getFaction } from '../data/factions';
 import type { FactionConfig } from '../engine/faction';
 import { fixParticles } from '../engine/josa';
 import { ENGRAVE_FUSE_COUNT, ENGRAVE_PLUS_MAX, engraveFuseGrade, engraveFuseInfo, engravePlusCost, engravePlusNext, parseEngraveId } from '../engine/weapon';
 import type { SaveData } from '../game';
-import { enhanceEngrave, engraveEffectText, engraveGradeName, engraveName, engraveTargetId, fuseEngraves, type EngraveTarget } from '../weapon';
+import { enhanceEngrave, engraveEffectText, engraveGradeName, engraveName, engraveTargetId, fuseEngraves, weaponKeysOf, weaponOfKey, type EngraveTarget } from '../weapon';
 import { button, h, icon } from './bha/dom';
 import { iconArt, itemDialog } from './bha/itemUi';
 import { showToast } from './bha/nest';
@@ -18,13 +19,14 @@ const col = (...nodes: Node[]): HTMLElement => {
   c.append(...nodes);
   return c;
 };
-const keyOf = (t: EngraveTarget): string => (t.from === 'slot' ? `slot:${t.slot}` : `bag:${t.id}`);
+const keyOf = (t: EngraveTarget): string => (t.from === 'slot' ? `slot:${t.weapon ? `${t.weapon}:` : ''}${t.slot}` : `bag:${t.id}`);
 const byId = ([a]: [string, number], [b]: [string, number]): number => a.localeCompare(b);
 
 /** 강화할 수 있는 각인석 목록: 무기에 장착한 것(칸 순서) → 가방의 것(id 순서) */
-export function engraveTargets(save: Pick<SaveData, 'shared' | 'weapon'>): EngraveTarget[] {
+export function engraveTargets(save: Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'otherWeapons'>): EngraveTarget[] {
   const out: EngraveTarget[] = [];
-  save.weapon.engraves.forEach((s, slot) => { if (s) out.push({ from: 'slot', slot }); });
+  const keys = weaponKeysOf(save);
+  for (const k of keys) weaponOfKey(save, k).engraves.forEach((s, slot) => { if (s) out.push({ from: 'slot', slot, ...(keys.length > 1 ? { weapon: k } : {}) }); }); // 초월자 = 무기 둘 다
   for (const [id, n] of Object.entries(save.shared.engraves).sort(byId)) if (n > 0 && parseEngraveId(id)) out.push({ from: 'bag', id });
   return out;
 }
@@ -76,7 +78,7 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
     list.dataset.engraveTargets = '';
     for (const t of targets) {
       const tid = engraveTargetId(save, t)!;
-      const label = `${t.from === 'slot' ? `장착 ${t.slot + 1} · ` : ''}${engraveName(tid, faction)} (${engraveGradeName(tid)})${t.from === 'bag' ? ` ×${save.shared.engraves[tid] ?? 0}` : ''}`;
+      const label = `${t.from === 'slot' ? `${t.weapon ? `${getFaction(t.weapon).name} ` : ''}장착 ${t.slot + 1} · ` : ''}${engraveName(tid, faction)} (${engraveGradeName(tid)})${t.from === 'bag' ? ` ×${save.shared.engraves[tid] ?? 0}` : ''}`;
       const row = button({ label: label.replace(/ · /g, ' · '), block: true, size: 'small', on: keyOf(t) === sel, onClick: () => { sel = keyOf(t); draw(); } });
       row.dataset.engraveTarget = keyOf(t);
       list.append(row);

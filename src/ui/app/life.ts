@@ -58,6 +58,7 @@ export function installLife(ctx: AppCtx): void {
   onAppAway((away) => {
     if (expiredReload) return;
     if (!ctx.save || ctx.slot === 0 || !ctx.activeExp || ctx.activeExp.phase === 'ended') { awayAt = 0; return; }
+    if (ctx.raidRuns.has(ctx.activeExp)) { awayAt = 0; return; } // 토벌전은 중간 저장이 없다 — 새로 열면 판이 사라지므로 시한 없이 그대로 이어 한다 (GDD 6-16 v6.664)
     const snap = ctx.save.activeExpedition;
     if (away) {
       awayAt = Date.now();

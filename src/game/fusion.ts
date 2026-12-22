@@ -100,6 +100,7 @@ export function performFusion(save: SaveData, nowMs: number = Date.now()): Fusio
   const soulSpent = trackCostSum(HOGYOKU_TRACK_IDS[0]!, HX.afterFusionLevel, HX.trackMax);
   // 초월자 트랙 (GDD 12-4 v6.028): 두 캐릭터가 해금·진행한 것을 그대로 이어받아 새 트랙으로 — 두 캐릭터를 새로 시작하기 전에 만든다
   const transcendent = inheritTranscendentTrack(tracks, def, index, nowMs);
+  carryWeapons(transcendent, tracks);
   const record: FusionRecord = { at: nowMs, index, transcendentId: def.id, matched, characters, soulSpent, jade, baseFactionId: transcendent.factionId };
   save.slotLog.fusions.push(record);
   save.transcendentDex.push({ id: def.id, at: nowMs, fusionIndex: index });
@@ -115,6 +116,16 @@ export function performFusion(save: SaveData, nowMs: number = Date.now()): Fusio
   save.trackNotice = trackIdOf(transcendent);
   checkTitles(save, 'fusion', nowMs);
   return { ok: true, def, record, jade, completed: allTranscendentsOwned(save.transcendentDex.map((x) => x.id)) };
+}
+
+/** 합체 = 키웠던 캐릭터의 무기(강화·장착 각인석)를 종족마다 하나씩 그대로 옮긴다 (GDD 12-4 v6.664). 새로 시작하는 두 캐릭터는 새 무기라 각인석은 하나씩만 있다 */
+export function carryWeapons(track: Pick<TrackData, 'factionId' | 'weapon' | 'otherWeapons'>, chars: readonly Pick<SaveData, 'factionId' | 'weapon'>[]): void {
+  const others: Record<string, SaveData['weapon']> = {};
+  for (const t of chars) {
+    if (t.factionId === track.factionId) track.weapon = jsonClone(t.weapon);
+    else others[t.factionId] = jsonClone(t.weapon);
+  }
+  if (Object.keys(others).length > 0) track.otherWeapons = others;
 }
 
 /** 초월자 트랙 만들기 (GDD 12-4 v6.028 — 세부는 마스터 추천안·provisional): 합체 순간 캐릭터들이 해금·진행한 것을 그대로 잇는다.
@@ -198,6 +209,6 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
     autoBlocks: base.autoBlocks !== false, // 자동 블록 (C.731): 키웠던 캐릭터 것을 그대로
     mazeMemory: {}, // 고정 던전 기억 (C.609): 초월자 트랙은 새로
-    weapon: newWeaponState(), // 고유 무기 (C.583, 임시): 초월자 트랙은 새 무기로 시작 — 키웠던 캐릭터 트랙의 무기는 그 트랙에 그대로
+    weapon: newWeaponState(), // 새 무기 — 두 캐릭터가 사라지는 합체에서만 carryWeapons 가 그 무기들을 옮긴다(캐릭터가 남는 변환·테스트에서 각인석이 복제되지 않게)
   };
 }

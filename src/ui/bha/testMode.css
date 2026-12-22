@@ -35,6 +35,7 @@
 
 /* 무기 형태 변경 (C.924, 테스트 모드만): 무기 탭 칼 칸 왼쪽 아래 버튼 · 창 왼쪽 미리보기 · 오른쪽 칼날/코등이/손잡이 줄. 칼 그림 층은 weaponView.ts katanaLayers */
 .bha-wplook__open { position: absolute; left: var(--bha-sp-2); bottom: var(--bha-sp-1); z-index: 4; }
+.bha-wpfield:has(.bha-wpfield__pick) .bha-wplook__open { left: 50%; transform: translateX(-50%); }
 .bha-wpsword__img--layer { position: absolute; left: 0; top: 0; }
 .bha-wpsword__part { position: absolute; max-width: none; image-rendering: pixelated; pointer-events: none; }
 .bha-wplook__pv { position: absolute; left: 4%; width: 92%; top: 50%; transform: translateY(-50%); }

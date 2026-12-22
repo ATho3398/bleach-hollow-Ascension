@@ -1,5 +1,6 @@
 // 계정 공용 상태(지갑·가방·치장·상점)와 도감·탑·미로 기억·붕옥 상태의 새 값과 읽을 때 보정
 
+import { sanitizeDays } from '../engine/dayStamp';
 import { BLUEPRINT_IDS } from '../engine/blueprint';
 import { getDetachTrait } from '../engine/traitShop';
 import { BALANCE } from '../config/balance';
@@ -116,7 +117,8 @@ export function sanitizeShared(raw: unknown): SharedState {
 function sanitizeShopDaily(raw: unknown): ShopDaily {
   const r = isRec(raw) ? raw : {};
   const b = isRec(r.bought) ? r.bought : {};
-  return { day: typeof r.day === 'string' ? r.day : '', bought: Object.fromEntries(BATTLE_ITEM_IDS.map((id) => [id, nonNegInt(b[id])] as const).filter(([, n]) => n > 0)) };
+  const days = sanitizeDays<string>(r.days, 'string');
+  return { day: typeof r.day === 'string' ? r.day : '', bought: Object.fromEntries(BATTLE_ITEM_IDS.map((id) => [id, nonNegInt(b[id])] as const).filter(([, n]) => n > 0)), ...(days ? { days } : {}) };
 }
 
 /** 보관함 소모품 정리: 아는 소모품 id 의 1 이상 정수만. 전투 소모품(C.177)도 — C.183 전에는 빠져 있어 불러올 때마다 지워졌다 */

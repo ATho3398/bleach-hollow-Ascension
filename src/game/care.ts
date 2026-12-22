@@ -1,5 +1,6 @@
 // 둥지 돌봄 — 먹이기·쓰다듬기·쇠약·빈사·사망·쉬는 동안
 
+import { capAhead } from '../engine/dayStamp';
 import { BALANCE } from '../config/balance';
 import { applyAbsenceTime, cureStatus, departCare, dieNest, feedFood, touchNest, respondCare, tickCareRequest, homeHpOf, homeHpCap, leaveSpa, type TouchOutcome, type AbsenceReport, type CareAction, type CareOutcome, type CareStatus, type NestState } from '../engine/nest';
 import { playerElementsOf, recordEvolutionBondCare, recordEvolutionLongAbsence } from '../engine/evolution';
@@ -165,9 +166,9 @@ export function deathReasonOf(log: Pick<RunLog, 'vitals' | 'runs'>): DeathReason
   return null;
 }
 
-/** 마지막 접속 시각 갱신 (저장할 때마다). 기기 시계를 되돌렸으면 앞선 값을 그대로 둔다 — 같은 시간을 두 번 세지 않는다 */
+/** 마지막 접속 시각 갱신 (저장할 때마다). 기기 시계를 되돌렸으면 앞선 값을 그대로 둔다 — 같은 시간을 두 번 세지 않는다. 단 앞선 몫은 24시간까지(capAhead) */
 export function markSeen(save: SaveData, nowMs: number = Date.now()): void {
-  if (!(save.lastSeenAt >= nowMs)) save.lastSeenAt = nowMs;
+  save.lastSeenAt = save.lastSeenAt >= nowMs ? capAhead(save.lastSeenAt, nowMs) : nowMs;
 }
 
 /** 리스크 최솟값 보정 (GDD 12-4 v6.054 — 아이젠 붕옥 감응도 20, 데이터 kit.riskFloor): 둥지 리스크가 그 트랙의 최솟값 밑이면 최솟값으로.
