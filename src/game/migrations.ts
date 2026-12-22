@@ -27,6 +27,7 @@ import { sanitizePets } from '../engine/pet';
 import { SAVE_FORMAT_VERSION } from './version';
 import type { DifficultyState, SaveData } from './types';
 import { isRec, nonNegInt } from './util';
+import { splitTitleId } from '../data/titles';
 import { allTracks, forEachTrack, maxTierReached } from './tracks';
 import { syncTrackFormMain } from './kit';
 import { stripStability } from './sanitize';
@@ -522,6 +523,13 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   145: () => {},
   // 146 → 147 (C.947, GDD 5-2): 트랙마다 무기 스킨 칸(기본 = 지금 몸의 무기). 합친 단계 스킨(tier:4 → tier:3)은 sanitizeTrackFields 가 옮긴다
   146: (save) => forEachTrack(save, (t) => { t.weaponSkin ??= null; }),
+  // 147 → 148 (C.949, GDD 11-3 v6.663): 칭호 누계 칸 + 두 종족이 같이 쓰던 히든 칭호를 받은 종족 것으로 (이미 받은 칭호는 그대로 유지)
+  147: (save) => {
+    save.titleCounts = {};
+    const worn = (Array.isArray(save.titles) ? save.titles : []).find((u: unknown) => isRec(u) && u.titleId === save.titleWorn);
+    for (const u of Array.isArray(save.titles) ? save.titles : []) if (isRec(u)) u.titleId = splitTitleId(u.titleId, u.snapshot?.factionId ?? save.factionId);
+    if (worn) save.titleWorn = worn.titleId; // 단 칭호도 바뀐 id 를 따라간다
+  },
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 

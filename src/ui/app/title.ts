@@ -290,10 +290,11 @@ export function installTitle(ctx: AppCtx): void {
       if (active && active.reason !== 'none') ctx.showAbandonCard(active, trackFaction(loaded));
       // 번호 쟁탈전 도중 껐으면 방을 거쳐 그 전투를 같은 시드로 처음부터 (GDD 7-14·11-2 — 도중에 빠질 수 없다)
       const foe = resumeRankBattle(loaded);
+      const rematch = loaded.rank.pending?.rematch;
       const holder = RANK_HOLDERS.find((x) => x.id === foe);
       if (!holder) return;
       showToast({ eyebrow: '전투 재시작', title: '싸우던 전투를 처음부터 다시 합니다', meta: '들어가기 직전 상태(체력·소모품)로 되돌렸습니다' }, 0, 3200);
-      ctx.open('rank-battle', () => ctx.runRankBattle(trackFaction(loaded), holder), true);
+      ctx.open('rank-battle', () => ctx.runRankBattle(trackFaction(loaded), holder, rematch), true);
     };
     // 옛 세이브(이름 없음): 방에 들어가기 전에 한 번 이름·성별 창 (GDD 199장 8) — 뒤로 없음. 원정을 이어 하는 중이면 다음에 방으로 들어올 때
     if (needsIdentity(loaded)) {

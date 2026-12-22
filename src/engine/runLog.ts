@@ -317,6 +317,12 @@ export interface AscensionRecord {
 }
 
 export interface RankBattleRecord {
+  /** 이긴 번호 재도전 (GDD 11-1): 사다리·전적은 그대로인 판. 없으면 보통 도전 */
+  rematch?: true;
+  /** 도전한 번호 1~10. 옛 기록엔 없다(바로 위 1칸) */
+  targetRank?: number;
+  /** 그때 단 칭호 id (GDD 11-3 히든 조건). 안 달았거나 옛 기록이면 없다 */
+  title?: string;
   /** 시각(ms) */
   at: number;
   /** 이 도전 때까지 마친 원정 수 (재도전 대기 판정과 같은 기준) */
@@ -345,6 +351,8 @@ export interface RankBattleRecord {
 
 export interface RunRecord {
   runId: number;
+  /** 모험을 마칠 때 단 칭호 id (GDD 11-3 히든 조건). 안 달았거나 옛 기록이면 없다 */
+  title?: string;
   /** C.678 (형식 118, GDD 6-1 v6.405): 일반 모험 스테이지 '3-5'·난이도·챕터 번호 · 클리어 정산(첫 클리어·영옥·새로 열린 스테이지). 옛 ★ 원정·스토리 등은 없다 */
   stage?: string;
   stageDiff?: 'easy' | 'normal' | 'hard';
@@ -496,6 +504,9 @@ export interface TowerBattleRecord {
 /** 특수던전 주간던전·보스전 한 입장 (GDD 6-16 v6.017, C.427, 형식 81): 입장 시각·종류·대상·★·판마다 결과·받은 보상. 끝까지 못 가고 나가면 won false·quit true */
 export interface SpecialRunRecord {
   at: number;
+  /** 그때 단 칭호 id · 그 판의 회피 합 0~1 (GDD 11-3 히든 조건, 보스전만). 옛 기록엔 없다 */
+  title?: string;
+  evade?: number;
   factionId: string;
   /** 'daily' = 요일던전(C.564), 'boss' = 보스전, 'weekly' = 옛 주간던전(C.427~C.563 기록) */
   mode: 'daily' | 'weekly' | 'boss' | 'raid'; // 'raid' = 토벌전 (C.566)

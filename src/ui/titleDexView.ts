@@ -1,6 +1,6 @@
 // 칭호 도감 화면 (GDD 8장, 14-7, T-3 가로 배치): 머리에 등급·히든 등급·특별 태그 탭, 왼쪽 칭호 목록, 오른쪽 고른 칭호의 상세. 해금한 칭호는 종족별 이름·해금 시각,
 // 미해금 히든은 "?" 칸(조건 비공개), 일반 등급은 이름 목록. 조건은 전부 임시라 작게 표시한다.
-import { TITLES, titleName, titlesForFaction } from '../data/titles';
+import { TITLES, titleConditionText, titleName, titlesForFaction } from '../data/titles';
 import type { TitleDef, TitleKind } from '../data/schema';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
@@ -65,10 +65,13 @@ function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null, c
       const fx = h('p', 'bha-mddetail__body', def.effects?.length ? `달면: ${uniqueFxLines(def.effects, ctl.faction, ownBlockOf(ctl.save)).join(' · ')}` : '효과 없음');
       fx.dataset.titleFx = '';
       if (rk !== 'unlocked') return [head, body, fx];
+      // 히든 조건은 해금한 뒤에만 보인다 (GDD 11-3)
+      const text = titleConditionText(def, factionId);
+      const cond = text ? [h('p', 'bha-mddetail__body', `조건 · ${text}`)] : [];
       const locked = ctl.save.activeExpedition != null;
       const btn = button({ label: worn ? '해제' : '달기', variant: worn ? 'ghost' : 'primary', disabled: locked, onClick: () => { if (wearTitle(ctl.save, worn ? null : def.id)) ctl.changed(); } });
       btn.dataset.wearTitle = def.id;
-      return [head, body, fx, btn, ...(locked ? [h('p', 'bha-small bha-dim', '모험 중에는 바꿀 수 없습니다')] : [])];
+      return [head, ...cond, body, fx, btn, ...(locked ? [h('p', 'bha-small bha-dim', '모험 중에는 바꿀 수 없습니다')] : [])];
     },
   };
 }
@@ -105,7 +108,8 @@ export function showTitleToasts(save: SaveData, faction: FactionConfig, persist:
   fresh.forEach((u, i) => {
     const def = TITLES.find((d) => d.id === u.titleId);
     if (!def) return;
-    showToast({ eyebrow: '칭호 해금', title: titleName(def, faction.id), meta: '책장 > 칭호 도감에서 확인' }, base + i);
+    const cond = titleConditionText(def, faction.id); // 해금 순간 조건도 공개 (GDD 11-3)
+    showToast({ eyebrow: '칭호 해금', title: `${titleName(def, faction.id)}${cond ? ` — ${cond}` : ''}`, meta: '책장 > 칭호 도감에서 확인' }, base + i);
     u.seen = true;
   });
   persist();

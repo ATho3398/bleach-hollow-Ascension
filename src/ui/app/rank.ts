@@ -8,14 +8,14 @@ import { applyEvolutionToParams } from '../../engine/evolution';
 import { applyDifficultyToParams, bossAtDifficulty } from '../../engine/difficulty';
 import { applyCareToParams, bossSetupOf } from '../../engine/expedition';
 import { type FactionConfig, roomOf } from '../../engine/faction';
-import { battleCareOf, artSkinOf, carriedPetsOf, rankChallenge, recordRankBattle, beginRankBattle, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData, trackRulesOf, statBonusOf, hogyokuDamageOfSave } from '../../game';
+import { battleCareOf, artSkinOf, carriedPetsOf, rankChallenge, rankRematchable, recordRankBattle, beginRankBattle, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData, trackRulesOf, statBonusOf, hogyokuDamageOfSave } from '../../game';
 import type { RankHolderDef } from '../../data/ranks';
 import { duelRuleOfHolder } from '../../data/ranks/rules';
 import { duelAllows, withDuelRule } from '../../engine/combat/duelRule';
 import { uniqueContext } from '../../engine/combat/legendUnique';
 import { duelRuleView } from '../duelRuleText';
 import { ascensionResultView, rankLabel, rankResultView, rankView } from '../rankView';
-import { holderEnemy, holderRA } from '../../engine/rank';
+import { holderEnemy, holderRA, rematchHolder } from '../../engine/rank';
 import { getBoss } from '../../data/bosses';
 import { battleView } from '../battleView';
 import { arenaSceneBg } from '../bha/sceneBg';
@@ -43,18 +43,20 @@ export function installRank(ctx: AppCtx): void {
 
   function rankScreen(faction: FactionConfig): void {
     if (!ctx.save) return;
-    rankView(root, faction, ctx.save, { onChallenge: (holder) => !ctx.careBlocked(ctx.save!) && ctx.open('rank-battle', () => runRankBattle(faction, holder), true) });
+    const fight = (holder: RankHolderDef, rematch?: number): void => void (!ctx.careBlocked(ctx.save!) && ctx.open('rank-battle', () => runRankBattle(faction, holder, rematch), true));
+    rankView(root, faction, ctx.save, { onChallenge: (holder) => fight(holder), onRematch: (n) => fight(rematchHolder(n), n) });
   }
 
-  function runRankBattle(faction: FactionConfig, holder: RankHolderDef): void {
+  /** rematch = 이긴 번호 재도전 (GDD 11-1): 번호·사다리 그대로 */
+  function runRankBattle(faction: FactionConfig, holder: RankHolderDef, rematch?: number): void {
     if (!ctx.save) return;
     const s0 = ctx.save;
-    const c = rankChallenge(s0);
+    const c = rematch ? { ok: rankRematchable(s0, rematch), opponentId: holder.id, targetRank: rematch } : rankChallenge(s0);
     if (!c.ok || c.opponentId !== holder.id) return void nav.pop(); // 그사이 상황이 바뀌었으면(다른 탭 등) 목록으로
     // 되돌릴 수 없는 일 직전 자동 백업 (GDD 24-5): 지금 상태를 저장하고 슬롯 백업에 보관한 뒤 싸운다
     ctx.persist();
     stashSlot(store, ctx.slot, 'rank');
-    const seed = beginRankBattle(s0, holder.id, Math.floor(Math.random() * 2 ** 32)); // 싸우는 중 표시 — 다시 켜면 같은 시드로 이 전투부터 (GDD 7-14·11-2)
+    const seed = beginRankBattle(s0, holder.id, Math.floor(Math.random() * 2 ** 32), rematch); // 싸우는 중 표시 — 다시 켜면 같은 시드로 이 전투부터 (GDD 7-14·11-2)
     ctx.persist();
     setBgm('rank');
     const params = buildCombatParams(s0.build, faction.id);
@@ -74,7 +76,7 @@ export function installRank(ctx: AppCtx): void {
     const s = createCombat(seed, withDuelRule({ enemy: holderEnemy(holder), params }, rule));
     let quit = false;
     const decide = settleOnce((done: CombatState) => {
-      const res = recordRankBattle(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
+      const res = recordRankBattle(s0, done, Date.now(), quit, rematch); // 그만두기 = 사망 판정 없음
       settleLiberationRisk(s0, done);
       ctx.persist();
       return res;
@@ -85,7 +87,7 @@ export function installRank(ctx: AppCtx): void {
       tierIndex: artTierIndexOf(s0),
       ...battleBasis(s0),
       skinId: artSkinOf(s0),
-      banner: `${faction.rankBattleName} · ${rankLabel(faction, c.targetRank)}`,
+      banner: `${faction.rankBattleName}${rematch ? ' 재도전' : ''} · ${rankLabel(faction, c.targetRank!)}`,
       enter: true,
       bg: arenaSceneBg(faction),
       // C.826 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 번호 쟁탈전 [그만두기] = 패배와 같게(도전 소모 유지 — 재도전은 모험 한 번 뒤) → 같은 결과 화면

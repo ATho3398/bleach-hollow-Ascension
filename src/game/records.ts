@@ -1,18 +1,19 @@
 // 칭호·등급전·승급(해방)·수련·탑 결과 기록
 
 import { BALANCE } from '../config/balance';
-import { currentStats } from '../engine/evolution';
+import { currentStats, evCapFilled } from '../engine/evolution';
 import { tryGetForm } from '../data/evolution';
 import { evoReleaseBlocked } from '../data/evolution/uniques';
 import { pickLook } from '../engine/evolution/tierLook';
 import type { RankBattleRecord } from '../engine/runLog';
-import { applyChallenge, canChallenge, holderRA, type ChallengeResult } from '../engine/rank';
+import { applyChallenge, canChallenge, canRematch, holderRA, PLAYER_ID, rematchHolder, rematchResult, type ChallengeResult } from '../engine/rank';
 import { RANK_HOLDERS } from '../data/ranks';
 import { duelRuleOfHolder } from '../data/ranks/rules';
 import { getFaction } from '../data/factions';
 import { buildBattleRecord, type CombatState } from '../engine/combat';
 import { TITLES } from '../data/titles';
-import { unlockTitles, type TitleTrigger } from '../engine/titles';
+import { addTitleCounts, unlockTitles, type TitleCounts, type TitleTrigger } from '../engine/titles';
+import { wornTitle } from '../titleWear';
 import { STAT_IDS, type TitleDef } from '../data/schema';
 import { addFood } from '../engine/food';
 import type { FoodId } from '../engine/faction';
@@ -28,15 +29,34 @@ import { runsCompleted, statBonusOf } from './util';
 import { checkUnlocks, gearUnlocked } from './unlocks';
 import { careBlock, dieIfDyingLost } from './care';
 
+/** 지금 낀 이름 장비(전설) id 들 */
+function wornLegendsOf(save: Pick<SaveData, 'shared'>): string[] {
+  const g = save.shared.gear;
+  const on = new Set(Object.values(g.equipped));
+  return g.items.filter((it) => on.has(it.uid) && it.legend).map((it) => it.legend!);
+}
+
+/** 런 로그에 남길 '그때 단 칭호' (GDD 11-3 히든 조건). 안 달았으면 빈 칸 */
+export function wornTitleRec(save: SaveData): { title?: string } {
+  const id = wornTitle(save)?.id;
+  return id ? { title: id } : {};
+}
+
 /** 칭호 평가 훅 (원정 종료·진화·로드). 새로 해금된 칭호 정의를 돌려주고, 알림은 UI 가 unlocked.seen 으로 띄운다 */
 export function checkTitles(save: SaveData, trigger: TitleTrigger, nowMs: number = Date.now(), defs: readonly TitleDef[] = TITLES): TitleDef[] {
   // 합체 기록은 슬롯 단위라 지금 트랙의 런 로그에 붙여 읽는다 (칭호 '붕옥 완성')
   const e = save.evolution;
   const stats = currentStats(e, save.factionId, statBonusOf(save).total);
   const statTotal = STAT_IDS.reduce((a, k) => a + stats[k], 0);
-  const live = { lineageKinds: e.formHistory.map((id) => tryGetForm(id)?.label.kind).filter((k): k is NonNullable<typeof k> => k !== undefined), tier: e.tierIndex + 1, statTotal };
   // 장비·칭호는 슬롯 공유라 전설 제작 기록은 다른 트랙 것도 읽는다 (칭호 '슈퍼 부대장')
   const smith = [save.runLog, ...(save.otherTracks ?? []).map((t) => t.runLog)].flatMap((l) => l?.smith ?? []).filter((r) => r.kind === 'craft');
+  // 이 트랙 밖의 누계: 합체로 비워진 기록 + 같은 종족의 다른 트랙(초월자 등) (GDD 11-3 — 어떤 순서로 키워도 이어진다)
+  const past: TitleCounts = { ...save.titleCounts[save.factionId] };
+  for (const t of save.otherTracks) if (t.factionId === save.factionId) addTitleCounts(past, { ...t.runLog, smith: [] }, defs); // 제작 기록은 아래에서 모든 트랙 것을 한 번에 읽는다
+  const live = {
+    lineageKinds: e.formHistory.map((id) => tryGetForm(id)?.label.kind).filter((k): k is NonNullable<typeof k> => k !== undefined), tier: e.tierIndex + 1, statTotal,
+    evCapFilled: evCapFilled(e), wornLegends: wornLegendsOf(save), hogyokuOpen: save.hogyoku.tabOpen, past,
+  };
   const fresh = unlockTitles({ ...save.runLog, smith, fusions: save.slotLog?.fusions ?? [] }, { ...save, titles: save.titles, live }, defs, trigger, nowMs);
   // 런 로그 (GDD 9장): 칭호 해금 순간의 트랙 상태 — 특별 태그(최초의 호로 등) 지급 기록
   for (const d of fresh) (save.runLog.titleUnlocks ??= []).push({ at: nowMs, titleId: d.id, factionId: save.factionId, trigger, tierIndex: e.tierIndex, formHistory: [...e.formHistory], statTotal });
@@ -49,19 +69,19 @@ export function rankChallenge(save: SaveData): ReturnType<typeof canChallenge> {
 }
 
 /** 번호 쟁탈전에 들어간다: 싸우는 중 표시를 남기고 전투 시드를 준다. 도중에 껐다 다시 온 도전이면 그때 시드 그대로 */
-export function beginRankBattle(save: SaveData, opponentId: string, seed: number): number {
+export function beginRankBattle(save: SaveData, opponentId: string, seed: number, rematch?: number): number {
   const p = save.rank.pending;
-  if (p?.opponentId === opponentId) return p.seed;
+  if (p?.opponentId === opponentId && p.rematch === rematch) return p.seed;
   const itemId = save.shared.battleItem ?? null;
-  save.rank.pending = { opponentId, seed, itemId, itemCount: itemId ? save.shared.items[itemId] ?? 0 : 0 };
+  save.rank.pending = { opponentId, seed, itemId, itemCount: itemId ? save.shared.items[itemId] ?? 0 : 0, ...(rematch ? { rematch } : {}) };
   return seed;
 }
 
-/** 쟁탈전 도중 껐다 켰으면 다시 싸울 상대 id (소모품은 들어가기 직전으로 되돌린다). 아니면 null — 더는 도전할 수 없는 표시는 지운다 */
+/** 쟁탈전 도중 껐다 켰으면 다시 싸울 상대 id — 재도전이면 번호는 rank.pending.rematch (소모품은 들어가기 직전으로 되돌린다). 아니면 null — 더는 도전할 수 없는 표시는 지운다 */
 export function resumeRankBattle(save: SaveData): string | null {
   const p = save.rank.pending;
   if (!p) return null;
-  const c = rankChallenge(save);
+  const c = p.rematch ? { ok: rankRematchable(save, p.rematch), opponentId: rematchHolder(p.rematch).id } : rankChallenge(save);
   if (save.nest.dead || !c.ok || c.opponentId !== p.opponentId) {
     delete save.rank.pending;
     return null;
@@ -72,19 +92,27 @@ export function resumeRankBattle(save: SaveData): string | null {
   return p.opponentId;
 }
 
+/** 이긴 번호 재도전을 할 수 있나 (GDD 11-1) */
+export function rankRematchable(save: SaveData, n: number): boolean {
+  return canRematch(save.rank, save.evolution.tierIndex, n);
+}
+
 /** 등급전 결과를 세이브에 반영한다: 사다리(번호 뺏기/한 칸 하락)·등급 이력, 전투 기록(enemyClass 'rank')과 등급전 기록을 런 로그에,
  *  이기면 영혼 결정 +3. 도전 가능 여부는 부르는 쪽이 rankChallenge 로 먼저 본다 */
-/** quit = 일시정지 [그만두기]로 나옴 (GDD 7절 '모든 전투에 복귀', provisional): 패배로 치되 사망 판정 없음 — 빈사여도 죽지 않는다 */
-export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number = Date.now(), quit = false): ChallengeResult {
+/** rematch = 이긴 번호 재도전(GDD 11-1): 기록만 남고 번호·사다리·전적·보상은 그대로.
+ *  quit = 일시정지 [그만두기]로 나옴 (GDD 7절 '모든 전투에 복귀', provisional): 패배로 치되 사망 판정 없음 — 빈사여도 죽지 않는다 */
+export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number = Date.now(), quit = false, rematch?: number): ChallengeResult {
   const won = s.status === 'won';
   const runs = runsCompleted(save);
-  const r = applyChallenge(save.rank, won, runs, nowMs);
+  const targetRank = rematch ?? save.rank.ladder.indexOf(PLAYER_ID); // 바로 위 1칸 = 번호
+  const r = rematch ? rematchResult(save.rank, rematch, won) : applyChallenge(save.rank, won, runs, nowMs);
   delete save.rank.pending;
   const battle = buildBattleRecord(s, { factionId: save.factionId, tierIndex: save.evolution.tierIndex });
   battle.enemyClass = 'rank'; // 강적 처치 수(칭호·히든)에 섞이지 않게
   save.runLog.battles.push(battle);
   const rec: RankBattleRecord = {
     at: nowMs, runsCompleted: runs, opponentId: r.opponentId, won, rankBefore: r.before, rankAfter: r.after, firstRanked: r.firstRanked,
+    targetRank, ...(rematch ? { rematch: true as const } : {}), ...wornTitleRec(save),
     seed: s.seed, durationSeconds: battle.durationSeconds, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId,
     ...rankRecordRA(r.opponentId),
   };

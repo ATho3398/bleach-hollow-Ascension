@@ -49,7 +49,7 @@ export {
   developReach, type DevelopToResult, developHogyokuTo, developAll,
 } from './game/hogyoku';
 export {
-  checkTitles, rankChallenge, beginRankBattle, resumeRankBattle, recordRankBattle, ascensionAccess, recordAscension, towerTicketDrop,
+  checkTitles, rankChallenge, rankRematchable, beginRankBattle, resumeRankBattle, recordRankBattle, ascensionAccess, recordAscension, towerTicketDrop,
   type TowerOutcome, recordTowerBattle, liberationAccess, settleLiberationRisk, recordTraining,
 } from './game/records';
 export { trackIsTopRank, fusionInputOf, type FusionBlock, fusionGate, fusionPreview, type FusionResult, performFusion, inheritTranscendentTrack } from './game/fusion';

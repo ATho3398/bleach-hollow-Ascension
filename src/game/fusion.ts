@@ -27,6 +27,8 @@ import { activeTrackOf, characterTracks, putActiveTrack, trackIdOf, trackRulesOf
 import { newTrack } from './create';
 import { combatBasisFor } from './kit';
 import { checkTitles } from './records';
+import { TITLES } from '../data/titles';
+import { addTitleCounts } from '../engine/titles';
 
 /** 이 트랙이 지금 등급 1위인가 (1위 번호는 등급 데이터의 맨 위 번호) */
 export function trackIsTopRank(t: Pick<SaveData, 'rank'>): boolean {
@@ -105,6 +107,9 @@ export function performFusion(save: SaveData, nowMs: number = Date.now()): Fusio
   // 세 트랙 31~50강 진행만 0 으로 (GDD 12-4 v6.017, 돌아갈 강 = afterFusionLevel 30 = 개발 60%): 강화로 오른 능력치(developed)는 그대로
   for (const id of HOGYOKU_TRACK_IDS) save.hogyoku.tracks[id] = Math.min(save.hogyoku.tracks[id] ?? 0, HX.afterFusionLevel);
   save.shared.jade += jade;
+  // 비워질 캐릭터 기록의 칭호 누계를 슬롯에 옮긴다 (GDD 11-3 — 합체해도 이어짐)
+  const smith = tracks.flatMap((t) => t.runLog.smith ?? []); // 장비·칭호는 슬롯 공유 — 제작 기록은 두 캐릭터 것을 양쪽에 모두 센다
+  for (const t of tracks) addTitleCounts(save.titleCounts[t.factionId] ??= {}, { ...t.runLog, smith }, TITLES);
   // 새 두 캐릭터: 같은 종족들, 1단계 완전 초기. 스킨(꾸밈)만 그대로 입는다. 이미 있던 초월자 트랙은 그대로
   const fresh = (t: Pick<SaveData, TrackKey>, salt: number) => ({ ...newTrack(t.factionId, nowMs, salt), skin: t.skin, weaponSkin: t.weaponSkin, wear: { ...t.wear } });
   const parked: TrackData[] = [activeTrackOf(save, nowMs), ...save.otherTracks].map((t, i) => (trackRulesOf(t).fusion ? { ...fresh(t, i), parkedAt: nowMs } : t));

@@ -1,7 +1,8 @@
 // 세이브 형식 번호·형식 이력·읽을 수 있는 최소 형식·세이브 키
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 147; // C.947 (GDD 5-2 v6.661): 트랙 weaponSkin(무기 스킨, 기본 null). 146 → 147 변환 SAVE_MIGRATIONS[146](두 트랙 null)
+export const SAVE_FORMAT_VERSION = 148; // C.949 (GDD 11-3 v6.663, 사용자 2026-12-22 히든 칭호 정식 조건): 슬롯 titleCounts(합체로 비워진 기록의 칭호 누계) · 종족이 같이 쓰던 히든 칭호 id 를 종족별로(titles[].titleId) · 런 로그 rankBattles rematch·targetRank·title, runs title, specialRuns title·evade(선택). 147 → 148 변환 SAVE_MIGRATIONS[147]
+// 이전: SAVE_FORMAT_VERSION = 147; // C.947 (GDD 5-2 v6.661): 트랙 weaponSkin(무기 스킨, 기본 null). 146 → 147 변환 SAVE_MIGRATIONS[146](두 트랙 null)
 // 이전: SAVE_FORMAT_VERSION = 146; // C.943 (GDD 7-14·11-2): 번호 쟁탈전 싸우는 중 표시 rank.pending(상대·시드·소모품) · 원정 중간 저장 battleEntry.used·charges(소모품 사용 횟수) — 모두 선택 칸. 145 → 146 변환 SAVE_MIGRATIONS[145](할 일 없음)
 // 이전: SAVE_FORMAT_VERSION = 145; // C.941 (GDD 9-1·11-3 v6.658): 장비 능력치 줄 = 내 능력치의 % · 단 칭호 칸(titleWorn, 선택). 144 → 145 변환 SAVE_MIGRATIONS[144](migratePercentGear)
 // 이전: SAVE_FORMAT_VERSION = 144; // C.936 (GDD 16-4 v6.654): 필드 모양은 그대로 — 문서 한도를 넘는 클라우드 슬롯은 조각 문서를 가리킨다(cloudParts `bhp1:`). 옛 앱이 '더 새 버전' 으로 막히게 번호만. 143 → 144 변환 SAVE_MIGRATIONS[143](할 일 없음)
