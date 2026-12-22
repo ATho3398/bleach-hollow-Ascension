@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 291; // C.932 (GDD 3-8 v6.650, 사용자 2026-12-22 음식 후속): 대기 음식 = 정수 + 남은 소수 확률 굴림(장비 gearChance 와 같은 방식, 수치 idle.fullHour.food 0.125 그대로)
+export const BALANCE_VERSION = 292; // C.935 (GDD 11-2 v6.653, 사용자 2026-12-22 번호 쟁탈전 '번호마다 다른 규칙' — provisional): adventure.content.rank 에 rankHp·rankAttack 신설(번호별 체력·공격 배율, 상대 규칙을 켠 승률 10번 79% → 1번 26%). 규칙 수치 = data/ranks/rules.json. 다른 전투 수치 그대로
+// 이전: BALANCE_VERSION = 291; // C.932 (GDD 3-8 v6.650, 사용자 2026-12-22 음식 후속): 대기 음식 = 정수 + 남은 소수 확률 굴림(장비 gearChance 와 같은 방식, 수치 idle.fullHour.food 0.125 그대로)
 // 이전: BALANCE_VERSION = 290; // C.931 (GDD 3-8·4-5·5-3 v6.649, 사용자 2026-12-22 "음식 너무많이나와 여전히. 하루만 잠수타도 음식 몇십개가 쌓이던데" · "각인석 뽑기 추가" — provisional): idle.fullHour.food 2 → 0.125(24시간·교감 최대 48개 → 3개) · expedition.foodRate 0.07 → 0.035 · gacha.engraveDraw 신설(1회 20000, 노말 70·레어 22·영웅 7·전설 1) · gacha.currency 신설(뽑기 통화 — 지금 전부 골드)
 // 이전: BALANCE_VERSION = 289; // C.930 (GDD 6-8 v6.648 검수504 결정 C, 마스터BC — provisional): adventure.gearHintFromChapter 6 신설(스테이지 창 '해방·장비 권장' 안내 시작 챕터). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 288; // C.929 (GDD 5절·6-8 v6.646 검수504 1·3·4번, 마스터BC — provisional): 구급상자 nest.medicinePrices·w-med-cure 1750 → 100(×25 예외) · adventure.stages R 2-2 75→74 · 2-3 77→75 · 2-4 80→79 · 2-5 105→108 · 2-6 109→118 · 2-7 112→122 · 3-1 128→126 · 3-6 156→160 · 3-7 162→166 · 3-8 166→170 · 3-9 170→173 · 3-10 174→176 · 4-5 223→230 · 4-6 236→240 (스토리 계단 c903 — 진화 직후 70~85%·보스 50~70%·첫 벽 ≥ 50% 목표, 일부 목표 미달)
@@ -781,7 +782,10 @@ export const BALANCE = {
         bossRush: { 'br-grand-fisher': '2-7', 'br-byakuya': '3-10', 'br-ulquiorra': '5-1', 'br-aizen': '6-5', 'br-ginjo': '8-3', 'br-yhwach': '8-12' } as Record<string, string>,
         raid: { 'raid-seireitei': '4-7', 'raid-hueco': '5-6', 'raid-oken': '7-5', 'raid-karakura': '8-1', 'raid-tybw': '8-12' } as Record<string, string>,
         /** holderScale = 번호 보유자 체력·공격 배율 (사다리 가드 — 보유자 데이터는 ★4 강적 설계라 statBias 1.35~1.48: ×1 이면 No.10 갓 4단계 11% · No.1 등급 상 0%, 조정 2회 스윕 ×0.4~0.8 → 0.57(No.10 56%) → 0.55) */
-        rank: { bottomR: 200, topR: 575, topA: 2.6, holderScale: 0.55 },
+        rank: { bottomR: 200, topR: 575, topA: 2.6, holderScale: 0.55,
+          /** 번호별 추가 배율 [1번 … 10번] (GDD 11-2 상대 규칙, provisional): 규칙마다 어려움이 달라 체력·공격으로 맞춘다 — 번호가 올라갈수록 승률이 내려가게 (scripts/rank-rules-check.ts) */
+          rankHp: [2, 2, 1.6, 1.6, 1, 2.3, 1.3, 1, 1.6, 1] as readonly number[],
+          rankAttack: [0.77, 0.43, 0.7, 1, 0.49, 0.4, 0.71, 0.89, 0.86, 1.02] as readonly number[] },
         /** 보스전 보스 추가 배율 (사다리 가드): 그랜드 피셔 = 성향 없는 입문 보스라 2단계 몸 노멀 ×1 0% → ×0.6 61% (나머지는 숨은 피해 성향 '문턱 아래 약 30%' 설계 그대로) */
         bossRushScale: { 'br-grand-fisher': 0.6 } as Record<string, number>,
       },

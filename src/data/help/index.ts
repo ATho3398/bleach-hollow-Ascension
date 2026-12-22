@@ -151,6 +151,7 @@ export function helpVars(f: FactionConfig): Record<string, string> {
   vars.healPcts = heals.map((g) => { const b = BI[g.id]; return b?.effect === 'heal' ? String(Math.round(b.fraction * 100)) : ''; }).join('·');
   vars.hasteSeconds = haste?.effect === 'haste' ? String(haste.seconds) : '';
   vars.hasteMult = haste?.effect === 'haste' ? String(haste.spawnMult) : '';
+  for (const k of Object.keys(vars)) if (k.startsWith('duelRuleNames.')) delete vars[k]; // 상대 규칙 이름(GDD 11-2)은 도움말에 쓰지 않는다 — '허무' 규칙과 '허무' 속성이 섞이지 않게
   delete vars.basicSkillName;
   vars.trayCapacity = String(COMBAT.trayCapacity);
   vars.chainMax = String(COMBAT.chainMultipliers.length);

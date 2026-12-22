@@ -54,6 +54,9 @@ import { beginTraining, trainingGate, trainingLevel, type TrainingGameId } from 
 import { trainingPlayView, trainingResultView, trainingView } from './trainingView';
 import { trainingHallView } from './trainingHallView';
 import type { RankHolderDef } from '../data/ranks';
+import { duelRuleOfHolder } from '../data/ranks/rules';
+import { duelAllows, withDuelRule } from '../engine/combat/duelRule';
+import { duelRuleView } from './duelRuleText';
 import { ascensionResultView, rankLabel, rankLockedText, rankResultView, rankView } from './rankView';
 import { holderEnemy, holderRA, rankUnlocked } from '../engine/rank';
 import { getBoss } from '../data/bosses';
@@ -3100,11 +3103,15 @@ export function startApp(host: HTMLElement): void {
     params.liberationStartGauge = liberationStartGaugeOf();
     // 장비 (GDD 91장): 등급전 상대는 강적으로 본다
     applyGearToParams(params, loadoutCarry(s0), true);
-    applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
+    // 상대 규칙 (GDD 11-2): 막힌 펫·소모품은 싣지 않고, 나머지는 withDuelRule 이 전투 재료에 입힌다
+    const rule = duelRuleOfHolder(holder.id);
+    const allow = duelAllows(rule);
+    if (allow.pet) applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0)); // 빈사 (GDD 102장 수정): 지면 사망
-    const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: holderEnemy(holder), params });
+    const s = createCombat(Math.floor(Math.random() * 2 ** 32), withDuelRule({ enemy: holderEnemy(holder), params }, rule));
     battleView(root, faction, s, {
-      ...battleItemOpts(s0, s),
+      ...(allow.item ? battleItemOpts(s0, s) : {}),
+      rule: duelRuleView(rule, faction),
       tierIndex: artTierIndexOf(s0),
       ...battleBasis(s0),
       skinId: artSkinOf(s0),

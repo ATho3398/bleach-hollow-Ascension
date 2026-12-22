@@ -533,6 +533,8 @@ export interface FactionConfig {
   rankBattleName: string;
   rankWinText: string;
   rankLoseText: string;
+  /** 번호 쟁탈전·진급 시험 상대 규칙의 표시 이름 (GDD 11-2, 규칙 id → 이름, 사신 이름은 provisional). 규칙 내용 = data/ranks/rules.json */
+  duelRuleNames: Record<string, string>;
   /** 전투 v2 블록 표시 이름 (GDD 3-5, v0.6 에서 tileNames 를 대체): 스킬 블록 / 공허 블록. SP 필살 블록 이름(specialBlockName)·SP 게이지 이름(spName)은 C.118 에 삭제 (GDD 66장) */
   skillBlockName: string;
   voidBlockName: string;
@@ -697,6 +699,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   for (const k of ['both', 'trait', 'stat', 'none']) if (!isString(amn[k])) errors.push(`absorbModeNames.${k}: 비어 있지 않은 문자열이어야 한다`);
   if (!isStringTuple(r.tierNames, 4)) errors.push('tierNames: 문자열 4개여야 한다');
   if (!isStringTuple(r.rankNames, RANK_NAME_COUNT)) errors.push(`rankNames: 문자열 ${RANK_NAME_COUNT}개여야 한다 (번호 1~${RANK_NAME_COUNT})`);
+  if (!isRec(r.duelRuleNames) || !Object.values(r.duelRuleNames).every(isString)) errors.push('duelRuleNames: 규칙 id → 이름 표여야 한다');
   const rn = (r.roleNames ?? {}) as Record<string, unknown>;
   for (const role of BLOCK_ROLES) {
     if (!isString(rn[role])) errors.push(`roleNames.${role}: 비어 있지 않은 문자열이어야 한다`);

@@ -44,8 +44,9 @@ import { frameTicks } from '../engine/tutorial';
 import { button, chip, el, icon, tag } from './bha/dom';
 import { autoRunVeil } from './autoAbsorbView';
 import { mountV2Root } from './bha/v2/root';
+import type { DuelRuleView } from './duelRuleText';
 import { keepOldIcons } from './bha/iconMap';
-import { setV2Gauge, setV2GaugeCap, v2Button, v2Chip, v2Gauge, v2IconButton, v2Notice, v2Svg } from './bha/v2/components';
+import { setV2Gauge, setV2GaugeCap, v2Button, v2Chip, v2Gauge, v2IconButton, v2Notice, v2Svg, v2Toast } from './bha/v2/components';
 import { setHpBar, setV2Locked, v2AttackKind, v2BlockEl, v2ChainEl, v2CutEl, v2StatusChip, v2TrayEl, type HpBar, type V2BlockKind } from './bha/v2/battle';
 import { animOf, switchAnim } from './bha/animPlayer';
 import { onHold } from './bha/hold';
@@ -101,6 +102,8 @@ export interface BattleViewBaseOptions {
   winRewards?: RewardItem[];
   /** 조우 연출 윗줄: 원정이면 바퀴·칸·타일 정보. 없으면 "전투 연습" */
   banner?: string;
+  /** 상대 규칙 (GDD 11-2 번호 쟁탈전·진급 시험): 필드 가운데 칩 = 규칙 이름, 조우 연출·기록 첫 줄 = 효과. itemBlocked 가 있으면 [소모품]은 흐리게 + 누르면 이유 한 줄 */
+  rule?: DuelRuleView | null;
   /** 있으면 필드 가운데 칩 줄 맨 위에 안내(.bha-notice)를 보인다 (체험 전투 "기록되지 않음" 등, C.160) */
   notice?: string;
   /** 폭주 중이면 그 이름 (GDD 23-2, 종족 설정 frenzyName): 위 막대에 상태 칩, 화면 테두리 */
@@ -303,6 +306,7 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
     case 'cell-seal':
       return { role: 'cast', icon: 'i-lock', text: `블록 봉인! ${labels.skillBlock} 1칸을 ${e.seconds}초 동안 쓸 수 없습니다` };
     case 'boss-phase':
+      if (s.boss?.setup.rule) return s.boss.attackMult < 1 ? { role: 'cast', icon: 'i-warn', text: `${shownName(pickFaction(s.enemy.def.name, factionId))}의 공격이 빨라졌습니다` } : null;
       return { role: 'cast', icon: 'i-warn', text: `페이즈 ${e.phase}! ${shownName(pickFaction(s.enemy.def.name, factionId))}의 공격이 빨라졌습니다` };
     case 'boss-summon':
       return { role: 'cast', icon: 'i-warn', text: `졸개가 앞을 막아섭니다! 내 공격을 먼저 받습니다 (체력 ${n(e.hp)})` };
@@ -445,7 +449,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const foeTitle = el('h1', 'bha-display bha-lg bha-v2foename__text', enemyName);
   foeTitle.title = enemyName; // 칩에 밀려 말줄임이 되어도 전체 이름 (C.160)
   foeName.append(foeTitle);
-  if (opts.boss || s.boss) foeName.append(v2Chip('보스', 'danger')); // 보스 기믹이 있으면 보스 (테스트 바로 전투는 opts.boss 없이 들어온다, C.160)
+  const isBoss = !!opts.boss || (!!s.boss && !s.boss.setup.rule); // 상대 규칙이 보스 장치만 빌린 전투는 보스가 아니다 (GDD 11-2)
+  if (isBoss) foeName.append(v2Chip('보스', 'danger')); // 보스 기믹이 있으면 보스 (테스트 바로 전투는 opts.boss 없이 들어온다, C.160)
   else if (enemy.class === 'elite') foeName.append(v2Chip('강적', 'danger'));
   const foeHead = el('header', 'bha-v2foehead');
   foeHead.append(foeName);
@@ -456,12 +461,18 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
 
   const patternView = PATTERN_VIEW[enemyPatternKind(enemy)];
   const patternChipEl = (): HTMLElement => v2Chip(patternView!.label, 'default', { icon: patternView!.icon });
+  if (opts.rule) {
+    const ruleChip = v2Chip(`규칙 · ${opts.rule.name}`, 'danger', { icon: 'i-info' });
+    ruleChip.title = opts.rule.line;
+    ruleChip.dataset.duelRule = opts.rule.name;
+    fieldTags.append(ruleChip);
+  }
   if (patternView) fieldTags.append(patternChipEl());
   // 보스 페이즈 칩 (GDD 25-3): 지금 페이즈 / 전체 페이즈
   const phaseChip = v2Chip('', 'danger', { icon: 'i-warn' });
   phaseChip.classList.add('bha-battle__phase');
   const phaseText = () => `페이즈 ${s.boss?.phase ?? 1}/${(s.boss?.setup.phases.length ?? 0) + 1}`;
-  if (s.boss) {
+  if (s.boss && !s.boss.setup.rule) {
     phaseChip.append(el('span', '', phaseText()));
     fieldTags.append(phaseChip);
   }
@@ -1338,7 +1349,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const foePack = foeRigLook ? rigPackOfLook(foeRigLook) : undefined;
   const foeBodyKey = foePack && foeRigLook ? `${foePack.id}/${foePack.rig.looks[foeRigLook]!.body}` : null;
   // 강적 강공격 + 튜토리얼 각본 전투의 강공격(각본 강공격·막기 단계, GDD 227장 보충 6 — 사용자 "튜토 강공격도 fx 반영 해야지?")에 빨간 세로. 일반 몬스터 평소 강공격·보스는 그대로
-  const heavyPixel = (enemy.class === 'elite' || scripted) && !(opts.boss || s.boss) ? eliteHeavyFor(foeBodyKey) : null;
+  const heavyPixel = (enemy.class === 'elite' || scripted) && !isBoss ? eliteHeavyFor(foeBodyKey) : null;
   if (heavyPixel) for (const L of heavyPixel.layers) void loadPixelFx(fxSheetName(L.fx, L.color === 'element' ? ELITE_HEAVY_ELEMENT : null));
   // 진화체 고유 능력 발동 연출 시트 (C.584 규칙 fx — 흙 '지각 파열')
   for (const r of s.params.evo?.ability.rules ?? []) if (r.fx) void loadPixelFx(fxSheetName(r.fx.sheet, r.fx.element ?? null));
@@ -2004,9 +2015,9 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const lapSpent = opts.lapItem?.spentId ?? null;
     const lapWord = opts.lapItem?.noLaps ? '모험' : '바퀴'; // 스토리 모험은 바퀴가 없다 (C.900)
     const per = opts.lapItem ? `${lapWord}당 1번` : '전투당 1번';
-    setText(itemBtn.meta, it ? (s.itemUsed ? '씀' : `×${itemLeft}`) : lapSpent ? '씀' : '');
+    setText(itemBtn.meta, it ? (s.itemUsed ? '씀' : `×${itemLeft}`) : lapSpent ? '씀' : opts.rule?.itemBlocked ? '불가' : '');
     itemBtn.root.classList.toggle('is-spent', lapSpent !== null || (it !== null && s.itemUsed));
-    setAct(itemBtn, canUseItem(s), !it ? (lapSpent ? (opts.lapItem?.noLaps ? `${consumableName(lapSpent)} — 이번 모험에 썼습니다` : `${consumableName(lapSpent)} — 이번 바퀴에 썼습니다(다음 바퀴에 다시 1번)`) : opts.lapItem ? (opts.lapItem.noLaps ? '소모품 칸이 비었습니다(장비 화면에서 넣습니다)' : '소모품 칸이 비었습니다(바퀴 끝 창에서 끼웁니다)') : opts.pickBattleItem ? '소모품 칸이 비었습니다 — 눌러서 고릅니다' : '소모품 칸이 비었습니다(장비 화면에서 넣습니다)') : s.itemUsed ? `${consumableName(it.id)} — ${opts.lapItem ? `이번 ${lapWord}에 썼습니다` : '이번 전투에 썼습니다'}` : it.effect === 'heal' && p.noHealSpawn ? `${consumableName(it.id)} — ${faction.frenzyName} 중에는 못 씁니다` : `${consumableName(it.id)} — ${battleItemText(it.id)} (${per}, 남은 ${itemLeft}개)`);
+    setAct(itemBtn, canUseItem(s), !it ? (opts.rule?.itemBlocked ? opts.rule.itemBlocked : lapSpent ? (opts.lapItem?.noLaps ? `${consumableName(lapSpent)} — 이번 모험에 썼습니다` : `${consumableName(lapSpent)} — 이번 바퀴에 썼습니다(다음 바퀴에 다시 1번)`) : opts.lapItem ? (opts.lapItem.noLaps ? '소모품 칸이 비었습니다(장비 화면에서 넣습니다)' : '소모품 칸이 비었습니다(바퀴 끝 창에서 끼웁니다)') : opts.pickBattleItem ? '소모품 칸이 비었습니다 — 눌러서 고릅니다' : '소모품 칸이 비었습니다(장비 화면에서 넣습니다)') : s.itemUsed ? `${consumableName(it.id)} — ${opts.lapItem ? `이번 ${lapWord}에 썼습니다` : '이번 전투에 썼습니다'}` : it.effect === 'heal' && p.noHealSpawn ? `${consumableName(it.id)} — ${faction.frenzyName} 중에는 못 씁니다` : `${consumableName(it.id)} — ${battleItemText(it.id)} (${per}, 남은 ${itemLeft}개)`);
     // 빈 칸이면 눌러서 고를 수 있다 (GDD 193장 6) — 모양은 흐린 그대로(C.302 C.281), 누를 수 있다는 것만 알린다
     if (!it && opts.pickBattleItem && !s.script) setAttr(itemBtn.root, 'aria-disabled', 'false');
     // 체력 낮을 때 소모품 알림 (GDD 222장 8): 내 체력 30% 이하 + 끼운 소모품을 지금 쓸 수 있으면 칸 깜빡임(gaugeBlink 박자, 동작 줄이기면 테두리). 자동 사용은 아님
@@ -2144,6 +2155,10 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   });
   /** 빈 소모품 칸 고르기 (GDD 193장 6): 칸이 비었을 때 [소모품]을 누르면 고르기 창 — 열려 있는 동안 전투가 멈춘다(도움말과 같이). 버튼 모양은 그대로(C.302 C.281) */
   function pickItem(): boolean {
+    if (opts.rule?.itemBlocked) {
+      if (app.isConnected && !stopped && s.status === 'playing' && !halted()) v2Toast(app, opts.rule.itemBlocked);
+      return true;
+    }
     const pk = opts.pickBattleItem;
     if (!pk || s.params.battleItem || s.script || !app.isConnected || stopped || s.status !== 'playing' || halted()) return false;
     const options = pk.options();
@@ -2368,7 +2383,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       const line = eventLine(ev, s, labels, bf.id);
       if (line) say(line);
       react(ev);
-      if (ev.kind === 'boss-phase') {
+      if (ev.kind === 'boss-phase' && isBoss) {
         setText(phaseChip.lastElementChild as HTMLElement, phaseText());
         app.classList.add('is-boss-phase');
         playOnce(phaseChip, 'is-flash');
@@ -2429,6 +2444,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   drawHud();
   drawTray();
   say({ role: 'cast', icon: 'i-cast', text: `${enemyName} — 블록을 눌러 쓰고, 붙여 놓아 ${labels.chain}!` }); // 로그 첫 줄('조우!' 삭제, C.750)
+  if (opts.rule) say({ role: 'cast', icon: 'i-info', text: `규칙 · ${opts.rule.name} — ${opts.rule.line}` });
   requestAnimationFrame(frame);
 
   // 조우 연출 (전투 시간은 멈춰 있다): 눌러서 넘기거나 잠시 뒤 사라진 다음 튜토리얼이 있으면 시작한다
@@ -2448,6 +2464,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     el('h2', 'bha-battle-ov__title', enemyName), // 옛 '이름 + 조우' 제목 삭제 (C.750, 사용자 2026-12-09) — 보스·일반 모두 이름만
     el('span', 'bha-battle-ov__line'),
     stats,
+    ...(opts.rule ? [el('p', 'bha-small', `규칙 · ${opts.rule.name} — ${opts.rule.line}`)] : []),
   );
   // 보스 속성이 바뀔 때 이름 띠 (GDD 35장): 보스 이름 + 새 속성 칩. 잠시 전투 시간이 멈춘다
   function showElementBand(): void {
@@ -2455,7 +2472,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const band = el('div', 'bha-battle-ov bha-battle-ov--encounter bha-battle-ov--boss');
     const row = el('div', 'bha-battle-ov__stats');
     row.append(tag('속성 변화', 'elite'), elementChip());
-    band.append(el('span', 'bha-battle-ov__eyebrow', `페이즈 ${s.boss?.phase ?? 1}`), el('span', 'bha-battle-ov__line'), el('h2', 'bha-battle-ov__title', enemyName), el('span', 'bha-battle-ov__line'), row);
+    band.append(el('span', 'bha-battle-ov__eyebrow', opts.rule ? `규칙 · ${opts.rule.name}` : `페이즈 ${s.boss?.phase ?? 1}`), el('span', 'bha-battle-ov__line'), el('h2', 'bha-battle-ov__title', enemyName), el('span', 'bha-battle-ov__line'), row);
     overlayOpen = true;
     const ov = showOverlay(band);
     let done = false;

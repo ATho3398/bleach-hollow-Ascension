@@ -141,6 +141,18 @@
   "rankBattleName": "번호 쟁탈전",
   "rankWinText": "{rank}의 번호를 빼앗았습니다!",
   "rankLoseText": "패배. 번호가 한 칸 내려갔습니다.",
+  "duelRuleNames": {
+    "solitude": "고독",
+    "aging": "노화",
+    "sacrifice": "희생",
+    "emptiness": "허무",
+    "despair": "절망",
+    "destruction": "파괴",
+    "intoxication": "도취",
+    "madness": "광기",
+    "greed": "탐욕",
+    "wrath": "분노"
+  },
   "skillBlockName": "기술 블록",
   "voidBlockName": "폭주 블록",
   "chainName": "체인",

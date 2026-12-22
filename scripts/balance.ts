@@ -33,8 +33,8 @@ import { EVO_BAL_KNOWN, EVO_BAL_NOTE, EVO_BAL_RULE, EVO_BAL_SEEDS, evoBalKey, ev
 import { createTowerCombat, towerFloor } from '../src/engine/tower';
 import { bossRushDiffRA, bossRushEnemy, bossRushEntries, createSpecialCombat, DAILY_DUNGEONS, dailyEnemies, dailyRA, dayStartOf, hpFractionAfter, raidDiffRA, raidEntries } from '../src/engine/specialDungeon';
 import { DAILY_LEVELS, raEnemyScale, stageEquivOf, towerFloorRA } from '../src/engine/contentLevels';
-import { holderEnemy, holderRA } from '../src/engine/rank';
-import { cellSecs, cellWin, measureFoe, measureStage, rungBodies, rungForR, RUNGS, type Rung } from './lib/ladder';
+import { holderRA } from '../src/engine/rank';
+import { cellSecs, cellWin, measureFoe, measureStage, rungBodies, rungForR, RUNGS, type Rung, measureHolder, rungForHolder } from './lib/ladder';
 import { stageRA } from '../src/engine/difficulty';
 import { applyBossWall, applyFoeLeaning, LEANING_STAT, raidLeaning } from '../src/engine/foeLeaning';
 import { cloneEvolution, evCapsOf } from '../src/engine/evolution';
@@ -1867,10 +1867,13 @@ if (want('ladder')) {
   // 번호 쟁탈전 (No.10 R ${..} → No.1, 그 번호 권장 칸 몸 — No.10 = 갓 4단계 ≥ 60% · No.1 = 등급 상 20~30%, 4단계라 후반 보류 경고)
   const K = BALANCE.provisional.adventure.content.rank;
   const kline: string[] = [];
+  let above = 1; // 바로 아래 번호 승률 (번호가 올라갈수록 어려워야 한다)
   for (const h of [...RANK_HOLDERS].reverse()) {
     const ra = holderRA(h);
-    const r = h.rank === 10 ? RUNGS.find((x) => x.id === 'L4')! : h.rank === 1 ? RUNGS.find((x) => x.id === 'L8')! : rungForR(ra.R, 3);
-    const c = measureFoe(rungBodies(r), ra.R, holderEnemy(h), 3, 9000 + h.rank * 100);
+    const r = rungForHolder(h);
+    const c = measureHolder(h, 8, 9000 + h.rank * 100); // 상대 규칙을 켜고 (GDD 11-2) — 자세히는 scripts/rank-rules-check.ts
+    if (cellWin(c) > above + 0.02) failAt(3, `번호 쟁탈전 No.${h.rank} 승률 ${pct(cellWin(c))} — 바로 아래 번호(${pct(above)})보다 쉬움`);
+    above = cellWin(c);
     kline.push(`No.${h.rank}(R${ra.R.toFixed(0)}·A${ra.A.toFixed(2)}, ${r.id}) ${pct(cellWin(c))}`);
     if (h.rank === 10 && cellWin(c) < 0.6) failAt(3, `번호 쟁탈전 No.10 승률 ${pct(cellWin(c))} < 60% (${r.id})`);
     if (h.rank === 1 && (cellWin(c) < 0.2 || cellWin(c) > 0.3)) failAt(3, `번호 쟁탈전 No.1 승률 ${pct(cellWin(c))} (목표 20~30%, ${r.id})`);

@@ -192,6 +192,8 @@ export interface CombatParams {
   /** 막기 (GDD 105장 수정 v5.233): 게이지가 0 → 100% 차는 시간(초, 성향·강화 보정은 속도), 누르면 이 시간(초) 동안 강공격 완전 막기(일반 공격 경감 없음) */
   guardGaugeSeconds: number;
   guardSeconds: number;
+  /** 상대 규칙 (GDD 11-2): everySeconds 마다 블록 생성 간격 + step 비율, 최대 + max. 없으면 그대로 */
+  spawnSlow?: { everySeconds: number; step: number; max: number } | null;
   /** 전투 [소모품] (GDD 105장 수정 3·108장 3번): 장비 화면 소모품 칸에 든 전투용 소모품 효과. 없으면 버튼 비활성. 전투당 1회 */
   battleItem: BattleItemEffect | null;
   /** 전투 [장비] (GDD 105장 수정 4): 낀 장비의 '발동' 효과 하나. 없으면 버튼 비활성. 쿨다운 gearCooldownSeconds, 전투 시작 때 × gearStartCooldown */
@@ -1244,6 +1246,8 @@ export interface BossSetup {
   elementShifts?: string[];
   /** 시간 제한(초): 넘기면 패배 */
   timeLimitSeconds: number;
+  /** 상대 규칙(GDD 11-2, duelRule.ts)이 보스 장치만 빌린 전투 = 보스가 아니다: 보스 이름표·보스 처형선을 쓰지 않는다 */
+  rule?: boolean;
 }
 
 /** 보스전 상태: 지금 페이즈(1부터), 기본 공격 간격 배율, 다음 기믹까지 남은 틱, 봉인한 블록 수 (런 로그) */
@@ -1602,7 +1606,9 @@ function spawnIntervalOf(s: CombatState): number {
   const conv = convertSpawnDivOf(s.params, freeAttackSeconds(s));
   const curve = (spawnCurveOf(s.params, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn / conv; // (펫 블록 속도 버프는 C.659 에 삭제 — 요루이치 = 블록 생성)
   // 영창 스택 (GDD 12-4 v6.048 귀도): 스택만큼 주기를 줄인다(빼기) + 속도 옵션(빼기). 상한 (GDD v6.055 7절): 다 합쳐도 블록 1초에 1개보다 빨리 돌지 않는다 (옛 영창 하한 0.3초 대체)
-  return speedSeconds(curve, kitSpawnCutOf(s) + (s.params.spawnSecondsCut ?? 0), CX.spawnSecondsMin);
+  const seconds = speedSeconds(curve, kitSpawnCutOf(s) + (s.params.spawnSecondsCut ?? 0), CX.spawnSecondsMin);
+  const slow = s.params.spawnSlow; // 상대 규칙 (GDD 11-2): 상한을 잡은 뒤에 늘린다 — 빠른 몸도 똑같이 느려진다
+  return slow ? seconds * (1 + Math.min(slow.max, slow.step * Math.floor(elapsedSeconds(s) / slow.everySeconds))) : seconds;
 }
 
 /**
@@ -4229,7 +4235,7 @@ function executeWindowTicks(p: CombatParams): number {
 export function foeExecuteLineOf(s: Pick<CombatState, 'params' | 'enemy' | 'boss' | 'script'>): number {
   const fx = s.params.foeExecute;
   if (!fx || s.script || s.params.enemyPassive || !canFoeExecute(enemyElements(s.enemy.def))) return 0;
-  return fx.hpLine[s.boss ? 'boss' : s.enemy.def.class] ?? 0;
+  return fx.hpLine[s.boss && !s.boss.setup?.rule ? 'boss' : s.enemy.def.class] ?? 0;
 }
 
 /** 지금 처형 시도 중인가 — 화면·봇용: 원이 닿는 틱과 판정 폭(틱) */

@@ -40,6 +40,18 @@
   "rankBattleName": "진급 시험",
   "rankWinText": "{rank} 자리에 올랐습니다!",
   "rankLoseText": "패배. 석차가 한 칸 내려갔습니다.",
+  "duelRuleNames": {
+    "solitude": "독대",
+    "aging": "소모",
+    "sacrifice": "각오",
+    "emptiness": "변화",
+    "despair": "맨몸",
+    "destruction": "속전",
+    "intoxication": "부동",
+    "madness": "침묵",
+    "greed": "난전",
+    "wrath": "기세"
+  },
   "skillBlockName": "기술 블록",
   "voidBlockName": "폭주 블록",
   "chainName": "체인",

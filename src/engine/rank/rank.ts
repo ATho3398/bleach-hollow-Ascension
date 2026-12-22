@@ -158,6 +158,8 @@ export function holderRA(h: Pick<RankHolderDef, 'rank'>): RA {
 /** 번호 보유자 전투용 적 (R·A 배율 × holderScale — 강적 입문 보정은 적 등급대로) */
 export function holderEnemy(h: RankHolderDef): EnemyDef {
   const k = raEnemyScale(holderRA(h), h.class);
-  const m = BALANCE.provisional.adventure.content.rank.holderScale; // 사다리 가드 배율 (코딩 F)
-  return scaleEnemy(h, { hp: k.hp * m, attack: k.attack * m });
+  const K = BALANCE.provisional.adventure.content.rank;
+  const i = h.rank - 1;
+  // 사다리 가드 배율 (코딩 F) × 번호별 배율 (상대 규칙, GDD 11-2)
+  return scaleEnemy(h, { hp: k.hp * K.holderScale * (K.rankHp[i] ?? 1), attack: k.attack * K.holderScale * (K.rankAttack[i] ?? 1) });
 }

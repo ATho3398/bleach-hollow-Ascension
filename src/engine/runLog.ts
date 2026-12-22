@@ -336,6 +336,8 @@ export interface RankBattleRecord {
   formId: string | null;
   /** C.75 (형식 29, GDD 32-1 7번): 상대 보유자의 난이도 ★. 옛 기록에만(형식 122 부터 R·A) */
   difficulty?: number;
+  /** 이 전투에 켜진 상대 규칙 id (GDD 11-2, src/data/ranks/rules.json). 규칙이 생기기 전 기록에는 없다 */
+  ruleId?: string;
   /** 형식 122 (GDD 11-2 v6.445, 코딩 F): 상대 보유자의 적 기준 능력치 R · 공격 지수 A */
   R?: number;
   A?: number;

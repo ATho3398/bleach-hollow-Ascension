@@ -4,6 +4,8 @@ import { featureLockScreen } from './bha/lockScreen';
 import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
 import { RANK_COUNT, getHolder, type RankHolderDef } from '../data/ranks';
+import { duelRuleOfHolder } from '../data/ranks/rules';
+import { duelRuleView } from './duelRuleText';
 import { enemyPatternKind } from '../data/enemies';
 import { pickFaction } from '../data/schema';
 import { elapsedSeconds, type CombatState } from '../engine/combat';
@@ -37,6 +39,16 @@ export function rankLabel(faction: FactionConfig, n: number | null): string {
 function holderMeta(h: RankHolderDef, faction: FactionConfig): string {
   const cat = battleLabels(faction).families.find((f) => f.category === h.category)?.abbr;
   return `${elementName(h.element, faction.id)}${cat ? ` · ${cat}` : ''} · ${PATTERN_LABEL[enemyPatternKind(h)]}`;
+}
+
+/** 상대 규칙 한 줄 (GDD 11-2): 이름 + 효과 — 도전 전에 보여 준다 */
+function ruleLine(h: RankHolderDef, faction: FactionConfig): HTMLElement[] {
+  const v = duelRuleView(duelRuleOfHolder(h.id), faction);
+  if (!v) return [];
+  const line = el('p', 'bha-small bha-rankrule');
+  line.dataset.duelRule = v.name;
+  line.append(el('b', '', `규칙 · ${v.name}`), ` ${v.line}`);
+  return [line];
 }
 
 export interface RankHandlers {
@@ -99,6 +111,7 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
     card.append(mark, body);
     right.push(
       card,
+      ...ruleLine(holder, faction),
       // '이기면 …을(를) 빼앗고 …' 설명 줄 삭제 (C.720 — 검수 1208 #10). 규칙은 도움말 [진급 시험]
       // 버튼 = "<상대 번호>에 도전" (C.68: 사신 이름이 "석차 도전"이라 "석차 도전 도전"으로 겹쳤다)
       button({ label: `${rankLabel(faction, c.targetRank)}에 도전`, icon: 'i-attack', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(holder) }),
@@ -109,7 +122,7 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
     right.push(notice('good', `${rankLabel(faction, 1)} — 더 오를 곳이 없습니다.`, { icon: 'i-flag-win', title: '정상' }));
   } else {
     const holder = getHolder(c.opponentId!);
-    right.push(notice('warn', `${shownName(pickFaction(holder.name, faction.id))}에게 졌습니다. 모험을 한 번 다녀온 뒤 다시 도전할 수 있습니다.`, { icon: 'i-timer', title: '재도전 대기' }));
+    right.push(notice('warn', `${shownName(pickFaction(holder.name, faction.id))}에게 졌습니다. 모험을 한 번 다녀온 뒤 다시 도전할 수 있습니다.`, { icon: 'i-timer', title: '재도전 대기' }), ...ruleLine(holder, faction));
   }
   if (r.history.everRanked) right.push(el('p', 'bha-faint', `최고 기록 ${rankLabel(faction, r.history.best)}`));
 

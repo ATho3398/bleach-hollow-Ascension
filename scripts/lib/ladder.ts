@@ -10,7 +10,10 @@ import { chapterOfStage } from '../../src/data/adventure';
 import { groundBossId } from '../../src/data/bosses';
 import type { EnemyDef, StatId } from '../../src/data/schema';
 import { addEnhance, buildCombatParams, gainTrait, isBasicBlockTrait, newBuild } from '../../src/engine/absorb';
-import { createCombat, elapsedSeconds, liberationStartGaugeOf, playCombatHuman, uniformStats, type CombatParams } from '../../src/engine/combat';
+import { createCombat, elapsedSeconds, liberationStartGaugeOf, playCombatHuman, uniformStats, withDuelRule, type CombatParams } from '../../src/engine/combat';
+import type { RankHolderDef } from '../../src/data/ranks';
+import { duelRuleOfHolder } from '../../src/data/ranks/rules';
+import { holderEnemy, holderRA } from '../../src/engine/rank';
 import { abilityFor, applyEvolutionToParams, newEvolution, refStatOf, STAT_MAX, zeroStats, type EvolutionState } from '../../src/engine/evolution';
 import { bossSetupFrom, bossSetupOf, chapterBossScaleOf, expEnemyScale } from '../../src/engine/expedition';
 import { getBossRush } from '../../src/data/bossRush';
@@ -225,4 +228,36 @@ export function rungForR(R: number, from = 0): Rung {
   let best = RUNGS[from]!;
   for (const r of RUNGS.slice(from)) if (Math.abs(Math.log(stageRA(r.stage, 'normal').R / R)) < Math.abs(Math.log(stageRA(best.stage, 'normal').R / R))) best = r;
   return best;
+}
+
+// ── 번호 쟁탈전 (GDD 11-2) ──
+export interface HolderCell extends LadderCell { byBody: LadderCell[] }
+/** 그 번호의 권장 칸: No.10 = 갓 4단계, No.1 = 등급 상, 나머지 = R 에 가장 가까운 4단계 칸(등급 상을 넘지 않게 — 1번보다 센 몸으로 재지 않는다) */
+export function rungForHolder(h: RankHolderDef): Rung {
+  const id = h.rank === 10 ? 'L4' : h.rank === 1 ? 'L8' : null;
+  const top = RUNGS.findIndex((x) => x.id === 'L8');
+  const near = rungForR(holderRA(h).R, 3);
+  return id ? RUNGS.find((x) => x.id === id)! : RUNGS.indexOf(near) > top ? RUNGS[top]! : near;
+}
+/** 번호 보유자 한 명을 그 상대 규칙을 켜고 잰다. noRule = 규칙 끔(비교용), scale = 번호별 배율(rankHp·rankAttack) 대신 써 볼 값,
+ *  rung = 다른 칸 몸으로, item = 회복 소모품을 든 몸(규칙이 막으면 못 씀) */
+export function measureHolder(h: RankHolderDef, seeds: number, seedBase: number, o: { noRule?: boolean; scale?: { hp: number; attack: number }; rung?: string; item?: boolean } = {}): HolderCell {
+  const R = holderRA(h).R;
+  const rule = o.noRule ? null : duelRuleOfHolder(h.id);
+  const K = BALANCE.provisional.adventure.content.rank;
+  const enemy = o.scale ? scaleEnemy(holderEnemy(h), { hp: o.scale.hp / K.rankHp[h.rank - 1]!, attack: o.scale.attack / K.rankAttack[h.rank - 1]! }) : holderEnemy(h);
+  const item = o.item ? { battleItem: { id: 'battle-potion', effect: 'heal' as const, fraction: 0.25 } } : {};
+  const c: HolderCell = { ...newCell(), byBody: [] };
+  rungBodies(o.rung ? RUNGS.find((x) => x.id === o.rung)! : rungForHolder(h)).forEach((body, bi) => {
+    const b = newCell();
+    const setup = withDuelRule({ enemy, params: { ...body.params(R), ...item } }, rule);
+    for (let i = 0; i < seeds; i++) {
+      const s = playCombatHuman(createCombat(seedBase + bi * 97 + i * 31, setup));
+      b.g++;
+      if (s.status === 'won') { b.w++; b.secs += elapsedSeconds(s); }
+    }
+    c.byBody.push(b);
+    c.g += b.g; c.w += b.w; c.secs += b.secs;
+  });
+  return c;
 }

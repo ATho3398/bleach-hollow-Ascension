@@ -1,0 +1,27 @@
+{
+  "provisional": true,
+  "rules": [
+    { "id": "wrath", "kind": "enrage", "belowHp": 0.5, "faster": 0.25 },
+    { "id": "greed", "kind": "summon", "everySeconds": 20, "hpShare": 0.06, "attackShare": 0.5, "attackSeconds": 3 },
+    { "id": "madness", "kind": "cell-seal", "everySeconds": 9, "seconds": 5, "cells": 2 },
+    { "id": "intoxication", "kind": "slow-guard", "gaugeSeconds": 12 },
+    { "id": "destruction", "kind": "time-limit", "seconds": 60 },
+    { "id": "despair", "kind": "no-item" },
+    { "id": "emptiness", "kind": "element-shift", "belowHp": [0.75, 0.5, 0.25], "elements": ["fire", "water", "thunder"] },
+    { "id": "sacrifice", "kind": "handicap", "startHp": 0.7, "powerUp": 0.15 },
+    { "id": "aging", "kind": "spawn-slow", "everySeconds": 10, "step": 0.05, "max": 0.3 },
+    { "id": "solitude", "kind": "solo" }
+  ],
+  "holders": {
+    "rank-holder-j": "wrath",
+    "rank-holder-i": "greed",
+    "rank-holder-h": "madness",
+    "rank-holder-g": "intoxication",
+    "rank-holder-f": "destruction",
+    "rank-holder-e": "despair",
+    "rank-holder-d": "emptiness",
+    "rank-holder-c": "sacrifice",
+    "rank-holder-b": "aging",
+    "rank-holder-a": "solitude"
+  }
+}

@@ -30,7 +30,8 @@ describe('C.160 위 한 줄은 적 이름·등급 칩·약점·시간·버튼만
     expect(css).toContain('.bha-root .bha-v2bar .bha-keycap{top:-7px;right:-4px}');
   });
   it('보스 기믹이 있으면 보스 칩', () => {
-    expect(battle).toContain("if (opts.boss || s.boss) foeName.append(v2Chip('보스', 'danger'))");
+    expect(battle).toContain('const isBoss = !!opts.boss || (!!s.boss && !s.boss.setup.rule);'); // 상대 규칙(GDD 11-2)이 보스 장치만 빌린 전투는 보스가 아니다
+    expect(battle).toContain("if (isBoss) foeName.append(v2Chip('보스', 'danger'))");
   });
 });
 

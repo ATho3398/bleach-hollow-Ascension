@@ -27,6 +27,7 @@ import { judgeCandidates, type JudgeContext } from './engine/evolution/judge';
 import { LEGACY_PET_SPLIT, REMOVED_PET_IDS } from './data/pets';
 import { applyChallenge, canChallenge, holderRA, newRankState, rankOf, resetRankKeepHistory, sanitizeRankState, type ChallengeResult, type RankState } from './engine/rank';
 import { RANK_HOLDERS } from './data/ranks';
+import { duelRuleOfHolder } from './data/ranks/rules';
 import { FACTIONS, getFaction } from './data/factions';
 import { TRANSCENDENTS, tryGetTranscendent, type TranscendentDef } from './data/transcendents';
 import { DEFAULT_TRACK_KIND, getTrackKind, type TrackKindConfig } from './data/trackKinds';
@@ -2679,12 +2680,13 @@ function grantSpecialEvBook(save: SaveData, out: SpecialOutcome, source: 'bossRu
   (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'gain', itemId: id, source, count: 1 });
 }
 
-/** 번호 보유자의 R·A (런 로그 — 코딩 F) */
-function rankRecordRA(opponentId: string): { R?: number; A?: number } {
+/** 번호 보유자의 R·A·상대 규칙 (런 로그 — 코딩 F, GDD 11-2) */
+function rankRecordRA(opponentId: string): { R?: number; A?: number; ruleId?: string } {
   const h = RANK_HOLDERS.find((x) => x.id === opponentId);
   if (!h) return {};
   const ra = holderRA(h);
-  return { R: Math.round(ra.R * 10) / 10, A: Math.round(ra.A * 1000) / 1000 };
+  const rule = duelRuleOfHolder(opponentId);
+  return { R: Math.round(ra.R * 10) / 10, A: Math.round(ra.A * 1000) / 1000, ...(rule ? { ruleId: rule.id } : {}) };
 }
 
 /** 특수던전 입장의 R·A·난이도 (런 로그, 코딩 F — GDD 6-16 v6.445): 요일던전 = 단계 R·A, 보스전·토벌전 = 난이도 R·A + 난이도 이름 */
