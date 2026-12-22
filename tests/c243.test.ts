@@ -16,7 +16,7 @@ function setup(mode: 'browser' | 'fullscreen' | 'standalone') {
     fullscreenEnabled: true, fullscreenElement: null, documentElement: { requestFullscreen },
   };
   vi.stubGlobal('document', doc);
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === `(display-mode: ${mode})` }));
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === `(display-mode: ${mode})` || q === '(pointer: coarse)' }));
   return { doc, requestFullscreen };
 }
 afterEach(() => vi.unstubAllGlobals());

@@ -85,7 +85,9 @@ html, body { background: var(--bha-dev-fill, var(--bha-shell-body)); }
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: calc(var(--bha-z-tutorial) + 1);
   background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 3px);
 }
-/* 스크롤 영역에 overflow-x: hidden/clip 을 쓰지 않는다: 90도 돌려 놓은 기기에서 손가락 스크롤(화면 가로 방향 밀기)이 막힌다 (Chromium, T-4 실측). overflow: auto 는 된다 */
+/* 스크롤 영역에 overflow-x: hidden/clip 을 쓰지 않는다: 90도 돌려 놓은 기기에서 손가락 스크롤(화면 가로 방향 밀기)이 막힌다 (Chromium, T-4 실측). overflow: auto 는 된다.
+   가로 줄의 overflow-y: hidden 도 같은 이유로 막힌다(실측 — 세로 폰에서 우라하라 카드 줄이 안 밀렸다). touch-action: pan-x/pan-y 는 화면 기준이라 회전 출력에서는 반대로 준다 */
+.bha-dev.is-rotated .bha-tilecard { touch-action: pan-x; }
 .bha-lcd__view { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
 
 /* LCD 안의 화면 틀: 디자인 시스템의 .bha-stage(데스크톱 장식 배경, 뷰포트 높이)는 쓰지 않고 창 크기에 맞춘다.

@@ -45,7 +45,7 @@ function petFrame(save: SaveData, id: string, art: () => HTMLElement, right: HTM
   right.classList.add('bha-petframe__right');
   box.append(left, right);
   pixelFit(pic);
-  requestAnimationFrame(() => { if (right.isConnected) moreHint(right, box); }); // 오른쪽 칸이 넘치면 바닥 '▼ 더 있음' — 아래 줄이 반쯤 잘린 채 끝나 보이지 않게 (C.809 ui:audit)
+  requestAnimationFrame(() => { if (right.isConnected) moreHint(right, box); }); // 오른쪽 칸이 넘치면 바닥 스크롤 화살표 — 아래 줄이 반쯤 잘린 채 끝나 보이지 않게 (C.809 ui:audit)
   return box;
 }
 

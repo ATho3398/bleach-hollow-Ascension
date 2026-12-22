@@ -20,6 +20,11 @@ export function isAppMode(): boolean {
   }
 }
 
+/** 손가락이 주 입력인 기기(폰·태블릿)인가. 마우스·트랙패드가 주 입력이면 거짓 — 창을 좁힌 PC, 터치 화면이 달린 노트북도 PC (GDD 14절 '전체 화면') */
+export function isTouchDevice(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+}
+
 type LockableOrientation = ScreenOrientation & { lock?: (o: 'landscape') => Promise<void> };
 
 /** 이 입력칸에서 가로 고정을 시도할지: 글자를 치는 칸이고, 손가락 기기이며 지금 화면이 세로일 때만 */
@@ -55,7 +60,7 @@ export function installLandscapeKeyboard(doc: Document = document): void {
   const mq = (q: string) => (typeof matchMedia === 'function' ? matchMedia(q).matches : false);
   doc.addEventListener('focusin', (e) => {
     const portrait = typeof screen !== 'undefined' && screen.orientation ? screen.orientation.type.startsWith('portrait') : mq('(orientation: portrait)');
-    if (!wantsLandscapeLock(e.target, { coarse: mq('(pointer: coarse)'), portrait })) return;
+    if (!wantsLandscapeLock(e.target, { coarse: isTouchDevice(), portrait })) return;
     void lockLandscape(doc);
   });
 }

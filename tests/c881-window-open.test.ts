@@ -129,7 +129,7 @@ describe('도감 목록 나눠 그리기 fillChunked', () => {
     while (f.run());
     await done;
     expect(b.kids).toEqual(all);
-    expect(b.scrolls).toBe(1); // '더 있음' 띠 다시 맞춤
+    expect(b.scrolls).toBe(1); // 스크롤 화살표 다시 맞춤
   });
   it('짧은 목록·requestAnimationFrame 없는 곳은 한꺼번에', async () => {
     const b = box();

@@ -1,5 +1,5 @@
 // 도감 바둑판 (GDD 220장 1·2): 진화체 도감·적 도감 공용 — 카드 = 그림 + 이름 + 속성 마크만, 누르면 상세 창(itemDialog 공용 창 틀).
-// 격자 칸 수는 화면 폭에 맞춘다(auto-fill), 넘치면 세로 스크롤 + '▼ 더 있음'. 정렬 버튼은 누를 때마다 다음 기준(engine/dexSort).
+// 격자 칸 수는 화면 폭에 맞춘다(auto-fill), 넘치면 세로 스크롤 + 스크롤 화살표. 정렬 버튼은 누를 때마다 다음 기준(engine/dexSort).
 // 종족 무관 — 이름·그림·속성은 부르는 화면이 데이터에서 넘긴다.
 import { DEX_SORT_LABEL, type DexSortKey } from '../../engine/dexSort';
 import { button, el } from './dom';
@@ -46,7 +46,7 @@ export function dexCaption(text: string): HTMLElement {
   return el('h3', 'bha-mdcap bha-dexgrid__cap', text);
 }
 
-/** 바둑판 격자: 넘치면 세로 스크롤 + 바닥 '▼ 더 있음' (부모 칸에 띠) */
+/** 바둑판 격자: 넘치면 세로 스크롤 + 바닥 스크롤 화살표 (부모 칸에 띠) */
 export function dexGrid(label: string): HTMLElement {
   const grid = el('div', 'bha-itemgrid bha-dexgrid');
   grid.setAttribute('role', 'group');
@@ -56,7 +56,7 @@ export function dexGrid(label: string): HTMLElement {
 }
 
 const hinted = new WeakSet<HTMLElement>();
-/** 격자가 화면에 붙어 있으면 '더 있음' 띠를 단다(한 번만). 화면 밖에서 미리 만든 격자(C.885)는 붙은 뒤 다시 부른다. 이미 달았으면 띠만 다시 맞춘다 */
+/** 격자가 화면에 붙어 있으면 스크롤 화살표를 단다(한 번만). 화면 밖에서 미리 만든 격자(C.885)는 붙은 뒤 다시 부른다. 이미 달았으면 띠만 다시 맞춘다 */
 export function dexGridHint(grid: HTMLElement): void {
   if (!grid.isConnected || !grid.parentElement) return;
   if (hinted.has(grid)) return void grid.dispatchEvent(new Event('scroll'));
@@ -66,7 +66,7 @@ export function dexGridHint(grid: HTMLElement): void {
 
 /** 지금 그 칸을 채우는 중인 작업 (새로 채우면 앞 작업은 그만둔다) */
 const filling = new WeakMap<HTMLElement, object>();
-/** 처음에 붙이는 칸 수: 첫 화면 몫(폰 = 한 줄 6칸, 보이는 것은 구역 머리줄 포함 두 줄 남짓 = 9칸쯤)과 그 아래 줄 일부 — 바닥 '더 있음' 띠가 처음부터 맞게 뜬다.
+/** 처음에 붙이는 칸 수: 첫 화면 몫(폰 = 한 줄 6칸, 보이는 것은 구역 머리줄 포함 두 줄 남짓 = 9칸쯤)과 그 아래 줄 일부 — 바닥 스크롤 화살표가 처음부터 맞게 뜬다.
  *  C.885: 20 → 12 (누른 프레임에 안 보이는 카드 8장 ≈ 요소 90개를 덜 만든다) */
 export const DEX_FIRST_FILL = 12;
 /** 그 뒤 프레임마다 붙이는 칸 수 */
@@ -111,7 +111,7 @@ export function fillChunked(box: HTMLElement, items: readonly ChunkItem[], first
       box.append(...nodes.slice(at, at + step));
       at += step;
       if (at < nodes.length) return void requestAnimationFrame(more);
-      box.dispatchEvent(new Event('scroll')); // 바닥 '더 있음' 띠가 늘어난 길이에 맞게
+      box.dispatchEvent(new Event('scroll')); // 바닥 스크롤 화살표가 늘어난 길이에 맞게
       done();
     };
     // 둘째 묶음은 첫 화면을 그린 뒤에 (C.885): rAF 는 그 프레임을 그리기 전에 돌아, 둘째 묶음 16칸이 첫 프레임에 섞여 들어갔다(책장 누른 프레임 +29ms JS + 그만큼의 스타일@6배)

@@ -83,11 +83,10 @@ describe('3 리스크 ⓘ 창: 계산식 대신 쉬운 말 + 대표 값, 잘리�
       expect(up).toContain('바퀴가 늘수록 더 오른다');
     });
   }
-  it('ⓘ 창: 넘치면 "▼ 더 있음", 기기 ▲▼ 는 누를 것 없는 맨 위 창을 스크롤', () => {
-    expect(read('src/ui/bha/infoTip.ts')).toContain("'bha-pop__more', '▼ 더 있음'");
+  it('ⓘ 창: 넘치면 스크롤 화살표, 기기 ▲▼ 는 누를 것 없는 맨 위 창을 스크롤', () => {
+    expect(read('src/ui/bha/infoTip.ts')).toContain('scrollArrows(pop, host)');
     expect(read('src/ui/bha/device.ts')).toMatch(/top\.scrollBy\(/);
     expect(read('src/ui/bha/device.ts')).toContain('const canScroll');
-    expect(read('src/ui/bha/components/components.css')).toContain('.bha-pop__more');
   });
 });
 

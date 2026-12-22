@@ -215,9 +215,8 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     box.append(tabs, list);
     paintList();
     const close = confirmDialog({ title: '챕터 선택', content: box, yes: '닫기', single: true, onYes: () => {} });
-    // C.873 ui:audit: 챕터가 창 높이보다 많으면 칸 바닥 '▼ 더 있음'(공용 띠, 칸 안 맨 아래 붙음) — 마지막 줄이 반쯤 잘린 채 끝나 보이지 않게
-    moreHint(box, box);
-    box.lastElementChild?.classList.add('bha-more--sticky');
+    // C.873 ui:audit: 챕터가 창 높이보다 많으면 스크롤 화살표(공용) — 마지막 줄이 반쯤 잘린 채 끝나 보이지 않게
+    if (box.parentElement) moreHint(box, box.parentElement);
   }
 
   const lockNote = el('p', 'bha-chmap__locknote');

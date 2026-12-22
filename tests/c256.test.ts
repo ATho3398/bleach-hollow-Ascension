@@ -7,11 +7,11 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const lcd = read('src/ui/bha/screens-lcd.css');
 
 describe('흡수 [흡수] 버튼 (173장 1)', () => {
-  it('설명 칸이 남은 높이를 고정으로 차지하고(넘치면 안에서 스크롤 + ▼ 더 있음) 버튼은 왼쪽 열 맨 아래', () => {
+  it('설명 칸이 남은 높이를 고정으로 차지하고(넘치면 안에서 스크롤 + 화살표) 버튼은 왼쪽 열 맨 아래', () => {
     expect(lcd).toContain('.bha-absorbpage .bha-lcdpage__col > .bha-absorb__desc, .bha-absorbpage .bha-absorb__pick > .bha-absorb__desc { flex: 1 1 0; min-height: 0; overflow-y: auto;');
     expect(lcd).toContain('.bha-absorbpage .bha-lcdpage__col > .bha-absorb__pick { flex: 1 1 0;'); // 첫 흡수 연습 화면도
     const a = read('src/ui/absorbView.ts');
-    expect(a).toContain("const more = el('div', 'bha-pop__more', '▼ 더 있음');");
+    expect(a).toContain('scrollArrowsSoon(desc);');
   });
   it('캡처 실측: 갈래 4개 모두 같은 y (사신·호로·연습)', () => {
     const p = JSON.parse(read('tests/fixtures/captures/c256/proof.json'));

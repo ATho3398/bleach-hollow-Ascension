@@ -437,7 +437,7 @@ function layoutInPage(cfg) {
   }
 
   // ⑨ 반쯤 보이는 글자 줄 (C.782, 마스터 지시 — 스크롤 칸 첫 화면은 줄 경계에서 끝나야 한다): 스크롤 칸(맨 위에 있을 때)의 아래 끝이나
-  //    그 칸 바닥 '▼ 더 있음' 띠의 위 끝에 글자 몸통이 걸려 10~90%만 보이는 줄
+  //    그 칸 아래 화살표 띠(.bha-more--down)의 위 끝에 글자 몸통이 걸려 10~90%만 보이는 줄
   const scOf = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const q = cs(p); if (/auto|scroll/.test(q.overflowY) && p.scrollHeight > p.clientHeight + 1) return p; } return null; };
   const halfSeen = new Set();
   for (const a of atoms) {
@@ -446,7 +446,7 @@ function layoutInPage(cfg) {
     if (!sc || sc.scrollTop > 2) continue;
     const sr = sc.getBoundingClientRect();
     let limit = sr.top + sc.clientTop + sc.clientHeight;
-    const band = [...(sc.parentElement?.querySelectorAll(':scope > .bha-more, :scope > * > .bha-more') ?? []), ...sc.querySelectorAll(':scope > .bha-more')].find((b) => shown(b) && !b.hidden);
+    const band = [...(sc.parentElement?.querySelectorAll(':scope > .bha-more--down') ?? [])].find((b) => shown(b) && !b.hidden);
     if (band) { const br = band.getBoundingClientRect(); if (br.left < a.body.right && br.right > a.body.left && br.top < limit) limit = br.top; }
     // 줄마다 본다(여러 줄 문단은 띠에 걸친 그 줄만): 글자 범위의 줄 상자, 위아래 18% 는 줄 간격이라 뺀다
     const rg = document.createRange();
@@ -465,7 +465,7 @@ function layoutInPage(cfg) {
     if (frac === null) continue;
     const hk = keyOf(a.e);
     if (halfSeen.has(hk)) continue; halfSeen.add(hk);
-    push('반쯤 보이는 글자 줄', a.e, `스크롤 칸 첫 화면 ${band ? "'더 있음' 띠" : '아래 끝'}에 글자 ${Math.round(frac * 100)}%만 보임`, a.r);
+    push('반쯤 보이는 글자 줄', a.e, `스크롤 칸 첫 화면 ${band ? '화살표 띠' : '아래 끝'}에 글자 ${Math.round(frac * 100)}%만 보임`, a.r);
   }
 
   // ⑩ 글자 붙음 (C.782): 같은 카드(테두리·바탕 있는 상자) 안, 다른 칸(블록)에 든 두 글자가 같은 줄에서 4px 보다 가깝다(이름↔값 맞붙음)
@@ -478,7 +478,7 @@ function layoutInPage(cfg) {
     if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
     const ca = cardOf(A.e); if (!ca || ca !== cardOf(B.e)) continue;
     if (blockOf(A.e) === blockOf(B.e)) continue;
-    if (A.e.closest('.bha-more') || B.e.closest('.bha-more')) continue; // '더 있음' 띠는 내용 위에 얹는 안내
+    if (A.e.closest('.bha-more') || B.e.closest('.bha-more')) continue; // 스크롤 화살표 띠는 내용 위에 얹는 안내
     const vo = Math.min(A.body.bottom, B.body.bottom) - Math.max(A.body.top, B.body.top);
     if (vo < Math.min(A.body.height, B.body.height) * 0.5) continue;
     const gap = Math.max(B.body.left - A.body.right, A.body.left - B.body.right);
@@ -554,6 +554,24 @@ function layoutInPage(cfg) {
 
   // 페이지 가로 스크롤
   if (document.documentElement.scrollWidth > VW + 1) out.push({ kind: '화면 밖', key: 'document', detail: `문서 폭 ${document.documentElement.scrollWidth} > ${VW}`, rect: null, path: '' });
+  // ⑮ 짧은 수치 줄바꿈 (사용자 2026-12-22 "줄바꿈 제대로 하고" — 챕터 목록 '10/10' 이 '10/1'+'0' 두 줄): 'n/m'·골드·개수·레벨·퍼센트 한 덩어리가 두 줄에 걸치면 문제.
+  //    글 전체가 짧은 수치 라벨('보유 999'·'Lv.10'·'클리어 10/10', 12자 이하)이면 띄어쓰기에서 꺾여도 문제. 세로 폰(90° 회전)은 줄이 화면 x 로 쌓인다
+  const NUM = /(?:Lv\.?\s?|[+\-−×x★])?\d[\d,.]*(?:\s?\/\s?\d[\d,.]*)?(?:%|개|회|단계|레벨|초|분|G)?/g;
+  const linesOf = (rg) => new Set([...rg.getClientRects()].filter((q) => q.width > 0.5 && q.height > 0.5).map((q) => Math.round((ROT ? q.right : q.top) / 4))).size;
+  for (const e of lcd.querySelectorAll('*')) {
+    for (const n of e.childNodes) {
+      if (n.nodeType !== 3 || !/\d/.test(n.textContent) || !shown(e)) continue;
+      const rg = document.createRange();
+      rg.selectNodeContents(n);
+      if (linesOf(rg) < 2) continue;
+      const t = n.textContent;
+      if (t.trim().length <= 12) { push('짧은 수치 줄바꿈', e, `'${t.trim()}' 이 두 줄`, e.getBoundingClientRect()); continue; }
+      for (const m of t.matchAll(NUM)) {
+        rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+        if (m[0].length > 1 && linesOf(rg) > 1) { push('짧은 수치 줄바꿈', e, `'${m[0]}' 이 두 줄 (${t.trim().slice(0, 30)})`, e.getBoundingClientRect()); break; }
+      }
+    }
+  }
   return out;
 }
 

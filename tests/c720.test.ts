@@ -1,5 +1,5 @@
 // C.720 검수 1208 고침 (GDD 6-2·5-5·14 v6.450): 결과 문장 '얻은 것은 모두 지킨다' 삭제 · 스테이지 결과 [둥지로] = 방 · 모험 준비 머리 = 스테이지·챕터 ·
-// 챕터 선택 잠긴 어려움 = 흐림 + 알림 · 우라하라 [판매] = 보통 격자 · [사기] 옆 '더 있음' · 설정 머리 상태 줄 삭제 · 설명 글 삭제 · isStandalone · 테스트 챕터 잠금 풀기
+// 챕터 선택 잠긴 어려움 = 흐림 + 알림 · 우라하라 [판매] = 보통 격자 · [사기] 옆 스크롤 화살표 · 설정 머리 상태 줄 삭제 · 설명 글 삭제 · isStandalone · 테스트 챕터 잠금 풀기
 import { GUIDES } from '../src/data/help';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -62,11 +62,9 @@ describe('C.720 #2·#3 우라하라', () => {
     expect(css).not.toMatch(/\.bha-shop\[data-shop="wanderer"\] \.bha-itemgrid/);
     expect(css).toContain('.bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemgrid { grid-auto-flow: column;');
   });
-  it("[사기] 탭 = 공용 '더 있음' 띠 가로판(▶)", () => {
+  it("[사기] 탭 = 공용 스크롤 화살표 가로판", () => {
     expect(read('src/ui/shopView.ts')).toContain("moreHint(grid, grid.parentElement, 'x')");
-    const ui = read('src/ui/bha/itemUi.ts');
-    expect(ui).toContain("if (axis === 'x') more.append('더 있음', icon('i-chevron-right'));");
-    expect(ui).toContain('box.scrollWidth - box.clientWidth - box.scrollLeft <= 2');
+    expect(read('src/ui/bha/itemUi.ts')).toContain('return scrollArrows(box, host, axis);');
   });
 });
 
