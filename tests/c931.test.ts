@@ -38,15 +38,15 @@ describe('각인석 뽑기', () => {
       expect([s.shared.tradeCoins, Object.keys(s.shared.engraves).length]).toEqual([1e7, 0]);
     }
   });
-  it('1회 20,000 · 10회 ×10, 가방·런 로그(구매 result · 무기 stone)에 남는다', () => {
+  it('1회 100,000 · 10회 ×10, 가방·런 로그(구매 result · 무기 stone)에 남는다', () => {
     const s = open();
-    expect(gachaDrawState(s, H, ID, 1)).toEqual({ want: 1, n: 1, unit: 20000, total: 20000, reason: null });
+    expect(gachaDrawState(s, H, ID, 1)).toEqual({ want: 1, n: 1, unit: 100000, total: 100000, reason: null });
     const r = drawGacha(s, H, ID, 10);
     if (!r.ok) throw new Error(r.reason);
     const ids = r.results.map((x) => x.engrave!);
     expect(ids).toHaveLength(10);
     expect(ids.every((id) => parseEngraveId(id)?.plus === 0)).toBe(true);
-    expect(s.shared.tradeCoins).toBe(1e7 - 200000);
+    expect(s.shared.tradeCoins).toBe(1e7 - 1000000);
     expect(Object.values(s.shared.engraves).reduce((a, n) => a + n, 0)).toBe(10);
     expect(s.runLog.shopPurchases.map((p) => [p.itemId, p.currency, p.result])).toEqual(ids.map((id) => [ID, 'gold', id]));
     expect(s.runLog.weapon.map((w) => [w.kind, w.source, w.stone])).toEqual(ids.map((id) => ['stone', 'shop', id]));
@@ -58,14 +58,14 @@ describe('각인석 뽑기', () => {
   });
   it('통화는 데이터(gacha.currency)만 바꾸면 영옥으로 — 값·부족 문구·차감·기록', () => {
     const s = open(5);
-    s.shared.jade = 30000;
+    s.shared.jade = 150000;
     G.currency.engraveDraw = 'jade';
     try {
       expect(gachaDrawState(s, H, ID, 1).reason).toBeNull();
-      expect(gachaDrawState(s, H, ID, 10).reason).toBe('영옥 170000 부족');
-      expect(gachaConfirmText('각인석 뽑기', 1, 20000, 'jade').body).toContain('영옥 20000');
+      expect(gachaDrawState(s, H, ID, 10).reason).toBe('영옥 850000 부족');
+      expect(gachaConfirmText('각인석 뽑기', 1, 100000, 'jade').body).toContain('영옥 100000');
       expect(drawGacha(s, H, ID, 1).ok).toBe(true);
-      expect([s.shared.tradeCoins, s.shared.jade, s.runLog.shopPurchases[0]!.currency]).toEqual([5, 10000, 'jade']);
+      expect([s.shared.tradeCoins, s.shared.jade, s.runLog.shopPurchases[0]!.currency]).toEqual([5, 50000, 'jade']);
     } finally {
       G.currency.engraveDraw = 'gold';
     }

@@ -53,7 +53,8 @@ const toMarket = async (page) => {
 const realSaves = (page) => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !k.startsWith('bha-save-test') && /save|slot/.test(k)).sort().map((k) => [k, localStorage[k]])));
 const money = (page) => page.locator('.bha-corner').textContent();
 
-(async () => {
+module.exports = { enter, toMarket };
+if (require.main === module) (async () => {
   const srv = await startServer();
   const browser = await chromium.launch();
   const facts = {}; const errors = [];
