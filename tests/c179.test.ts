@@ -6,7 +6,8 @@ import { getFaction } from '../src/data/factions';
 import { grantGear, gearScore, autoEquipPlan, rollGear, type GearRoll } from '../src/engine/gear';
 import { migrateSave, newSaveData, MIN_LOADABLE_SAVE_FORMAT, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { autoEquipGear, BATTLE_ITEM_IDS, equipGearItem, setBattleItem } from '../src/inventory';
-import { compareLines, equipStats, sortGear, targetSlotOf } from '../src/ui/equipView';
+import { gearCompareRows } from '../src/ui/gearCompare';
+import { equipStats, sortGear, targetSlotOf } from '../src/ui/equipView';
 import { useLegacyMigrations } from './helpers/legacyGate';
 import { uiSource } from './helpers/uiSource';
 
@@ -72,9 +73,9 @@ describe('정렬·비교·미리 보기 (108장 2·4번)', () => {
     const cur = give(s, { kind: 'weapon', grade: 'normal', stats: { atk: 0.05, crit: 0.01 } });
     const nxt = give(s, { kind: 'weapon', grade: 'rare', stats: { atk: 0.09 } });
     equipGearItem(s, cur.uid, 'weapon');
-    const lines = compareLines(nxt, cur, H);
-    expect(lines.some((l) => l.includes('▲4%'))).toBe(true);
-    expect(lines.some((l) => l.startsWith('치명 ▼1%'))).toBe(true);
+    const rows = gearCompareRows(nxt, cur, H, currentStats(s.evolution, 'hollow'));
+    expect(rows.map((r) => [r.key, Math.sign(r.delta)])).toEqual([['atk', 1], ['crit', -1]]);
+    expect(rows[1]).toMatchObject({ cur: { main: '1%' }, next: { main: '0' }, change: '1%' });
     expect(targetSlotOf(s, nxt)).toBe('weapon');
     expect(targetSlotOf(s, cur)).toBeNull();
     const now = equipStats(s);
@@ -88,7 +89,7 @@ describe('정렬·비교·미리 보기 (108장 2·4번)', () => {
 
 describe('소모품 칸 세이브 (108장 3·6번)', () => {
   it('형식·문턱 48, 새 세이브 battleItem = null, 전투용이 아닌 품목은 못 넣고 깨진 값은 버린다', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([154, 87]); // C.919 형식 142 // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([155, 87]); // C.919 형식 142 // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181
     const s = newSaveData('hollow', 0);
     expect(s.shared.battleItem).toBeNull();
     expect(setBattleItem(s, 'calm')).toBe(false); // 정화제 = 둥지용

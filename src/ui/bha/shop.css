@@ -464,3 +464,32 @@
 .bha-traitgot.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bha-traitgot__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bha-sp-1) var(--bha-sp-3); min-width: 0; }
 .bha-traitgot__fx { font-size: var(--bha-fs-sm); color: var(--bha-text-2); word-break: keep-all; }
+
+/* ═════ 장비 비교 창 · 카드 전투력 변화 (GDD 9-3, C.963): 상승 = 위 삼각형 --bha-good · 하락 = 아래 삼각형 --bha-danger, 늘 +/− 와 함께. 토큰만 ═════ */
+.bha-gearchg { display: inline-flex; align-items: center; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); line-height: 1; white-space: nowrap; }
+.bha-gearchg.is-up { color: var(--bha-good); }
+.bha-gearchg.is-down { color: var(--bha-danger); }
+.bha-gearchg__tri { font-style: normal; font-size: .8em; }
+.bha-itemgrid--equip .bha-itemcard > .bha-itemcard__power { position: absolute; top: 1px; right: 1px; z-index: 1; gap: 0; padding: 1px; border-radius: var(--bha-r-xs); background: var(--bha-bg-1); font-size: var(--bha-fs-xs); pointer-events: none; }
+.bha-itemmodal.bha-gearcmpmodal { width: min(calc(var(--bha-sp-10) * 13), 96%); height: 100%; }
+.bha-gearcmpmodal > .bha-itemmodal__body { flex: 1 1 auto; min-height: 0; }
+.bha-gearcmp { display: flex; flex-direction: column; }
+.bha-gearcmp__slots { display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-xs); }
+.bha-gearcmp__slots > .bha-itemtabs { gap: var(--bha-sp-1); }
+.bha-gearcmp__slots .bha-itemtab { min-width: 36px; }
+.bha-gearcmp__row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 9fr) minmax(0, 13fr); gap: var(--bha-sp-3); align-items: center; min-height: 24px; padding: 1px var(--bha-sp-2); border-bottom: 1px solid var(--bha-line-1); font-size: var(--bha-fs-sm); }
+.bha-gearcmp__label { color: var(--bha-text-2); word-break: keep-all; }
+.bha-gearcmp__item { display: flex; align-items: center; gap: var(--bha-sp-2); min-width: 0; }
+.bha-gearcmp__art { position: relative; flex: none; width: 48px; height: 48px; border-radius: var(--bha-r-sm); background: var(--bha-bg-1); display: grid; place-items: center; }
+.bha-gearcmp__art > .bha-itemart { width: 100%; height: 100%; }
+.bha-gearcmp__who { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.bha-gearcmp__who > small { font-size: var(--bha-fs-xs); }
+.bha-gearcmp__who > small:first-child { color: var(--bha-text-2); }
+.bha-gearcmp__who > b { word-break: keep-all; overflow-wrap: anywhere; }
+.bha-gearcmp__val { display: flex; align-items: center; gap: var(--bha-sp-4); min-width: 0; white-space: nowrap; }
+.bha-gearcmp__num { display: inline-flex; align-items: baseline; gap: var(--bha-sp-2); }
+.bha-gearcmp__num > small { color: var(--bha-text-2); font-size: var(--bha-fs-xs); }
+.bha-gearcmp__val > .bha-gearchg { margin-left: auto; }
+.bha-gearcmp__power { background: var(--bha-bg-1); }
+.bha-gearcmp__fx { display: flex; flex-direction: column; gap: var(--bha-sp-1); min-width: 0; line-height: 1.35; word-break: keep-all; }
+.bha-gearcmp__row:has(> .bha-gearcmp__fx) { align-items: start; }

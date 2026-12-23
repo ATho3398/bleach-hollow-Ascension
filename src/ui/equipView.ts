@@ -1,7 +1,7 @@
 // 가방 '장비' 탭 (GDD 108장 C.179 장비 화면 → 109장 4번 C.180 가방 첫 탭으로 옮김).
 // 왼쪽 = 캐릭터 외형 + 착용 칸 60×66 — 3 + 3 (GDD 9-1 v6.384, 사용자 2026-12-05 "소모품 위치 방어구 밑으로 옮겨서 장비칸에서 3 3으로"): 왼쪽 세로 방어구·소모품·펫(펫 2) / 오른쪽 세로 장신구 1·2·3 (무기는 가방 '무기' 탭, 신발 삭제) + 이름·단계 (리디자인 v2 S14 — 능력치 줄은 상세 창으로, 241-D 2·3 장신구 3·펫 칸),
 // 오른쪽 = 탭(전체·방어구·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용] — 판매는 상점 [판매] 탭에만).
-// 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·강화·판매), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
+// 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·비교), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
 // 종족 무관 — 칸·화면 이름은 종족 설정 gearSlotNames·gearScreen, 판정·기록은 inventory.ts·engine/gear.ts.
 import { numText } from '../numText';
 import { BALANCE } from '../config/balance';
@@ -26,6 +26,8 @@ import {
 import { affinityOf } from '../engine/pet';
 import { petCardArt } from './bha/pet';
 import { openPetDetail } from './petView';
+import { canCompareGear, openGearCompare, powerMark } from './gearCompare';
+import { gearPowerProbe, type GearPowerProbe } from '../gearPower';
 import { openLegendGear } from './legendGearView';
 import { gateHint, gateOpen } from '../unlockGate';
 import { enableDragScroll, revealInRow } from './bha/dragScroll';
@@ -126,22 +128,6 @@ export function equipStats(save: SaveData, swap?: { slot: GearSlot; uid: string 
   return out;
 }
 
-/** 비교 줄 (GDD 108장 4번 '착용 중인 것과 비교 ▲▼'): 낀 장비 대비 이 장비의 능력치 차이. 차이가 없으면 빈 배열 */
-export function compareLines(it: GearItem, cur: GearItem | undefined, faction: Pick<FactionConfig, 'id'>): string[] {
-  const a = gearStatsOf(it);
-  const b = cur ? gearStatsOf(cur) : {};
-  const out: string[] = [];
-  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])] as GearStat[];
-  for (const k of keys) {
-    const d = (a[k] ?? 0) - (b[k] ?? 0);
-    if (Math.abs(d) < 1e-9) continue;
-    // 줄 이름은 상세 문구와 같게 ('불 피해 +7%' → '불 피해 ▲7%')
-    const label = gearLineLabel(k, Math.abs(Math.round(d * 10000) / 10000), faction.id);
-    out.push(label.replace(/ [+−](?=[\d.]+%?p?$)/, ` ${d > 0 ? '▲' : '▼'}`));
-  }
-  return out;
-}
-
 /** 장비 상세 창 [착용](장신구는 칸마다)/[해제] 버튼 — 보통 장비 창·전설 창이 같이 쓴다 */
 export function wearActions(faction: FactionConfig, save: SaveData, uid: string, close: () => void, changed: () => void): Parameters<typeof itemDialog>[0]['actions'] {
   const g = save.shared.gear;
@@ -166,6 +152,8 @@ export function wearActions(faction: FactionConfig, save: SaveData, uid: string,
         pickGearSlot(faction, save, slots, (s) => { if (equipGearItem(save, uid, s)) changed(); });
       },
     });
+    // 비교 (사용자 2026-12-23): 같은 칸에 낀 것이 있을 때만 — 창은 상세 창 위에 뜨고, 거기서 [착용]하면 둘 다 닫힌다
+    if (canCompareGear(save, it)) actions.push({ key: 'compare', label: () => '착용 장비와 비교', variant: 'ghost', onClick: () => openGearCompare(faction, save, uid, () => { close(); changed(); }) });
   }
   return actions;
 }
@@ -240,13 +228,6 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
     `능력치: ${gearStatText(it, faction, undefined, currentStats(save.evolution, save.factionId, statBonusOf(save).total))}`,
     ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`]),
   ];
-  if (!slot) {
-    for (const s of slotsForKind(it.kind)) {
-      const cur = g.equipped[s] ? findGear(g, g.equipped[s]!) : undefined;
-      const cmp = compareLines(it, cur, faction);
-      lines.push(`비교 (${gearSlotName(s, faction)}${cur ? ` · ${gearName(cur, faction)}` : ' · 비어 있음'}): ${cmp.length ? cmp.join(' · ') : '같음'}`);
-    }
-  }
   let close: () => void = () => {};
   const actions = wearActions(faction, save, uid, () => close(), changed);
   if (canPlus) actions.push({
@@ -489,6 +470,9 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     card.dataset.drag = 'pet';
     return card;
   } }));
+  // 끼웠을 때 전투력 변화 (사용자 2026-12-23): 그려지는 카드만 셈하고(lazyGrid) 이 그림 동안 저장 — 착용·능력치가 바뀌면 탭을 다시 그리며 새로
+  let probe: GearPowerProbe | null = null;
+  const powerChange = (it: GearItem): number => (probe ??= gearPowerProbe(save)).best(it)?.delta ?? 0;
   const gearCards = ui.tab === 'pet' ? petCards : sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => ({ key: it.uid, make: () => {
     const worn = equippedSlotOf(g, it.uid);
     const card = itemCard({
@@ -498,6 +482,12 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
       onClick: () => openGear(faction, save, it.uid, changedAt(`item:${it.uid}`)),
     });
     card.dataset.drag = 'gear';
+    const delta = worn ? 0 : powerChange(it);
+    const mark = powerMark(delta, 'bha-itemcard__power');
+    if (mark) {
+      card.append(mark);
+      card.setAttribute('aria-label', `${card.getAttribute('aria-label')} 전투력 ${delta > 0 ? '+' : '−'}${numText(Math.abs(delta))}`);
+    }
     return card;
   } }));
   const empty = ui.tab === 'pet'

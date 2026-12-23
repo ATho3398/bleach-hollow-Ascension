@@ -20,10 +20,10 @@ import { canWear, validModelLook } from '../data/skins';
 import { modelLookOptions, type ModelLookOption } from '../data/skins/lookOptions';
 import { PET_IDS } from '../data/pets';
 import { grantPet } from './pet';
-import { ARMOR_TYPES, GEAR_ITEM_KINDS, GEAR_LEGENDS, GEAR_NAMED, isGearItemKind, getGearLegend, getGearNamed, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
+import { ARMOR_TYPES, GEAR_GRADES, GEAR_ITEM_KINDS, GEAR_LEGENDS, GEAR_NAMED, isGearItemKind, getGearLegend, getGearNamed, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
 import { CONSUMABLE_IDS } from '../inventory';
 import { buyWandererItem, storeConsumable, wearCosmetic } from '../shop';
-import { ACC_OPTIONS, grantGear, legendOptMaxUp, maxPlusOf, rollGear, syncLegendStats } from './gear';
+import { ACC_OPTIONS, accessoryGrade, grantGear, legendOptMaxUp, maxPlusOf, rollGear, syncLegendStats } from './gear';
 import { rollWandererStock, type WandererVisit } from './wanderer';
 import { CARE_ACTIONS, type CareAction } from './nest';
 import { eventTilesFor, isMutationId, MUTATIONS, TERRAIN_TILES } from '../data/tiles';
@@ -872,6 +872,29 @@ function makeTestGear(save: SaveData, g: { kind: GearKind; opt: string | null; l
     syncLegendStats(it);
   }
   return true;
+}
+
+/** 테스트 장비 생성 목록 한 줄: 품목 + 만들 등급 */
+export interface TestGearChoice { id: string; grade: GearGrade }
+/** 고르기 목록 (사용자 2026-12-23 "설정한 것만 그 설정에 맞는 장비만 뜨게해. 안하면 모든 장비 다뜨고"): 1차 종류 · 2차 등급에 맞는 장비만, null = 전체.
+ *  전설 이름 장비 · 이름 있는 장비 · 종류 × 옵션 × 그 종류에 있는 등급(장신구에 레어 없음 — accessoryGrade) */
+export function testGearChoices(kind: GearKind | null = null, grade: GearGrade | null = null): TestGearChoice[] {
+  const all = testGearAllIds().flatMap((id): TestGearChoice[] => {
+    const p = parseTestGearId(id)!;
+    if (p.legend || p.named) return [{ id, grade: testGearGrade(id, undefined) }];
+    return GEAR_GRADES.filter((g) => g !== 'legendary' && (p.kind !== 'accessory' || accessoryGrade(g, true) === g)).map((g) => ({ id, grade: g }));
+  });
+  return all.filter((c) => (!kind || parseTestGearId(c.id)!.kind === kind) && (!grade || c.grade === grade));
+}
+
+/** 목록에 뜬 장비를 한 개씩: 실제로 들어간 개수 (보관함이 차면 멈춘다) */
+export function createTestGearList(save: SaveData, list: readonly TestGearChoice[], o: { plus: number; star?: number }, nowMs: number = Date.now(), rand: () => number = Math.random): number {
+  let made = 0;
+  for (const c of list) {
+    if (!makeTestGear(save, parseTestGearId(c.id)!, { ...c, ...o }, nowMs, rand)) break;
+    made++;
+  }
+  return made;
 }
 
 /** 장비 전부 한 개씩: 실제로 들어간 개수 (보관함이 차면 멈춘다) */

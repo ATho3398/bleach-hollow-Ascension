@@ -197,6 +197,7 @@
 :where(html[data-bha-skin="pixel"]) .bha-gacha__side { box-shadow: inset calc(var(--bha-px) * -1) 0 0 var(--bha-line-2); }
 :where(html[data-bha-skin="pixel"]) .bha-gacha__banner { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
 :where(html[data-bha-skin="pixel"]) .bha-gachaodds__row { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-gearcmp__row { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
 
 /* rewards.css */
 :where(html[data-bha-skin="pixel"]) .bha-rewardtip__effect { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-1); }

@@ -24,15 +24,15 @@ import { CHAPTERS } from '../data/adventure';
 import { isCleared } from '../engine/adventure';
 import {
   advanceTestTime, createTestItem, testAddHogyokuMaterials, TEST_HOGYOKU_MATERIAL_STEP, testGrantTranscendent, testTrackIds, testTranscendents, testEvolveMode, testEvolveTo, testItemIds, testSkins, testUnwearAll, testWearCosmetic, testWearSkin,
-  createTestGearAll, getTestExpeditionForce, parseTestGearId, setTestExpeditionForce, testCallCare, testCallIdle, testCallWanderer, testClearChapters, testClearCare, testClearIdle,
-  testEventTiles, testGearAllIds, testGearGrade, testMutations, testRerollWanderer, testSendWanderer, TEST_IDLE_HOURS, TEST_WANDERER_TIERS,
+  createTestGearList, getTestExpeditionForce, parseTestGearId, setTestExpeditionForce, testCallCare, testCallIdle, testCallWanderer, testClearChapters, testClearCare, testClearIdle,
+  testEventTiles, testGearChoices, type TestGearChoice, testMutations, testRerollWanderer, testSendWanderer, TEST_IDLE_HOURS, TEST_WANDERER_TIERS,
   TEST_CURRENCY_NAMES, TEST_ITEM_KINDS, TEST_ITEM_KIND_NAMES, TEST_ITEM_MAX, TEST_TIME_STEPS, setTestWallet, type TestCurrency, type TestItemKind,
   resetStats, setAbility, setCustomStats, setElementDamage, TEST_ELEMENT_DAMAGE_MAX, setExtraDamage, TEST_EXTRA_DAMAGE_MAX, setForm, setNestValues, setTraitSlots, setTestEnhance, ownAllTestBlocks, clearTestSlots, testBlockIds, testFoes, TEST_SPEEDS, TOWER_FLOORS, type TestBattleChoice,
 } from '../engine/testMode';
 import { kitModeChoices, statBonusOf, switchKitMode, switchTrack, type SaveData } from '../game';
 import { kitModesOf } from '../engine/transcendKit';
 import type { FoodId } from '../engine/faction';
-import { consumableName, gearKindName, gearOptName } from '../inventory';
+import { consumableName, gearGradeName, gearKindName, gearName } from '../inventory';
 import { categoryName, cosmeticName, getCosmetic, getWandererItem, COSMETIC_ITEMS, WANDERER_GRADE_NAMES } from '../data/shop';
 import { CARE_ACTIONS, homeHpOf, type CareAction } from '../engine/nest';
 import { mutationName, tileName } from '../data/tiles';
@@ -40,7 +40,7 @@ import { confirmDialog } from './confirmDialog';
 import { getSkin } from '../data/skins';
 import { MODEL_LOOK_GROUP_NAMES } from '../data/skins/lookOptions';
 import { engraveGradeName, engraveName } from '../weapon';
-import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_LEGENDS, getGearLegend, getGearNamed, type GearGrade } from '../data/gear';
+import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, getGearLegend, getGearNamed, type GearGrade, type GearKind } from '../data/gear';
 import { isWorn } from '../shop';
 import { button, el, info, panel, seg } from './bha/dom';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -88,7 +88,7 @@ export interface TestPanelHandlers {
 /** 패널을 그린다. tab = 처음 보일 탭. 마지막 바로 전투 선택은 다음에 열 때 그대로 */
 let lastBattle: TestBattleChoice | null = null;
 /** 마지막 아이템 생성 선택·꾸밈 선택 (다음에 열 때 그대로) */
-let lastItem: { kind: TestItemKind; id: string; count: number; grade: GearGrade; plus: number } = { kind: 'gear', id: 'armor', count: 1, grade: 'legendary', plus: 0 };
+let lastItem: { kind: TestItemKind; id: string; count: number; plus: number; gearKind: string; gearGrade: string } = { kind: 'gear', id: '', count: 1, plus: 0, gearKind: '', gearGrade: '' };
 let lastCos: string | null = null;
 /** 불러오기 탭 마지막 선택 (다음에 열 때 그대로) */
 let lastCall: { tier: number; care: CareAction; idleHours: number } = { tier: 1, care: 'pet', idleHours: 4 };
@@ -122,9 +122,6 @@ const row = (...nodes: Node[]): HTMLElement => {
 };
 const note = (text: string): HTMLElement => el('p', 'bha-test__note', text);
 
-const GEAR_KIND_COUNT = GEAR_ITEM_KINDS.length;
-const GEAR_OPT_COUNT = testGearAllIds().length - GEAR_LEGENDS.length;
-const GEAR_LEGEND_COUNT = GEAR_LEGENDS.length;
 
 /** root 안에서 스크롤된 칸들의 자리를 적어 두고, 다시 그린 뒤 같은 클래스·순서의 칸에 되돌린다 */
 function keepScroll(root: HTMLElement): () => void {
@@ -414,10 +411,10 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     if (kind === 'gear') {
       const g = parseTestGearId(id);
       if (!g) return { label: id };
-      const kindName = gearKindName(g.kind, faction);
+      const kindName = gearKindName(g.kind, faction).replace(/ \d+$/, '');
       if (g.named) return { label: `${getGearNamed(g.named)?.name ?? g.named} (${kindName})`, group: '이름 있는 영웅 장비' };
       if (g.legend) return { label: `${getGearLegend(g.legend)?.name ?? g.legend} (${kindName})`, group: '전설 이름 장비' }; // GDD 9-1 v6.268
-      return { label: g.opt ? `${kindName} · ${gearOptName(g.opt, faction)}` : `${kindName} (옵션 무작위)`, group: kindName };
+      return { label: kindName }; // 종류 × 옵션 줄 이름은 고르기 목록이 만든다(gearOption)
     }
     if (kind === 'engrave') return { label: `${engraveName(id, faction)} (${engraveGradeName(id)})`, group: engraveGradeName(id) }; // 각인석 (C.583)
     if (kind === 'wanderer') {
@@ -462,42 +459,63 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     const kindSel = select(TEST_ITEM_KINDS.map((k) => ({ value: k, label: TEST_ITEM_KIND_NAMES[k] })), lastItem.kind, '분류');
     const idWrap = el('span');
     let idSel = select([], '', '품목');
+    // 장비 = 1차 종류 · 2차 등급으로 좁힌 목록 (사용자 2026-12-23 "설정한 것만 그 설정에 맞는 장비만 뜨게해. 안하면 모든 장비 다뜨고") — 줄 값 = '등급 품목'
+    const gearKindSel = select([{ value: '', label: '전체' }, ...GEAR_ITEM_KINDS.map((k) => ({ value: k, label: gearKindName(k, faction).replace(/ \d+$/, '') }))], lastItem.gearKind, '종류');
+    const gradeSel = select([{ value: '', label: '전체' }, ...GEAR_GRADES.map((g) => ({ value: g, label: GEAR_GRADE_NAMES[g] }))], lastItem.gearGrade, '등급');
+    const valueOf = (c: TestGearChoice) => `${c.grade} ${c.id}`;
+    const listed = (): TestGearChoice[] => testGearChoices((gearKindSel.value || null) as GearKind | null, (gradeSel.value || null) as GearGrade | null);
+    const picked = (): TestGearChoice | undefined => listed().find((c) => valueOf(c) === idSel.value);
+    const gearOption = (c: TestGearChoice) => {
+      const p = parseTestGearId(c.id)!;
+      const kindName = gearKindName(p.kind, faction).replace(/ \d+$/, '');
+      if (p.legend || p.named) return { value: valueOf(c), ...itemLabel('gear', c.id) };
+      return { value: valueOf(c), label: gearName({ kind: p.kind, grade: c.grade, opt: p.opt ?? undefined }, faction), group: `${gearGradeName({ kind: p.kind, grade: c.grade })} ${kindName}` };
+    };
+    const none = note('조건에 맞는 장비가 없습니다.');
+    none.setAttribute('role', 'status');
+    none.dataset.gearNone = '';
     const fillIds = () => {
       const k = kindSel.value as TestItemKind;
-      idSel = select(testItemIds(k).map((id) => ({ value: id, ...itemLabel(k, id) })), k === lastItem.kind ? lastItem.id : '', '품목');
-      idWrap.replaceChildren(idSel.el);
       const gear = k === 'gear';
+      const list = gear ? listed() : [];
+      idSel = gear ? select(list.map(gearOption), lastItem.id, '품목') : select(testItemIds(k).map((id) => ({ value: id, ...itemLabel(k, id) })), k === lastItem.kind ? lastItem.id : '', '품목');
+      const empty = gear && list.length === 0;
+      idWrap.replaceChildren(empty ? none : idSel.el);
       for (const n of gearRows) n.hidden = !gear;
-      all.disabled = !gear; // 자리는 그대로 (버튼 자리 고정)
+      all.disabled = !gear || empty; // 자리는 그대로 (버튼 자리 고정)
+      make.disabled = empty;
     };
     const count = numInput(lastItem.count, 1, TEST_ITEM_MAX, '개수');
-    const gradeSel = select(GEAR_GRADES.map((g) => ({ value: g, label: GEAR_GRADE_NAMES[g] })), lastItem.grade, '등급');
     const plus = numInput(lastItem.plus, 0, BALANCE.provisional.gear.maxPlus, '강화');
     const starSel = select(Array.from({ length: MAX_DIFFICULTY }, (_, i) => ({ value: String(i + 1), label: `★${i + 1}` })), String(recommendedDifficulty(save.evolution.tierIndex)), '★');
-    const g = grid([['분류', kindSel.el], ['품목', idWrap], ['개수', count], ['등급', gradeSel.el], ['강화', plus], ['★', starSel.el]]);
-    // 등급·강화·★ 줄(이름 + 칸)은 장비만
+    const g = grid([['분류', kindSel.el], ['종류', gearKindSel.el], ['등급', gradeSel.el], ['품목', idWrap], ['개수', count], ['강화', plus], ['★', starSel.el]]);
+    // 종류·등급·강화·★ 줄(이름 + 칸)은 장비만
     const cells = [...g.children] as HTMLElement[];
-    const gearRows = cells.slice(6);
+    const gearRows = [...cells.slice(2, 6), ...cells.slice(10)];
+    const remember = () => { lastItem = { kind: kindSel.value as TestItemKind, id: idSel.value, count: Number(count.value) || 1, plus: Number(plus.value) || 0, gearKind: gearKindSel.value, gearGrade: gradeSel.value }; };
     const all = button({ label: '전부 한 개씩 받기', icon: 'i-rare', onClick: () => {
-      lastItem = { ...lastItem, kind: 'gear', grade: gradeSel.value as GearGrade, plus: Number(plus.value) || 0 };
-      const made = createTestGearAll(save, { grade: lastItem.grade, plus: lastItem.plus, star: Number(starSel.value) });
+      remember();
+      const list = listed();
+      const made = createTestGearList(save, list, { plus: lastItem.plus, star: Number(starSel.value) });
       hd.persist();
-      showToast({ eyebrow: '테스트', title: made > 0 ? `장비 ${made}개 생성` : '못 넣었다', meta: `종류 ${GEAR_KIND_COUNT}개 + 전설 이름 장비 ${GEAR_LEGEND_COUNT}개 + 옵션 ${GEAR_OPT_COUNT}개를 한 번씩. 보관함(${BALANCE.provisional.gear.cap}칸)이 차면 멈춘다.` }, 0, 2000);
+      showToast({ eyebrow: '테스트', title: made > 0 ? `장비 ${made}개 생성` : '못 넣었다', meta: `목록에 뜬 장비 ${list.length}개를 한 번씩. 보관함(${BALANCE.provisional.gear.cap}칸)이 차면 멈춘다.` }, 0, 2000);
       redraw();
     } });
-    kindSel.onchange = fillIds;
-    fillIds();
     const make = button({ label: '생성', icon: 'i-check', variant: 'primary', onClick: () => {
       const k = kindSel.value as TestItemKind;
-      lastItem = { kind: k, id: idSel.value, count: Number(count.value) || 1, grade: gradeSel.value as GearGrade, plus: Number(plus.value) || 0 };
-      const made = createTestItem(save, { kind: k, id: idSel.value, count: lastItem.count, grade: lastItem.grade, plus: lastItem.plus, star: Number(starSel.value) });
+      const choice = k === 'gear' ? picked() : undefined;
+      if (k === 'gear' && !choice) return;
+      remember();
+      const made = createTestItem(save, { kind: k, id: choice?.id ?? idSel.value, count: lastItem.count, ...(choice ? { grade: choice.grade } : {}), plus: lastItem.plus, star: Number(starSel.value) });
       hd.persist();
-      const gradeNote = k === 'gear' && testGearGrade(idSel.value, lastItem.grade) !== lastItem.grade ? ` (${GEAR_GRADE_NAMES[testGearGrade(idSel.value, lastItem.grade)]})` : '';
-      showToast({ eyebrow: '테스트', title: made > 0 ? `${itemLabel(k, idSel.value).label}${gradeNote} ×${made} 생성` : '못 넣었다', meta: made < lastItem.count ? '보관 상한·보관함 가득·이미 보유는 그만큼 빠진다.' : '테스트 칸에만 저장한다. 진짜 세이브는 그대로 남는다.' }, 0, 1800);
+      const name = choice ? gearOption(choice).label : itemLabel(k, idSel.value).label;
+      showToast({ eyebrow: '테스트', title: made > 0 ? `${name} ×${made} 생성` : '못 넣었다', meta: made < lastItem.count ? '보관 상한·보관함 가득·이미 보유는 그만큼 빠진다.' : '테스트 칸에만 저장한다. 진짜 세이브는 그대로 남는다.' }, 0, 1800);
       redraw();
     } });
+    for (const s of [kindSel, gearKindSel, gradeSel]) s.onchange = fillIds;
+    fillIds();
     return [walletPanel(), panel({ title: '아이템 생성', aside: TEST_ITEM_KIND_NAMES[kindSel.value as TestItemKind] }, g, row(make, all),
-      note('장비는 종류 × 옵션(방어구 5종·장신구 옵션) 전부와 전설 이름 장비를 고른다(상점 장비 = 노멀, 드롭·우라하라 = 노멀~영웅). 전설은 이름 장비만이라 이름 장비가 아닌 것에 전설을 고르면 영웅으로 만든다. 강화는 전설만. 전설 특화 옵션은 준비 중.'),
+      note('장비는 종류와 등급을 고르면 맞는 것만 목록에 뜬다(둘 다 전체 = 모든 장비). [전부 한 개씩 받기]는 목록에 뜬 장비만 만든다. 장신구에는 레어가 없고, 전설은 이름 장비뿐이다. 강화는 전설만(공통 효과 세 줄 모두 그 단계).'),
       note('우라하라 물건은 사는 것과 같은 효과를 공짜로 낸다. 식량·소모품·뽑기권은 보관 상한까지(수련권은 제한 없음), 장비는 보관함이 차면 멈춘다. 꾸밈은 1개(보유)다. 골드·영옥·붕옥 재료 3종·초월 조각은 상한이 없다.'))];
   }
 

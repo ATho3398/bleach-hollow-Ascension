@@ -6,8 +6,8 @@ import { FACTIONS, getFaction } from '../data/factions';
 import { skinItemId } from '../data/shop';
 import { createRng, nextFloat } from '../engine/rng';
 import { newWeaponState, legacyWeapon, oldEngraveGrade, rollEngrave, weaponCostTo, ENGRAVE_SLOTS } from '../engine/weapon';
-import { applyRoll, convertOldLegendary, legendOptsLines, legendRoll, midStatsOf, rollGear, sellGold } from '../engine/gear';
-import { getGearLegend, isGearGrade, isGearItemKind, isGearKind } from '../data/gear';
+import { applyRoll, convertOldLegendary, legendOptPool, legendOptsLines, legendRoll, midStatsOf, rollGear, sellGold } from '../engine/gear';
+import { GEAR_SLOT_KIND, GEAR_SLOTS, getGearLegend, isGearGrade, isGearItemKind, isGearKind } from '../data/gear';
 import { petUpsFrom } from '../engine/pet';
 import type { SaveData } from './types';
 import { isRec, nonNegInt } from './util';
@@ -111,7 +111,7 @@ export function migrateEngraveTrack(save: SaveData): void {
 }
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
- *  보관함(shared.gear.items) — 신발(낡은 신발 포함) = 등급 판매가 + 쓴 강화 골드를 돌려주고 지움(옛 전설 신발 은밀기동 각반·향전의 발톱은 회피형 전설 방어구로 옮김 — 강화 유지,
+ *  보관함(shared.gear.items) — 신발(낡은 신발 포함) = 등급 판매가 + 쓴 강화 골드를 돌려주고 지움(옛 전설 신발 은밀기동 각반·향전의 발톱은 데이터의 지금 종류(각반 = 방어구, 발톱 = 장신구)로 옮김 — 강화 유지,
  *  비염각의 장화는 판매가 골드) · 노말~영웅 = 쓴 강화 골드 전액 환급 + 단계 0 + 줄을 새 규칙으로 다시 굴림(종류·등급·★·이름 그대로) · 전설 = 강화 유지 + 기본·랜덤 옵션 다시 굴림.
  *  장신구는 일반·영웅·전설(레어 없음 — 사용자 2026-12-05): 옛 노말·레어 장신구 → 일반, 영웅 → 영웅 유지(줄 다시 굴림). 착용 칸 shoes 삭제. 원정 중간 저장(트랙마다 activeExpedition)의 아직 안 받은 드롭(gearFinds[].roll)도 새 규칙으로(신발 → 같은 등급 방어구).
  *  난수 = uid(드롭은 순번) 바탕 고정 시드 — 같은 세이브는 같은 결과. 지운 신발은 런 로그 gear 'sell'(골드) 한 줄씩 */
@@ -158,7 +158,7 @@ export function migrateGearRework(save: SaveData, nowMs: number = Date.now()): v
         gold += enhanceRefund(grade, plus);
         it.plus = 0;
       }
-      if (it.kind === 'shoes' && !(grade === 'legendary' && typeof it.legend === 'string' && getGearLegend(it.legend)?.kind === 'armor')) {
+      if (it.kind === 'shoes' && !(grade === 'legendary' && typeof it.legend === 'string' && getGearLegend(it.legend))) {
         // 신발(전설 신발 중 비염각의 장화 포함) = 판매가 골드로 지움 (전설 신발의 강화 골드도 돌려줌)
         const g = sellGold({ grade }) + (grade === 'legendary' ? enhanceRefund(grade, plus) : 0);
         gold += g;
@@ -173,7 +173,7 @@ export function migrateGearRework(save: SaveData, nowMs: number = Date.now()): v
       const eq = sh.gear.equipped;
       // 옛 신발 칸에 끼던 회피형 전설 방어구: 방어구 칸이 비어 있으면 그리로
       const shoeUid = eq.shoes;
-      if (typeof shoeUid === 'string' && eq.armor == null && keep.some((x) => isRec(x) && x.uid === shoeUid)) eq.armor = shoeUid;
+      if (typeof shoeUid === 'string' && eq.armor == null && keep.some((x) => isRec(x) && x.uid === shoeUid && x.kind === 'armor')) eq.armor = shoeUid;
       delete eq.shoes;
     }
     if (gold > 0) sh.tradeCoins = nonNegInt(sh.tradeCoins) + gold;
@@ -295,6 +295,49 @@ export function migratePercentGear(save: SaveData): void {
       const r = f.roll;
       if (r.grade === 'legendary' && Array.isArray(r.opts) && (r.kind === 'armor' || r.kind === 'accessory')) r.stats = legendOptsLines(r.kind, r.opts as Parameters<typeof legendOptsLines>[1]);
     }
+  });
+}
+
+/** 형식 154 → 155 (GDD 9-1, 사용자 2026-12-23 "향전의 발톱은 장신구야"): 종류가 바뀐 전설(기록의 종류 ≠ 데이터의 종류)을 데이터의 종류로 옮긴다 — 장비 id 로 갈라지지 않는다.
+ *  공통 효과 3줄 = 굴림 위치 q·강화 up 그대로, 새 종류 풀에도 있는 효과는 그대로 두고 없는 효과만 겹치지 않는 다른 효과로(uid 고정 시드 — 같은 세이브는 같은 결과).
+ *  맞지 않는 칸에 끼고 있던 것은 그 칸만 비운다 — 장비는 보관함(items)에 이미 들어 있어 가득 차도 잃지 않는다. 원정 중간 저장의 드롭(gearFinds[].roll)도 같이. 런 로그 옛 기록은 그대로 */
+export function migrateLegendKinds(save: SaveData): void {
+  const conv = (v: unknown, key: string): void => {
+    if (!isRec(v) || v.grade !== 'legendary' || typeof v.legend !== 'string') return;
+    const def = getGearLegend(v.legend);
+    if (!def || def.kind === v.kind) return;
+    v.kind = def.kind;
+    if (!Array.isArray(v.opts)) return; // 줄이 없던 옛 전설 = sanitizeGear 가 새 종류로 채운다
+    let seed = 0x811c9dc5;
+    for (const ch of `gear155:${key}`) seed = Math.imul(seed ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+    const rng = createRng(seed);
+    const pool = legendOptPool(def.kind);
+    const opts = v.opts.filter(isRec);
+    const used = new Set(opts.map((o) => o.key).filter((k) => typeof k === 'string' && pool.includes(k)));
+    for (const o of opts) {
+      if (typeof o.key === 'string' && pool.includes(o.key)) continue;
+      const left = pool.filter((k) => !used.has(k));
+      o.key = left[Math.min(left.length - 1, Math.floor(nextFloat(rng) * left.length))];
+      used.add(o.key);
+    }
+    v.opts = opts;
+    v.stats = legendOptsLines(def.kind, opts as unknown as Parameters<typeof legendOptsLines>[1]);
+  };
+  const g = isRec(save.shared as unknown) ? (save.shared as unknown as Record<string, unknown>).gear : null;
+  if (isRec(g) && Array.isArray(g.items)) {
+    g.items.forEach((it, i) => conv(it, isRec(it) && typeof it.uid === 'string' ? it.uid : `i${i}`));
+    if (isRec(g.equipped)) {
+      const eq = g.equipped;
+      for (const s of GEAR_SLOTS) {
+        const it = g.items.find((x) => isRec(x) && x.uid === eq[s]);
+        if (isRec(it) && it.kind !== GEAR_SLOT_KIND[s]) eq[s] = null;
+      }
+    }
+  }
+  forEachTrack(save, (t) => {
+    const ae = (t as { activeExpedition?: unknown }).activeExpedition;
+    const exp = isRec(ae) && isRec(ae.exp) ? ae.exp : isRec(ae) ? ae : null;
+    if (exp && Array.isArray(exp.gearFinds)) exp.gearFinds.forEach((f, i) => { if (isRec(f)) conv(f.roll, `find:${i}`); });
   });
 }
 

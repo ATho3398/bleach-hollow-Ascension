@@ -32,7 +32,7 @@ import { allTracks, forEachTrack, maxTierReached } from './tracks';
 import { syncTrackFormMain } from './kit';
 import { stripStability } from './sanitize';
 import { migrateLookDex } from './migrateLooks';
-import { migrateEngraveEffects, migrateEngraveTrack, migrateGearRework, migrateLegendGear, migratePercentGear, migratePetUps, migrateRemovedPets, migrateRemovedReroll, migrateSkinUnlocks, migrateSplitCrowButterfly, migrateUniqueWeapon, migrateWeaponDrops, migrateWeaponParts, replaceRemovedFood } from './migrateItems';
+import { migrateEngraveEffects, migrateEngraveTrack, migrateGearRework, migrateLegendGear, migrateLegendKinds, migratePercentGear, migratePetUps, migrateRemovedPets, migrateRemovedReroll, migrateSkinUnlocks, migrateSplitCrowButterfly, migrateUniqueWeapon, migrateWeaponDrops, migrateWeaponParts, replaceRemovedFood } from './migrateItems';
 import { migrateCombatBasis, migrateDailyDungeon, migrateEnemyOnlyBlocks, migrateEvFree, migrateEvolutionCancel, migrateMergedBlocks, migrateRetiredKindBlocks, migrateSpecialPathCounters, migrateTranscendentTracks, migrateWandererStay, renameSpeedStat, settleOldBranchExpedition } from './migrateTracks';
 
 /** 형식 n → n+1 변환 (GDD 123장 6, C.198~). 키 = 옛 형식. 쉬는 트랙(otherTracks)도 같이 올린다. 빠진 칸은 뒤의 보정(repairCore·sanitize)이 다시 한 번 채운다.
@@ -547,6 +547,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   152: () => {},
   // 153 → 154 (C.959): 소급 지급 기록·남긴 장비 칸(둘 다 선택) — 지급은 읽기 끝의 checkUnlocks 가 한다
   153: () => {},
+  // 154 → 155 (C.963, GDD 9-1): 종류가 바뀐 전설(향전의 발톱 방어구 → 장신구)
+  154: (save) => migrateLegendKinds(save),
 };
 
 /** 형식 54 이상 세이브를 지금 형식까지 한 단계씩 올린다. 빠진 단계가 있으면 false (못 연다) */

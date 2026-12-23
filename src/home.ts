@@ -13,7 +13,7 @@ import type { StatId } from './data/schema';
 import { statDisplay, type StatDisplay } from './statDisplay';
 import { combatPower } from './engine/combatPower';
 import { addFood } from './engine/food';
-import { applyGearToParams } from './engine/gear';
+import { applyGearToParams, type GearCarry } from './engine/gear';
 import { loadoutCarry } from './weapon';
 import type { FoodId } from './engine/faction';
 import { enterSpa, healHomeHp, homeHpCap, homeHpOf, leaveSpa, setHomeHp, soakSpa, type SpaEnd } from './engine/nest';
@@ -44,10 +44,21 @@ export function homeMaxHp(save: SaveData): number {
 
 /** 원정 전투와 같은 식으로 만든 전투 수치 (빌드·진화·붕옥/초월자 보너스·수련·장비) */
 export function expeditionParamsOf(save: SaveData): CombatParams {
+  return withCarry(bodyParamsOf(save), loadoutCarry(save));
+}
+
+/** 장비를 싣기 전 몸 수치 (빌드·진화·붕옥·수련·4단계 특성) — 낀 장비를 바꿔도 그대로인 몫. 장비 갈아 끼우기 미리 보기(gearPower)가 한 번만 만들어 쓴다 */
+export function bodyParamsOf(save: SaveData): Partial<CombatParams> {
   const params = buildCombatParams(save.build, save.factionId);
   applyEvolutionToParams(params, save.evolution, save.factionId, statBonusOf(save).total, save.training.completed, hogyokuDamageOfSave(save));
   if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
-  applyGearToParams(params, loadoutCarry(save), false);
+  return params;
+}
+
+/** 몸 수치 + 장비 합계 = 원정 전투 수치 (body 는 안 바뀐다) */
+export function withCarry(body: Partial<CombatParams>, carry: GearCarry | null): CombatParams {
+  const params = { ...body };
+  applyGearToParams(params, carry, false);
   return { ...defaultCombatParams(), ...params };
 }
 
