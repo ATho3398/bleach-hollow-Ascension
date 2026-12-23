@@ -205,6 +205,14 @@ export function gainEngrave(save: Pick<SaveData, 'shared' | 'runLog' | 'factionI
   log(save, { kind: 'stone', stone, source, ...extra }, nowMs);
 }
 
+/** 같은 각인석(효과·등급)을 가진 수: 가방 + 무기에 장착한 것, 강화한 것도 센다 */
+export function engraveOwned(save: Pick<SaveData, 'shared' | 'weapon' | 'otherWeapons'>, stone: string): number {
+  const k = parseEngraveId(stone);
+  const same = (id: string | null): boolean => { const p = parseEngraveId(id); return !!k && !!p && p.effect === k.effect && p.grade === k.grade; };
+  const bag = Object.entries(save.shared.engraves).reduce((a, [id, n]) => a + (same(id) ? n : 0), 0);
+  return bag + [save.weapon, ...Object.values(save.otherWeapons ?? {})].reduce((a, w) => a + w.engraves.filter(same).length, 0);
+}
+
 /** 제련석 얻기 (런 로그 weapon refine). 실제로 더한 수 */
 export function gainRefine(save: Pick<SaveData, 'shared' | 'runLog' | 'factionId'>, amount: number, source: NonNullable<WeaponRecord['source']>, nowMs: number): number {
   const n = Math.max(0, Math.floor(amount));

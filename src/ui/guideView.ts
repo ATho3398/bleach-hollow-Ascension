@@ -177,7 +177,7 @@ export function tileDrawCard(faction: FactionConfig, tileId: string, count: numb
   const actions = el('div', 'bha-modal__actions');
   actions.append(ok);
   // 받은 타일 = 공용 획득 보상 칸 (GDD 6-12 v6.350, C.634 — 옛 '이름·가방·보유 장 수' 글 한 줄). 칸을 누르면 말풍선(이름·효과·보유 수)
-  const got = rewardItemsOf(faction, null, [{ kind: 'tile', id: tileId, n: 1 }]).map((it) => ({ ...it, have: `보유 ${count}장` }));
+  const got = rewardItemsOf(faction, null, [{ kind: 'tile', id: tileId, n: 1 }]).map((it) => ({ ...it, count: null, label: it.name, owned: count, have: `보유 ${count}장` }));
   modal.append(el('h2', 'bha-modal__title', '타일 뽑기'), stage, rewardGrid(got, { label: '받은 타일' }), actions);
   layer.append(modal);
   getOverlayHost().append(layer);

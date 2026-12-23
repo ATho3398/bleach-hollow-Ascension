@@ -1,10 +1,10 @@
-// C.963 확인 캡처: 가방 장비 목록 전투력 변화 · 비교 창(방어구 전설 / 장신구 칸 고르기) · 테스트 모드 장비 고르기 — 844×390 과 세로로 든 폰(390×844)
-// 실행: node scripts/c963-proof.cjs [출력 폴더]
+// C.964 확인 캡처: 가방 장비 목록 전투력 변화 · 비교 창(방어구 전설 / 장신구 칸 고르기) · 테스트 모드 장비 고르기 — 844×390 과 세로로 든 폰(390×844)
+// 실행: node scripts/c964-proof.cjs [출력 폴더]
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(process.argv[2] || 'docs/captures/c963');
+const OUT = path.resolve(process.argv[2] || 'docs/captures/c964');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function seed(page, url, faction) {
@@ -71,6 +71,19 @@ const overflow = (page, root) => page.evaluate((root) => {
       await wait(400);
       await shot('compare', '.bha-gearcmpmodal');
       if (name === 'land') { await page.evaluate(() => document.querySelectorAll('.bha-itemdialog [data-act="close"]').forEach((b) => b.click())); await wait(300); await open('향전의 발톱'); await js('[data-act="compare"]'); await wait(400); await shot('compare-acc', '.bha-gearcmpmodal'); }
+      if (name === 'land') { // 테스트 모드 장비 생성: 장신구 · 전설만
+        await page.goto(`${srv.url}?test=1`); await wait(1200);
+        const cont = page.getByRole('button', { name: '이어하기' }); if (await cont.count()) await cont.first().click({ timeout: 5000 });
+        await wait(2200);
+        await page.getByRole('button', { name: '더보기', exact: true }).first().click(); await wait(500);
+        await page.locator('.bha-homedock__tray').getByRole('button', { name: '테스트', exact: true }).first().click(); await wait(800);
+        await page.locator('.bha-lcd .bha-viewtitle__btn').first().click(); await wait(400);
+        await page.locator('.bha-viewtitle__list').getByRole('option', { name: '아이템 생성', exact: true }).click(); await wait(500);
+        const pick = async (label, opt) => { await page.locator(`[aria-label="${label}"]`).first().click(); await wait(300); await page.getByRole('option', { name: opt, exact: true }).first().click(); await wait(300); };
+        await pick('종류', '장신구'); await pick('등급', '전설');
+        await page.locator('[aria-label="품목"]').first().click(); await wait(400);
+        await shot('testgear', '.bha-lcd');
+      }
       await page.close();
     }
   } finally { await browser.close(); await srv.close?.(); }

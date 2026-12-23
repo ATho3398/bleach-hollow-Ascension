@@ -4,6 +4,7 @@
 // 칸은 버튼이라 기기 커서(✓)로도 옮기고 연다. 많으면 바둑판 안에서 스크롤. 종족 무관 — 이름·글은 부르는 쪽이 데이터에서 만든다. bha- 클래스·토큰만.
 import { numText } from '../../numText';
 import { el } from './dom';
+import { elementLocalRect } from './viewport';
 import { getOverlayHost, isDeviceButtonPress, registerLayer } from './overlayHost';
 
 export type RewardGrade = 'normal' | 'rare' | 'epic' | 'legendary';
@@ -16,6 +17,10 @@ export interface RewardItem {
   art: () => HTMLElement;
   /** 칸 아래 개수 (null = 안 보임). 큰 수는 천 단위 쉼표 */
   count: number | null;
+  /** 뽑기 결과 칸 (GDD 5-3): 칸 아래 = 이 이름(두 줄까지). 하나라도 있으면 바둑판 전체가 이름 칸 모양 */
+  label?: string;
+  /** 뽑기 결과 칸: 얻은 직후 가진 수 — 1 = 오른쪽 위 금색 NEW! · 2부터 왼쪽 위 '×2' */
+  owned?: number;
   /** 개수 대신 칸 아래에 쓰는 짧은 글 ('+3') */
   badge?: string;
   /** 장비 등급: 테두리 색 (normal 은 테두리 없음) */
@@ -57,7 +62,7 @@ export interface RewardGridOptions {
 export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = {}): HTMLElement {
   const wrap = el('div', 'bha-rewards');
   wrap.dataset.rewards = String(items.length);
-  const grid = el('div', 'bha-rewards__grid');
+  const grid = el('div', `bha-rewards__grid${items.some((it) => it.label) ? ' is-named' : ''}`);
   grid.setAttribute('role', 'list');
   grid.setAttribute('aria-label', o.label ?? '획득 보상');
   wrap.append(grid);
@@ -117,9 +122,9 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     const host = wrap.closest<HTMLElement>('.bha-overlay, dialog') ?? getOverlayHost();
     host.append(t);
     tip = t;
-    const hr = host.getBoundingClientRect();
-    const cr = cell.getBoundingClientRect();
-    const k = host.offsetWidth > 0 && hr.width > 0 ? hr.width / host.offsetWidth : 1; // 화면 배율(기기 맞춤)을 걷어 낸 좌표
+    const hr = elementLocalRect(host); // 기기 안 좌표 — 화면 배율과 세로 폰의 90° 회전을 걷어 낸다
+    const cr = elementLocalRect(cell);
+    const k = host.offsetWidth > 0 && hr.width > 0 ? hr.width / host.offsetWidth : 1;
     const p = tipPlacement({ left: (cr.left - hr.left) / k, top: (cr.top - hr.top) / k, width: cr.width / k, height: cr.height / k }, { width: t.offsetWidth, height: t.offsetHeight }, { width: host.offsetWidth || hr.width, height: host.offsetHeight || hr.height });
     t.style.left = `${p.left}px`;
     t.style.top = `${p.top}px`;
@@ -138,7 +143,12 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     const art = el('span', 'bha-rewards__art');
     art.append(it.art());
     cell.append(art);
-    if (it.count !== null) cell.append(el('b', 'bha-rewards__n bha-num', rewardCountText(it.count)));
+    if (it.label) {
+      cell.append(el('b', 'bha-rewards__name', it.label));
+      if (it.owned === 1) cell.append(el('b', 'bha-rewards__new', 'NEW!'));
+      else if (it.owned) cell.append(el('b', 'bha-rewards__own bha-num', `×${rewardCountText(it.owned)}`));
+      cell.setAttribute('aria-label', `${it.name}${it.owned === 1 ? ' · 처음 얻음' : it.owned ? ` · 보유 ${rewardCountText(it.owned)}` : ''}`);
+    } else if (it.count !== null) cell.append(el('b', 'bha-rewards__n bha-num', rewardCountText(it.count)));
     else if (it.badge) {
       cell.append(el('b', 'bha-rewards__n bha-num', it.badge));
       cell.setAttribute('aria-label', `${it.name} ${it.badge}`);

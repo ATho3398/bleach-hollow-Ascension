@@ -547,7 +547,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   152: () => {},
   // 153 → 154 (C.959): 소급 지급 기록·남긴 장비 칸(둘 다 선택) — 지급은 읽기 끝의 checkUnlocks 가 한다
   153: () => {},
-  // 154 → 155 (C.963, GDD 9-1): 종류가 바뀐 전설(향전의 발톱 방어구 → 장신구)
+  // 154 → 155 (C.964, GDD 9-1): 종류가 바뀐 전설(향전의 발톱 방어구 → 장신구)
   154: (save) => migrateLegendKinds(save),
 };
 
