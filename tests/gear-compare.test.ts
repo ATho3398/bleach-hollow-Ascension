@@ -2,20 +2,21 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
-import { GEAR_LEGENDS, slotsForKind } from '../src/data/gear';
+import { GEAR_LEGENDS, slotsForKind, type GearSlot } from '../src/data/gear';
+import { STAT_IDS } from '../src/data/schema';
+import { currentStats } from '../src/engine/evolution';
 import { equippedSlotOf, legendOptPool, legendOptsLines, legendRoll, grantGear, rollGear, type GearItem } from '../src/engine/gear';
 import { createRng, nextFloat } from '../src/engine/rng';
 import { createTestGearList, newTestSave, parseTestGearId, testGearChoices } from '../src/engine/testMode';
-import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, type SaveData } from '../src/game';
+import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, statBonusOf, type SaveData } from '../src/game';
 import { gearPowerProbe } from '../src/gearPower';
-import { combatPowerOfSave } from '../src/home';
+import { combatPowerOfSave, expeditionParamsOf, statusStatDisplay, statusStatSteps } from '../src/home';
 import { equipGearItem } from '../src/inventory';
 import { canCompareGear, gearCompareRows } from '../src/ui/gearCompare';
 
 const seeded = (n: number) => { const r = createRng(n); return () => nextFloat(r); };
 const clean = (s: SaveData): SaveData => { s.shared.gear = { items: [], equipped: { weapon: null, armor: null, acc1: null, acc2: null, acc3: null }, nextId: 1 }; return s; };
 const legend = (s: SaveData, id: string, rand = seeded(7)): GearItem => grantGear(s.shared.gear, legendRoll(GEAR_LEGENDS.find((l) => l.id === id)!, 3, rand), 1)!;
-const BASE = { hp: 1000, atk: 300, int: 100, def: 100, spr: 100, aspd: 100, bspd: 100 };
 
 describe('끼웠을 때 전투력 (gearPower)', () => {
   it.each(['hollow', 'shinigami'])('미리 본 값 = 실제로 낀 뒤 전투력 — 모든 종류·등급·칸 (%s)', (fid) => {
@@ -51,21 +52,59 @@ describe('끼웠을 때 전투력 (gearPower)', () => {
 describe('비교 줄', () => {
   const H = getFaction('hollow');
   const item = (stats: GearItem['stats'], kind: GearItem['kind'] = 'armor'): GearItem => ({ uid: 'x', kind, grade: 'rare', star: 1, stats, plus: 0, gotAt: 0 });
+  const rowsOf = (s: SaveData, next: GearItem, cur: GearItem | undefined, slot: GearSlot = 'armor') => gearCompareRows(gearPowerProbe(s), slot, next, cur, H, s);
   it('두 장비의 스탯을 모두 한 줄씩, 한쪽에만 있으면 다른 쪽 0 · 실제 값과 % · 같으면 변화 0', () => {
-    const rows = gearCompareRows(item({ atk: 0.15, taken: 0.03, crit: 0.02 }), item({ hp: 0.1, atk: 0.12, crit: 0.02 }), H, BASE);
-    expect(rows.map((r) => r.key)).toEqual(expect.arrayContaining(['hp', 'atk', 'crit', 'taken']));
-    expect(rows).toHaveLength(4);
+    const s = clean(newTestSave('hollow'));
+    const b = currentStats(s.evolution, s.factionId, statBonusOf(s).total);
+    const rows = rowsOf(s, item({ atk: 0.15, taken: 0.03, crit: 0.02 }), item({ hp: 0.1, atk: 0.12, crit: 0.02 }));
+    expect(rows.map((r) => r.key)).toEqual(['hp', 'atk', 'crit', 'taken']);
     const by = Object.fromEntries(rows.map((r) => [r.key, r]));
-    expect(by.atk).toMatchObject({ cur: { main: '+36', pct: '12%' }, next: { main: '+45', pct: '15%' }, delta: 9, change: '9' });
-    expect(by.hp).toMatchObject({ next: { main: '0' }, delta: -100, change: '100' });
+    const [x, y, hp] = [Math.round(b.atk * 0.12), Math.round(b.atk * 0.15), Math.round(b.hp * 0.1)];
+    expect(by.atk).toMatchObject({ cur: { main: `+${x}`, pct: '12%' }, next: { main: `+${y}`, pct: '15%' }, delta: y - x, change: String(y - x) });
+    expect(by.hp).toMatchObject({ next: { main: '0' }, delta: -hp, change: String(hp) });
     expect(by.crit!.delta).toBe(0);
     expect(by.taken).toMatchObject({ label: '받는 피해 감소', cur: { main: '0' }, next: { main: '3%' }, change: '3%' });
     expect(by.taken!.delta).toBeGreaterThan(0); // 덜 맞는 쪽 = 상승
   });
   it('빈 칸과 비교하면 전부 상승, 큰 수는 쉼표', () => {
-    const rows = gearCompareRows(item({ hp: 0.5, dodge: 0.02 }), undefined, H, { ...BASE, hp: 24690 });
+    const rows = rowsOf(clean(newTestSave('hollow')), item({ hp: 500, dodge: 0.02 }), undefined);
     expect(rows.every((r) => r.delta > 0)).toBe(true);
-    expect(rows[0]).toMatchObject({ next: { main: '+12,345' }, change: '12,345' });
+    expect(rows[0]!.change).toMatch(/^\d+,\d{3}$/);
+  });
+  it.each(['hollow', 'shinigami'])('▲▼ 수치 = 실제로 갈아 낀 뒤 상태 화면에서 바뀌는 양 — 전설 17개 서로 전부 + 빈 칸 (%s)', (fid) => {
+    const s = clean(newTestSave(fid));
+    for (const [i, l] of GEAR_LEGENDS.entries()) legend(s, l.id, seeded(i + 1));
+    const g = s.shared.gear;
+    expect(g.items).toHaveLength(17);
+    const bells = g.items.find((x) => x.legend === 'lg-hair-bells')!;
+    const now = () => { const p = expeditionParamsOf(s); return { stat: Object.fromEntries(STAT_IDS.map((k) => [k, Math.round(statusStatSteps(s, k, [0])[0]!.stat)])), dodge: p.evadeChance ?? 0, mult: p.attackSpeedMultiplier, aspd: statusStatDisplay(s).aspd.text }; };
+    let ups = 0;
+    for (const next of g.items) for (const cur of [undefined, ...g.items.filter((x) => x.kind === next.kind && x !== next)]) {
+      const slot = next.kind === 'armor' ? 'armor' : 'acc2';
+      g.equipped = { weapon: null, armor: null, acc1: null, acc2: null, acc3: null };
+      if (next !== bells && cur !== bells) g.equipped.acc3 = bells.uid; // 다른 칸에 낀 것과 합쳐 반올림
+      g.equipped[slot] = cur?.uid ?? null;
+      const tag = `${cur?.legend} → ${next.legend}`;
+      const by = Object.fromEntries(gearCompareRows(gearPowerProbe(s), slot, next, cur, { id: fid }, s).map((r) => [r.key, r]));
+      const before = now();
+      expect(equipGearItem(s, next.uid, slot, 1)).toBe(slot);
+      const after = now();
+      for (const k of STAT_IDS) {
+        const d = after.stat[k]! - before.stat[k]!;
+        if (d) { expect(by[k]?.delta, `${tag} ${k}`).toBe(d); ups++; } else expect(Math.abs(by[k]?.delta ?? 0), `${tag} ${k}`).toBeLessThan(1);
+      }
+      expect(by.dodge?.delta ?? 0, `${tag} 회피`).toBeCloseTo(after.dodge - before.dodge, 3);
+      if (after.mult !== before.mult) expect(by.aspdMult, tag).toMatchObject({ delta: after.mult > before.mult ? 0.2 : -0.2, change: '20%', cur: { pct: before.aspd }, next: { pct: after.aspd } });
+      else expect(by.aspdMult).toBeUndefined();
+    }
+    expect(ups).toBeGreaterThan(200);
+  });
+  it('왕건 ↔ 도복: 고유 효과의 방어 +25% 가 빠지고 체력 +25% 가 생기는 것이 스탯 줄에 보인다', () => {
+    const s = clean(newTestSave('hollow'));
+    const [a, b] = [legend(s, 'lg-ouken'), legend(s, 'lg-odd-dogi')];
+    const by = Object.fromEntries(rowsOf(s, b, a).map((r) => [r.key, r]));
+    expect(by.def!.delta).toBeLessThan(0);
+    expect(by.hp!.delta).toBeGreaterThan(0);
   });
   it('[착용 장비와 비교] = 같은 종류 칸에 낀 것이 있고 아직 안 낀 장비만', () => {
     const s = clean(newTestSave('hollow'));

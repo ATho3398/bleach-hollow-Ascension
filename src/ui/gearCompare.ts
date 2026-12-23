@@ -1,16 +1,17 @@
 // 장비 비교 창 (GDD 9-3, 사용자 2026-12-23 "버튼 누르면 왼쪽에 착용장비, 오른쪽에 보고있는 장비 띄우고 각 스텟 리스트로 보여주면서 … 상승스텟은 위 초록 삼각형하고 옆에 오르는 수치, 하락 스텟은 아래 빨간 삼각형하고 내려가는 수치").
-// 전투력 차이는 gearPower(실제 착용과 같은 셈), 스탯 줄은 장비 줄 그대로(능력치 = 실제 오르는 값 + %). 색은 기존 토큰(--bha-good·--bha-danger), 색 없이도 삼각형 방향과 +/− 로 읽힌다. 종족 무관
+// 전투력 차이·능력치·회피·공격속도 배율은 gearPower(실제 착용과 같은 셈 — 전설 고유 효과의 상시 능력치 포함), 그 밖 스탯 줄은 장비 줄 그대로. 색은 기존 토큰(--bha-good·--bha-danger), 색 없이도 삼각형 방향과 +/− 로 읽힌다. 종족 무관
 import { getGearLegend, slotsForKind, type GearSlot } from '../data/gear';
-import { STAT_IDS, type Stats } from '../data/schema';
+import { STAT_IDS, type StatId } from '../data/schema';
+import { playerStatsOf } from '../engine/combat';
 import { powerText } from '../engine/combatPower';
-import { currentStats } from '../engine/evolution';
 import type { FactionConfig } from '../engine/faction';
 import { findGear, gearStatsOf, GEAR_ELEMENT_IDS, isIntStat, type GearItem, type GearStat } from '../engine/gear';
-import { statBonusOf, type SaveData } from '../game';
-import { gearPowerProbe } from '../gearPower';
-import { ownBlockOf } from '../home';
+import type { SaveData } from '../game';
+import { gearPowerProbe, type GearLoadout, type GearPowerProbe } from '../gearPower';
+import { ownBlockOf, statConvertTarget } from '../home';
 import { equipGearItem, gearGradeName, gearLineLabel, gearName, gearSlotName } from '../inventory';
 import { numText } from '../numText';
+import { statDisplay } from '../statDisplay';
 import { gateHint, gateOpen } from '../unlockGate';
 import { h } from './bha/dom';
 import { categoryTabs, itemDialog } from './bha/itemUi';
@@ -31,7 +32,8 @@ export function changeMark(delta: number, text: string, cls = ''): HTMLElement |
 export const powerMark = (delta: number, cls = ''): HTMLElement | null => changeMark(delta, powerText(Math.abs(delta)), cls);
 
 export interface GearCompareRow {
-  key: GearStat;
+  /** aspdMult = 공격속도 배율 (고유 효과 '공격속도 +n%' — 능력치가 아니라 공격 간격에 곱하는 몫) */
+  key: GearStat | 'aspdMult';
   label: string;
   /** 칸 글: 큰 값 + (능력치면) % */
   cur: { main: string; pct?: string };
@@ -41,29 +43,43 @@ export interface GearCompareRow {
   change: string;
 }
 
-const ORDER: readonly string[] = [...STAT_IDS, 'crit', 'dodge', 'taken', 'block', 'allElem', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`)];
+const ORDER: readonly string[] = [...STAT_IDS, 'aspdMult', 'crit', 'dodge', 'taken', 'block', 'allElem', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`)];
 
-/** 스탯 줄: 두 장비에 있는 스탯을 모두 한 줄씩. 한쪽에만 있으면 다른 쪽은 0. base = 내 능력치(종족값 + 노력치) */
-export function gearCompareRows(next: GearItem, cur: GearItem | undefined, faction: Pick<FactionConfig, 'id'>, base: Stats): GearCompareRow[] {
-  const a = cur ? gearStatsOf(cur) : {};
-  const b = gearStatsOf(next);
-  const keys = ([...new Set([...Object.keys(a), ...Object.keys(b)])] as GearStat[]).filter((k) => a[k] || b[k]).sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y));
+/** 스탯 줄: 두 장비가 바꾸는 스탯을 모두 한 줄씩. 한쪽에만 있으면 다른 쪽은 0.
+ *  능력치·회피·공격속도 배율 = 그 칸을 비웠을 때보다 실제로 오르는 값 → 차이가 상태 화면에서 바뀌는 양과 같다(전설 고유 효과의 상시 몫·반올림·회피 상한·같은 전설 겹침까지) */
+export function gearCompareRows(probe: GearPowerProbe, slot: GearSlot, next: GearItem, cur: GearItem | undefined, faction: Pick<FactionConfig, 'id'>, save: SaveData): GearCompareRow[] {
+  const [none, a, b] = [probe.loadout(slot, undefined), probe.loadout(slot, cur), probe.loadout(slot, next)];
+  const near = (v: number) => Math.round(v * 1e6) / 1e6; // 소수 찌꺼기
+  const pctOf = (l: GearLoadout, k: StatId) => near((l.carry?.pct?.[k] ?? 0) - (none.carry?.pct?.[k] ?? 0));
+  const statOf = (l: GearLoadout, k: StatId) => Math.round(playerStatsOf(l.params)[k] - playerStatsOf(none.params)[k]);
+  const dodgeOf = (l: GearLoadout) => near((l.params.evadeChance ?? 0) - (none.params.evadeChance ?? 0));
+  const multOf = (l: GearLoadout) => near((l.params.unique?.attackSpeed ?? 0) - (none.params.unique?.attackSpeed ?? 0));
   /** 수치만 ('12%' · '3%p') */
   const rate = (k: GearStat, v: number) => gearLineLabel(k, v, faction.id).replace(/^.*[+−](?=[\d.]+%)/, '');
-  return keys.map((k) => {
-    const [x, y] = [a[k] ?? 0, b[k] ?? 0];
-    const label = k === 'taken' ? '받는 피해 감소' : gearLineLabel(k, 1, faction.id).replace(/ [+−][\d.]+%p?$/, '');
-    const dRate = Math.round((y - x) * 1000) / 1000;
-    if (!isIntStat(k)) {
-      const cell = (v: number) => ({ main: v ? rate(k, v) : '0' });
-      return { key: k, label, cur: cell(x), next: cell(y), delta: dRate, change: rate(k, Math.abs(dRate)) };
-    }
-    const real = (v: number) => Math.round(base[k] * v);
-    const cell = (v: number) => (v ? { main: `+${numText(real(v))}`, pct: rate(k, v) } : { main: '0' });
-    const d = real(y) - real(x);
+  const nameOf = (k: GearStat) => (k === 'taken' ? '받는 피해 감소' : gearLineLabel(k, 1, faction.id).replace(/ [+−][\d.]+%p?$/, ''));
+  const rows: GearCompareRow[] = [];
+  const addRate = (key: GearCompareRow['key'], label: string, unit: GearStat, x: number, y: number, note?: (l: GearLoadout) => string): void => {
+    if (!x && !y) return;
+    const cell = (v: number, l: GearLoadout) => ({ main: v ? rate(unit, v) : '0', ...(note ? { pct: note(l) } : {}) });
+    const d = Math.round((y - x) * 1000) / 1000;
+    rows.push({ key, label, cur: cell(x, a), next: cell(y, b), delta: d, change: rate(unit, Math.abs(d)) });
+  };
+  for (const k of STAT_IDS) {
+    const [px, py] = [pctOf(a, k), pctOf(b, k)];
+    if (!px && !py) continue;
+    const [x, y] = [statOf(a, k), statOf(b, k)];
+    const cell = (v: number, p: number) => (p ? { main: `+${numText(v)}`, pct: rate(k, p) } : { main: '0' });
+    const dp = Math.round((py - px) * 1000) / 1000;
     // 능력치가 작아 실제 값이 같으면 % 차이라도 보인다
-    return { key: k, label, cur: cell(x), next: cell(y), delta: d || dRate, change: d ? numText(Math.abs(d)) : rate(k, Math.abs(dRate)) };
-  });
+    rows.push({ key: k, label: nameOf(k), cur: cell(x, px), next: cell(y, py), delta: y - x || dp, change: y - x ? numText(Math.abs(y - x)) : rate(k, Math.abs(dp)) });
+  }
+  // 공격속도 배율 옆 작은 글 = 상태 화면 공격속도 칸의 공격 간격 (일반 공격이 없는 몸은 그 칸이 간격이 아니라 뺀다)
+  const interval = (l: GearLoadout) => statDisplay(playerStatsOf(l.params), l.params.refStat, l.params).aspd.text;
+  addRate('aspdMult', `${nameOf('aspd')} 배율`, 'aspd', multOf(a), multOf(b), statConvertTarget(save) ? undefined : interval);
+  addRate('dodge', nameOf('dodge'), 'dodge', dodgeOf(a), dodgeOf(b));
+  const [sa, sb] = [cur ? gearStatsOf(cur) : {}, gearStatsOf(next)];
+  for (const k of new Set([...Object.keys(sa), ...Object.keys(sb)] as GearStat[])) if (!isIntStat(k) && k !== 'dodge') addRate(k, nameOf(k), k, sa[k] ?? 0, sb[k] ?? 0);
+  return rows.sort((x, y) => ORDER.indexOf(x.key) - ORDER.indexOf(y.key));
 }
 
 /** 비교할 것이 있나: 아직 안 낀 장비이고 같은 종류 칸에 낀 것이 있다 */
@@ -81,7 +97,6 @@ export function openGearCompare(faction: FactionConfig, save: SaveData, uid: str
   const probe = gearPowerProbe(save);
   const slots = slotsForKind(it.kind);
   let slot: GearSlot = probe.best(it)?.slot ?? slots[0]!;
-  const base = currentStats(save.evolution, save.factionId, statBonusOf(save).total);
   const box = h('div', 'bha-gearcmp');
 
   const headOf = (tag: string, x: GearItem | undefined): HTMLElement => {
@@ -139,7 +154,7 @@ export function openGearCompare(faction: FactionConfig, save: SaveData, uid: str
     power.classList.add('bha-gearcmp__power');
     box.replaceChildren(
       heads, power,
-      ...gearCompareRows(it, cur, faction, base).map((r) => rowOf(r.key, r.label, cell(r.cur), cell(r.next, changeMark(r.delta, r.change)))),
+      ...gearCompareRows(probe, slot, it, cur, faction, save).map((r) => rowOf(r.key, r.label, cell(r.cur), cell(r.next, changeMark(r.delta, r.change)))),
       ...(it.legend || cur?.legend ? [rowOf('unique', '고유 효과', fxOf(cur), fxOf(it))] : []),
     );
   };
