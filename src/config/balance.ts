@@ -15,7 +15,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 303; // C.961 (GDD 8-7 v6.675 — provisional): physBlocks.damageByElement 불·물·천둥 · evoUniques 14칸 수치 · 측정 가드 ladder.lateSlack 신설·content.rank 아래쪽 0.15
+export const BALANCE_VERSION = 304; // C.962 (GDD 9-4 v6.676, 사용자 2026-12-23 "45초는 너무 쎼고, 회복은 회복 량 말고 회복 주기를 늘려" — 주기 provisional): pets.unique every 까마귀 10 → 20 · 지옥나비 10 → 30(회복량 4% 그대로)
+// 이전: BALANCE_VERSION = 303; // C.961 (GDD 8-7 v6.675 — provisional): physBlocks.damageByElement 불·물·천둥 · evoUniques 14칸 수치 · 측정 가드 ladder.lateSlack 신설·content.rank 아래쪽 0.15
 // 이전: BALANCE_VERSION = 302; // C.960 (GDD 6-8·7-16 v6.674 — provisional): adventure.stages·hardStages R·A 전부 다시 잼 · storyTarget·storyGuard·recPower·star5From 신설 · content.refA·bossRushAttack·raidAttack 신설, bossRushScale·rankHp·rankAttack · tower 층 배율·attackByFloor · daily levelScale·levelAttack
 // 이전: BALANCE_VERSION = 301; // C.959 (GDD 5-7·6 v6.673 — provisional): crossroads.goldByChapter · sell.rateById(구급상자 0.2) · sell.engrave 신설. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 300; // C.957 (GDD 5-1·11-2 v6.671): rank.recordJade 1 신설 — 등급 신기록 영옥(기획에 있었으나 지급이 빠져 있었다, 개수는 provisional). 전투 수치 그대로
