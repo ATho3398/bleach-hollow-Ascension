@@ -16,6 +16,8 @@ export interface GearPowerProbe {
   now: number;
   /** 이 장비를 그 칸에 꼈을 때의 전투력 */
   at(it: GearItem, slot: GearSlot): number;
+  /** 이 장비들만 꼈을 때의 전투력 (자동 착용의 조합 비교) */
+  powerOf(items: readonly GearItem[]): number;
   /** 가장 많이 오르는(덜 내리는) 칸과 그 변화. 같으면 빈 칸 → 앞 칸. 착용 중이거나 칸이 잠겼으면 null */
   best(it: GearItem): { slot: GearSlot; delta: number } | null;
   /** 그 칸에 it 을 꼈을 때(undefined = 비웠을 때)의 장비 합계와 원정 전투 수치 — 상태 화면과 같은 출처 */
@@ -30,17 +32,18 @@ export function gearPowerProbe(save: SaveData): GearPowerProbe {
     const carry = carryWith(save, worn);
     return { carry, params: withCarry(body, carry) };
   };
-  const powerOf = (swap?: { slot: GearSlot; it: GearItem }): number => combatPower(loadoutOf(swap).params);
-  const now = powerOf();
+  const powerWith = (swap?: { slot: GearSlot; it: GearItem }): number => combatPower(loadoutOf(swap).params);
+  const now = powerWith();
   const memo = new Map<string, number>();
   const at = (it: GearItem, slot: GearSlot): number => {
     const key = `${it.uid}:${slot}`;
     let v = memo.get(key);
-    if (v === undefined) memo.set(key, v = powerOf({ slot, it }));
+    if (v === undefined) memo.set(key, v = powerWith({ slot, it }));
     return v;
   };
   return {
     now, at,
+    powerOf: (items) => combatPower(withCarry(body, carryWith(save, items))),
     loadout: (slot, it) => loadoutOf({ slot, it }),
     best: (it) => {
       if (equippedSlotOf(g, it.uid) || (it.kind === 'accessory' && !featureUnlocked(save, 'accessory'))) return null; // 잠긴 칸 = equipGearItem 과 같은 판정

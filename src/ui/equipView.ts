@@ -15,7 +15,7 @@ import { statConvertNote } from '../home';
 import { getMaterial } from '../data/materials';
 import { costBlock } from '../smith';
 import { costBody, goldCard, materialCards } from './bha/costCards';
-import { carryStatBonus, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
+import { carryStatBonus, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, gearLinesOf, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
 import { checkTitles, artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { showTitleToasts } from './titleDexView';
 import { evoExtraPetPower } from '../data/evolution/uniques';
@@ -514,12 +514,12 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
   const autoBtn = button({ label: '자동 착용', icon: 'i-check', size: 'small', variant: 'primary', onClick: () => {
     confirmDialog({
-      title: '자동 착용', body: `빈 칸에는 가장 센 장비를, 장착한 칸은 더 센 것이 있을 때만 바꿉니다. ${slotName} 칸이 비었으면 가진 회복 물건을 넣습니다.`, yes: '자동 착용', no: '아니요',
+      title: '자동 착용', body: `전투력이 가장 높아지는 장비로 바꿉니다. ${slotName} 칸이 비었으면 가진 회복 물건을 넣습니다.`, yes: '자동 착용', no: '아니요',
       onYes: () => {
         const n = autoEquipGear(save);
         // 바꾼 칸 알림은 뺐다 (GDD 233장 5) — 능력치 줄에 반영된다. 바꿀 게 없을 때 이유만 남긴다 (233장 6)
         if (n > 0) changedAt('act:auto')();
-        else showToast({ eyebrow: equipTitle(faction), title: '바꿀 것이 없습니다', meta: '빈 칸이 없고 더 센 장비도 없습니다' }, 0, 2400);
+        else showToast({ eyebrow: equipTitle(faction), title: '바꿀 것이 없습니다', meta: '지금 전투력이 가장 높습니다' }, 0, 2400);
       },
     });
   } });

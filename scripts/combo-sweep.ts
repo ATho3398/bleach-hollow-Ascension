@@ -5,10 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GEAR_LEGENDS } from '../src/data/gear';
 import { TITLES } from '../src/data/titles';
-import { autoEquipPlan, equipGear, grantGear, rollGear } from '../src/engine/gear';
+import { equipGear, grantGear, rollGear } from '../src/engine/gear';
 import { DETACH_TRAITS, equipDetach, unequipDetach } from '../src/engine/traitShop';
 import type { SaveData } from '../src/game';
 import type { PlayerFile } from './lib/storyBodies';
+import { botEquipPlan } from './lib/botEquip';
 import { cleared, runStage } from './lib/storyChain';
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
@@ -20,7 +21,7 @@ const strip = (s: SaveData): void => { // 전설을 모두 빼고 그 칸은 남
   const g = s.shared.gear, gone = new Set(g.items.filter((x) => x.legend).map((x) => x.uid));
   for (const slot of Object.keys(g.equipped) as (keyof typeof g.equipped)[]) if (gone.has(g.equipped[slot] ?? '')) g.equipped[slot] = null;
   g.items = g.items.filter((x) => !gone.has(x.uid));
-  for (const [slot, uid] of autoEquipPlan(g)) equipGear(g, uid, slot);
+  for (const [slot, uid] of botEquipPlan(g)) equipGear(g, uid, slot);
 };
 const wear = (s: SaveData, id: string): void => {
   const g = GEAR_LEGENDS.find((x) => x.id === id)!;

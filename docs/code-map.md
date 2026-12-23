@@ -71,7 +71,7 @@
 |---|---|
 | 상태 화면(능력치·둥지·초월자 판) | `care.ts` |
 | 가방 탭·장비 칸 | `chest.ts` |
-| 장비 비교 창 / 끼면 바뀌는 전투력 셈 | `src/ui/gearCompare.ts` / `src/gearPower.ts` |
+| 장비 비교 창 / 끼면 바뀌는 전투력 셈 / 자동 착용 조합 고르기 | `src/ui/gearCompare.ts` / `src/gearPower.ts` / `src/autoEquip.ts` |
 | 소모품·재료·입장권 목록 / 갈래·카드 설명 | `items.ts` / `bagGroups.ts` |
 | 물건 창·쓰기 연출 | `openItem.ts` |
 | 특성 칸·펫 스킨 카드 | `traitLines.ts` |

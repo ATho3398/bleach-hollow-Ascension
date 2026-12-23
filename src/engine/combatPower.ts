@@ -52,10 +52,9 @@ function critExpectOf(p: CombatParams): number {
   return 1 + chance * Math.max(0, p.critMultiplier - 1);
 }
 
-/** 장착 블록 등장 % (GDD 7-6): 기본 블록 몫이 실제로 준 만큼(하한까지) 블록 질이 오른다. 블록 총수가 주는 몫은 이 값에 들어 있어(봇 측정) 블록 간격은 보정 전 값으로 잰다 */
-function blockShareOf(p: CombatParams): { dealt: number; spawnSec: number } {
-  const plain = { ...p, equippedBlockShareBonus: 0 };
-  return { dealt: p.kit ? 1 : 1 + (basicShareOf(plain) - basicShareOf(p)) * CP.attack.blockShareWeight, spawnSec: baseSpawnSecondsOf(plain) };
+/** 장착 블록 등장 % (GDD 7-6): 기본 블록 몫이 실제로 준 만큼(하한까지) 장착 블록으로 바뀌어 블록 질이 오른다. 블록 간격은 그대로 */
+function blockShareOf(p: CombatParams): number {
+  return p.kit ? 1 : 1 + (basicShareOf({ ...p, equippedBlockShareBonus: 0 }) - basicShareOf(p)) * CP.attack.blockShareWeight;
 }
 
 /** 고유 효과(전설·칭호) 어림 몫: 주는 피해 배율 · 받는 피해 배율. 회피·공격속도는 전투 수치에 이미 실려 있다. 지금 리스크처럼 자꾸 바뀌는 값은 안 본다 */
@@ -83,8 +82,7 @@ export function combatPowerParts(params: Partial<CombatParams>): CombatPowerPart
   const statPart = r(st.int / w) ** CP.attack.int * r(st.atk / w) ** CP.attack.atk;
   const crit = critExpectOf(p) / ref.crit;
   const uq = uniqueRatios(p);
-  const blk = blockShareOf(p);
-  const dealt = (p.attackPowerMultiplier ?? 1) * (p.playerPowerMultiplier ?? 1) * uq.dealt * blk.dealt;
+  const dealt = (p.attackPowerMultiplier ?? 1) * (p.playerPowerMultiplier ?? 1) * uq.dealt * blockShareOf(p);
   const x = p.extraDamage ?? { basic: 0, block: 0 };
   const extra = 1 + Math.max(0, (x.basic + x.block) / 2);
   const elemMax = Math.max(0, ...Object.values(p.elementDamage ?? {}).map((v) => (Number.isFinite(v) ? v : 0)));
@@ -95,7 +93,7 @@ export function combatPowerParts(params: Partial<CombatParams>): CombatPowerPart
   const H = CP.health;
   const health = r(maxHpOf(p) / ref.hp) ** H.hp * r(st.def / w / taken) ** H.def * r(st.spr / w / taken) ** H.spr;
   // 속도: 기준 간격 ÷ 내 간격
-  const speed = r(ref.atkSec / Math.max(1e-6, playerAttackSecondsOf(p))) ** CP.speed.aspd * r(ref.spawnSec / Math.max(1e-6, blk.spawnSec)) ** CP.speed.bspd;
+  const speed = r(ref.atkSec / Math.max(1e-6, playerAttackSecondsOf(p))) ** CP.speed.aspd * r(ref.spawnSec / Math.max(1e-6, baseSpawnSecondsOf(p))) ** CP.speed.bspd;
   // 세 쪽 가중 기하평균 (중요도 = 지수): 모든 값이 k 배면 전투력도 k 배(선형과 같음), 한쪽만 몰빵하면 덜 오른다
   const W = CP.weights;
   const power = Math.max(0, Math.round(CP.scale * attack ** W.attack * health ** W.health * speed ** W.speed));

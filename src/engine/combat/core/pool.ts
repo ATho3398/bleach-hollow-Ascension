@@ -86,7 +86,7 @@ export function basicSpawnSecondsOf(p: CombatParams): number {
   const base = n === 0
     ? bp.basicSpawnSeconds
     : (() => {
-        const share = Math.min(0.999, Math.max(0.001, basicShareOf(p)));
+        const share = Math.min(0.999, Math.max(0.001, basicShareOf({ ...p, equippedBlockShareBonus: 0 }))); // 장착 블록 몫 보정은 간격이 아니라 출현표 몫에서 (spawnTableOf)
         const absorbedTotalSeconds = (p.blockSpawnSeconds * (1 + bp.absorbedSlowdownPerSlot * (n - 1))) / n;
         return (absorbedTotalSeconds * (1 - share)) / share;
       })();
@@ -177,6 +177,16 @@ export function spawnTableOf(p: CombatParams, releasing = false, kitRisk: number
     const attackPool = blockPoolOf(p).filter((e) => e.source.role === 'attack');
     const sum = attackPool.reduce((a, e) => a + e.chance, 0);
     for (const e of attackPool) rates.push({ kind: 'skill', source: e.source, family: e.family, rate: sum > 0 ? (basicRate * e.chance) / sum : 0 });
+  }
+  // 장착 블록 몫 보정 (GDD 7-6): 기본 공격 몫에서 뺀 만큼을 장착 블록에 지금 몫 비율대로 — 총 속도는 그대로
+  const equipped = rates.slice(0, p.skills.length), basics = rates.slice(p.skills.length);
+  const sumOf = (xs: typeof rates) => xs.reduce((a, x) => a + x.rate, 0);
+  const keep = basicShareOf(p) / basicShareOf({ ...p, equippedBlockShareBonus: 0 });
+  const equippedRate = sumOf(equipped);
+  if (keep < 1 && equippedRate > 0) {
+    const gain = 1 + (sumOf(basics) * (1 - keep)) / equippedRate;
+    for (const r of basics) r.rate *= keep;
+    for (const r of equipped) r.rate *= gain;
   }
   // 막기·회복은 블록에서 빠졌다 (GDD 105장, 옛 84장 7번 고정 몫): 그 몫(freedRoleShare)을 공격 블록 생성 속도로 돌려준다
   const boost = 1 / Math.max(0.1, 1 - (p.blockPool.freedRoleShare ?? 0));

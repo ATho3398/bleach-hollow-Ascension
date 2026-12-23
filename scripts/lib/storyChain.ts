@@ -10,7 +10,8 @@ import { PETS } from '../../src/data/pets';
 import { playCombatHuman, type CombatState } from '../../src/engine/combat';
 import type { StageDiff } from '../../src/engine/difficulty';
 import { DIFF_BIT } from '../../src/engine/adventure';
-import { autoEquipPlan, equipGear, grantGear, rollGear, type GearCarry } from '../../src/engine/gear';
+import { equipGear, grantGear, rollGear, type GearCarry } from '../../src/engine/gear';
+import { botEquipPlan } from './botEquip';
 import { GEAR_LEGENDS } from '../../src/data/gear';
 import { createExpedition, playExpedition, type ExpeditionState } from '../../src/engine/expedition';
 import { createRng, nextFloat } from '../../src/engine/rng';
@@ -61,11 +62,11 @@ export const PROGRESS = {
 };
 export const cleared = (e: ExpeditionState): boolean => e.endReason === 'map-clear';
 
-/** 돌아온 뒤 손질: 더 센 장비 끼기 · 무기 세 부위 고르게 강화 · 골드가 되면 특성 뽑기(높은 티어부터 빈 칸에) */
+/** 돌아온 뒤 손질: 더 센 장비 끼기(botEquip — 게임 [자동 착용]보다 약하다) · 무기 세 부위 고르게 강화 · 골드가 되면 특성 뽑기(높은 티어부터 빈 칸에) */
 function tidy(s: SaveData, seed: number, chapter: number): void {
   const rng = createRng(seed >>> 0);
   const rand = () => nextFloat(rng);
-  if (gearUnlocked(s)) for (const [slot, uid] of autoEquipPlan(s.shared.gear)) equipGear(s.shared.gear, uid, slot);
+  if (gearUnlocked(s)) for (const [slot, uid] of botEquipPlan(s.shared.gear)) equipGear(s.shared.gear, uid, slot);
   if (weaponUnlocked(s)) {
     for (let g = 0; g < 300; g++) {
       const part = (['blade', 'handle', 'guard'] as const).reduce((m, p) => (s.weapon.parts[p] < s.weapon.parts[m] ? p : m));

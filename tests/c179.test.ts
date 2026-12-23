@@ -3,7 +3,8 @@ import { currentStats } from '../src/engine/evolution';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
-import { grantGear, gearScore, autoEquipPlan, rollGear, type GearRoll } from '../src/engine/gear';
+import { autoEquipPlan } from '../src/autoEquip';
+import { grantGear, type GearRoll } from '../src/engine/gear';
 import { migrateSave, newSaveData, MIN_LOADABLE_SAVE_FORMAT, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { autoEquipGear, BATTLE_ITEM_IDS, equipGearItem, setBattleItem } from '../src/inventory';
 import { gearPowerProbe } from '../src/gearPower';
@@ -31,13 +32,12 @@ describe('자동 착용 (108장 4번): 빈 칸과 더 센 것만', () => {
     const strong = give(s, { kind: 'weapon', grade: 'rare', stats: { atk: 9 } });
     const a1 = give(s, { kind: 'accessory', grade: 'normal', stats: { spr: 3 } });
     const a2 = give(s, { kind: 'accessory', grade: 'normal', stats: { spr: 4 } });
-    expect(gearScore(strong)).toBeGreaterThan(gearScore(weak));
     equipGearItem(s, weak.uid, 'weapon');
-    const plan = autoEquipPlan(s.shared.gear);
+    const plan = autoEquipPlan(s);
     expect(plan).toEqual([['weapon', strong.uid], ['acc1', a2.uid], ['acc2', a1.uid]]);
     expect(autoEquipGear(s)).toBe(3);
     expect(s.shared.gear.equipped).toMatchObject({ weapon: strong.uid, acc1: a2.uid, acc2: a1.uid });
-    expect(autoEquipPlan(s.shared.gear)).toEqual([]); // 다시 누르면 바꿀 것 없음
+    expect(autoEquipPlan(s)).toEqual([]); // 다시 누르면 바꿀 것 없음
     expect(s.runLog.gear.filter((r) => r.kind === 'equip')).toHaveLength(4);
   });
   it('원정 중에는 0', () => {
@@ -45,13 +45,6 @@ describe('자동 착용 (108장 4번): 빈 칸과 더 센 것만', () => {
     give(s, { kind: 'armor', grade: 'normal', stats: { hp: 2 } });
     s.activeExpedition = {} as SaveData['activeExpedition'];
     expect(autoEquipGear(s)).toBe(0);
-  });
-  it('점수: 종류가 달라도 같은 눈금(노말 ★1 줄 몇 배), 전설 강화·랜덤 옵션이 더한다 (C.657)', () => {
-    const r = rollGear({ kind: 'armor', grade: 'legendary', star: 3, legend: 'lg-ouken' }, () => 0.3);
-    const base = gearScore({ ...r, plus: 0 });
-    expect(gearScore({ ...r, plus: 3 })).toBeGreaterThan(base);
-    expect(gearScore({ ...r, stats: {}, plus: 0 })).toBeLessThan(base); // 전설 = 공통 효과 3줄 합(C.681 GDD 9-1 v6.408)
-    expect(gearScore({ ...rollGear({ kind: 'armor', grade: 'epic', star: 3, opt: 'def' }, () => 0), plus: 0 })).toBeGreaterThan(gearScore({ ...rollGear({ kind: 'armor', grade: 'normal', star: 3, opt: 'def' }, () => 0), plus: 0 }));
   });
 });
 

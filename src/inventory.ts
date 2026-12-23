@@ -33,7 +33,8 @@ import { affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanc
 import type { GearRecord, PetRecord } from './engine/runLog';
 import { ARMOR_TYPE_NAMES, ARMOR_TYPES, armorItemLabel, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
 import { costBlock, spendCost } from './smith';
-import { autoEquipPlan, enhanceCost, enhanceGear, enhanceMaterials, equipGear, equippedSlotOf, findGear, GEAR_OPTION_STATS, gearStatsOf, isIntStat, maxPlusOf, sellGearItem, unequipGear, type GearItem, type GearRoll, type GearStat } from './engine/gear';
+import { autoEquipPlan } from './autoEquip';
+import { enhanceCost, enhanceGear, enhanceMaterials, equipGear, equippedSlotOf, findGear, GEAR_OPTION_STATS, gearStatsOf, isIntStat, maxPlusOf, sellGearItem, unequipGear, type GearItem, type GearRoll, type GearStat } from './engine/gear';
 import { elementName, statName } from './data/elements';
 import { engraveGradeName, engraveName } from './weapon';
 import type { BattleItemEffect } from './engine/combat';
@@ -968,11 +969,11 @@ export function fillBattleSlot(save: Pick<SaveData, 'shared'>, id: string): bool
   return true;
 }
 
-/** 자동 착용 (GDD 108장 4번 · 193장 6): 빈 칸과 더 센 것만 바꾼다 + 소모품 칸이 비었으면(0개 포함) 가진 전투 소모품을 넣는다. 바꾼 칸 수 (원정 중이면 0) */
+/** 자동 착용 (GDD 9-3 · 193장 6): 전투력이 가장 높아지는 조합으로 바꾼다 + 소모품 칸이 비었으면(0개 포함) 가진 전투 소모품을 넣는다. 바꾼 칸 수 (원정 중이면 0) */
 export function autoEquipGear(save: SaveData, nowMs: number = Date.now()): number {
   if (save.activeExpedition != null) return 0;
   let n = 0;
-  for (const [slot, uid] of autoEquipPlan(save.shared.gear)) if (equipGearItem(save, uid, slot, nowMs)) n++;
+  for (const [slot, uid] of autoEquipPlan(save)) if (equipGearItem(save, uid, slot, nowMs)) n++;
   const best = battleSlotEmpty(save) ? bestBattleItem(save) : null;
   if (best && fillBattleSlot(save, best)) n++;
   return n;
