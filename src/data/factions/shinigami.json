@@ -239,7 +239,7 @@
   "petArt": {},
   "fullnessName": "배부름",
   "deathReasons": { "time": "빈사 상태로 시간이 너무 오래 지나 사망했습니다.", "hp": "빈사 상태로 체력이 0이 되어 사망했습니다.", "exhausted": "빈사 상태로 배부름이 바닥나 사망했습니다.", "abandoned": "빈사 상태로 모험을 이어 가지 못해 사망했습니다.", "unknown": "사망했습니다." },
-  "slotName": "참백도 슬롯",
+  "slotName": "참백도 블록",
   "lineageBonusName": "참백도 속성 확정",
   "traitKindNames": {
     "skill": "시해 능력",

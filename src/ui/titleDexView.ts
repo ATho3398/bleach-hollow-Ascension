@@ -1,9 +1,11 @@
-// 칭호 도감 화면 (GDD 8장, 14-7, T-3 가로 배치): 머리에 등급·히든 등급·특별 태그 탭, 왼쪽 칭호 목록, 오른쪽 고른 칭호의 상세. 해금한 칭호는 종족별 이름·해금 시각,
-// 미해금 히든은 "?" 칸(조건 비공개), 일반 등급은 이름 목록. 조건은 전부 임시라 작게 표시한다.
-import { TITLES, titleConditionText, titleName, titlesForFaction } from '../data/titles';
+// 칭호 도감 화면 (GDD 11-3, 14-7): 왼쪽 종류 탭 + 칭호 목록, 오른쪽 고른 칭호의 상세. 이름은 처음부터 전부 보인다.
+// 히든 = 조건 비공개(해금 뒤에도 안 적음), 효과는 해금 뒤에. 나머지 = 조건(데이터 판정에서 만든 글, titleText.ts)·효과 공개
+import { TITLES, titleName, titlesForFaction } from '../data/titles';
 import type { TitleDef, TitleKind } from '../data/schema';
 import type { FactionConfig } from '../engine/faction';
-import type { SaveData } from '../game';
+import { checkTitles, type SaveData } from '../game';
+import type { TitleTrigger } from '../engine/titles';
+import { titleConditionText } from '../titleText';
 import { ownBlockOf } from '../home';
 import { wearTitle, wornTitle } from '../titleWear';
 import { button, h, icon, seg } from './bha/dom';
@@ -23,8 +25,8 @@ export const TITLE_TABS: { kind: TitleKind; label: string }[] = [
   { kind: 'tower', label: '탑' },
 ];
 
-/** 일반 화면의 조건 문구 (GDD 100장 #75: 조건 자체는 11-7 [미정] 그대로 — 개발 메모 줄은 168장 4 에서 삭제) */
-export const TITLE_CONDITION_SOON = '조건 공개 예정';
+/** 히든 칭호의 조건 자리 (GDD 11-3) */
+export const TITLE_CONDITION_SECRET = '조건 비공개';
 
 export function formatUnlockTime(ms: number): string {
   const d = new Date(ms + 9 * 3600_000); // KST 표기
@@ -32,11 +34,10 @@ export function formatUnlockTime(ms: number): string {
   return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
-/** 칸 하나의 표시 내용. 미해금 히든은 이름도 조건도 노출하지 않는다 */
+/** 칸 하나의 표시 내용. 이름은 히든도 처음부터 보인다 (locked = 미해금 히든) */
 export function titleCellView(def: TitleDef, factionId: string, unlockedAt: number | null): { locked: boolean; text: string; sub: string | null } {
   if (unlockedAt !== null) return { locked: false, text: titleName(def, factionId), sub: `해금 ${formatUnlockTime(unlockedAt)}` };
-  if (def.hidden) return { locked: true, text: '?', sub: null };
-  return { locked: false, text: titleName(def, factionId), sub: '미해금' };
+  return { locked: def.hidden, text: titleName(def, factionId), sub: '미해금' };
 }
 
 interface WearCtl { save: SaveData; faction: FactionConfig; changed: () => void }
@@ -46,28 +47,24 @@ function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null, c
   const v = titleCellView(def, factionId, unlockedAt);
   const rk = titleRowKind(def, unlockedAt);
   const ic = icon(rk === 'unlocked' ? 'i-title' : rk === 'locked' ? 'i-lock' : 'i-unknown');
-  const name = rk === 'hidden' ? '???' : v.text;
+  const name = v.text;
   const state = worn ? '착용 중' : rk === 'unlocked' ? '해금' : '미해금';
   return {
-    label: rk === 'hidden' ? '숨겨진 칭호' : name,
+    label: name,
     cls: `bha-mdrow--${rk}`,
     content: [ic, h('span', 'bha-mdrow__name', name), h('small', 'bha-mdrow__state', state)],
     detail: () => {
       const head = h('div', 'bha-mddetail__head');
       head.append(h('h2', 'bha-mddetail__title', name), h('span', rk === 'unlocked' ? 'bha-chip bha-chip--good' : 'bha-chip', state));
-      const body = h('p', 'bha-mddetail__body');
-      if (rk === 'hidden') body.append('조건 비공개');
-      else {
-        body.append(rk === 'unlocked' ? (v.sub ?? '') : TITLE_CONDITION_SOON);
-      }
-      if (rk === 'hidden') return [head, body];
+      const line = (text: string): HTMLElement => h('p', 'bha-mddetail__body', text);
+      if (rk === 'hidden') return [head, line(TITLE_CONDITION_SECRET)];
+      const text = titleConditionText(def, ctl.faction);
+      const cond = text ? [line(`조건 · ${text}`)] : [];
       // 단 효과 · 달기/해제 (GDD 11-3)
-      const fx = h('p', 'bha-mddetail__body', def.effects?.length ? `달면: ${uniqueFxLines(def.effects, ctl.faction, ownBlockOf(ctl.save)).join(' · ')}` : '효과 없음');
+      const fx = line(def.effects?.length ? `달면: ${uniqueFxLines(def.effects, ctl.faction, ownBlockOf(ctl.save)).join(' · ')}` : '효과 없음');
       fx.dataset.titleFx = '';
-      if (rk !== 'unlocked') return [head, body, fx];
-      // 히든 조건은 해금한 뒤에만 보인다 (GDD 11-3)
-      const text = titleConditionText(def, factionId);
-      const cond = text ? [h('p', 'bha-mddetail__body', `조건 · ${text}`)] : [];
+      if (rk !== 'unlocked') return [head, ...cond, fx];
+      const body = line(v.sub ?? '');
       const locked = ctl.save.activeExpedition != null;
       const btn = button({ label: worn ? '해제' : '달기', variant: worn ? 'ghost' : 'primary', disabled: locked, onClick: () => { if (wearTitle(ctl.save, worn ? null : def.id)) ctl.changed(); } });
       btn.dataset.wearTitle = def.id;
@@ -109,9 +106,14 @@ export function showTitleToasts(save: SaveData, faction: FactionConfig, persist:
   fresh.forEach((u, i) => {
     const def = TITLES.find((d) => d.id === u.titleId);
     if (!def) return;
-    const cond = titleConditionText(def, faction.id); // 해금 순간 조건도 공개 (GDD 11-3)
-    showToast({ eyebrow: '칭호 해금', title: `${titleName(def, faction.id)}${cond ? ` — ${cond}` : ''}`, meta: '책장 > 칭호 도감에서 확인' }, base + i);
+    const kind = def.kind === 'hidden-rank' || def.kind === 'tag' ? `${TITLE_TABS.find((t) => t.kind === def.kind)!.label} ` : ''; // 히든·에픽은 종류도 (GDD 11-3)
+    showToast({ eyebrow: `${kind}칭호 해금`, title: titleName(def, faction.id), meta: '책장 > 칭호 도감에서 확인' }, base + i);
     u.seen = true;
   });
   persist();
+}
+
+/** 물건을 얻은 직후: 칭호를 평가하고 새로 열린 것을 바로 알린다 (GDD 11-3 — 완장을 처음 얻는 순간 등) */
+export function checkTitlesNow(save: SaveData, faction: FactionConfig, persist: () => void, trigger: TitleTrigger): void {
+  if (checkTitles(save, trigger).length > 0) showTitleToasts(save, faction, persist);
 }

@@ -48,16 +48,18 @@ export function checkTitles(save: SaveData, trigger: TitleTrigger, nowMs: number
   const e = save.evolution;
   const stats = currentStats(e, save.factionId, statBonusOf(save).total);
   const statTotal = STAT_IDS.reduce((a, k) => a + stats[k], 0);
-  // 장비·칭호는 슬롯 공유라 전설 제작 기록은 다른 트랙 것도 읽는다 (칭호 '슈퍼 부대장')
-  const smith = [save.runLog, ...(save.otherTracks ?? []).map((t) => t.runLog)].flatMap((l) => l?.smith ?? []).filter((r) => r.kind === 'craft');
+  // 장비·칭호는 슬롯 공유라 전설을 만들고 얻은 기록은 다른 트랙 것도 읽는다 (칭호 '슈퍼 부대장')
+  const logs = [save.runLog, ...(save.otherTracks ?? []).map((t) => t.runLog)];
+  const smith = logs.flatMap((l) => l?.smith ?? []).filter((r) => r.kind === 'craft');
+  const gear = logs.flatMap((l) => l?.gear ?? []).filter((r) => r.kind === 'get' && r.legend !== undefined);
   // 이 트랙 밖의 누계: 합체로 비워진 기록 + 같은 종족의 다른 트랙(초월자 등) (GDD 11-3 — 어떤 순서로 키워도 이어진다)
   const past: TitleCounts = { ...save.titleCounts[save.factionId] };
-  for (const t of save.otherTracks) if (t.factionId === save.factionId) addTitleCounts(past, { ...t.runLog, smith: [] }, defs); // 제작 기록은 아래에서 모든 트랙 것을 한 번에 읽는다
+  for (const t of save.otherTracks) if (t.factionId === save.factionId) addTitleCounts(past, { ...t.runLog, smith: [], gear: [] }, defs); // 제작·장비 기록은 아래에서 모든 트랙 것을 한 번에 읽는다
   const live = {
     lineageKinds: e.formHistory.map((id) => tryGetForm(id)?.label.kind).filter((k): k is NonNullable<typeof k> => k !== undefined), tier: e.tierIndex + 1, statTotal,
-    evCapFilled: evCapFilled(e), wornLegends: wornLegendsOf(save), hogyokuOpen: save.hogyoku.tabOpen, past,
+    evCapFilled: evCapFilled(e), wornLegends: wornLegendsOf(save), ownedLegends: save.shared.gear.items.flatMap((it) => it.legend ?? []), hogyokuOpen: save.hogyoku.tabOpen, past,
   };
-  const fresh = unlockTitles({ ...save.runLog, smith, fusions: save.slotLog?.fusions ?? [] }, { ...save, titles: save.titles, live }, defs, trigger, nowMs);
+  const fresh = unlockTitles({ ...save.runLog, smith, gear, fusions: save.slotLog?.fusions ?? [] }, { ...save, titles: save.titles, live }, defs, trigger, nowMs);
   // 런 로그 (GDD 9장): 칭호 해금 순간의 트랙 상태 — 특별 태그(최초의 호로 등) 지급 기록
   for (const d of fresh) (save.runLog.titleUnlocks ??= []).push({ at: nowMs, titleId: d.id, factionId: save.factionId, trigger, tierIndex: e.tierIndex, formHistory: [...e.formHistory], statTotal });
   return fresh;

@@ -88,7 +88,7 @@ describe('데이터 폴더와 저장 구조', () => {
     expect(titles.filter((t) => (t as { kind?: string }).kind !== 'tower')).toHaveLength(31); // + 슈퍼 부대장 (v6.658). GDD 11-3 v6.654: 히든 5개를 종족별로 나눔(+5). C.140: 에스파다 1~10 전부(+6). C.106: tag-1 을 호로·사신 전용 2개로 나눔. 탑 칭호 5개(C.85)는 tests/c85.test.ts
     expect(titles.filter((t) => t.condition !== null).every((t) => (t as { provisional?: boolean }).provisional === true)).toBe(true);
     expect(titles.filter((t) => t.condition === null)).toEqual([]);
-    expect(titles.filter((t) => t.hidden)).toHaveLength(12);
+    expect(titles.filter((t) => t.hidden)).toHaveLength(13);
   });
 
   it('새 세이브에는 빈 런 로그가 처음부터 들어 있다', () => {

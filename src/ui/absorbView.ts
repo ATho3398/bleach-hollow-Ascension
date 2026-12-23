@@ -390,7 +390,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     box.append(grid);
     const parts = b.slots.filter((id): id is string => id !== null && getTrait(id).kind === 'part');
     if (parts.length > 0) {
-      const how = faction.appearanceChange ? '본체 외형이 변합니다' : `본체는 그대로, ${faction.slotName} 외형이 변합니다`;
+      const how = faction.appearanceChange ? '본체 외형이 변합니다' : `본체는 그대로, ${faction.weaponName} 외형이 변합니다`;
       box.append(el('p', 'bha-faint', `${faction.traitKindNames.part}: ${parts.map((id) => traitName(id, faction.id)).join(', ')} — ${how} (표시만)`));
     }
     return box;

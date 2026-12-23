@@ -1964,3 +1964,12 @@ C.904 '남은 위험' 후속(마스터BA 코딩485): 확인 대기 5초(`CLOUD_B
 - **타일 1회 카드**(`tileDrawCard`)의 받은 타일 칸도 같은 모양.
 - **같이 고친 버그**: 세로로 든 폰에서 칸 말풍선이 엉뚱한 자리에 떴다(화면 90° 회전을 안 걷어 냄) → `elementLocalRect`. 보상 바둑판을 쓰는 모든 창에 적용.
 - 테스트 `tests/gacha-result.test.ts`, 화면 `scripts/gacha-result-proof.cjs` → `docs/captures/gacha-result/`(6장).
+
+## C.964 — 빈 화면 통일 · 버튼 자리 · '슬롯' → '블록' · 칭호 히든/에픽 (GDD 5-2·11-3·14-3 v6.678, S-23)
+세이브 형식·밸런스 수치 그대로.
+- **빈 화면**: 방 식사·소모품 줄과 가방 소모품 탭이 `ownedEmpty`(bha/itemUi.ts) 하나를 쓴다. 가로·세로에서 판·아이콘·글자 좌표가 같음을 확인. 음식이 하나도 없으면 [종류] 버튼도 없고, 한 종류만 비었으면 [종류]는 남는다.
+- **버튼 순서**: 식사 · 소모품 · 재우기. 기기 ▲▼ 순서도 화면 순서. 키 Z(식사)·X(재우기)는 그대로.
+- **'슬롯' → '블록'**: 가방 탭, 종족 설정 `slotName`(본체 블록·참백도 블록 — 상태·흡수·진화·모험 화면이 읽음), 블록 칸 오류 글, 세이브 검사 글, 테스트 모드 설명. 세이브 슬롯과 모험 타일 칸의 '슬롯'은 다른 뜻이라 그대로. 사신 진화 글 '참백도 슬롯의 외형'은 '참백도의 외형'으로.
+- **칭호**: `tag-1~3`(종족별 포함)·`super-captain` 을 `hidden-rank` 로. 조건 글 `conditionText` 삭제 → `src/titleText.ts` 가 판정에서 만든다(히든은 늘 null). id·보유·착용 그대로.
+- **슈퍼 부대장**: `legendCrafted` → `legendObtained`(가진 장비 · 얻은 기록 · 제작 기록, 모든 트랙). 상점·대기 보상·테스트 생성 직후 `checkTitlesNow` 로 바로 알린다.
+- 테스트 `tests/title-groups.test.ts`, 화면 `scripts/title-dock-proof.cjs` → `docs/captures/c964/`.

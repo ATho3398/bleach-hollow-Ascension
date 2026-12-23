@@ -18,6 +18,7 @@ import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { marketOf, type FactionConfig, type FoodId, type MarketSpot } from '../engine/faction';
 import type { SaveData } from '../game';
 import { artTierIndexOf } from '../game';
+import { checkTitlesNow } from './titleDexView';
 import { wandererFixedGear, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, jadeItemOf, jadeItemRows, medicineText, wandererEngraveId, wandererRows, type BuyResult, type ShopRow } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem } from '../data/shop';
@@ -183,6 +184,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
         return render();
       }
       hd.persist();
+      checkTitlesNow(save, faction, hd.persist, 'gear'); // 산 장비로 열리는 칭호 (GDD 11-3)
       render();
       // 타일 뽑기 (GDD 64장 2번): 카드 한 장 뒤집기 → 첫 뽑기면 안내 (한 번)
       if (last.id === 'tile-draw' && last.tile) {

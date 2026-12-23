@@ -32,6 +32,7 @@ import {
 import { kitModeChoices, statBonusOf, switchKitMode, switchTrack, type SaveData } from '../game';
 import { kitModesOf } from '../engine/transcendKit';
 import type { FoodId } from '../engine/faction';
+import { checkTitlesNow } from './titleDexView';
 import { consumableName, gearKindName, gearOptName } from '../inventory';
 import { categoryName, cosmeticName, getCosmetic, getWandererItem, COSMETIC_ITEMS, WANDERER_GRADE_NAMES } from '../data/shop';
 import { CARE_ACTIONS, homeHpOf, type CareAction } from '../engine/nest';
@@ -250,7 +251,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       info([{ label: '지금', value: `${faction.tierNames[t]}${form ? ` · ${shownName(formName(form, fid))}` : ''}` }]),
       grid([['종족', fSel.el], ['진화체', formSel.el], ['방법', how]]),
       row(go),
-      note('지금 단계보다 높은 진화체 = 진짜 진화(진화 연출·3번 터치 취소·특수 연출, 슬롯·특성·도감·칭호 같음). 속성·노력치 같은 판정 조건은 무시하고 고른 진화체로 간다. 두 단계 이상 위면 먼저 바로 아래 단계 몸으로 바꾼 뒤 진화한다.'),
+      note('지금 단계보다 높은 진화체 = 진짜 진화(진화 연출·3번 터치 취소·특수 연출, 블록 칸·특성·도감·칭호 같음). 속성·노력치 같은 판정 조건은 무시하고 고른 진화체로 간다. 두 단계 이상 위면 먼저 바로 아래 단계 몸으로 바꾼 뒤 진화한다.'),
       note('지금 단계보다 낮거나 같은 진화체 = 연출 없이 바로 바꾸기. 종족을 바꾸면 테스트 칸을 그 종족으로 새로 만든다(전체 해금). 능력치는 그 진화체의 종족값 + 지금 노력치·입력값이다.'))];
   }
 
@@ -482,6 +483,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       lastItem = { ...lastItem, kind: 'gear', grade: gradeSel.value as GearGrade, plus: Number(plus.value) || 0 };
       const made = createTestGearAll(save, { grade: lastItem.grade, plus: lastItem.plus, star: Number(starSel.value) });
       hd.persist();
+      checkTitlesNow(save, faction, hd.persist, 'gear'); // 만든 장비로 열리는 칭호 (GDD 11-3) — 테스트 칸에만
       showToast({ eyebrow: '테스트', title: made > 0 ? `장비 ${made}개 생성` : '못 넣었다', meta: `종류 ${GEAR_KIND_COUNT}개 + 전설 이름 장비 ${GEAR_LEGEND_COUNT}개 + 옵션 ${GEAR_OPT_COUNT}개를 한 번씩. 보관함(${BALANCE.provisional.gear.cap}칸)이 차면 멈춘다.` }, 0, 2000);
       redraw();
     } });
@@ -492,6 +494,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       lastItem = { kind: k, id: idSel.value, count: Number(count.value) || 1, grade: gradeSel.value as GearGrade, plus: Number(plus.value) || 0 };
       const made = createTestItem(save, { kind: k, id: idSel.value, count: lastItem.count, grade: lastItem.grade, plus: lastItem.plus, star: Number(starSel.value) });
       hd.persist();
+      checkTitlesNow(save, faction, hd.persist, 'gear'); // 만든 장비로 열리는 칭호 (GDD 11-3) — 테스트 칸에만
       const gradeNote = k === 'gear' && testGearGrade(idSel.value, lastItem.grade) !== lastItem.grade ? ` (${GEAR_GRADE_NAMES[testGearGrade(idSel.value, lastItem.grade)]})` : '';
       showToast({ eyebrow: '테스트', title: made > 0 ? `${itemLabel(k, idSel.value).label}${gradeNote} ×${made} 생성` : '못 넣었다', meta: made < lastItem.count ? '보관 상한·보관함 가득·이미 보유는 그만큼 빠진다.' : '테스트 칸에만 저장한다. 진짜 세이브는 그대로 남는다.' }, 0, 1800);
       redraw();

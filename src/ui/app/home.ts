@@ -25,7 +25,7 @@ import { anyWindowOpen } from '../bha/windowState';
 import { precomputeArtBoxes } from '../bha/artBox';
 import { skinPreviewUrls, openSkinUnlocks } from '../bha/skinPick';
 import { deviceCardUrls } from '../bha/deviceCards';
-import { showTitleToasts } from '../titleDexView';
+import { checkTitlesNow, showTitleToasts } from '../titleDexView';
 import { roomView } from '../roomView';
 import { careView, chestView, openChestAtGear, skinArtUrls } from '../lcdScreens';
 import { marketView } from '../marketView';
@@ -275,6 +275,7 @@ export function installHome(ctx: AppCtx): void {
       const r = claimIdle(s);
       if (r) {
         ctx.persist();
+        checkTitlesNow(s, faction, ctx.persist, 'gear'); // 받은 장비로 열리는 칭호 (GDD 11-3)
         nav.top?.render();
       }
       return r;

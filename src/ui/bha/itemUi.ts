@@ -1,6 +1,7 @@
 // 상점·보관함 공용 카드 UI (GDD 86장, C.141 → 183장 리디자인 v2 C.288): 카테고리 탭(v2 .bha-tabs) · 카드 격자 4열(그림·이름·한 줄·가격) ·
 // 상세 창(v2 창 틀: 머리 48 = 그림·이름·× / 본문 고정 높이 스크롤 + 스크롤 화살표 / 아래 고정 [닫기][행동] — 173장 2 버튼 자리 고정).
 // 판정·구매·사용은 src/shop.ts·src/inventory.ts, 이 파일은 그리기만 한다. 종족 무관 — 이름·설명은 호출하는 화면이 데이터에서 넘긴다.
+import { fixParticles } from '../../engine/josa';
 import { numText } from '../../numText';
 import { knownArtBox, knownFoot, rememberArtBox, rememberFoot } from './artBox';
 import { footCenterOf, opaqueBoxOfPixels } from './artBoxCore';
@@ -243,8 +244,13 @@ export function bindFitArt(root: HTMLElement): void {
   }
 }
 
+/** 가진 물건이 없을 때 — 방 식사·소모품 줄과 가방 소모품 탭이 같이 쓰는 빈 화면 (GDD 14-3): 가운데 아이콘 + '가진 ○○이 없습니다', 버튼 없음 */
+export const ownedEmptyText = (name: string): string => fixParticles(`가진 ${name}이(가) 없습니다`);
+export const OWNED_EMPTY_ICON = 'i-shelf';
+export const ownedEmpty = (name: string): HTMLElement => emptyState(ownedEmptyText(name), { icon: OWNED_EMPTY_ICON });
+
 /** 카드 격자: 4열, 세로로 스크롤 (2줄이 한 번에 보이는 높이) + 넘치면 끝에 스크롤 화살표 */
-export function itemGrid(cards: HTMLElement[], empty: string, emptyIcon = 'i-shelf'): HTMLElement {
+export function itemGrid(cards: HTMLElement[], empty: string, emptyIcon = OWNED_EMPTY_ICON): HTMLElement {
   const grid = el('div', 'bha-itemgrid');
   if (cards.length === 0) {
     // 빈 상태 (GDD 100장 #60·#87): 공용 빈 상태 컴포넌트(C.170 emptyState) — 가운데 아이콘 + 한 줄

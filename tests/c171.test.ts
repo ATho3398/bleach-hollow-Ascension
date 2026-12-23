@@ -42,9 +42,10 @@ describe('개발용 문구는 테스트 모드에서만 (시급 10)', () => {
     expect(read('src/ui/bha/nest.ts')).not.toContain("'bha-tag bha-tag--provisional'");
     expect(read('src/ui/bha/dock.ts')).not.toContain("'bha-tag bha-tag--provisional'");
   });
-  it("칭호 조건은 일반 화면에 '조건 공개 예정' 한 줄 (11-7 [미정] 그대로), 설정 > 정보에 '임시 수치 있음' 줄 없음(C.765)", () => {
+  it("칭호 도감에 '조건 공개 예정' 없음 — 히든만 '조건 비공개' (11-3), 설정 > 정보에 '임시 수치 있음' 줄 없음(C.765)", () => {
     const t = read('src/ui/titleDexView.ts');
-    expect(t).toContain("TITLE_CONDITION_SOON = '조건 공개 예정'");
+    expect(t).not.toContain('공개 예정');
+    expect(t).toContain("TITLE_CONDITION_SECRET = '조건 비공개'");
     expect(t).not.toContain('TITLE_NOTE'); // C.247 (GDD 168장 4): 개발 메모 줄 삭제
     expect(read('src/ui/settingsView.ts')).not.toContain('임시 수치');
     expect(t).not.toContain('조건은 임시다');

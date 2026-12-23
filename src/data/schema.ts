@@ -241,6 +241,7 @@ export interface TerrainTileDef {
 }
 
 /** story = 스토리 모험 챕터 보스·보스 첫 처치 칭호 (GDD 25-3, C.58 → C.734 옛 스토리 장 클리어를 스토리 모험 챕터 보스로) */
+/** hidden-rank = 도감 '히든'(사용자가 조건을 정한 것, 조건 비공개) · tag = 도감 '에픽'(조건 공개) */
 export type TitleKind = 'rank' | 'hidden-rank' | 'tag' | 'story' | 'tower';
 
 /**
@@ -274,8 +275,8 @@ export type TitleCondition =
   | { type: 'defeatedAtTier'; tier: number; min: number; enemyClass?: string }
   /** 해방 수련을 완료한 적이 있다 (GDD 22-5, C.54) */
   | { type: 'trainingCompleted' }
-  /** 이 전설 장비를 대장장이에서 만든 적이 있다 (GDD 11-3 v6.658) */
-  | { type: 'legendCrafted'; legendId: string }
+  /** 이 전설 장비를 얻은 적이 있다 — 제작·보상·상인 등 길 무관 (GDD 11-3) */
+  | { type: 'legendObtained'; legendId: string }
   /** 등급전으로 이 번호 이상(숫자가 같거나 작음)에 오른 적이 있다 (GDD 21장, C.49) */
   | { type: 'rankReached'; rank: number }
   /** 이 보스를 처치한 적이 있다 (GDD 25-3, C.58) */
@@ -322,13 +323,11 @@ export interface TitleDef {
   effects?: readonly import('./uniqueFx').UniqueFx[];
   id: string;
   kind: TitleKind;
-  /** 숨김 항목은 달성 전까지 도감에 물음표로 보인다 (GDD 8-3, 8-4) */
+  /** 히든: 도감에 이름만 보이고 조건은 해금 뒤에도 비공개, 효과는 해금 뒤에 (GDD 11-3) */
   hidden: boolean;
   name: PerFaction<string>;
   /** 획득 조건. 11-6, 11-7 미정이므로 대부분 null(해금 불가). 있으면 provisional 임시 조건이다 */
   condition: TitleCondition | null;
-  /** 해금한 뒤 보여 주는 조건 한 줄 (GDD 11-3). 해금 전에는 어디에도 보이지 않는다 */
-  conditionText?: PerFaction<string>;
   /** 이 조건은 임시(확정 아님). 조건이 있으면 반드시 true (GDD 12장, 14-7) */
   provisional?: boolean;
   /** 이 종족들만의 칭호 (GDD 49-8 정정, C.106 — 특별 태그는 종족별로 따로). 없으면 모든 종족. 다른 종족 트랙에서는 평가·도감에 안 나온다 */

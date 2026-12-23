@@ -102,7 +102,7 @@ describe('TOP 7 값 검사에서 거절된 세이브 이유', () => {
   it('슬롯에 모르는 블록 id · 보유에 모르는 id · 능력치 숫자 아님 · 단계 범위 밖 → 그 까닭', () => {
     const slot = broken((j) => { j.build.slots[0] = 'no-such-block'; });
     expect(migrateSave(JSON.parse(JSON.stringify(slot)))).toBeNull();
-    expect(saveRejectReason(slot)).toBe('값 검사 실패: 슬롯에 보유하지 않은(모르는) 블록 id(no-such-block)');
+    expect(saveRejectReason(slot)).toBe('값 검사 실패: 블록 칸에 보유하지 않은(모르는) 블록 id(no-such-block)');
     const owned = broken((j) => { j.build.owned.push('zzz-block'); });
     expect(saveRejectReason(owned)).toBe('값 검사 실패: 보유 블록에 모르는 블록 id(zzz-block)');
     const stat = broken((j) => { j.evolution.ev.hp = 'x'; });
@@ -122,7 +122,7 @@ describe('TOP 7 값 검사에서 거절된 세이브 이유', () => {
     j.build.slots[0] = 'no-such-block';
     st.setItem('s', JSON.stringify(j));
     expect(loadSave(st, 's')).toBeNull();
-    expect(lastLoadSaveError()).toBe('값 검사 실패: 슬롯에 보유하지 않은(모르는) 블록 id(no-such-block)');
+    expect(lastLoadSaveError()).toBe('값 검사 실패: 블록 칸에 보유하지 않은(모르는) 블록 id(no-such-block)');
     expect(String(warn.mock.calls[0]?.[0])).toContain('no-such-block');
   });
 });

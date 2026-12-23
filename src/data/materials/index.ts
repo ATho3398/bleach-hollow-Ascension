@@ -24,7 +24,7 @@ export const MATERIAL_IDS: readonly string[] = MATERIALS.map((m) => m.id);
 /** 설명 한 줄 (C.726 GDD 14-6: 무엇인지 + 쓰는 곳, 명사형) — 재료 22종 공통 */
 export const MATERIAL_DESC: string = raw.desc;
 /** 보유 0개일 때 '기타' 창 한 줄 */
-export const MATERIALS_EMPTY = '아직 가진 재료가 없다';
+export const MATERIALS_EMPTY = '가진 재료가 없습니다';
 
 /** 재료 설명 한 줄: 구분 말(호박 = 보석)이 있으면 앞에 '보석 · ' */
 export function materialDesc(m: Pick<MaterialDef, 'note'>): string {
