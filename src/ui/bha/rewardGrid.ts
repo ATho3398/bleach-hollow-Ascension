@@ -19,8 +19,8 @@ export interface RewardItem {
   count: number | null;
   /** 뽑기 결과 칸 (GDD 5-3): 칸 아래 = 이 이름(두 줄까지). 하나라도 있으면 바둑판 전체가 이름 칸 모양 */
   label?: string;
-  /** 뽑기 결과 칸: 얻은 직후 가진 수 — 1 = 오른쪽 위 금색 NEW! · 2부터 왼쪽 위 '×2' */
-  owned?: number;
+  /** 뽑기 결과 칸: 처음 얻은 것 = 오른쪽 위 금색 NEW! (가진 수는 칸에 안 쓴다) */
+  isNew?: boolean;
   /** 개수 대신 칸 아래에 쓰는 짧은 글 ('+3') */
   badge?: string;
   /** 장비 등급: 테두리 색 (normal 은 테두리 없음) */
@@ -145,9 +145,8 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     cell.append(art);
     if (it.label) {
       cell.append(el('b', 'bha-rewards__name', it.label));
-      if (it.owned === 1) cell.append(el('b', 'bha-rewards__new', 'NEW!'));
-      else if (it.owned) cell.append(el('b', 'bha-rewards__own bha-num', `×${rewardCountText(it.owned)}`));
-      cell.setAttribute('aria-label', `${it.name}${it.owned === 1 ? ' · 처음 얻음' : it.owned ? ` · 보유 ${rewardCountText(it.owned)}` : ''}`);
+      if (it.isNew) cell.append(el('b', 'bha-rewards__new', 'NEW!'));
+      cell.setAttribute('aria-label', `${it.name}${it.isNew ? ' · 처음 얻음' : ''}`);
     } else if (it.count !== null) cell.append(el('b', 'bha-rewards__n bha-num', rewardCountText(it.count)));
     else if (it.badge) {
       cell.append(el('b', 'bha-rewards__n bha-num', it.badge));

@@ -459,7 +459,7 @@
 .bha-chip.bha-tier.is-grade-rare { border-color: var(--bha-heal); color: var(--bha-heal); }
 .bha-chip.bha-tier.is-grade-epic { border-color: var(--bha-seal); color: var(--bha-seal); }
 .bha-chip.bha-tier.is-grade-legendary { border-color: var(--bha-rare); color: var(--bha-rare); }
-/* ═════ 장비 비교 창 · 카드 전투력 변화 (GDD 9-3, C.965): 상승 = 위 삼각형 --bha-good · 하락 = 아래 삼각형 --bha-danger, 늘 +/− 와 함께. 토큰만 ═════ */
+/* ═════ 장비 비교 창 · 카드 전투력 변화 (GDD 9-3, C.966): 상승 = 위 삼각형 --bha-good · 하락 = 아래 삼각형 --bha-danger, 늘 +/− 와 함께. 토큰만 ═════ */
 .bha-gearchg { display: inline-flex; align-items: center; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); line-height: 1; white-space: nowrap; }
 .bha-gearchg.is-up { color: var(--bha-good); }
 .bha-gearchg.is-down { color: var(--bha-danger); }
