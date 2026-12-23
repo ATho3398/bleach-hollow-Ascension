@@ -1,4 +1,4 @@
-// 뽑기 결과 창 칸 (GDD 5-3): 칸 아래 = 이름, 처음 얻은 것 = NEW!(owned 1), 이미 가진 것 = ×n. 네 뽑기 × 1회·10회 같은 데이터
+// 뽑기 결과 창 칸 (GDD 5-3): 칸 아래 = 이름, 처음 얻은 것 = NEW!(owned 1), 가진 수는 칸에 안 쓴다. 네 뽑기 × 1회·10회 같은 데이터
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
@@ -29,15 +29,15 @@ describe('뽑기 결과 칸', () => {
       if (!r.ok) throw new Error(r.reason);
       const items = r.results.map((x, i) => gachaResultItem(H, s, x, i));
       expect(items).toHaveLength(n);
-      const seen = new Map<string, number>();
+      const seen = new Set<string>();
       for (const it of items) {
         expect(it.label).toBeTruthy();
         expect(it.label).not.toMatch(/새로|^\d+개$|각인석/);
         expect(it.badge).toBeUndefined();
         expect(it.effect ?? it.desc).toBeTruthy();
         const kind = it.key.replace(/#\d+$/, '');
-        if (seen.has(kind)) expect(it.owned).toBe(seen.get(kind)! + 1);
-        seen.set(kind, it.owned!);
+        if (seen.has(kind)) expect(it.isNew).toBe(false);
+        seen.add(kind);
       }
     });
   }
@@ -60,6 +60,7 @@ describe('뽑기 결과 칸', () => {
 
   it('화면: NEW! 는 금색 토큰으로 기울임, 칸 글자에 새로 없음, 말풍선 자리는 기기 안 좌표', () => {
     const css = readFileSync('src/ui/bha/rewards.css', 'utf8');
+    expect(css + readFileSync('src/ui/bha/rewardGrid.ts', 'utf8')).not.toContain('bha-rewards__own');
     expect(css).toMatch(/\.bha-rewards__new \{[^}]*color: var\(--bha-rare\);[^}]*rotate\(/);
     expect(readFileSync('src/ui/gachaView.ts', 'utf8')).not.toContain("'새로'");
     expect(readFileSync('src/ui/bha/rewardGrid.ts', 'utf8')).toContain('elementLocalRect(cell)');

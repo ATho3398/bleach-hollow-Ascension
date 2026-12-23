@@ -1973,3 +1973,9 @@ C.904 '남은 위험' 후속(마스터BA 코딩485): 확인 대기 5초(`CLOUD_B
 - **칭호**: `tag-1~3`(종족별 포함)·`super-captain` 을 `hidden-rank` 로. 조건 글 `conditionText` 삭제 → `src/titleText.ts` 가 판정에서 만든다(히든은 늘 null). id·보유·착용 그대로.
 - **슈퍼 부대장**: `legendCrafted` → `legendObtained`(가진 장비 · 얻은 기록 · 제작 기록, 모든 트랙). 상점·대기 보상·테스트 생성 직후 `checkTitlesNow` 로 바로 알린다.
 - 테스트 `tests/title-groups.test.ts`, 화면 `scripts/title-dock-proof.cjs` → `docs/captures/c964/`.
+
+## C.965 — 뽑기 결과 칸의 가진 수 삭제 (GDD 5-3 v6.679, S-23)
+사용자 2026-12-23 "몇개 가진지 왜보여주는데. 그냥 알아서 보게 해." 밸런스·세이브 형식 그대로.
+- 칸 = 그림 + 이름 + 처음 얻었을 때만 NEW!. 왼쪽 위 ×n(C.963)을 뺐다. 네 뽑기, 1회·10회, 타일 1회 카드 모두.
+- `RewardItem.owned` → `isNew`. 칸을 누르면 뜨는 말풍선의 '보유 n' 줄은 다른 보상 칸과 같은 기존 표시라 그대로.
+- 캡처 `docs/captures/gacha-result/` 6장 다시 찍음.

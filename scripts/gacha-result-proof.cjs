@@ -21,14 +21,14 @@ const audit = () => {
     const art = c.querySelector('.bha-rewards__art > *');
     if (r.getClientRects().length > 2) bad.push(`세 줄 ${n.textContent}`);
     if (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1) bad.push(`이름 넘침 ${n.textContent}`);
-    for (const m of c.querySelectorAll('.bha-rewards__new, .bha-rewards__own')) { if (hit(R(m), r.getBoundingClientRect())) bad.push(`이름 가림 ${n.textContent}`); if (hit(R(m), inner(R(art)))) bad.push(`그림 가림 ${n.textContent}`); }
+    for (const m of c.querySelectorAll('.bha-rewards__new')) { if (hit(R(m), r.getBoundingClientRect())) bad.push(`이름 가림 ${n.textContent}`); if (hit(R(m), inner(R(art)))) bad.push(`그림 가림 ${n.textContent}`); }
   }
   const sel = box.querySelector('.bha-rewards__cell.bha-sel');
   const clip = box.matches('.bha-modal__content') ? R(box) : null; const o = sel && R(sel);
   if (clip && o && (o.top - 4 < clip.top || o.left - 4 < clip.left || o.right + 4 > clip.right || o.bottom + 4 > clip.bottom)) bad.push('선택 테두리 잘림');
   const scroll = [box, ...box.querySelectorAll('*')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.className} ${e.scrollHeight}/${e.clientHeight}`);
   const m = box.closest('.bha-modal');
-  return { n: cells.length, sel: cells.indexOf(sel), size: `${cells[0].offsetWidth}x${cells[0].offsetHeight}`, names: cells.map((c) => `${c.querySelector('.bha-rewards__name').textContent}|${c.querySelector('.bha-rewards__new, .bha-rewards__own')?.textContent}`), modal: `${m.offsetWidth}x${m.offsetHeight}`, scroll, bad };
+  return { n: cells.length, sel: cells.indexOf(sel), size: `${cells[0].offsetWidth}x${cells[0].offsetHeight}`, names: cells.map((c) => `${c.querySelector('.bha-rewards__name').textContent}|${c.querySelector('.bha-rewards__new')?.textContent}`), modal: `${m.offsetWidth}x${m.offsetHeight}`, scroll, bad };
 };
 (async () => {
   const srv = await startServer(); const browser = await chromium.launch(); const facts = {}; const errors = [];

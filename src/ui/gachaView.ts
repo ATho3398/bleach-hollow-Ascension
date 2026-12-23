@@ -51,9 +51,9 @@ export function gachaRows(save: SaveData, faction: FactionConfig): ShopRow[] {
   return GACHA_KINDS.flatMap((k) => rows.filter((r) => getGoldItem(r.id)?.kind === k));
 }
 
-/** 뽑은 것 하나의 결과 칸 (네 뽑기 공통): 그림 + 이름, 처음 얻은 것 NEW! · 이미 가진 것 ×n. 누르면 말풍선에 효과 */
+/** 뽑은 것 하나의 결과 칸 (네 뽑기 공통): 그림 + 이름, 처음 얻은 것만 NEW!. 누르면 말풍선에 효과 */
 export function gachaResultItem(faction: FactionConfig, save: SaveData, x: BuyResult & { ok: true }, i: number): RewardItem {
-  const own = { count: null, ...(x.owned ? { owned: x.owned, have: `보유 ${x.owned}개` } : {}) };
+  const own = { count: null, ...(x.owned ? { isNew: x.owned === 1, have: `보유 ${x.owned}개` } : {}) };
   if (x.tile) {
     const it = rewardItemOf(faction, save, { kind: 'tile', id: x.tile, n: 1 });
     return { ...it, ...own, key: `${it.key}#${i}`, label: it.name };

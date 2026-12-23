@@ -78,7 +78,7 @@ export interface ShopRow {
 
 /** 펫 공통 특성 뽑기 결과 1개 (plus = 뽑은 뒤 강화) */
 export type PetTraitDrawn = NonNullable<ReturnType<typeof gainPetTrait>>;
-export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; petTrait?: PetTraitDrawn; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string; /** 산 장비 uid */ gear?: string; /** 뽑은 것을 얻은 직후 가진 수 — 1 = 처음 얻음 (결과 창 NEW!·×n) */ owned?: number } | { ok: false; reason: string };
+export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; petTrait?: PetTraitDrawn; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string; /** 산 장비 uid */ gear?: string; /** 뽑은 것을 얻은 직후 가진 수 — 1 = 처음 얻음 (결과 창 NEW!) */ owned?: number } | { ok: false; reason: string };
 
 export const wallet = (save: Pick<SaveData, 'shared'>, c: ShopCurrency): number => (c === 'gold' ? save.shared.tradeCoins : save.shared.jade);
 const currencyName = (c: ShopCurrency): string => (c === 'gold' ? TRADE_CURRENCY_NAME : JADE_NAME);
