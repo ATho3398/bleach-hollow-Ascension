@@ -82,7 +82,7 @@ const LAND = { viewport: { width: 844, height: 390 } };
       }),
       run('ten', { ...LAND, reducedMotion: 'reduce' }, {}, async (page, shot) => { // 모두 노멀로 굴려도 마지막 1개는 레어
         await shopOf(page); await pickOf(page, 'gacha-trait'); await page.evaluate(() => { let i = 0; Math.random = () => (i++ * 0.137) % 0.59; }); await draw(page, 10); await page.locator('[data-gacha-result]').waitFor({ timeout: 6000 }); await wait(400); await shot('9-ten-sure');
-        facts.ten = await page.locator('.bha-traitgot__row').allInnerTexts();
+        facts.ten = await page.locator('[data-gacha-result] .bha-rewards__name').allInnerTexts();
       }),
       run('fx', LAND, {}, async (page) => { await page.evaluate(() => { let i = 0; Math.random = () => (i++ * 0.137) % 0.59; }); facts.fx = await fxAt(page, 'gacha-trait', 10, 500); }),
       run('port', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, BAG, async (page, shot) => { await status(page); await page.locator('[data-act="detach-enhance"]').click(); await wait(400); await page.locator('[data-pick="quickhand"]').click(); await wait(400); await shot('10-port'); }, false),

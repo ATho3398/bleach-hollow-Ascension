@@ -16,7 +16,6 @@ import { gateOpen } from '../unlockGate';
 import { button, h, icon, mountApp } from './bha/dom';
 import type { Device } from './bha/device';
 import { iconArt, itemDialog } from './bha/itemUi';
-import { traitGotList } from './bha/traitTier';
 import { showToast } from './bha/nest';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { sceneBox } from './bha/room';
@@ -25,8 +24,9 @@ import { gachaFxReduced, gachaIdleScene, playGachaFx, preloadGachaFx } from './g
 import { showGuide, tileDrawCard } from './guideView';
 import { petTraitArt } from './petTraitPick';
 import { rewardItemOf } from './rewardItems';
-import { petTraitTier } from '../engine/pet';
+import { petTraitGroup, petTraitTier } from '../engine/pet';
 import { petTraitName, petTraitText } from '../inventory';
+import { engraveEffectText } from '../weapon';
 
 export interface GachaViewHandlers {
   /** 상점 이름 (종족 설정 market.props) */
@@ -49,6 +49,29 @@ const lookOf = (id: string): GachaLook => GACHA_LOOKS[getGoldItem(id)!.kind]!;
 export function gachaRows(save: SaveData, faction: FactionConfig): ShopRow[] {
   const rows = goldRows(save, faction);
   return GACHA_KINDS.flatMap((k) => rows.filter((r) => getGoldItem(r.id)?.kind === k));
+}
+
+/** 뽑은 것 하나의 결과 칸 (네 뽑기 공통): 그림 + 이름, 처음 얻은 것 NEW! · 이미 가진 것 ×n. 누르면 말풍선에 효과 */
+export function gachaResultItem(faction: FactionConfig, save: SaveData, x: BuyResult & { ok: true }, i: number): RewardItem {
+  const own = { count: null, ...(x.owned ? { owned: x.owned, have: `보유 ${x.owned}개` } : {}) };
+  if (x.tile) {
+    const it = rewardItemOf(faction, save, { kind: 'tile', id: x.tile, n: 1 });
+    return { ...it, ...own, key: `${it.key}#${i}`, label: it.name };
+  }
+  if (x.engrave) {
+    const it = rewardItemOf(faction, save, { kind: 'engrave', id: x.engrave, n: 1 });
+    const label = engraveEffectText(x.engrave, faction.id).replace('장착 블록 등장 확률', '블록 확률'); // 칸에는 짧은 이름, 말풍선은 그대로
+    return { ...it, ...own, key: `${it.key}#${i}`, label, grade: parseEngraveId(x.engrave)!.grade };
+  }
+  if (x.petTrait) {
+    const { kind } = x.petTrait;
+    const base = petTraitName(kind, faction.id);
+    const name = petTraitGroup(kind) === 'elem' ? base.replace(/ 피해$/, ' 속성 피해') : base;
+    return { ...own, key: `petTrait:${kind}#${i}`, name, label: name, art: () => petTraitArt(kind, faction.id), grade: petTraitTier(kind), kind: '펫 공통 특성', effect: petTraitText(kind, 0, faction.id) };
+  }
+  const t = x.trait ? getDetachTrait(x.trait) : undefined;
+  const name = t?.name ?? x.detail;
+  return { ...own, key: `trait:${x.trait ?? i}#${i}`, name, label: name, art: () => iconArt('i-slot'), kind: t ? `${GEAR_GRADE_NAMES[tierGrade(t.tier)]} 특성` : '특성', effect: t ? detachEffectText(t) : x.detail, ...(t ? { grade: tierGrade(t.tier) } : {}) };
 }
 
 export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, hd: GachaViewHandlers): void {
@@ -179,20 +202,10 @@ export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, h
   const showResult = (row: ShopRow, results: (BuyResult & { ok: true })[], after: () => void): void => {
     const one = results[0];
     if (results.length === 1 && one?.tile) { tileDrawCard(faction, one.tile, save.tiles.collection[one.tile] ?? 1, after); return; } // 타일 1회 = 카드 한 장 뒤집기
-    const traits = results.flatMap((x) => getDetachTrait(x.trait ?? '') ?? []);
-    const items: RewardItem[] = results.map((x, i) => {
-      if (x.tile) { const it = rewardItemOf(faction, save, { kind: 'tile', id: x.tile, n: 1 }); return { ...it, key: `${it.key}#${i}`, count: null }; }
-      if (x.engrave) { const it = rewardItemOf(faction, save, { kind: 'engrave', id: x.engrave, n: 1 }); return { ...it, key: `${it.key}#${i}`, count: null, grade: parseEngraveId(x.engrave)!.grade }; }
-      if (x.petTrait) {
-        const p = x.petTrait;
-        return { key: `petTrait:${p.kind}#${i}`, name: petTraitName(p.kind, faction.id), art: () => petTraitArt(p.kind, faction.id), count: null, grade: petTraitTier(p.kind), badge: p.isNew ? '새로' : `${p.count}개`, kind: '펫 공통 특성', effect: petTraitText(p.kind, 0, faction.id), have: `보유 ${p.count}개` };
-      }
-      const t = x.trait ? getDetachTrait(x.trait) : undefined;
-      return { key: `trait:${x.trait ?? i}#${i}`, name: t?.name ?? x.detail, art: () => iconArt('i-slot'), count: null, kind: t ? `${GEAR_GRADE_NAMES[tierGrade(t.tier)]} 특성` : '특성', effect: t ? detachEffectText(t) : x.detail, have: '보유', ...(t ? { grade: tierGrade(t.tier) } : {}) };
-    });
-    const content = traits.length === results.length ? traitGotList(traits) : rewardGrid(items, { label: '뽑은 것' }); // 특성은 그림이 모두 같아 이름·효과를 바로 보인다
+    const items = results.map((x, i) => gachaResultItem(faction, save, x, i));
+    const content = rewardGrid(items, { label: '뽑은 것' });
     content.dataset.gachaResult = String(items.length);
-    confirmDialog({ title: `${row.name} 결과`, body: `${items.length}회 뽑았습니다.`, content, single: true, yes: '확인', onYes: after, onNo: after, onCancel: after });
+    confirmDialog({ title: `${row.name} ${items.length}회 결과`, cls: 'bha-gacharesult', content, single: true, yes: '확인', onYes: after, onNo: after, onCancel: after });
   };
 
   const side = h('aside', 'bha-gacha__side');

@@ -26,7 +26,7 @@ import { petTraitName } from './inventory';
 import { gearFull, grantGear, rollGear, rollGrade, type GearRoll } from './engine/gear';
 import { rollOdds, weightOdds } from './engine/gachaTier';
 import { ENGRAVE_EFFECTS, engraveId, rollEngrave, type EngraveEffect } from './engine/weapon';
-import { engraveEffectText, engraveName, gainEngrave } from './weapon';
+import { engraveEffectText, engraveName, engraveOwned, gainEngrave } from './weapon';
 import { recommendedDifficulty } from './engine/difficulty';
 import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade } from './data/gear';
 import type { SaveData } from './game';
@@ -78,7 +78,7 @@ export interface ShopRow {
 
 /** 펫 공통 특성 뽑기 결과 1개 (plus = 뽑은 뒤 강화) */
 export type PetTraitDrawn = NonNullable<ReturnType<typeof gainPetTrait>>;
-export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; petTrait?: PetTraitDrawn; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string; /** 산 장비 uid */ gear?: string } | { ok: false; reason: string };
+export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; petTrait?: PetTraitDrawn; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string; /** 산 장비 uid */ gear?: string; /** 뽑은 것을 얻은 직후 가진 수 — 1 = 처음 얻음 (결과 창 NEW!·×n) */ owned?: number } | { ok: false; reason: string };
 
 export const wallet = (save: Pick<SaveData, 'shared'>, c: ShopCurrency): number => (c === 'gold' ? save.shared.tradeCoins : save.shared.jade);
 const currencyName = (c: ShopCurrency): string => (c === 'gold' ? TRADE_CURRENCY_NAME : JADE_NAME);
@@ -430,6 +430,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
     let engrave: string | undefined;
     let gear: string | undefined;
     let petTrait: PetTraitDrawn | undefined;
+    let owned: number | undefined;
     switch (gold.kind) {
       case 'food':
         addFood(save.shared.food, gold.food!, 1);
@@ -455,7 +456,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         firstDraw = save.tiles.draws === 0;
         tile = rollTileDraw(save.factionId, firstDraw, rand, minTier);
         save.tiles.draws++;
-        save.tiles.collection[tile] = (save.tiles.collection[tile] ?? 0) + 1;
+        owned = save.tiles.collection[tile] = (save.tiles.collection[tile] ?? 0) + 1;
         detail = `${tileName(tile, save.factionId)} 보유 ${save.tiles.collection[tile]}`;
         break;
       }
@@ -487,6 +488,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
       case 'traitDraw': {
         const tid = rollDetachTrait(rand, minTier); // 티어 → 그 티어의 특성, 중복 가능 (GDD 5-6)
         addTrait(save.shared.traits, tid);
+        owned = save.shared.traits[tid]!.n;
         drawn = tid; // 런 로그 구매 기록 result = 뽑힌 특성 id
         const t = getDetachTrait(tid)!;
         detail = `${t.name} — ${detachEffectText(t)}`;
@@ -495,6 +497,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
       case 'engraveDraw': {
         engrave = rollEngrave(rollGrade(weightOdds(BALANCE.provisional.gacha.engraveDraw.grades, (g) => GACHA_BALL_GRADES[g] ?? 1, minTier), rand), rand); // 등급 → 효과 (C.931)
         gainEngrave(save, engrave, 'shop', nowMs);
+        owned = engraveOwned(save, engrave);
         detail = engraveName(engrave, faction);
         break;
       }
@@ -502,6 +505,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         const pool = petTraitsOfTier(rollGrade(weightOdds(BALANCE.provisional.gacha.petTraitDraw.grades, (g) => GACHA_BALL_GRADES[g] ?? 1, minTier), rand)); // 티어 → 그 티어 안에서 같은 확률
         petTrait = gainPetTrait(save.shared.pets, pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!)!;
         const { kind, uid } = petTrait;
+        owned = petTrait.count;
         save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitGet', petId: '', trait: kind, uid, gold: price, draw: true });
         detail = petTraitName(kind, save.factionId);
         break;
@@ -511,7 +515,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
     if (currency === 'jade') save.shared.jade -= price;
     else save.shared.tradeCoins -= price;
     record(save, id, currency, price, nowMs, tile ?? drawn ?? engrave ?? petTrait?.kind);
-    return { ok: true, id, price, currency, detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}), ...(drawn ? { trait: drawn } : {}), ...(engrave ? { engrave } : {}), ...(gear ? { gear } : {}), ...(petTrait ? { petTrait } : {}) };
+    return { ok: true, id, price, currency, detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}), ...(drawn ? { trait: drawn } : {}), ...(engrave ? { engrave } : {}), ...(gear ? { gear } : {}), ...(petTrait ? { petTrait } : {}), ...(owned !== undefined ? { owned } : {}) };
   }
   const c = getCosmetic(id);
   if (!c || (c.category === 'skin' && !canWear(save.factionId, c.look)) || !shopVisible(c, save.shared.cosmetics, files)) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };

@@ -30,7 +30,7 @@ describe('화면 연결 (코드)', () => {
   });
   it('타일 뽑기: 받은 타일 = 칸(말풍선에 보유 n장) — 옛 \'이름 → 가방 (보유 n장)\' 글', () => {
     const v = src('src/ui/guideView.ts');
-    expect(v).toContain("rewardItemsOf(faction, null, [{ kind: 'tile', id: tileId, n: 1 }]).map((it) => ({ ...it, have: `보유 ${count}장` }))");
+    expect(v).toContain("rewardItemsOf(faction, null, [{ kind: 'tile', id: tileId, n: 1 }]).map((it) => ({ ...it, count: null, label: it.name, owned: count, have: `보유 ${count}장` }))");
     expect(v).not.toContain('→ 가방 (보유');
   });
   it('수련 결과: 노력치 = 결산·탑과 같은 칩 (글 줄 아님)', () => {
