@@ -20,6 +20,8 @@ export interface TitleLive {
   evCapFilled?: boolean;
   /** 지금 낀 이름 장비(전설) id */
   wornLegends?: readonly string[];
+  /** 보관함에 가진 이름 장비(전설) id — 끼지 않은 것도 */
+  ownedLegends?: readonly string[];
   hogyokuOpen?: boolean;
   /** 이 종류의 칭호를 전부 가졌나 — evaluateTitles 가 채운다 */
   ownsAllOf?: (kind: TitleKind) => boolean;
@@ -110,8 +112,8 @@ export function measureLeaf(c: Leaf, log: RunLog, live?: TitleLive): number {
       return bool((log.rankBattles ?? []).some((r) => r.won && !r.rematch && r.rankAfter !== null && r.rankAfter <= c.rank));
     case 'trainingCompleted':
       return bool((log.trainings ?? []).some((t) => t.completedNow));
-    case 'legendCrafted':
-      return bool((log.smith ?? []).some((r) => r.kind === 'craft' && r.legend === c.legendId) || (log.gear ?? []).some((r) => r.kind === 'get' && r.source === 'craft' && r.legend === c.legendId));
+    case 'legendObtained':
+      return bool(live?.ownedLegends?.includes(c.legendId) === true || (log.smith ?? []).some((r) => r.kind === 'craft' && r.legend === c.legendId) || (log.gear ?? []).some((r) => r.kind === 'get' && r.legend === c.legendId));
     case 'bossDefeated':
       return bool((log.bossBattles ?? []).some((b) => b.won && b.bossId === c.bossId));
     case 'chapterBossCleared': {

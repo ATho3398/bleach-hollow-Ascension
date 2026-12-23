@@ -197,9 +197,8 @@ describe('도감 표시', () => {
   const hidden = TITLES.find((t) => t.id === 'hidden-rank-1')!;
   const hiddenS = TITLES.find((t) => t.id === 'hidden-rank-1-shinigami')!;
   const normal = TITLES.find((t) => t.id === 'rank-3')!;
-  it('미해금 히든은 "?" 이고 이름·조건을 드러내지 않는다', () => {
-    const v = titleCellView(hidden, 'hollow', null);
-    expect(v).toEqual({ locked: true, text: '?', sub: null });
+  it('미해금 히든은 이름만 보인다', () => {
+    expect(titleCellView(hidden, 'hollow', null)).toEqual({ locked: true, text: '에스파다 0번', sub: '미해금' });
   });
   it('미해금 일반 등급은 종족별 이름 목록으로 보인다', () => {
     expect(titleCellView(normal, 'hollow', null).text).toBe('에스파다 No.4');

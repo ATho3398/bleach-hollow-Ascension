@@ -1,11 +1,12 @@
 // 히든 칭호 정식 조건 + 이긴 번호 재도전 (GDD 11-1·11-3 v6.663, 사용자 2026-12-22 — 값은 provisional)
 // 칭호마다: 정확히 채우면 열림 / 하나라도 빠지면 안 열림 / 환생 3번 뒤에도 가능
-import { BOSS_RUSH, bossRushDisplayName } from '../src/data/bossRush';
+import { getFaction } from '../src/data/factions';
+import { BOSS_RUSH } from '../src/data/bossRush';
 import { rematchHolder } from '../src/engine/rank';
 import { wearTitle, wornTitle } from '../src/titleWear';
 import { describe, expect, it } from 'vitest';
 import { RANK_HOLDERS } from '../src/data/ranks';
-import { TITLES, parseTitle, splitTitleId, titleConditionText, titleName, titlesForFaction } from '../src/data/titles';
+import { TITLES, parseTitle, splitTitleId, titleName, titlesForFaction } from '../src/data/titles';
 import type { TitleCondition } from '../src/data/schema';
 import { createCombat, type CombatState } from '../src/engine/combat';
 import { evCapFilled, evCapsOf } from '../src/engine/evolution';
@@ -19,6 +20,7 @@ import {
 } from '../src/game';
 import { HOGYOKU_TRACK_IDS } from '../src/engine/transcend';
 import { titleCellView } from '../src/ui/titleDexView';
+import { titleConditionText } from '../src/titleText';
 import { clearStory } from './helpers/storyClear';
 
 const T4 = { tierIndex: 3, formId: 't4:fire:physical', formHistory: ['t2:base', 't3:fire', 't4:fire:physical'] };
@@ -157,10 +159,10 @@ describe('칭호별 조건', () => {
 });
 
 describe('숨김 규칙과 데이터', () => {
-  it('해금 전 히든은 이름·조건이 안 보이고, 모든 히든에 해금 뒤 보일 조건 한 줄이 있다', () => {
+  it('히든은 이름만 처음부터 보이고 조건 글은 없다', () => {
     for (const f of ['hollow', 'shinigami']) for (const d of titlesForFaction(f).filter((t) => t.hidden)) {
-      expect(titleCellView(d, f, null)).toEqual({ locked: true, text: '?', sub: null });
-      if (d.kind === 'hidden-rank' || /^tag-[123]/.test(d.id)) expect(titleConditionText(d, f)).toBeTruthy();
+      expect(titleCellView(d, f, null)).toEqual({ locked: true, text: titleName(d, f), sub: '미해금' });
+      expect(titleConditionText(d, getFaction(f))).toBeNull();
     }
   });
   it('모르는 보스·칭호·장비·번호는 데이터 오류', () => {
@@ -170,11 +172,6 @@ describe('숨김 규칙과 데이터', () => {
     expect(p({ type: 'rankNumberWon', number: 11, min: 1 })).toThrow(/number/);
     expect(p({ type: 'bossRushSwift', minEvade: 0.2, maxSeconds: 10, minBossOrder: 99, min: 1 })).toThrow(/순번/);
     expect(p({ type: 'liberationsAfterBoss', bossId: 'nope', min: 1 })).toThrow(/보스/);
-  });
-  it('해금 뒤 보이는 보스 이름 = 실제 최소 순번 보스 (순서가 바뀌면 글도 고친다)', () => {
-    const d = TITLES.find((t) => t.condition?.type === 'bossRushSwift')!;
-    const at = (d.condition as { minBossOrder: number }).minBossOrder;
-    expect(titleConditionText(d, 'shinigami')).toContain(`${bossRushDisplayName(BOSS_RUSH[at - 1]!.id, 'shinigami').split(' ').at(-1)} 이후`);
   });
   it('leafKey 는 채울 횟수(min)를 빼서, 나중에 6바퀴를 7바퀴로 바꿔도 누계가 이어진다', () => {
     const k = (min: number) => leafKey({ type: 'endlessLapsCleared', min, title: 'rank-no2' });

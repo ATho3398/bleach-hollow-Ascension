@@ -14,7 +14,7 @@
     {"id": "risk-gauge", "title": "{riskGaugeName}", "body": "{riskLead}\n**하는 일**\n{riskDoesText}\n**구간별 손해**\n{riskZoneText}\n**오르내림**\n{riskMoveText}"},
     {"id": "evolution-condition", "title": "진화 조건", "body": "진화는 모험에서 걸은 거리로 온다(숫자는 비밀). 때가 되면 {nestName}에 돌아올 때 저절로 진화한다. {tier3}은(는) 가진 블록(칸 + 가방) 중 가장 많은 속성, {tier4}은(는) 그 속성 × 가장 많이 가진 공격 블록 계열로 정해진다. 진화하면 그 진화체 고유 블록이 1번 칸에 잠긴다. {normalSlotNote}. 특별한 조건을 채우면 히든 진화체가 나올 수도 있다. 블록 없이 진화하거나 몸 상태가 나쁘면 실패한다."},
     {"id": "form-dex", "title": "진화체 도감", "body": "{room.props.book}이나 상태 화면의 [진화체 도감]에서 연다. 한 번 진화해 본 진화체가 기록된다."},
-    {"id": "title-dex", "title": "칭호 도감", "body": "{room.props.book}의 [칭호 도감]에서 연다. 조건을 채우면 칭호가 해금되고, 숨겨진 칭호는 ?로 보인다."},
+    {"id": "title-dex", "title": "칭호 도감", "body": "{room.props.book}의 [칭호 도감]에서 연다. 조건을 채우면 칭호가 해금되고, 히든 칭호는 이름만 보이고 조건은 비공개다."},
     {"id": "resume-expedition", "title": "모험 이어하기", "body": "모험은 전투가 끝날 때마다 자동 저장된다. 도중에 앱을 닫아도 {nestName}에서 [모험 이어하기]로 돌아올 수 있다. 전투 도중에 닫으면 그 전투가 시작되기 직전부터 다시 한다. 단, 나간 뒤 {resumeMinutes}분이 넘거나 새 버전이 나오면 이어할 수 없고 모험 실패가 된다. 새 모험을 시작하면 이어하던 모험은 패배 처리 없이 사라진다."}
   ]
 }

@@ -9,12 +9,13 @@ import { button, el, icon } from './dom';
 import { artIcon } from './artIcon';
 import { CLOSED, togglePanel, type DockPanel } from './dockLogic';
 import { registerCancelHook } from './shortcuts';
-import { fixParticles } from '../../engine/josa';
 import { BALANCE } from '../../config/balance';
+import { ITEM_CATEGORY_NAMES } from '../../data/shop';
 import { enableDragScrollX, revealInRow } from './dragScroll';
 import { scrollArrowsSoon } from './scrollArrows';
 import { itemArtSrc } from './itemArt';
 import { tagPlace } from './artPlace';
+import { ownedEmpty } from './itemUi';
 import { bagIconId } from './lootGrid';
 import { noteWindowChange } from './windowState';
 import { foodArtSrc, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
@@ -131,7 +132,7 @@ export function createDock(o: DockOpts): Dock {
     careBtns.set(a, b);
     care.append(b);
   }
-  // [소모품] 빠른 사용 (GDD 14-3, v6.004): 돌보기 줄 끝 같은 모양 버튼 — 가방을 거치지 않고 약 등을 바로 쓴다
+  // [소모품] 빠른 사용 (GDD 14-3, v6.004): 식사 바로 옆 같은 모양 버튼(식사 · 소모품 · 재우기) — 가방을 거치지 않고 약 등을 바로 쓴다
   let itemsBtn: HTMLButtonElement | null = null;
   if (o.items) {
     const b = el('button', 'bha-homedock__carebtn bha-homedock__carebtn--items');
@@ -143,7 +144,7 @@ export function createDock(o: DockOpts): Dock {
     b.title = `${o.items.label} 바로 쓰기`;
     b.onclick = () => setPanel(togglePanel(panel, 'items'), b);
     itemsBtn = b;
-    care.append(b);
+    careBtns.get('feed')!.after(b);
   }
   // 먹이 남은 개수 (GDD 109장 6): 버튼 글 옆 작은 숫자, 0 이면 흐리게
   const feedLeft = el('small', 'bha-homedock__feedleft bha-num');
@@ -194,7 +195,12 @@ export function createDock(o: DockOpts): Dock {
       tray.setAttribute('aria-label', `${faction.nestActionsShort?.feed ?? faction.nestActions.feed} 고르기`);
       tray.dataset.scList = '';
       // 먹이 줄 (GDD 4-4 v6.130, C.501): 맨 왼쪽 [종류] 버튼(누르면 다음 종류 — 데이터 순서로 돈다) + 그 종류의 가진 먹이 한 줄(가로로 끌어·휠로 넘김).
-      // 가진 것만 칸으로, 그 종류에 하나도 없으면 '없다' 한 줄 (종류는 순환에 그대로)
+      // 가진 것만 칸으로, 그 종류에 하나도 없으면 빈 화면(종류는 순환에 그대로). 먹이가 아예 없으면 [종류]도 없이 소모품 줄과 똑같은 빈 화면
+      if (FOOD_IDS.every((id) => o.foodCount(id) <= 0)) {
+        tray.append(ownedEmpty(ITEM_CATEGORY_NAMES.food));
+        requestAnimationFrame(syncTagsUnderTray);
+        return;
+      }
       const kind = foodKindOf(foodKind);
       const kindBtn = el('button', 'bha-homedock__foodkind');
       kindBtn.type = 'button';
@@ -217,7 +223,7 @@ export function createDock(o: DockOpts): Dock {
       scrollArrowsSoon(row, 'x');
       tray.append(kindBtn, row);
       const owned = kind.foods.filter((id) => o.foodCount(id) > 0);
-      if (owned.length === 0) row.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${kind.name} ${faction.foodGroupName}이(가) 없습니다`)));
+      if (owned.length === 0) row.append(ownedEmpty(`${kind.name} ${faction.foodGroupName}`));
       for (const id of owned) {
         const b = el('button', 'bha-homedock__food');
         b.type = 'button';
@@ -245,7 +251,8 @@ export function createDock(o: DockOpts): Dock {
           if (panel !== 'food' || !root.isConnected) return;
           const left = row.scrollLeft;
           fillTray();
-          tray.querySelector('.bha-homedock__foodrow')!.scrollLeft = left; // 넘겨 둔 자리 그대로
+          const nextRow = tray.querySelector('.bha-homedock__foodrow'); // 마지막 먹이를 먹었으면 줄이 없다(빈 화면)
+          if (nextRow) nextRow.scrollLeft = left; // 넘겨 둔 자리 그대로
           o.onItemsChange(trayBtns.find((x) => x.dataset.food === id) ?? trayBtns[1] ?? trayBtns[0] ?? careBtns.get('feed')!);
         };
         // 기기 ▲▼ 하이라이트·키 초점이 줄 밖 칸으로 가면 그 칸이 보이게 민다
@@ -262,7 +269,7 @@ export function createDock(o: DockOpts): Dock {
       tray.dataset.scList = '';
       scrollArrowsSoon(tray, 'x');
       const list = it.list();
-      if (list.length === 0) tray.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${it.label}이(가) 없습니다. 상점에서 사면 여기에 들어옵니다.`)));
+      if (list.length === 0) tray.append(ownedEmpty(it.label));
       for (const q of list) {
         // 먹이 칸과 같은 모양: 이름 ×n + 아래 짧은 효과. 못 쓰면 흐리게만 (C.698 — 이유 글 없음)
         const b = el('button', 'bha-homedock__food bha-homedock__item');
@@ -366,7 +373,7 @@ export function createDock(o: DockOpts): Dock {
 
   return {
     root,
-    items: () => [...trayBtns.filter((b) => !(b as HTMLButtonElement).disabled), ...careBtns.values(), ...(itemsBtn ? [itemsBtn] : []), ...menuBtns],
+    items: () => [...trayBtns.filter((b) => !(b as HTMLButtonElement).disabled), ...([...care.children] as HTMLElement[]), ...menuBtns],
     panel: () => panel,
     close: () => { if (panel !== CLOSED) setPanel(CLOSED); },
     refreshFeeds,

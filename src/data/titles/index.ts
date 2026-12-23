@@ -30,7 +30,7 @@ export function validateCondition(c: TitleCondition): string[] {
       return Number.isInteger(c.rank) && c.rank >= 1 && c.rank <= 10 ? [] : [`rankReached: rank 는 1~10`];
     case 'bossDefeated':
       return isBossId(c.bossId) ? [] : [`알 수 없는 보스 ${c.bossId}`];
-    case 'legendCrafted':
+    case 'legendObtained':
       return getGearLegend(c.legendId) ? [] : [`알 수 없는 전설 ${c.legendId}`];
     case 'towerFloorCleared':
       return Number.isInteger(c.floor) && c.floor >= 1 && c.floor <= TOWER_FLOORS ? [] : [`towerFloorCleared: floor 는 1~${TOWER_FLOORS}`];
@@ -107,11 +107,6 @@ export function titlesForFaction(factionId: string, defs: readonly TitleDef[] = 
 /** 종족별 이름. 다른 종족 전용 칭호(그 종족 트랙에서 받은 것)는 그 종족 이름으로 */
 export function titleName(t: TitleDef, factionId: string): string {
   return pickFaction(t.name, titleForFaction(t, factionId) ? factionId : t.factions![0]!);
-}
-
-/** 해금한 칭호의 조건 한 줄 (GDD 11-3 — 해금 전에는 부르지 않는다). 없으면 null */
-export function titleConditionText(t: TitleDef, factionId: string): string | null {
-  return t.conditionText ? pickFaction(t.conditionText, titleForFaction(t, factionId) ? factionId : t.factions![0]!) : null;
 }
 
 /** 종족별로 나뉜 칭호: 그 종족 칭호가 아니면 갈라져 나온(splitFrom) 그 종족 칭호 id 로. 없으면 그대로 */

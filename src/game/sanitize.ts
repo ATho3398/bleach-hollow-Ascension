@@ -355,7 +355,7 @@ export function trackShapeProblem(t: unknown): string | null {
   if (typeof t.factionId !== 'string' || !FACTIONS.some((f) => f.id === t.factionId)) return `모르는 종족 id(${String(t.factionId)})`;
   const evo = t.evolution, b = t.build, log = t.runLog;
   if (!isRec(t.nest)) return '둥지(nest) 값이 없습니다';
-  if (!isRec(b) || !Array.isArray(b.owned) || !Array.isArray(b.slots)) return '블록 보유·슬롯 목록이 없습니다';
+  if (!isRec(b) || !Array.isArray(b.owned) || !Array.isArray(b.slots)) return '블록 보유·칸 목록이 없습니다';
   if (!isRec(evo) || typeof evo.tierIndex !== 'number' || !isRec(evo.ev) || !isRec(evo.elementAbsorbs) || !Array.isArray(evo.formHistory)) return '진화 상태(단계·능력치·속성 흡수·진화 기록)가 없습니다';
   if (!isRec(log) || !Array.isArray(log.battles) || !Array.isArray(log.runs) || !Array.isArray(log.absorbs) || !isRec(log.tiers) || !Array.isArray((log.tiers as Record<string, unknown>).evolutions) || !isRec(log.risk)) return '런 로그 구조가 없습니다';
   return coreValuesProblem(t.factionId, evo, b);
@@ -375,10 +375,10 @@ function coreValuesProblem(factionId: string, evo: Record<string, unknown>, b: R
   if (badOwned !== undefined) return `보유 블록에 모르는 블록 id(${String(badOwned)})`;
   const slots = b.slots as unknown[];
   // 슬롯은 최소 slotCount 칸(옛 형식의 남는 칸은 허용 — 옛 세이브 마이그레이션 테스트가 4칸)
-  if (slots.length < BALANCE.absorb.slotCount) return `블록 슬롯 칸 수가 모자랍니다(${slots.length}/${BALANCE.absorb.slotCount})`;
+  if (slots.length < BALANCE.absorb.slotCount) return `블록 칸 수가 모자랍니다(${slots.length}/${BALANCE.absorb.slotCount})`;
   const main = typeof b.main === 'string' && slots[0] === b.main && TRAITS.some((x) => x.id === b.main) ? b.main : null; // 노멀 메인 블록(1번 칸 잠금, C.798)은 보유 목록에 없다
   const badSlot = slots.find((id, i) => !(id === null || (typeof id === 'string' && (owned.includes(id) || (i === 0 && id === main)))));
-  if (badSlot !== undefined) return `슬롯에 보유하지 않은(모르는) 블록 id(${String(badSlot)})`;
+  if (badSlot !== undefined) return `블록 칸에 보유하지 않은(모르는) 블록 id(${String(badSlot)})`;
   return null;
 }
 

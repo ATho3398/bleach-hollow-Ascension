@@ -11,7 +11,7 @@ import { petCardArt } from '../bha/pet';
 import { cosmeticToken, getCosmetic, keyringShapeOf, SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab } from '../../data/shop';
 import { gateOpen } from '../../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow } from '../sortieView';
-import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, pixelFit, swatchArt } from '../bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, ownedEmptyText, pixelFit, swatchArt } from '../bha/itemUi';
 import { bagArt, itemArtOr } from '../bha/lootGrid';
 import { deviceCards, deviceEntries } from '../bha/deviceCards';
 import { tileCss, tileIconId } from '../bha/expedition';
@@ -78,7 +78,7 @@ export function itemsTab(faction: FactionConfig, save: SaveData, changed: () => 
   // 잠긴 칸 (GDD 243장 2): 전투 소모품 = 2단계(C.518) · 출정품 = 첫 환생 — 빈 칸이면 '상점에서 사면…' 대신 잠김 한 줄(자물쇠)만
   const gate = mode !== 'items' ? null : itemsUi.group === 'battle' ? 'battleItem' as const : itemsUi.group === 'sortie' ? 'sortie' as const : null;
   const lockedEmpty = gate !== null && !gateOpen(save, gate) && rows.length === 0; // 잠긴 분류는 소모품 탭뿐 — 카드 수 = 줄 수
-  const empty = lockedEmpty ? '' : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없습니다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻습니다.' : itemsUi.group === 'engrave' && mode === 'items' ? '가진 각인석이 없습니다. 강적·보스 드롭·우라하라에게서 얻습니다.' : '비어 있습니다. 상점에서 사면 여기에 들어옵니다.';
+  const empty = lockedEmpty ? '' : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없습니다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻습니다.' : itemsUi.group === 'engrave' && mode === 'items' ? '가진 각인석이 없습니다. 강적·보스 드롭·우라하라에게서 얻습니다.' : ownedEmptyText(BAG_GROUPS.find(([g]) => g === itemsUi.group)![1]);
   const box = h('div', 'bha-stack bha-itembox');
   if (mode === 'items') box.append(tabs);
   if (mode === 'items' && itemsUi.group === 'sortie' && !lockedEmpty) box.append(sortieSlotsRow(faction, save, changed)); // 출정품 칸 2개 (GDD 241-D 5)

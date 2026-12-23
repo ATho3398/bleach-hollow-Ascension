@@ -33,7 +33,7 @@ const EV = BALANCE.provisional.evolution;
 
 /** 외형 변화 문구: 호로 = 본체 파츠, 사신 = 본체 그대로 참백도 외형 (종족 설정 appearanceChange) */
 export function appearanceText(faction: FactionConfig): string {
-  return faction.appearanceChange ? '본체의 파츠가 변합니다 (뿔·꼬리·가면 무늬)' : `본체는 그대로, ${faction.slotName}의 외형이 변합니다`;
+  return faction.appearanceChange ? '본체의 파츠가 변합니다 (뿔·꼬리·가면 무늬)' : `본체는 그대로, ${faction.weaponName}의 외형이 변합니다`;
 }
 
 /** 종족값 한 줄 (예 "체력 61 · 힘 58 · …") */

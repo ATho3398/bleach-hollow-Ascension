@@ -41,9 +41,9 @@ describe('4 장비 → 가방', () => {
   it('두 종족 모두 보관함 이름 = 가방', () => {
     for (const f of FACTIONS) expect(roomOf(f).props.chest).toBe('가방');
   });
-  it('가방 탭 = 무기 · 장비 · 펫 · 슬롯 · 타일 · 소모품 · 스킨 (C.793 — 펫 위 탭, 기타는 소모품 하위 탭), 물건 분류에 장비 없음', () => {
+  it('가방 탭 = 무기 · 장비 · 펫 · 블록 · 타일 · 소모품 · 스킨 (C.793 — 펫 위 탭, 기타는 소모품 하위 탭), 물건 분류에 장비 없음', () => {
     const lcd = uiSource('lcdScreens');
-    expect(lcd).toMatch(/\{ id: 'gear', label: equipTitle\(faction\)[^\n]*\{ id: 'pet', label: '펫'[^\n]*\{ id: 'slots'[^\n]*\{ id: 'tiles'[^\n]*\{ id: 'items'[^\n]*\{ id: 'skin'/);
+    expect(lcd).toMatch(/\{ id: 'gear', label: equipTitle\(faction\)[^\n]*\{ id: 'pet', label: '펫'[^\n]*\{ id: 'slots', label: '블록'[^\n]*\{ id: 'tiles'[^\n]*\{ id: 'items'[^\n]*\{ id: 'skin'/);
     expect(lcd).not.toMatch(/\{ id: 'material'/);
     expect(lcd).toMatch(/tab: 'gear', traits/);
     expect(bagGroupOf({ id: 'g1', category: 'equipment' })).toBeNull(); // C.239: 소모품 탭에 장비 없음

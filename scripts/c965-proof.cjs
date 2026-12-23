@@ -1,10 +1,10 @@
-// C.964 확인 캡처: 가방 장비 목록 전투력 변화 · 비교 창(방어구 전설 / 장신구 칸 고르기) · 테스트 모드 장비 고르기 — 844×390 과 세로로 든 폰(390×844)
-// 실행: node scripts/c964-proof.cjs [출력 폴더]
+// C.965 확인 캡처: 가방 장비 목록 전투력 변화 · 비교 창(방어구 전설 / 장신구 칸 고르기) · 테스트 모드 장비 고르기 — 844×390 과 세로로 든 폰(390×844)
+// 실행: node scripts/c965-proof.cjs [출력 폴더]
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(process.argv[2] || 'docs/captures/c964');
+const OUT = path.resolve(process.argv[2] || 'docs/captures/c965');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function seed(page, url, faction) {

@@ -93,15 +93,12 @@
 .bha-homedock__foodrow { flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; gap: var(--bha-sp-2); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .bha-homedock__foodrow::-webkit-scrollbar { display: none; }
 .bha-homedock__foodrow .bha-homedock__food { flex: 0 0 calc((100% - 5 * var(--bha-sp-2)) / 5.5); justify-content: flex-start; } /* C.770: 위로 맞춤 — 효과 줄 수가 다른 칸끼리 그림·이름 높이가 어긋났다 */ /* 5칸 반 — 넘치면 다음 칸이 반쯤 보여 옆으로 넘긴다는 신호 */
-.bha-homedock__foodrow > .bha-homedock__traynote { flex: 1 1 auto; align-items: center; justify-content: flex-start; padding-left: var(--bha-sp-3); }
 /* 소모품 줄 (GDD 14-3, v6.004): 먹이 줄과 같은 칸 모양·한 줄 6칸, 아랫면 = 회복 색. 못 쓰는 것(전투 전용 등)은 흐리게 + 이유 한 줄 */
 .bha-homedock__tray--items { flex-wrap: wrap; }
 .bha-homedock__tray--items .bha-homedock__item { flex: 0 1 calc((100% - 5 * var(--bha-sp-2)) / 6); box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi), inset 0 -3px 0 var(--bha-heal); }
 .bha-homedock__tray--items .bha-homedock__item .bha-num { color: var(--bha-heal); }
 .bha-homedock__tray--items .bha-homedock__item:disabled { box-shadow: 0 0 0 1px var(--bha-line-2); }
 .bha-homedock__tray--items .bha-homedock__item small { white-space: normal; word-break: keep-all; } /* 못 쓰는 이유가 길면 두 줄 */
-.bha-homedock__traynote { flex: 1 0 100%; display: flex; justify-content: flex-end; line-height: 1; }
-.bha-homedock__traynote[hidden] { display: none; }
 /* 먹이 도트 (GDD 4-4 v6.440, C.710): 34×32 그림 1배 그대로(도트가 뭉개지지 않게) */
 .bha-homedock__foodart { flex: none; width: 68px; height: 64px; object-fit: contain; image-rendering: pixelated; pointer-events: none; } /* C.814: 34×32 도트 2배(정수) — 사용자 "음식 더 크게 보이게" */
 .bha-homedock__food small { white-space: nowrap; }
@@ -465,7 +462,6 @@
 .bha-homedock__tray--items { flex-wrap: nowrap; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .bha-homedock__tray--items::-webkit-scrollbar { display: none; }
 .bha-homedock__tray--items .bha-homedock__item { flex: 0 0 calc((100% - 5 * var(--bha-sp-2)) / 5.5); }
-.bha-homedock__tray--items > .bha-homedock__traynote { flex: 0 0 auto; }
 /* C.814: 그림 파일 없는 칸 — 도트 그림과 같은 68×64 상자 가운데 아이콘 */
 .bha-homedock__foodicon { display: grid; place-items: center; color: var(--bha-text-2); }
 /* C.814: ×개수 = 칸 오른쪽 위 배지(가방 카드 .bha-count 와 같은 자리) — 그림·이름·효과 줄만 세로로 쌓아 그림이 칸 높이의 반 넘게 */

@@ -114,7 +114,7 @@
 | 형식 변환: 블록·진화·초월자·능력치·원정 저장 | `migrateTracks.ts` | migrateRetiredKindBlocks · settleOldBranchExpedition · migrateEvolutionCancel · migrateDailyDungeon |
 | 형식 변환 표 SAVE_MIGRATIONS — N → N+1 한 단계씩 (새 형식은 맨 끝에 추가) | `migrations.ts` | SAVE_MIGRATIONS · runSaveMigrations |
 | 환생 | `rebirth.ts` | performRebirth |
-| 칭호·등급전·승급(해방)·수련·탑 결과 기록 | `records.ts` | checkTitles · rankChallenge · recordRankBattle · ascensionAccess |
+| 칭호·등급전·승급(해방)·수련·탑 결과 기록 (칭호 조건 글 = `src/titleText.ts`) | `records.ts` | checkTitles · rankChallenge · recordRankBattle · ascensionAccess |
 | 부활 | `revive.ts` | performRevive |
 | 런 로그 기록 도우미 — 홈 회복·온천·상태 변화·전투 기록 | `runLogs.ts` | logHomeHeal · logSpaEnd · logVital · recordBattle |
 | 세이브 읽을 때 값 보정 — 트랙·진화·돌봄·붕옥·치장 (형식 변환과 따로) | `sanitize.ts` | stripStability · sanitizeIdentities · sanitizeSlotSettings · repairRunLog |

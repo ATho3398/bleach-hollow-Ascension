@@ -198,8 +198,8 @@ export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlac
     noteEquip(b, traitId);
     return { ok: true };
   }
-  if (replaceSlot === undefined || replaceSlot === null) return { ok: false, reason: '슬롯이 가득 찼습니다(교체할 슬롯을 고르거나 포기합니다)' };
-  if (!Number.isInteger(replaceSlot) || replaceSlot < 0 || replaceSlot >= b.slots.length) return { ok: false, reason: '없는 슬롯입니다' };
+  if (replaceSlot === undefined || replaceSlot === null) return { ok: false, reason: '블록 칸이 가득 찼습니다(교체할 칸을 고르거나 포기합니다)' };
+  if (!Number.isInteger(replaceSlot) || replaceSlot < 0 || replaceSlot >= b.slots.length) return { ok: false, reason: '없는 블록 칸입니다' };
   b.owned.push(traitId);
   b.slots[replaceSlot] = traitId;
   noteEquip(b, traitId);
@@ -243,7 +243,7 @@ export function heldCategoryCounts(b: Pick<BuildState, 'owned' | 'slots'>, facti
 
 /** 둥지 슬롯 정리: 보유한 특성을 슬롯에 장착(이미 다른 슬롯에 있으면 그 칸은 비운다). traitId null 이면 비움 */
 export function setSlot(b: BuildState, slot: number, traitId: string | null): BuildResult {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= b.slots.length) return { ok: false, reason: '없는 슬롯입니다' };
+  if (!Number.isInteger(slot) || slot < 0 || slot >= b.slots.length) return { ok: false, reason: '없는 블록 칸입니다' };
   if (b.main && (slot === 0 || traitId === b.main)) return { ok: false, reason: MAIN_LOCKED };
   if (traitId === null) {
     b.slots[slot] = null;
