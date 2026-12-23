@@ -10,7 +10,7 @@ import { PETS } from '../../src/data/pets';
 import { playCombatHuman, type CombatState } from '../../src/engine/combat';
 import type { StageDiff } from '../../src/engine/difficulty';
 import { DIFF_BIT } from '../../src/engine/adventure';
-import { autoEquipPlan, equipGear, grantGear, rollGear } from '../../src/engine/gear';
+import { autoEquipPlan, equipGear, grantGear, rollGear, type GearCarry } from '../../src/engine/gear';
 import { GEAR_LEGENDS } from '../../src/data/gear';
 import { createExpedition, playExpedition, type ExpeditionState } from '../../src/engine/expedition';
 import { createRng, nextFloat } from '../../src/engine/rng';
@@ -37,11 +37,11 @@ export const HEAL_ITEM = { id: 'w-battle-potion', effect: 'heal' as const, fract
 export const AID_PET = { id: PETS[0]!.id, level: 10 };
 
 /** 스테이지 하나를 처음부터 끝까지 (게임의 모험 만들기와 같은 재료 — src/ui/app/adventure.ts buildAdventure). 체력 가득 출발, 흡수함 */
-export function runStage(s: SaveData, id: string, seed: number, diff: StageDiff = 'normal', aid: Aid = {}, absorb = true): ExpeditionState {
+export function runStage(s: SaveData, id: string, seed: number, diff: StageDiff = 'normal', aid: Aid = {}, absorb = true, gear: GearCarry | null = loadoutCarry(s)): ExpeditionState {
   const exp = createExpedition({
     factionId: s.factionId, seed, runId: nextRunId(s), hunger: 0, condition: 100, bond: s.nest.bond, rebirths: s.rebirth.count, deck: [],
     build: s.build, evolution: s.evolution, stage: { id, diff }, statBonus: statBonusOf(s).total, hogyokuDamage: hogyokuDamageOfSave(s),
-    tilesLocked: !tilesUnlocked(s), gear: loadoutCarry(s), gearDrops: gearUnlocked(s), gearArmorOnly: !featureUnlocked(s, 'accessory'), weaponDrops: weaponUnlocked(s),
+    tilesLocked: !tilesUnlocked(s), gear, gearDrops: gearUnlocked(s), gearArmorOnly: !featureUnlocked(s, 'accessory'), weaponDrops: weaponUnlocked(s),
     pet: aid.pet ? AID_PET : null, branch: { auto: true },
   });
   const playBattle = (c: CombatState): void => {

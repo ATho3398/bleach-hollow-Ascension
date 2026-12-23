@@ -203,4 +203,4 @@
 | 구간 rebirth · policy · tree — 환생, 흡수 정책, 진화 트리 | `progress.ts` | runRebirth · runPolicy · runTree |
 | 구간 variants · boss1 — 타일 변형, 1단계 보스전 | `variants.ts` | runVariants · runBoss1 |
 
-스토리 난이도를 다시 맞출 때(GDD 6-8·7-16): `scripts/story-sweep.ts`(bodies = 봇 키우기, sweep = 승률 표) → `scripts/story-fit.ts`(A 맞춤) → `scripts/story-rec.ts`(권장 전투력 표) → `scripts/content-sweep.ts`(다른 콘텐츠 표·맞춤) → `scripts/combo-sweep.ts`(전설·칭호·특성 하나씩). 몸 가정은 `scripts/lib/storyBodies.ts`·`storyChain.ts` PROGRESS, 다른 콘텐츠 몸은 `scripts/lib/contentChain.ts`. 진화체끼리 비교는 `scripts/form-sweep.ts`(같은 몸에 진화체만 바꿔 끼움 — `scripts/lib/formSwap.ts`).
+스토리 난이도를 다시 맞출 때(GDD 6-8·7-16): `scripts/story-sweep.ts`(bodies = 봇 키우기, sweep = 승률 표) → `scripts/story-fit.ts`(A 맞춤) → `scripts/power-truth.ts`(전투력 식이 실제 세기와 맞나 — 식을 고치면 권장 표도 다시) → `scripts/story-rec.ts`(권장 전투력 표) → `scripts/content-sweep.ts`(다른 콘텐츠 표·맞춤) → `scripts/combo-sweep.ts`(전설·칭호·특성 하나씩). 몸 가정은 `scripts/lib/storyBodies.ts`·`storyChain.ts` PROGRESS, 다른 콘텐츠 몸은 `scripts/lib/contentChain.ts`. 진화체끼리 비교는 `scripts/form-sweep.ts`(같은 몸에 진화체만 바꿔 끼움 — `scripts/lib/formSwap.ts`).

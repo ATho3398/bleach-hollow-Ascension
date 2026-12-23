@@ -6,7 +6,8 @@
 import { numText } from '../numText';
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type Stats } from '../data/schema';
-import { baseSpawnSecondsOf, defaultCombatParams, playerAttackSecondsOf, playerStatsOf, type CombatParams } from './combat';
+import { baseSpawnSecondsOf, basicShareOf, defaultCombatParams, playerAttackSecondsOf, playerStatsOf, type CombatParams } from './combat';
+import { evadeTotalOf } from './combat/core/counter';
 import { evoMaxHpMultOf } from './combat/evoUnique';
 import { worldRefStat } from './evolution/evolution';
 
@@ -51,18 +52,24 @@ function critExpectOf(p: CombatParams): number {
   return 1 + chance * Math.max(0, p.critMultiplier - 1);
 }
 
-/** 고유 효과(전설·칭호) 어림 몫: 주는 피해 배율 · 받는 피해 배율. 회피는 켜진 확률 그대로 */
+/** 장착 블록 등장 % (GDD 7-6): 기본 블록 몫이 실제로 준 만큼(하한까지) 블록 질이 오른다. 블록 총수가 주는 몫은 이 값에 들어 있어(봇 측정) 블록 간격은 보정 전 값으로 잰다 */
+function blockShareOf(p: CombatParams): { dealt: number; spawnSec: number } {
+  const plain = { ...p, equippedBlockShareBonus: 0 };
+  return { dealt: p.kit ? 1 : 1 + (basicShareOf(plain) - basicShareOf(p)) * CP.attack.blockShareWeight, spawnSec: baseSpawnSecondsOf(plain) };
+}
+
+/** 고유 효과(전설·칭호) 어림 몫: 주는 피해 배율 · 받는 피해 배율. 회피·공격속도는 전투 수치에 이미 실려 있다. 지금 리스크처럼 자꾸 바뀌는 값은 안 본다 */
 function uniqueRatios(p: CombatParams): { dealt: number; taken: number } {
   const u = p.unique;
   if (!u) return { dealt: 1, taken: 1 };
   const U = CP.unique;
   const race = (m: Record<string, number>) => Object.entries(m).reduce((a, [k, v]) => a + v * (U.raceShare[k] ?? 0), 0);
   const match = u.matchup ? Math.max(0, u.matchup.strong - p.strongMultiplier) + Math.max(0, u.matchup.weak - p.weakMultiplier) : 0;
-  const dealt = 1 + u.dealt + race(u.raceDealt) + race(u.raceExtra) + u.lowHp * U.lowHp + (u.hurt ? u.hurt.per * u.hurt.max * U.hurt : 0) + (u.riskLow && u.risk <= u.riskLow.at ? u.riskLow.dealt : 0)
+  const dealt = 1 + u.dealt + race(u.raceDealt) + race(u.raceExtra) + u.lowHp * U.lowHp + (u.hurt ? u.hurt.per * u.hurt.max * U.hurt : 0) + (u.riskLow?.dealt ?? 0) * U.riskLow
     + (u.chainNext?.dealt ?? 0) * U.chainNext + u.evadeNext * U.evadeNext + u.repeat * U.repeat + u.ownShare * U.ownShare + (u.critSpawnSeconds ? U.critSpawn : 0) + match * U.matchup
-    + u.releaseSeconds * U.releaseSecond + Math.max(0, u.voidMult - 1) * U.voidMult;
-  const taken = Math.max(0.05, 1 - race(u.raceTaken) - u.heavyTaken * U.heavy - (u.survive ? U.survive : 0) - u.dodge);
-  return { dealt, taken };
+    + u.releaseSeconds * U.releaseSecond - Math.max(0, u.voidMult - 1) * U.voidMult;
+  const taken = Math.max(0.05, 1 - race(u.raceTaken) - u.heavyTaken * U.heavy - (u.survive ? U.survive : 0));
+  return { dealt: Math.max(MIN_RATIO, dealt), taken };
 }
 
 /** 전투력 세 쪽과 합 (params = 원정 전투와 같은 식으로 만든 전투 수치) */
@@ -72,24 +79,23 @@ export function combatPowerParts(params: Partial<CombatParams>): CombatPowerPart
   const w = worldRefStat();
   const ref = refOf();
   const r = (v: number) => Math.max(MIN_RATIO, v); // 0 이하 비율은 바닥값 (곱셈이라 0 이면 전체가 0)
-  // 공격: 힘·지능 중 큰 쪽 위주 × 치명 기대값 × 피해 증가 × 추가 데미지 × 속성 피해 (+ 붕옥 데미지 = 기본 피해에 더하는 몫)
-  const hi = r(Math.max(st.atk, st.int) / w);
-  const lo = r(Math.min(st.atk, st.int) / w);
-  const statPart = hi ** CP.attack.hiWeight * lo ** (1 - CP.attack.hiWeight);
+  // 공격: 지능(블록) 위주 + 힘(일반 공격) × 치명 기대값 × 피해 증가 × 추가 데미지 × 속성 피해 (+ 붕옥 데미지 = 기본 피해에 더하는 몫)
+  const statPart = r(st.int / w) ** CP.attack.int * r(st.atk / w) ** CP.attack.atk;
   const crit = critExpectOf(p) / ref.crit;
   const uq = uniqueRatios(p);
-  const dealt = (p.attackPowerMultiplier ?? 1) * (p.playerPowerMultiplier ?? 1) * uq.dealt;
+  const blk = blockShareOf(p);
+  const dealt = (p.attackPowerMultiplier ?? 1) * (p.playerPowerMultiplier ?? 1) * uq.dealt * blk.dealt;
   const x = p.extraDamage ?? { basic: 0, block: 0 };
   const extra = 1 + Math.max(0, (x.basic + x.block) / 2);
   const elemMax = Math.max(0, ...Object.values(p.elementDamage ?? {}).map((v) => (Number.isFinite(v) ? v : 0)));
   const elem = 1 + (elemMax / 100) * CP.attack.elementWeight;
   const attack = r(statPart * (crit * dealt * extra * elem + Math.max(0, p.hogyokuDamage ?? 0)));
-  // 체력: 최대 체력 · 방어 · 정신력 (받는 피해 배율은 두 막기 능력치에 곱한다)
-  const taken = Math.max(0.05, (p.damageTakenMultiplier ?? 1) * uq.taken);
+  // 체력: 최대 체력 · 방어 · 정신력 (받는 피해 배율은 두 막기 능력치에 곱한다 — 회피 = 그만큼 덜 맞는 기대값)
+  const taken = Math.max(0.05, (p.damageTakenMultiplier ?? 1) * uq.taken * (1 - Math.min(1, Math.max(0, evadeTotalOf(p)))));
   const H = CP.health;
   const health = r(maxHpOf(p) / ref.hp) ** H.hp * r(st.def / w / taken) ** H.def * r(st.spr / w / taken) ** H.spr;
   // 속도: 기준 간격 ÷ 내 간격
-  const speed = r(ref.atkSec / Math.max(1e-6, playerAttackSecondsOf(p))) ** CP.speed.aspd * r(ref.spawnSec / Math.max(1e-6, baseSpawnSecondsOf(p))) ** CP.speed.bspd;
+  const speed = r(ref.atkSec / Math.max(1e-6, playerAttackSecondsOf(p))) ** CP.speed.aspd * r(ref.spawnSec / Math.max(1e-6, blk.spawnSec)) ** CP.speed.bspd;
   // 세 쪽 가중 기하평균 (중요도 = 지수): 모든 값이 k 배면 전투력도 k 배(선형과 같음), 한쪽만 몰빵하면 덜 오른다
   const W = CP.weights;
   const power = Math.max(0, Math.round(CP.scale * attack ** W.attack * health ** W.health * speed ** W.speed));

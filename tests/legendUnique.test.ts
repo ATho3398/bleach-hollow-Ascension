@@ -8,7 +8,7 @@ import type { EnemyDef } from '../src/data/schema';
 import { TITLES } from '../src/data/titles';
 import { parseUniqueFx, type UniqueFx } from '../src/data/uniqueFx';
 import { changeRisk, type RiskState } from '../src/engine/absorb/risk';
-import { applyInput, BASIC_SKILL_ID, createCombat, drainCombatEvents, step, type Block, type CombatEvent, type CombatParams, type CombatState } from '../src/engine/combat';
+import { applyInput, BASIC_SKILL_ID, createCombat, defaultCombatParams, drainCombatEvents, step, type Block, type CombatEvent, type CombatParams, type CombatState } from '../src/engine/combat';
 import { hasOwnBlock, spawnTableOf } from '../src/engine/combat/combat';
 import { compileUnique, uniqueContext, uniqueDealtMult, uniqueHurtNow, uniqueInvulnerable, uniqueNextNow, uniqueRiskMult } from '../src/engine/combat/legendUnique';
 import { playCombatBot } from '../src/engine/combat/bot';
@@ -299,7 +299,7 @@ describe('칭호 효과 · 전투력', () => {
     applyGearToParams(on, c);
     expect(combatPower(on)).toBeGreaterThan(combatPower(base));
   });
-  it('전설 17개 모두 전투력에 반영된다', () => {
+  it('전설 17개 모두 전투력에 반영된다 — 침영약만 내려간다(폭주 블록 2배 = 봇 승률 −4%p, C.968)', () => {
     for (const l of GEAR_LEGENDS) {
       const base: Partial<CombatParams> = { ...buildCombatParams(newBuild(), 'hollow') };
       const e = newEvolution(1);
@@ -307,8 +307,31 @@ describe('칭호 효과 · 전투력', () => {
       applyEvolutionToParams(base, e, 'hollow');
       const on = structuredClone(base);
       applyGearToParams(on, carryOfItems([{ stats: {}, plus: 0, legend: l.id }]));
-      expect(combatPower(on), l.id).toBeGreaterThan(combatPower(base));
+      if (l.id === 'lg-chinei-yaku') expect(combatPower(on)).toBeLessThan(combatPower(base));
+      else expect(combatPower(on), l.id).toBeGreaterThan(combatPower(base));
     }
+  });
+  it('회피 = 덜 맞는 기대값, 원천과 상관없이 한 번만 · 지금 리스크가 바뀌어도 전투력은 그대로 (C.968)', () => {
+    const p = defaultCombatParams();
+    const base = combatPower(p);
+    expect(combatPower({ ...p, evadeChance: 0.1 })).toBe(combatPower({ ...p, damageTakenMultiplier: 0.9 }));
+    expect(combatPower({ ...p, evadeChance: 0.1 })).toBeGreaterThan(base);
+    const gaiters = [{ kind: 'dodge', pct: 10 }] as UniqueFx[];
+    const on: Partial<CombatParams> = { ...p };
+    applyGearToParams(on, { ...carryOfItems([]), fx: gaiters });
+    expect(combatPower(on)).toBe(combatPower({ ...p, evadeChance: 0.1 })); // 두 번 세지 않는다
+    const cloak = (risk: number) => { const q: Partial<CombatParams> = { ...p }; applyGearToParams(q, { ...carryOfItems([]), fx: [{ kind: 'riskLow', at: 30, pct: 15 }] as UniqueFx[], risk }); return combatPower(q); };
+    expect(cloak(0)).toBe(cloak(80));
+    expect(cloak(80)).toBeGreaterThan(base);
+  });
+  it('장착 블록 등장 %: 장착 칸이 있으면 오르고, 기본 몫 하한을 넘은 몫은 그대로 · 0칸이면 그대로 (C.968)', () => {
+    const sk = (id: string): CombatParams['skills'][number] => ({ id, element: 'fire', category: 'mixed', role: 'attack', family: id, powerInAttacks: 2, chainBonus: null, powerMultiplier: 1 });
+    const p = { ...defaultCombatParams(), skills: [sk('a'), sk('b'), sk('c')] };
+    const at = (v: number) => combatPower({ ...p, equippedBlockShareBonus: v });
+    expect(at(0.05)).toBeGreaterThan(at(0));
+    expect(at(0.1)).toBeGreaterThan(at(0.05));
+    expect(at(0.3)).toBe(at(0.1)); // 15% → 하한 5%
+    expect(combatPower({ ...defaultCombatParams(), equippedBlockShareBonus: 0.1 })).toBe(combatPower(defaultCombatParams()));
   });
   it('같은 시드 전투는 결정적이고 끝까지 돈다 (전설마다)', () => {
     for (const l of GEAR_LEGENDS) {

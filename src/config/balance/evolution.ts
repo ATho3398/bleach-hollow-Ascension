@@ -91,16 +91,19 @@ export const EVOLUTION = {
   /** 전투력 (GDD 8-1·6-8 v6.495, C.764 — 사용자 2026-12-09 "체력이랑 공격쪽 옵션, 속도쪽 옵션 중요도 고려해서 그냥 한눈에 볼 수 있는 스텟", provisional):
    *  최종 능력치·배율을 1단계 기준 몸(난이도 ★1 기준 능력치·기본 전투 수치) 대비 비율로 만든 뒤 가중 기하평균(아래 중요도 = 지수) × scale. 1단계 기준 몸 = scale(1000).
    *  모든 비율이 k 배면 전투력도 k 배(고른 성장은 선형 가중합과 같다) · 한쪽만 몰빵하면 덜 오른다(선형 합은 공격 몰빵이 고른 몸의 1.7배라 바꿈).
-   *  공격 = 힘·지능 중 큰 쪽^hiWeight × 작은 쪽^(1 − hiWeight) × 치명 기대값 × 피해 증가 × 추가 데미지 × 속성 피해(가장 큰 칸 × elementWeight) · 붕옥 데미지
-   *  체력 = 최대 체력^hp × 방어(받는 피해 배율 반영)^def × 정신력^spr · 속도 = 공격 간격 비^aspd × 블록 간격 비^bspd. 모의 전투 없음 — 표시·참고용 */
+   *  공격 = 지능^int × 힘^atk × 치명 기대값 × 피해 증가 × 추가 데미지 × 속성 피해(가장 큰 칸 × elementWeight) × 장착 블록 등장 · 붕옥 데미지
+   *  체력 = 최대 체력^hp × 방어(받는 피해 배율·회피 반영)^def × 정신력^spr · 속도 = 공격 간격 비^aspd × 블록 간격 비^bspd. 모의 전투 없음 — 표시·참고용 */
   combatPower: {
     scale: 1000,
-    weights: { attack: 0.45, health: 0.35, speed: 0.2 },
-    attack: { hiWeight: 0.7, elementWeight: 0.5 },
-    health: { hp: 0.5, def: 0.25, spr: 0.25 },
-    speed: { aspd: 0.5, bspd: 0.5 },
-    /** 고유 효과(전설·칭호)를 늘 도는 몫으로 어림 (GDD 8-1, provisional): 종족 효과 = 그 종족을 만나는 몫, 나머지 = 켜져 있는 시간·효과가 되는 몫 */
-    unique: { raceShare: { hollow: 0.55, shinigami: 0.15, quincy: 0.15, human: 0.15 } as Record<string, number>, lowHp: 0.4, hurt: 0.7, chainNext: 0.3, evadeNext: 0.1, repeat: 0.7, ownShare: 0.2, critSpawn: 0.06, matchup: 0.25, releaseSecond: 0.01, voidMult: 0.05, heavy: 0.35, survive: 0.12 },
+    // C.968: 비중 전부 봇 측정에 맞춤 (scripts/power-truth.ts — 이어 깨기 봇 48명 × 2~8챕터 12스테이지 × 3판, 효과 하나씩 켜고 끈 승률·남은 체력 차). 모든 능력치 +5% = 전투력 +3.9% 를 자로 삼음
+    weights: { attack: 0.33, health: 0.49, speed: 0.18 },
+    /** int = 블록 피해, atk = 일반 공격 피해 (합 1) · elementWeight = 가장 큰 속성 피해 칸 · blockShareWeight = 기본 블록 몫이 1 줄 때(장착 블록 등장 %) 주는 피해 + */
+    attack: { int: 0.65, atk: 0.35, elementWeight: 0.7, blockShareWeight: 1.2 },
+    health: { hp: 0.45, def: 0.17, spr: 0.38 },
+    speed: { aspd: 0.33, bspd: 0.67 },
+    /** 고유 효과(전설·칭호)를 늘 도는 몫으로 어림 (GDD 8-1, provisional): 종족 효과 = 그 종족을 만나는 몫(스토리 2~8챕터는 호로뿐), 나머지 = 봇이 실제로 얻은 이득.
+     *  riskLow = 지금 리스크와 상관없는 정해진 몫 · voidMult 는 빼는 몫(폭주 블록 2배 = 봇 승률 −4%p) */
+    unique: { raceShare: { hollow: 0.8, shinigami: 0.07, quincy: 0.07, human: 0.06 } as Record<string, number>, lowHp: 0.29, hurt: 0.42, chainNext: 0.02, evadeNext: 0.05, repeat: 0.54, ownShare: 0.3, critSpawn: 0.04, matchup: 0.04, releaseSecond: 0.0035, voidMult: 0.13, heavy: 0.11, survive: 0.06, riskLow: 0.67 },
     /** 권장 전투력 비교 색 (GDD 14절): 내 전투력 ÷ 권장 ≥ 1 초록 · ≥ warnAt 노랑 · 그 아래 빨강 */
     warnAt: 0.8,
     /** 전투력이 바뀌면 +/− 숫자가 떠 있는 시간(ms) */
