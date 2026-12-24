@@ -9,12 +9,15 @@ import { towerFloorMultiplier } from '../src/engine/tower';
 const DX = BALANCE.provisional.difficulty;
 
 describe('C.908 ★별 보스 보정', () => {
-  it('★4 보스만 bossEase 를 탄다 — 일반·강적·다른 ★ 보스는 그대로', () => {
-    const n = difficultyEnemyScale(4, 'normal'), b = difficultyEnemyScale(4, 'boss'), e = DX.bossEase[4]!;
-    expect(b.hp).toBeCloseTo(n.hp * e.hp, 9);
-    expect(b.attack).toBeCloseTo(n.attack * e.attack, 9);
-    expect(difficultyEnemyScale(4)).toEqual(n);
-    for (const s of [1, 2, 3]) expect(difficultyEnemyScale(s, 'boss')).toEqual(difficultyEnemyScale(s, 'normal'));
+  it('보스만 bossEase 를 탄다(★2·★4) — 일반·강적·다른 ★ 보스는 그대로', () => {
+    expect(Object.keys(DX.bossEase)).toEqual(['2', '4']); // ★2 = C.979
+    for (const s of [2, 4]) {
+      const n = difficultyEnemyScale(s, 'normal'), b = difficultyEnemyScale(s, 'boss'), e = DX.bossEase[s]!;
+      expect(b.hp).toBeCloseTo(n.hp * e.hp, 9);
+      expect(b.attack).toBeCloseTo(n.attack * e.attack, 9);
+      expect(difficultyEnemyScale(s)).toEqual(n);
+    }
+    for (const s of [1, 3]) expect(difficultyEnemyScale(s, 'boss')).toEqual(difficultyEnemyScale(s, 'normal'));
   });
   it('자유 원정 보스·시험 보스가 같은 보정을 쓴다', () => {
     const boss = getBoss('forest-lord').enemy;
