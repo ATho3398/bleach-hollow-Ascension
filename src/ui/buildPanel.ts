@@ -180,6 +180,8 @@ interface TabCtx {
 }
 
 const sharePct = (x: number): string => `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
+/** 칸 안 짧은 표기 (정수 %) */
+const sharePctShort = (x: number): string => `${Math.round(x * 100)}%`;
 const nameOf = (c: TabCtx, id: string): string => (id === BLANK_ID ? BLANK_BLOCK.name : traitBlockName(c.faction, id, c.tierIndex, c.formId));
 
 /** 이 칸에 놓으면 칸별 등장 확률이 어떻게 되나 (null = 놓을 수 없음·확률 없음) */
@@ -287,7 +289,7 @@ function openTraitDetail(c: TabCtx, id: string, from: SlotCell | null): void {
 }
 
 /** 장착 칸 한 칸 (GDD 8-3): 끼운 블록 · 흐린 노멀 블록 · 빈 블록 · 착용 불가 · 비어 있음 */
-function cellButton(c: TabCtx, view: BlockCell): HTMLElement {
+function cellButton(c: TabCtx, view: BlockCell, flat = false): HTMLElement {
   const { faction, build, state, tierIndex, formId, onChange } = c;
   const cell: SlotCell = { area: 'body', index: view.index };
   const b = h('button', `bha-sgcell bha-sgcell--${view.kind === 'block' || view.kind === 'main' ? 'filled' : view.kind}`);
@@ -305,14 +307,14 @@ function cellButton(c: TabCtx, view: BlockCell): HTMLElement {
   // 등장 확률: 평소 = 이 칸, 놓을 칸을 고르는 중 = 이 칸 지금 → 놓은 뒤
   const share = c.shares?.[view.index];
   const next = held && ok ? sharesIfPlaced(c, view.index, held.id, held.from)?.shares[view.index] : undefined;
-  const shareText = share === undefined || (view.kind === 'empty' && next === undefined) ? '' : next === undefined ? sharePct(share) : `${sharePct(share)} → ${sharePct(next)}`;
+  const shareText = share === undefined || (view.kind === 'empty' && next === undefined) ? '' : next === undefined ? sharePctShort(share) : `${flat && view.id ? '' : sharePctShort(share)}→${sharePctShort(next)}`;
   b.setAttribute('aria-label', `${faction.slotName} ${view.no} 칸 ${label}${view.kind === 'basic' ? ' (기본)' : ''}${view.kind === 'main' ? ' · 진화체 메인 블록(뺄 수 없음)' : ''}${shareText ? ` · 등장 ${shareText}` : ''}`);
   b.append(h('span', 'bha-sgcell__num', view.kind === 'main' ? '' : view.no.replace('번', '')));
   if (view.id) {
     paintElement(b, getTrait(view.id).element);
     b.append(elementDot(getTrait(view.id).element, faction.id), traitBlockTile(faction, view.id) ?? icon(traitIconId(faction, view.id)), h('span', 'bha-sgcell__name', label));
   } else b.append(icon(view.kind === 'locked' ? 'i-lock' : view.kind === 'blank' ? 'i-minus' : 'i-plus'), h('span', 'bha-sgcell__name', ok && view.kind === 'empty' ? '여기에 놓기' : label));
-  const lv = view.id && !(held && ok) ? `${enhanceLevel(build, getTrait(view.id).element)}강` : '';
+  const lv = view.id && !(held && ok) && !flat ? `${enhanceLevel(build, getTrait(view.id).element)}강` : '';
   const small = [lv, view.kind === 'locked' ? '' : shareText].filter(Boolean).join(' · ');
   if (small) b.append(h('small', 'bha-sgcell__enh bha-num', small));
   if (view.kind === 'block' || view.kind === 'blank') b.dataset.drag = 'cell';
@@ -360,10 +362,11 @@ export function traitsTab(faction: FactionConfig, save: SaveData, state: TraitsT
   // 제목 = '블록 장착' (C.648: 사용자 2026-12-05 "슬롯은 뭐야? 특성슬롯임?" — 특성 칸과 다른 블록 칸임을 분명히. 칸 수 = 3 + 진화마다 +1, GDD 8-2)
   const left = panel({ title: '블록 장착', aside: h('span', '', `${faction.slotName} ${cellCountText(build)}`) });
   left.querySelector('.bha-panel__title')?.prepend(icon('i-slot'));
+  let title: HTMLElement = h('h3', 'bha-sgrow__title', `${faction.slotName}`);
   if (state.held) {
     const bar = h('div', 'bha-sgbar');
     bar.append(h('span', '', `‘${nameOf(c, state.held.id)}’을(를) 놓을 칸을 누르세요`), button({ label: '취소', size: 'small', onClick: () => { state.held = null; onChange(); } }));
-    left.append(bar);
+    title = bar; // 제목 자리를 그대로 써서 칸이 아래로 밀리지 않게
   }
   // 칸 배치 = B1 (C.803, 레이아웃 L5 — 사용자 2026-12-10 "블록 b안으로 가는데, 그 진화체 메인블록은 못빼게 하자" → "1번으로 하고, 연결되는 저 선은 필요 없음"):
   // 가운데 큰 메인 칸 + 둘레 서브 칸(1·2 위, 3·4 아래, 5·6 가운데 양옆). 메인 블록이 없는 몸은 가운데가 잠금 칸이고 전부 서브 칸. 잇는 선 없음
@@ -378,12 +381,12 @@ export function traitsTab(faction: FactionConfig, save: SaveData, state: TraitsT
   center.style.gridArea = `1 / 2 / ${rows + 1} / 3`;
   body.append(center);
   subs.forEach((x, i) => {
-    const node = cellButton(c, x);
+    const node = cellButton(c, x, rows === 3); // 납작한 칸은 강화 단계를 빼고 등장 %만
     const [r, col] = ring[i] ?? [rows + 1, 1 + ((i - ring.length) % 3)]; // 둘레가 모자라면 아래 줄
     node.style.gridArea = `${r} / ${col}`;
     body.append(node);
   });
-  left.append(h('h3', 'bha-sgrow__title', `${faction.slotName}`), body);
+  left.append(title, body);
 
   const heldId = state.held?.id ?? null;
   const spare = build.owned.filter((id) => !build.slots.includes(id));
@@ -410,7 +413,7 @@ export function traitsTab(faction: FactionConfig, save: SaveData, state: TraitsT
   if (build.blank === undefined) {
     const owned = hasBlankBlock(save);
     const card = itemCard({
-      id: BLANK_ID, name: BLANK_BLOCK.name, art: blankArt(), foot: owned ? '등장 0%' : '잠김 · 조건 보기',
+      id: BLANK_ID, name: BLANK_BLOCK.name, art: blankArt(), foot: owned ? '등장 0%' : '잠김',
       state: !owned ? 'locked' : heldId === BLANK_ID ? 'worn' : undefined, onClick: () => openBlankDetail(c, null),
     });
     if (owned) {
