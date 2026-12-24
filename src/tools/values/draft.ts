@@ -1,6 +1,7 @@
 // 편집본 (C.976, GDD 17-5): 시작한 파일(start)과 내 편집(mine)을 이 브라우저에 저장한다. 값을 바꾸면 값 나무(PATCH_TREES)에도 바로 얹어 계산 결과가 따라온다.
 import { mergePatch, parsePatch, patchHash, splitPath, writeAt, type PatchDoc, type PatchEntry, type PatchValue } from '../../config/patch/core';
 import { PATCH_TREES } from '../../config/patch/runtime';
+import type { Undo } from '../shared/undo';
 import type { Leaf } from './leaves';
 
 export const DRAFT_KEY = 'bha-patch-draft';
@@ -13,7 +14,7 @@ export class Draft {
   blocked = false;
   private subs = new Set<() => void>();
 
-  constructor(private byPath: ReadonlyMap<string, Leaf>, committed: PatchDoc, private store: Store | null) {
+  constructor(private byPath: ReadonlyMap<string, Leaf>, committed: PatchDoc, private store: Store | null, private undo?: Undo) {
     this.start = committed;
     this.mine = { format: 1, values: { ...committed.values } };
     try {
@@ -32,6 +33,11 @@ export class Draft {
   }
 
   onChange(f: () => void): void { this.subs.add(f); }
+  /** 지금 상태로 돌아올 수 있게 적어 둔다 (key 가 같은 일이 이어지면 한 번으로) */
+  private mark(key: string, label = '값'): void {
+    const was = { format: 1 as const, values: { ...this.mine.values } };
+    this.undo?.push(key, label, () => this.load(was));
+  }
   private put(path: string, v: PatchValue): void {
     const s = splitPath(path);
     const root = s && PATCH_TREES.get(s.tree);
@@ -51,6 +57,7 @@ export class Draft {
   get(l: Leaf): PatchValue { return this.mine.values[l.path]?.v ?? l.base; }
   changed(path: string): boolean { return path in this.mine.values; }
   set(paths: readonly string[], v: PatchValue): void {
+    this.mark(`set ${paths[0]}`);
     for (const p of paths) {
       const l = this.byPath.get(p);
       if (!l || typeof l.base !== typeof v || (typeof v === 'number' && !Number.isFinite(v))) continue;
@@ -62,6 +69,7 @@ export class Draft {
   }
   /** 기본값으로 */
   revert(paths: readonly string[]): void {
+    this.mark('');
     for (const p of paths) {
       const l = this.byPath.get(p);
       delete this.mine.values[p];

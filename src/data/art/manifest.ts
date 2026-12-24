@@ -304,6 +304,8 @@ export function setRuntimeArt(key: string, src: string | null | undefined): void
   if (src === undefined) RUNTIME_ART.delete(key);
   else RUNTIME_ART.set(key, src);
 }
+/** 실행 중 그림 (없으면 undefined, null = 그림 없음) */
+export const runtimeArt = (key: string): string | null | undefined => RUNTIME_ART.get(key);
 export function clearRuntimeArt(): void {
   RUNTIME_ART.clear();
 }

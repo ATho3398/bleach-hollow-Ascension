@@ -2,7 +2,7 @@
 // 엔진 쪽(세이브 분리·전체 해금·값 넣기)은 src/engine/testMode.ts, 테스트 패널 화면은 testModePanel.ts.
 import { countKeyringTap, countTap, loadTestConfig, resolveTestMode, saveTestConfig, setTestFlag, TEST_SPEEDS, TEST_TAPS, type TestConfig, type TestSpeed } from '../engine/testMode';
 import { patchCount } from '../config/patch/runtime';
-import { endPatchTry, patchTryOn } from '../config/patch/tryout';
+import { endPatchTry, patchTryOn, tryExtra } from '../config/patch/tryout';
 import { versionLabel } from '../version';
 import { DEFAULT_WEAPON_LOOK, resolveWeaponLook, type WeaponLook } from '../engine/weaponLook';
 import { button, el } from './bha/dom';
@@ -55,7 +55,7 @@ function mountBand(): void {
   band.setAttribute('aria-label', '테스트 모드 — 따로 된 테스트 세이브를 쓰는 중');
   if (patchTryOn()) {
     band.classList.add('is-try');
-    band.textContent = `툴에서 고친 값 ${patchCount}개 적용 중`;
+    band.textContent = `툴에서 고친 값 ${patchCount + tryExtra.n}개 적용 중`;
     band.setAttribute('aria-label', '패치 툴에서 고친 값으로 해보는 중 — 따로 된 테스트 세이브를 쓴다');
     const off = el('button', 'bha-testband__off', '끄기');
     off.type = 'button';

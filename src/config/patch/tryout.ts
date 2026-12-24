@@ -9,6 +9,9 @@ export const TRY_DOC_KEY = 'bha-patch-try';
 export const TRY_TAB_KEY = 'bha-patch-try-tab';
 export const TRY_PARAM = 'patchtry';
 
+/** 해보기에 걸린 배치·그림 수 (띠 숫자) */
+export const tryExtra = { n: 0 };
+
 let on: boolean | null = null;
 
 export function patchTryOn(): boolean {

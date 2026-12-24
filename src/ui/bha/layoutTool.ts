@@ -1,23 +1,24 @@
-// UI 배치 도구 (GDD 175장, 개발 전용): 배포 사이트 주소 뒤 `?layout` 으로 연다(게임 메뉴엔 없음). 사용자는 안드로이드 크롬 폰으로 쓴다.
-// 화면은 게임과 같은 기기 틀(844×390 기준) 안에 **실제 게임 화면 코드**(roomView·worldMapView·marketView)를 보기용 세이브로 그려, 보이는 그대로 편집한다.
-// 편집 = 물건 끌어 옮기기·크기·이름·아이콘/그림·배경·숨기기·새 물건(아이콘만). 결과는 이 브라우저(localStorage)에 저장되고,
-// [미리보기 켜기]면 같은 브라우저로 게임을 열 때 편집본이 적용된다. [내보내기] = 파일 하나(.json, 올린 그림은 data URL) — 대화에 올리면 코딩 세션이 게임 데이터에 반영한다.
-import { artUrls, clearRuntimeArt } from '../../data/art/manifest';
+// UI 배치 화면 (GDD 175장 → C.978 17-5): 패치 툴 [UI 배치] 탭 안에 뜬다 (tools/layout.html). 게임은 이 파일을 싣지 않는다.
+// 게임과 같은 기기 틀(844×390 기준) 안에 **실제 게임 화면 코드**(roomView·worldMapView·marketView)를 보기용 세이브로 그려, 보이는 그대로 편집한다.
+// 편집 = 물건 끌어 옮기기·크기·이름·아이콘/그림·배경·숨기기·새 물건(아이콘만). 저장·되돌리기·해보기·반영은 툴(LayoutHost)이 다른 탭과 같은 방식으로 한다.
+import { artUrls, clearRuntimeArt, setRuntimeArt } from '../../data/art/manifest';
 import { FACTIONS, getFaction } from '../../data/factions';
 import { ROOMS } from '../../data/rooms';
 import type { FactionConfig } from '../../engine/faction';
 import { newSaveData, type SaveData } from '../../game';
 import { PATCH_LABEL } from '../../version';
-import { onUpdateReady, restartToLatest } from '../../pwa';
 import { marketView } from '../marketView';
 import { roomView, type RoomHandlers } from '../roomView';
 import { worldMapView } from '../worldMapView';
 import type { Device } from './device';
 import { button, el, icon } from './dom';
 import {
-  addExtra, addRoom, applyLooks, applySceneEdit, customSceneId, deleteRoom, duplicateRoom, ROOM_ITEM_PROPS, sceneArtKeys, toggleRoomProp, draftHasEdits, editItem, emptyScene, exportFile, layoutScenes, loadDraft, normalizeDraft, pruneLooks, removeExtra, resolveScene, saveDraft,
+  addExtra, addRoom, applyLooks, applySceneEdit, customSceneId, deleteRoom, duplicateRoom, ROOM_ITEM_PROPS, sceneArtKeys, toggleRoomProp, draftHasEdits, editItem, emptyScene, layoutScenes, normalizeDraft, removeExtra, resolveScene, runtimeUrl,
   type LayoutDraft, type LayoutItem, type LayoutSceneDef, type ResolvedScene,
 } from './layoutDraft';
+import { exportFile, layoutPics } from './layoutFile';
+import { PATCH_TREES } from '../../config/patch/runtime';
+import { readAt, splitPath, writeAt, type PatchValue } from '../../config/patch/core';
 import { layoutOnFloor, PROP_ICON } from './room';
 import { bgBox, floorPolyPx } from './roomFloor';
 import { marketOf, roomOf, worldMapOf, SCENE_VIEW_ZOOM, type RoomFloorConfig, type SceneView } from '../../engine/faction';
@@ -153,15 +154,42 @@ function pickFile(accept: string): Promise<File | null> {
   });
 }
 
-export function mountLayoutTool(host: HTMLElement): void {
-  document.title = 'UI 배치 도구 · 블리치 할로우 어센션';
-  let draft: LayoutDraft = loadDraft();
+/** 툴이 배치 화면에 주는 것 (같은 주소의 바깥 화면이 넘긴다) */
+export interface LayoutHost {
+  /** 지금 편집본 (사본) */
+  draft(): LayoutDraft;
+  /** 저장. 저장 공간이 모자라면 false */
+  save(d: LayoutDraft, label: string): boolean;
+  /** 종족 설정에 적힌 이름은 수치·문구와 같은 자리에 고친다. 거기서 못 고치는 칸이면 false */
+  rename(factionId: string, namePath: string, name: string): boolean;
+  /** 수치·문구 탭에서 고친 값 (경로 → 값) — 이름이 같이 보이게 */
+  values(): Record<string, PatchValue>;
+  /** 예전에 쓰던 그림 고르기 (data URL). 안 고르면 null */
+  oldPic(artKey: string, name: string): Promise<string | null>;
+  /** 방금 올려 아직 배포본에 없는 그림 */
+  sent: ReadonlyMap<string, string>;
+}
+/** 배치 화면이 툴에 주는 것 */
+export interface LayoutFrame { open(sceneId: string): void; refresh(): void }
+
+export function mountLayoutTool(host: HTMLElement, tool: LayoutHost): LayoutFrame {
+  let draft: LayoutDraft = tool.draft();
   /** 장면 목록 = 종족 장면 + 새 방 (새 방은 만들고 지울 때마다 바뀐다) */
   const scenesNow = () => layoutScenes(FACTIONS, draft);
-  // 옛 도구가 남긴, 지금 어느 물건도 안 쓰는 그림(예: 둥지·대원실이 함께 덮던 공통 키 prop.home) 정리 (C.272)
-  const pruned = pruneLooks(draft, FACTIONS);
-  if (pruned.length) saveDraft(draft);
-  let undo: string | null = null;
+  /** 수치·문구 탭에서 고친 이름을 이 화면의 종족 설정에도 얹는다 (뺀 것은 처음 값으로) */
+  const base0 = new Map<string, PatchValue>();
+  const applyValues = () => {
+    const put = (path: string, v: PatchValue) => {
+      const at = splitPath(path);
+      const root = at && PATCH_TREES.get(at.tree);
+      if (!at || !root) return;
+      if (!base0.has(path)) base0.set(path, readAt(root, at.segs) ?? v);
+      writeAt(root, at.segs, v);
+    };
+    for (const [p, v] of base0) put(p, v);
+    for (const [p, v] of Object.entries(tool.values())) put(p, v);
+  };
+  applyValues();
   let sceneId = scenesNow()[0]!.id;
   let picked: string | null = null;
   let showIcons = false;
@@ -174,7 +202,6 @@ export function mountLayoutTool(host: HTMLElement): void {
 
   // ── 머리: 제목 · 장면 고르기 ──
   const head = el('header', 'bha-ltool__head');
-  const title = el('h1', 'bha-ltool__title', 'UI 배치 도구');
   const sel = el('select', 'bha-ltool__select');
   sel.setAttribute('aria-label', '장면');
   /** 장면 고르기 칸: 새 방이 생기고 없어질 때마다 다시 채운다 */
@@ -193,7 +220,7 @@ export function mountLayoutTool(host: HTMLElement): void {
   };
   // 새 방 만들기 (GDD 17절, C.432): 이름 → 빈 방(물건 없음, 배경 = 지금 보기 종족의 방 배경). 게임에는 아직 안 잇는다
   const newRoomBtn = button({ label: '새 방', icon: 'i-plus', size: 'small', onClick: () => {
-    const name = prompt('새 방 이름 (용도는 나중에 — 게임에는 아직 안 나온다)', '')?.trim();
+    const name = prompt('새 방 이름 (게임에는 아직 안 나옵니다)', '')?.trim();
     if (name === undefined) return;
     const base = def().factionId;
     commit(() => {
@@ -201,10 +228,10 @@ export function mountLayoutTool(host: HTMLElement): void {
       sceneId = customSceneId(key);
       picked = null;
       bgMode = false;
-    }, '빈 방을 만들었다 — 아래 [방 설정]에서 배경·물건을 고른다');
+    }, '빈 방을 만들었습니다. 아래 [방 설정]에서 배경과 물건을 고르세요.');
   } });
   newRoomBtn.dataset.newRoom = '';
-  head.append(title, sel, newRoomBtn, el('span', 'bha-ltool__note', `개발 전용 · ${PATCH_LABEL}`));
+  head.append(sel, newRoomBtn);
 
   // ── 기기 틀 + 게임 화면 ──
   const stage = el('div', 'bha-ltool__stage');
@@ -220,16 +247,6 @@ export function mountLayoutTool(host: HTMLElement): void {
   const status = el('p', 'bha-ltool__status');
   status.setAttribute('role', 'status');
   const say = (t: string) => (status.textContent = t);
-  // 새 버전 (C.419): 게임의 '새 버전' 창은 기기 틀 안에 뜨는데 이 도구엔 그 틀이 없어, 폰에 받아 둔 옛 도구가 계속 열렸다 — 머리 줄에 버튼으로.
-  // 편집본은 바꿀 때마다 저장돼 있어 바로 다시 열어도 잃는 것 없음
-  onUpdateReady(() => {
-    if (head.querySelector('[data-ltool-update]')) return;
-    const up = button({ label: '새 버전 — 다시 열기', icon: 'i-loop', size: 'small', variant: 'primary', onClick: () => restartToLatest() });
-    up.dataset.ltoolUpdate = '';
-    head.append(up);
-    say('새 버전이 나왔다 — 위 [새 버전 — 다시 열기] 를 누르면 최신 도구로 다시 열린다 (편집본은 그대로)');
-  });
-
   const tools = el('div', 'bha-ltool__row');
   const panel = el('section', 'bha-ltool__panel');
   /** 새 방 설정 칸 (새 방을 고른 동안만): 이름·복제·삭제 · 보기 종족 · 배경 · 놓을 물건 */
@@ -245,13 +262,12 @@ export function mountLayoutTool(host: HTMLElement): void {
   };
   const pristine = (): FactionConfig => getFaction(def().factionId);
 
-  /** 바꾸기 한 번 = 되돌리기 1단계 저장 → 바꿈 → 저장 → 다시 그림 */
-  const commit = (fn: () => void, msg?: string) => {
-    undo = JSON.stringify(draft);
+  /** 바꾸기 한 번 = 바꿈 → 툴에 저장(되돌리기도 거기 쌓인다) → 다시 그림 */
+  const commit = (fn: () => void, msg = '저장했습니다') => {
     fn();
-    const ok = saveDraft(draft);
+    const ok = tool.save(draft, '배치');
     render();
-    say(ok ? (msg ?? '저장했다') : '저장 공간이 꽉 찼다 — 올린 그림이 너무 크다(작은 파일로 다시)');
+    say(ok ? msg : '저장 공간이 꽉 찼습니다. 올린 그림이 너무 큽니다. 작은 파일로 다시 넣어 주세요.');
   };
 
   // ── 게임 화면 그리기 (사본 종족 설정에 편집 적용) ──
@@ -262,6 +278,8 @@ export function mountLayoutTool(host: HTMLElement): void {
     restoreRooms(); // 방 목록 장면의 편집은 방 목록 객체에 써 넣으므로 그리기마다 처음 값에서 다시 (안 그러면 '처음으로'가 안 먹는다)
     applySceneEdit(d, f, draft.scenes[d.id]);
     applyLooks(draft, iconTable());
+    const now = layoutPics(draft);
+    for (const [k, url] of tool.sent) if (!now.has(k) && draft.looks[k]?.art === undefined) setRuntimeArt(k, runtimeUrl(url));
     applyTheme(f);
     // 방 목록의 방(room@<방 키>, C.432): 보기용 세이브는 초월자 트랙이 아니라 그 방을 안 고르므로, 사본 종족 방을 그 방(roomOf + 방 키)으로 바꿔 실제 방 화면으로 그린다
     const roomKey = d.kind.kind.startsWith('room@') ? d.kind.kind.slice('room@'.length) : null;
@@ -379,7 +397,7 @@ export function mountLayoutTool(host: HTMLElement): void {
       input.onchange = () => setView(val(), `배경 ${label} ${fmt(Number(input.value))}`);
       row(el('span', 'bha-ltool__label', label), input, out);
     };
-    row(el('strong', 'bha-ltool__label', '배경 맞추기'), el('span', 'bha-ltool__note', '장면 빈 곳을 손가락으로 끌면 배경이 움직인다. 바닥(점선)도 그림을 따라간다'));
+    row(el('strong', 'bha-ltool__label', '배경 맞추기'), el('span', 'bha-ltool__note', '장면 빈 곳을 끌면 배경이 움직입니다. 바닥(점선)도 따라갑니다.'));
     range('확대', 'zoom', SCENE_VIEW_ZOOM.min, SCENE_VIEW_ZOOM.max, 0.01, (n) => `×${n.toFixed(2)}`);
     range('가로', 'x', 0, 100, 0.1, (n) => n.toFixed(1));
     range('세로', 'y', 0, 100, 0.1, (n) => n.toFixed(1));
@@ -388,7 +406,7 @@ export function mountLayoutTool(host: HTMLElement): void {
       button({ label: '배경 보기 처음으로', icon: 'i-return', size: 'small', disabled: !ed?.bgView, onClick: () => commit(() => delete draft.scenes[sceneId]!.bgView, '배경 보기를 처음 값으로') }),
       button({ label: '닫기', icon: 'i-close', size: 'small', onClick: () => { bgMode = false; render(); } }),
     );
-    row(el('span', 'bha-ltool__note', '확대 1 = 장면을 꽉 채우는 크기(원래), 가로·세로 50 = 가운데. 바뀐 값은 게임 데이터 floor.view 로 반영된다'));
+    row(el('span', 'bha-ltool__note', '확대 1은 장면을 꽉 채우는 크기, 가로·세로 50은 가운데입니다.'));
     panel.replaceChildren(...rows);
   }
 
@@ -470,7 +488,7 @@ export function mountLayoutTool(host: HTMLElement): void {
     if (bgMode) return drawBgPanel();
     const i = resolved?.items.find((x) => x.key === picked);
     if (!i) {
-      panel.replaceChildren(el('p', 'bha-ltool__note', '물건을 손가락으로 누르면 고르고, 끌면 옮긴다. 위 물건 목록에서도 고를 수 있다(숨긴 물건 포함).'));
+      panel.replaceChildren(el('p', 'bha-ltool__note', '물건을 누르면 고르고, 끌면 옮깁니다. 숨긴 물건은 위 목록에서 고릅니다.'));
       return;
     }
     const nameIn = el('input', 'bha-ltool__input');
@@ -481,7 +499,9 @@ export function mountLayoutTool(host: HTMLElement): void {
     nameIn.setAttribute('aria-label', '이름');
     nameIn.onchange = () => {
       const v = nameIn.value.trim();
-      if (v) commit(() => editItem(draft, sceneId, i.key, { name: v }), `이름 → ${v}`);
+      if (!v || v === i.name) return;
+      if (i.namePath && tool.rename(def().factionId, i.namePath, v)) return refresh(`이름 → ${v}`);
+      commit(() => editItem(draft, sceneId, i.key, { name: v }), `이름 → ${v}`);
     };
     // 크기: 끄는 동안 그 물건만 바로 바꾸고, 놓으면 저장
     const scaleOut = el('output', 'bha-ltool__value', `×${i.spot.scale.toFixed(2)}`);
@@ -521,6 +541,7 @@ export function mountLayoutTool(host: HTMLElement): void {
     row(
       button({ label: '아이콘 고르기', icon: i.icon, size: 'small', on: showIcons, onClick: () => { showIcons = !showIcons; drawPanel(); } }),
       button({ label: '그림 올리기', icon: 'i-plus', size: 'small', onClick: () => void uploadArt(i) }),
+      ...(i.extra ? [] : [button({ label: '예전 그림', icon: 'i-timer', size: 'small', onClick: () => void tool.oldPic(i.artKey, i.name).then((url) => { if (url) commit(() => (draft.looks[i.artKey] = { ...draft.looks[i.artKey], art: url }), `${i.name} 예전 그림`); }) })]),
       ...(look || ex?.art ? [button({ label: '원래 그림', icon: 'i-return', size: 'small', onClick: () => resetLook(i) })] : []),
     );
     row(
@@ -576,21 +597,13 @@ export function mountLayoutTool(host: HTMLElement): void {
   function drawTools(): void {
     const ed = draft.scenes[sceneId];
     tools.replaceChildren(
-      button({ label: '되돌리기', icon: 'i-return', size: 'small', disabled: undo === null, onClick: () => {
-        if (undo === null) return;
-        draft = normalizeDraft(JSON.parse(undo));
-        undo = null;
-        saveDraft(draft);
-        render();
-        say('한 단계 되돌렸다');
-      } }),
       button({ label: '새 물건', icon: 'i-special', size: 'small', onClick: () => {
-        const name = prompt('새 물건 이름 (기능은 나중에 — 게임에서 누르면 준비 중)', '')?.trim();
+        const name = prompt('새 물건 이름 (게임에서 누르면 [준비 중]만 나옵니다)', '')?.trim();
         if (name === undefined) return;
         commit(() => {
           const x = addExtra(draft, sceneId, name ?? '', 'i-special', resolved?.items.map((i) => i.key) ?? []);
           picked = x.id;
-        }, '새 물건을 장면 왼쪽 앞에 놓았다 — 끌어서 옮긴다');
+        }, '새 물건을 장면 왼쪽 앞에 놓았습니다. 끌어서 옮기세요.');
       } }),
       button({ label: '배경 맞추기', icon: 'i-frame', size: 'small', on: bgMode, onClick: () => { bgMode = !bgMode; if (bgMode) picked = null; render(); } }),
       button({ label: '배경 바꾸기', icon: 'i-plus', size: 'small', onClick: async () => {
@@ -599,32 +612,30 @@ export function mountLayoutTool(host: HTMLElement): void {
         const { url, note } = await prepareImage(file, 'bg');
         commit(() => ((draft.scenes[sceneId] ??= emptyScene()).bg = url), `배경 → ${note}`);
       } }),
-      ...(ed?.bg ? [button({ label: '원래 배경', icon: 'i-return', size: 'small', onClick: () => commit(() => delete draft.scenes[sceneId]!.bg, '원래 배경으로') })] : []),
+      ...(ed?.bg || ed?.bgArt ? [button({ label: '원래 배경', icon: 'i-return', size: 'small', onClick: () => commit(() => { delete draft.scenes[sceneId]!.bg; delete draft.scenes[sceneId]!.bgArt; }, '원래 배경으로') })] : []),
       button({ label: '이 장면 처음으로', icon: 'i-broken', size: 'small', variant: 'danger', disabled: !ed, onClick: () => {
-        if (!confirm('이 장면의 편집을 모두 지우고 게임 데이터 값으로 돌린다. (공통 그림·아이콘은 그대로)')) return;
-        commit(() => { delete draft.scenes[sceneId]; picked = null; }, '이 장면을 처음 값으로 돌렸다');
+        if (!confirm('이 장면을 툴로 고치기 전 처음 배치로 돌립니다. 두 종족이 같이 쓰는 그림·아이콘은 그대로입니다.')) return;
+        commit(() => { delete draft.scenes[sceneId]; picked = null; }, '이 장면을 처음 배치로 돌렸습니다.');
       } }),
     );
   }
 
-  // ── 아래 줄: 미리보기 · 게임 열기 · 내보내기 · 불러오기 · 전부 초기화 ──
+  // ── 아래 줄: 파일로 저장 · 불러오기 · 전부 처음으로 ──
   function drawFoot(): void {
     foot.replaceChildren(
-      button({ label: draft.preview ? '미리보기 끄기' : '미리보기 켜기', icon: 'i-check', size: 'small', on: draft.preview, onClick: () => commit(() => (draft.preview = !draft.preview), draft.preview ? '미리보기 끔' : '미리보기 켬 — 이 브라우저로 게임을 열면 편집본이 보인다') }),
-      button({ label: '게임 열기', icon: 'i-loop', size: 'small', onClick: () => (location.href = location.pathname) }),
-      button({ label: '내보내기', icon: 'i-deck', size: 'small', variant: 'primary', disabled: !draftHasEdits(draft), onClick: exportNow }),
-      button({ label: '불러오기', icon: 'i-plus', size: 'small', onClick: async () => {
+      button({ label: '파일로 저장', icon: 'i-deck', size: 'small', disabled: !draftHasEdits(draft), onClick: exportNow }),
+      button({ label: '파일 불러오기', icon: 'i-plus', size: 'small', onClick: async () => {
         const file = await pickFile('application/json,.json');
         if (!file) return;
         try {
           const d = normalizeDraft(JSON.parse(await file.text()));
           commit(() => (draft = d), `불러옴: ${file.name}`);
         } catch {
-          say('이 파일은 배치 도구 파일이 아니다');
+          say('이 파일은 배치 파일이 아닙니다.');
         }
       } }),
-      button({ label: '전부 초기화', icon: 'i-broken', size: 'small', variant: 'danger', onClick: () => {
-        if (!confirm('모든 장면의 편집·올린 그림과 새 방을 지운다. (먼저 내보내기를 권함)')) return;
+      button({ label: '전부 처음으로', icon: 'i-broken', size: 'small', variant: 'danger', onClick: () => {
+        if (!confirm('모든 장면을 툴로 고치기 전 처음 배치로 돌립니다. 올린 그림과 새 방도 빠집니다.')) return;
         commit(() => { draft = { ...draft, scenes: {}, looks: {}, rooms: {} }; picked = null; }, '전부 처음 값으로');
       } }),
     );
@@ -642,7 +653,7 @@ export function mountLayoutTool(host: HTMLElement): void {
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    say(`내보냄: ${a.download} (${Math.round(text.length / 1024)}KB) — 이 파일을 대화에 올리면 게임 데이터에 반영한다`);
+    say(`내보냄: ${a.download} (${Math.round(text.length / 1024)}KB) `);
   }
 
   /** 새 방 설정 칸 (GDD 17절 '새 방 만들기', C.432) */
@@ -659,7 +670,7 @@ export function mountLayoutTool(host: HTMLElement): void {
     };
     row(
       el('strong', 'bha-ltool__label', '방 설정'),
-      el('span', 'bha-ltool__note', `${cr.name} · 키 ${key} · 게임에는 아직 안 나온다(용도를 알려 주면 연결)`),
+      el('span', 'bha-ltool__note', `${cr.name} · 키 ${key} · 게임에는 아직 안 나옵니다. AI 세션에 용도를 알려 주면 이어집니다.`),
     );
     row(
       button({ label: '이름 바꾸기', icon: 'i-settings', size: 'small', onClick: () => {
@@ -672,7 +683,7 @@ export function mountLayoutTool(host: HTMLElement): void {
         if (nk) sceneId = customSceneId(nk);
       }, `${cr.name} 복제`) }),
       button({ label: '방 삭제', icon: 'i-broken', size: 'small', variant: 'danger', onClick: () => {
-        if (!confirm(`'${cr.name}' 방을 지운다. (자리·배경·새 물건도 같이)`)) return;
+        if (!confirm(`'${cr.name}' 방을 지웁니다. 자리·배경·새 물건도 같이 없어집니다.`)) return;
         commit(() => { deleteRoom(draft, key); sceneId = scenesNow()[0]!.id; picked = null; }, `${cr.name} 지움`);
       } }),
     );
@@ -701,7 +712,7 @@ export function mountLayoutTool(host: HTMLElement): void {
     bgSel.value = cr.sceneArt;
     bgSel.onchange = () => commit(() => (draft.rooms[key]!.sceneArt = bgSel.value), `배경 → ${bgSel.value}`);
     row(el('span', 'bha-ltool__label', '보기 종족'), baseSel, el('span', 'bha-ltool__label', '배경'), bgSel);
-    if (draft.scenes[customSceneId(key)]?.bg) row(el('span', 'bha-ltool__note', '올린 배경 그림이 위 목록보다 먼저 보인다 ([원래 배경] 으로 끄기)'));
+    if (draft.scenes[customSceneId(key)]?.bg || draft.scenes[customSceneId(key)]?.bgArt) row(el('span', 'bha-ltool__note', '올린 배경 그림이 먼저 보입니다. [원래 배경]으로 끕니다.'));
     // 놓을 물건: 방 물건 목록에서 넣기·빼기 (넣으면 보기 종족 방의 자리에서 시작 — 끌어 옮긴다)
     const names = roomOf(getFaction(cr.base)).props as Record<string, string>;
     row(
@@ -711,13 +722,21 @@ export function mountLayoutTool(host: HTMLElement): void {
         const b = button({ label: names[p] ?? p, icon: PROP_ICON[p as keyof typeof PROP_ICON] ?? 'i-special', size: 'small', on, onClick: () => commit(() => {
           const now = toggleRoomProp(draft, key, p);
           picked = now ? p : null;
-        }, on ? `${names[p] ?? p} 뺌` : `${names[p] ?? p} 놓음 — 끌어서 옮긴다`) });
+        }, on ? `${names[p] ?? p} 뺌` : `${names[p] ?? p} 놓음 — 끌어서 옮기세요`) });
         b.dataset.roomProp = p;
         return b;
       }),
     );
-    row(el('span', 'bha-ltool__note', '목록에 없는 새 물건(아이콘만)은 위 [새 물건]. 배경 그림 올리기·확대·위치는 위 [배경 바꾸기]·[배경 맞추기]'));
+    row(el('span', 'bha-ltool__note', '목록에 없는 것은 위 [새 물건], 배경 그림은 [배경 바꾸기]·[배경 맞추기]로 고칩니다.'));
     roomPanel.replaceChildren(...rows);
+  }
+
+  /** 툴 쪽에서 바뀌었다 (되돌리기·버리기·이름) */
+  function refresh(msg?: string): void {
+    draft = tool.draft();
+    applyValues();
+    render();
+    if (msg) say(msg);
   }
 
   function render(): void {
@@ -740,6 +759,14 @@ export function mountLayoutTool(host: HTMLElement): void {
   dev.view.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
   render();
   fit();
-  say(pruned.length ? `옛 공통 그림 정리: ${pruned.join(', ')} — 홈 그림은 이제 종족마다 따로 올린다` : draftHasEdits(draft) ? `저장된 편집본을 열었다${draft.preview ? ' · 미리보기 켜짐' : ''}` : '물건을 끌어 옮겨 보자. 바뀐 것은 이 브라우저에 바로 저장된다');
+  say('물건을 끌어 옮기세요. 바뀐 것은 이 브라우저에 바로 저장됩니다.');
+  return {
+    open(id) {
+      if (!scenesNow().some((s) => s.id === id)) return;
+      sceneId = id;
+      picked = null;
+      refresh();
+    },
+    refresh: () => refresh(),
+  };
 }
-

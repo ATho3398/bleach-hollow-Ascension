@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { applyTo, parsePatch, PATCH_PATH, type PatchDoc } from '../../src/config/patch/core';
 import { PATCH_TREES } from '../../src/config/patch/runtime';
+import { FACTIONS } from '../../src/data/factions';
+import { LAYOUT_PATH, layoutErrors, parseLayout } from '../../src/ui/bha/layoutFile';
 import { collectLeaves, loadAllTrees } from '../../src/tools/values/leaves';
 import { checkDoc } from '../../src/tools/values/rules';
 
@@ -20,6 +22,14 @@ for (const [id, tree] of PATCH_TREES) applyTo(id, tree, doc.values);
 const issues = checkDoc(doc, { leaves, byPath });
 for (const i of issues) console.log(`::${i.level === 'block' ? 'error' : 'warning'} file=${PATCH_PATH}::${i.path ? `${i.path} — ` : ''}${i.text}`);
 for (const [p, e] of moved) console.log(`::warning file=${PATCH_PATH}::${p} — 코드 기본값이 ${JSON.stringify(e.base)} → ${JSON.stringify(byPath.get(p)!.base)} 로 바뀜(툴 값 ${JSON.stringify(e.v)} 가 쓰인다)`);
-const blocks = issues.filter((i) => i.level === 'block').length;
-console.log(`패치 ${Object.keys(doc.values).length}줄 · 막음 ${blocks} · 경고 ${issues.length - blocks + moved.length}`);
+// UI 배치 파일 (C.978): 모양이 틀리거나 없는 장면·물건을 가리키면 막는다
+let spotBad: string[];
+try {
+  spotBad = layoutErrors(parseLayout(readFileSync(LAYOUT_PATH, 'utf8')), FACTIONS);
+} catch (e) {
+  spotBad = [`배치 파일을 읽을 수 없습니다 — ${e instanceof Error ? e.message : String(e)}`];
+}
+for (const t of spotBad) console.log(`::error file=${LAYOUT_PATH}::${t}`);
+const blocks = issues.filter((i) => i.level === 'block').length + spotBad.length;
+console.log(`패치 ${Object.keys(doc.values).length}줄 · 막음 ${blocks} · 경고 ${issues.filter((i) => i.level !== 'block').length + moved.length}`);
 if (blocks) process.exit(1);

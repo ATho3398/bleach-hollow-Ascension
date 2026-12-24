@@ -16,14 +16,16 @@ export const LAYOUT_STORE_KEY = 'bha.layoutTool.v1';
 
 /** 원래 물건 하나의 편집 (안 바꾼 값은 비움) */
 export interface ItemEdit { x?: number; y?: number; scale?: number; name?: string; hidden?: boolean }
-/** 새 물건 (그림은 올린 파일의 data URL) */
+/** 새 물건 (그림은 올린 파일의 data URL, 게임에 올라간 뒤에는 그림 키) */
 export interface ExtraDraft { id: string; name: string; icon: string; art?: string; x: number; y: number; scale: number; hidden?: boolean }
 /** 장면 하나의 편집 */
 export interface SceneEdit {
   items: Record<string, ItemEdit>;
   extras: ExtraDraft[];
-  /** 배경 그림 data URL */
+  /** 새로 올린 배경 그림 data URL (게임에 반영하면 bgArt 로 바뀐다) */
   bg?: string;
+  /** 게임에 올라간 배경 그림 키 (C.978) */
+  bgArt?: string;
   /** 배경 확대·위치 (C.275) — 게임 데이터 <장면>.floor.view */
   bgView?: SceneView;
 }
@@ -47,8 +49,6 @@ export interface CustomRoom {
 
 export interface LayoutDraft {
   v: 1;
-  /** 같은 브라우저로 게임을 열 때 편집본을 미리 적용 (GDD 175장 4) */
-  preview: boolean;
   scenes: Record<string, SceneEdit>;
   /** 그림 키(prop.<물건>) → 모양 */
   looks: Record<string, PropLook>;
@@ -56,7 +56,7 @@ export interface LayoutDraft {
   rooms: Record<string, CustomRoom>;
 }
 
-export const emptyDraft = (): LayoutDraft => ({ v: 1, preview: false, scenes: {}, looks: {}, rooms: {} });
+export const emptyDraft = (): LayoutDraft => ({ v: 1, scenes: {}, looks: {}, rooms: {} });
 export const emptyScene = (): SceneEdit => ({ items: {}, extras: [] });
 
 /** 그림 파일(목록·파일 규칙)이 있나 — 도구가 건 실행 중 그림은 빼고 본다 (매니페스트 사본을 넘기면 실행 중 그림을 안 본다) */
@@ -76,10 +76,12 @@ export interface LayoutItem {
   /** 이름을 이 장면에서 고칠 수 있나 + 어디에 쓰이나 (안내 한 줄) */
   nameNote: string;
   nameEditable: boolean;
+  /** 이름이 적힌 종족 설정 칸 — 패치로 고칠 수 있으면 배치 파일 대신 그쪽에 적는다 (C.978) */
+  namePath?: string;
 }
 
 /** 게임 데이터에서 읽은 원래 물건 */
-export interface BaseItem { key: string; name: string; spot: PropSpot; artKey: string; fallbackArt?: string; nameNote: string; nameEditable: boolean }
+export interface BaseItem { key: string; name: string; spot: PropSpot; artKey: string; fallbackArt?: string; nameNote: string; nameEditable: boolean; namePath?: string }
 
 /** 장면 종류: 종족 설정에서 읽고(read), 미리보기 때 종족 설정에 써 넣는다(write) */
 export interface LayoutKind {
@@ -118,6 +120,9 @@ function roomKind(def: RoomDef): LayoutKind {
   };
 }
 
+/** 월드맵 장소 이름이 적힌 종족 설정 칸 */
+const WORLD_NAME_PATH: Record<string, string> = { home: 'nestName', market: 'market/name', rank: 'rankBattleName', adventure: 'worldmap/adventureName', tower: 'specialDungeon/name', spa: 'worldmap/spaName' };
+
 /** 장면 종류 목록 — 늘릴 때 여기에 한 항목 (온천 등). 방 목록(src/data/rooms)의 방은 뒤에 하나씩 */
 export const LAYOUT_KINDS: readonly LayoutKind[] = [
   {
@@ -128,7 +133,7 @@ export const LAYOUT_KINDS: readonly LayoutKind[] = [
       // 번호 쟁탈전·진급 시험(rank)은 방에 없다 — 월드맵 장소 (GDD 241-C 3). 방 화면(roomView)과 같은 목록
       const items: BaseItem[] = ROOM_PROPS.filter((p) => p !== 'rank').map((p) => ({
         key: p, name: r.props[p], spot: r.layout[p], artKey: `prop.${p}`, fallbackArt: p === 'outside' ? 'prop.door' : undefined,
-        nameNote: p === 'outside' ? '종족 설정 room.props.outside — 시장의 월드맵 물건 이름도 같이 바뀐다' : `종족 설정 room.props.${p}`, nameEditable: true,
+        nameNote: p === 'outside' ? '종족 설정 room.props.outside — 시장의 월드맵 물건 이름도 같이 바뀐다' : `종족 설정 room.props.${p}`, nameEditable: true, namePath: `room/props/${p}`,
       }));
       return { shape: r.shape, sceneArt: r.sceneArt, floor: r.floor, charFoot: r.characterFoot, items, extras: r.extras ?? [] };
     },
@@ -162,7 +167,7 @@ export const LAYOUT_KINDS: readonly LayoutKind[] = [
           key: p, name: w.places[p], spot: w.layout[p], artKey: hasFileArt(`prop.${p}`) ? `prop.${p}` : place,
           // 대신 그림: 번호 쟁탈전은 장소 그림이 없으면 옛 방 물건 그림 prop.rank (GDD 241-C 3)
           fallbackArt: p === 'rank' && !hasFileArt(place) ? 'prop.rank' : place,
-          nameNote: note[p]?.[0] ?? '', nameEditable: note[p]?.[1] ?? false,
+          nameNote: note[p]?.[0] ?? '', nameEditable: note[p]?.[1] ?? false, namePath: WORLD_NAME_PATH[p],
         };
       });
       return { shape: w.shape, sceneArt: w.sceneArt, floor: w.floor, charFoot: w.characterFoot, items, extras: w.extras ?? [] };
@@ -195,7 +200,7 @@ export const LAYOUT_KINDS: readonly LayoutKind[] = [
         { key: 'outside', name: roomOf(f).props.outside, spot: mk.exit, artKey: hasFileArt('prop.worldmap') ? 'prop.worldmap' : 'prop.outside', fallbackArt: 'prop.door', nameNote: '방의 월드맵 물건과 같은 이름 — 방 장면에서 고친다', nameEditable: false },
         ...MARKET_SPOTS.filter((p) => p !== 'spa').map((p) => ({
           key: p, name: mk.props[p], spot: mk.layout[p], artKey: `prop.${p}`,
-          nameNote: p === 'wanderer' ? '종족 설정 market.props.wanderer — 우라하라는 와 있을 때만 선다' : `종족 설정 market.props.${p}`, nameEditable: true,
+          nameNote: p === 'wanderer' ? '종족 설정 market.props.wanderer — 우라하라는 와 있을 때만 선다' : `종족 설정 market.props.${p}`, nameEditable: true, namePath: `market/props/${p}`,
         })),
       ];
       return { shape: mk.shape, sceneArt: mk.sceneArt, floor: mk.floor, charFoot: { x: Math.min(96, mk.exit.x + 13), y: mk.exit.y + 4 }, items, extras: mk.extras ?? [] };
@@ -427,16 +432,6 @@ export function loadDraft(store: Pick<Storage, 'getItem'> | null = safeStorage()
   }
 }
 
-/** 초안 저장. 저장소가 꽉 찼으면(올린 그림이 큼) false */
-export function saveDraft(d: LayoutDraft, store: Pick<Storage, 'setItem'> | null = safeStorage()): boolean {
-  try {
-    store?.setItem(LAYOUT_STORE_KEY, JSON.stringify(d));
-    return !!store;
-  } catch {
-    return false;
-  }
-}
-
 function safeStorage(): Storage | null {
   try {
     return typeof localStorage === 'undefined' ? null : localStorage;
@@ -450,10 +445,9 @@ export function normalizeDraft(raw: unknown): LayoutDraft {
   const r = (raw ?? {}) as Partial<LayoutDraft> & { draft?: unknown; format?: string };
   if (r.format === 'bha-layout' && r.draft) return normalizeDraft(r.draft); // 내보낸 파일
   const d = emptyDraft();
-  d.preview = r.preview === true;
   for (const [id, s] of Object.entries(r.scenes ?? {})) {
     if (!s || typeof s !== 'object') continue;
-    d.scenes[id] = { items: { ...(s.items ?? {}) }, extras: Array.isArray(s.extras) ? s.extras.filter((x) => x && typeof x.id === 'string') : [], ...(typeof s.bg === 'string' ? { bg: s.bg } : {}), ...(sceneViewOk(s.bgView) && s.bgView ? { bgView: s.bgView } : {}) };
+    d.scenes[id] = { items: { ...(s.items ?? {}) }, extras: Array.isArray(s.extras) ? s.extras.filter((x) => x && typeof x.id === 'string') : [], ...(typeof s.bg === 'string' ? { bg: s.bg } : {}), ...(typeof s.bgArt === 'string' ? { bgArt: s.bgArt } : {}), ...(sceneViewOk(s.bgView) && s.bgView ? { bgView: s.bgView } : {}) };
   }
   for (const [k, l] of Object.entries(r.looks ?? {})) if (l && typeof l === 'object') d.looks[k] = l;
   for (const [k, v] of Object.entries((r as { rooms?: Record<string, Partial<CustomRoom>> }).rooms ?? {})) {
@@ -465,7 +459,7 @@ export function normalizeDraft(raw: unknown): LayoutDraft {
 
 /** 편집이 하나라도 있나 */
 export const draftHasEdits = (d: LayoutDraft): boolean =>
-  Object.keys(d.looks).length > 0 || Object.keys(d.rooms).length > 0 || Object.values(d.scenes).some((s) => Object.keys(s.items).length > 0 || s.extras.length > 0 || !!s.bg || !!s.bgView);
+  Object.keys(d.looks).length > 0 || Object.keys(d.rooms).length > 0 || Object.values(d.scenes).some((s) => Object.keys(s.items).length > 0 || s.extras.length > 0 || !!s.bg || !!s.bgArt || !!s.bgView);
 
 /** 장면 하나의 편집을 종족 설정 객체에 써 넣는다 (게임 미리보기 = 실제 설정, 도구 = 사본). 올린 그림은 실행 중 그림으로 건다 */
 export function applySceneEdit(def: LayoutSceneDef, f: FactionConfig, edIn: SceneEdit | undefined): void {
@@ -488,13 +482,13 @@ export function applySceneEdit(def: LayoutSceneDef, f: FactionConfig, edIn: Scen
   }
   let sceneArt: string | undefined;
   if (ed.bg) {
-    sceneArt = `scene.layout.${def.id}`;
+    sceneArt = bgArtKey(def.id);
     setRuntimeArt(sceneArt, runtimeUrl(ed.bg));
-  }
+  } else if (ed.bgArt) sceneArt = ed.bgArt;
   const extras: ExtraProp[] = dataExtras(base.extras, ed);
   for (const x of ed.extras) {
     const key = extraArtKey(def.id, x.id);
-    setRuntimeArt(key, runtimeUrl(x.art));
+    setRuntimeArt(key, isPic(x.art) ? runtimeUrl(x.art) : undefined); // 이미 올라간 그림은 파일 규칙이 찾는다
     extras.push({ id: x.id, name: x.name, icon: x.icon, x: x.x, y: x.y, scale: x.scale, art: key, ...(x.hidden ? { hidden: true } : {}) });
   }
   def.kind.write(f, { spots, names, sceneArt, extras, ...(ed.bgView ? { floor: withView(base.floor, ed.bgView) } : {}) });
@@ -524,7 +518,11 @@ export function runtimeUrl(src: string | null | undefined): string | null | unde
 }
 
 /** 올린 새 물건 그림의 실행 중 키 */
-export const extraArtKey = (sceneId: string, id: string): string => `prop.extra.${sceneId}.${id}`;
+export const extraArtKey = (sceneId: string, id: string): string => `prop.extra.${sceneId.replace(/@/g, '-')}.${id}`;
+/** 올린 배경 그림의 키 */
+export const bgArtKey = (sceneId: string): string => `scene.layout.${sceneId.replace(/@/g, '-')}`;
+/** 아직 안 올라간 그림인가 (data URL) */
+export const isPic = (v: string | null | undefined): v is string => !!v && v.startsWith('data:');
 
 /** 물건 모양(그림 키 단위): 올린 그림·그림 끄기 = 실행 중 그림, 고른 아이콘 = 자리표시 아이콘 표(아이콘은 물건 단위 — 종족별 장소 키도 그 물건 아이콘) */
 export function applyLooks(d: LayoutDraft, icons: Record<string, string> = PROP_ICON): void {
@@ -555,45 +553,4 @@ export function applyDraft(d: LayoutDraft, factions: readonly FactionConfig[]): 
   }
   applyLooks(d);
   return n;
-}
-
-/** 내보내기 파일 (GDD 175장 5): 초안 그대로(올린 그림은 data URL) + 장면별 최종 값 표(반영 패치가 읽기 쉽게) */
-export function exportFile(d: LayoutDraft, factions: readonly FactionConfig[], patch: string, now = new Date()): string {
-  const resolved: Record<string, unknown> = {};
-  const rooms: Record<string, unknown> = {};
-  for (const def of layoutScenes(factions, d)) {
-    const ed = d.scenes[def.id] ?? (def.roomKey ? emptyScene() : undefined);
-    if (!ed) continue;
-    if (def.roomKey) {
-      // 새 방 = 방 목록(src/data/rooms) 한 칸과 같은 모양 RoomDef { id, label, sceneArt, floor, layout, extras } (+ base = 보기 종족).
-      // layout 은 방 물건 전부: 놓은 것 = 자리, 안 놓은 것 = hidden — 종족 방 위에 덮여도(roomOf) 이 방 그대로 보이게. 올린 배경은 sceneArt 'uploaded'(그림은 draft.scenes 에)
-      const f = factions.find((x) => x.id === def.factionId)!;
-      const r = resolveScene(def, f, d);
-      const cr = d.rooms[def.roomKey]!;
-      const placed = new Map(r.items.filter((i) => !i.extra).map((i) => [i.key, i]));
-      const baseLayout = roomOf(f).layout as Record<string, PropSpot>;
-      rooms[def.roomKey] = {
-        id: def.roomKey, label: cr.name, base: cr.base, sceneArt: ed.bg ? 'uploaded' : cr.sceneArt, floor: r.floor,
-        layout: Object.fromEntries(ROOM_ITEM_PROPS.map((p) => {
-          const i = placed.get(p);
-          const b = baseLayout[p]!;
-          return [p, i ? { x: i.spot.x, y: i.spot.y, scale: i.spot.scale, ...(i.spot.hidden ? { hidden: true } : {}) } : { x: b.x, y: b.y, ...(b.scale !== undefined ? { scale: b.scale } : {}), hidden: true }];
-        })),
-        extras: r.items.filter((i) => i.extra).map((i) => ({ id: i.key, name: i.name, icon: i.icon, x: i.spot.x, y: i.spot.y, scale: i.spot.scale, art: ed.extras.find((x) => x.id === i.key)?.art ? 'uploaded' : null })),
-      };
-      continue;
-    }
-    const f = factions.find((x) => x.id === def.factionId)!;
-    const r = resolveScene(def, f, d);
-    resolved[def.id] = {
-      faction: f.id, kind: def.kind.kind, bgChanged: !!r.bg, bgView: ed.bgView ?? null,
-      items: r.items.map((i) => ({ key: i.key, extra: i.extra, name: i.name, ...i.spot, icon: i.icon, art: i.extra ? (ed.extras.find((x) => x.id === i.key)?.art ? 'uploaded' : null) : lookState(d.looks[i.artKey]) })),
-    };
-  }
-  return JSON.stringify({ format: 'bha-layout', version: 1, patch, exportedAt: now.toISOString(), resolved, rooms, draft: d }, null, 1);
-}
-
-function lookState(l: PropLook | undefined): string | null {
-  if (!l || l.art === undefined) return null;
-  return l.art === null ? 'icon-only' : 'uploaded';
 }

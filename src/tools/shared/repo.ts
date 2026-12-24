@@ -1,5 +1,6 @@
-// 저장소 파일 하나를 읽고·올리고·이력을 보는 창구 (C.976, GDD 17-5). 다른 탭(2단계)도 이걸 쓴다.
+// 저장소를 읽고·한 커밋으로 올리고·이력을 보는 창구 (C.976, GDD 17-5). 수치·배치·그림이 모두 이 하나를 쓴다 (C.978).
 // api.github.com 만 부른다. 열쇠가 없으면 공개 읽기(한 시간 60번), 있으면 쓰기까지. fetch 는 바꿔 끼울 수 있다(시험 = 가짜).
+import type { CommitPlan } from '../../studio/plan';
 import { fromBase64, toBase64 } from '../../studio/png';
 import { hideKey } from './key';
 
@@ -48,18 +49,45 @@ export class Repo {
     return { text: new TextDecoder().decode(fromBase64(r.content)), sha: r.sha };
   }
 
-  /** 파일 하나를 고쳐 main 에 올린다. build 는 '지금 저장소의 글'을 받아 새 글을 만든다(다른 사람 것과 합치는 자리).
-   *  파일 표지(sha)를 같이 보내 그 사이 바뀌었으면 GitHub 가 거절 → 새 글로 다시 만든다. build 가 null 이면 멈춘다(사람이 골라야 함) */
-  async put(path: string, message: string, build: (now: string) => string | null, tries = 4): Promise<{ sha: string; url: string; text: string } | null> {
+  /** 폴더 바로 아래 파일 이름 → blob sha (없는 폴더 = 빈 것) */
+  async dir(path: string, ref: string = REPO.branch): Promise<Record<string, string>> {
+    try {
+      const r = await this.req<{ name: string; sha: string; type: string }[]>('GET', `/contents/${path}?ref=${encodeURIComponent(ref)}`);
+      return Object.fromEntries(r.filter((f) => f.type === 'file').map((f) => [f.name, f.sha]));
+    } catch (e) {
+      if (e instanceof RepoError && e.status === 404) return {};
+      throw e;
+    }
+  }
+  async blob(sha: string): Promise<Uint8Array> {
+    return fromBase64((await this.req<{ content: string }>('GET', `/git/blobs/${sha}`)).content);
+  }
+
+  /** 여러 파일을 한 커밋으로 main 에 올린다. build 는 '지금 main'(head)을 읽어 계획을 짠다. 그 사이 main 이 움직였으면 GitHub 가 거절 → 새 main 으로 다시 짠다.
+   *  build 가 null 이면 멈춘다(사람이 골라야 함) */
+  async commit(build: (head: string) => Promise<CommitPlan | null>, tries = 4): Promise<{ sha: string; url: string } | null> {
     for (let i = 0; ; i++) {
-      const cur = await this.file(path);
-      const text = build(cur.text);
-      if (text === null) return null;
+      const head = (await this.req<{ object: { sha: string } }>('GET', `/git/ref/heads/${REPO.branch}`)).object.sha;
+      const plan = await build(head);
+      if (!plan) return null;
+      const base = await this.req<{ tree: { sha: string } }>('GET', `/git/commits/${head}`);
+      const blobs = new Map<Uint8Array, string>();
+      const tree: { path: string; mode: string; type: string; sha: string | null }[] = [];
+      for (const c of plan.changes) {
+        let sha: string | null;
+        if ('sha' in c) sha = c.sha;
+        else {
+          const bytes = 'bytes' in c ? c.bytes : new TextEncoder().encode(c.text);
+          sha = blobs.get(bytes) ?? (await this.req<{ sha: string }>('POST', '/git/blobs', { content: toBase64(bytes), encoding: 'base64' })).sha;
+          blobs.set(bytes, sha);
+        }
+        tree.push({ path: c.path, mode: '100644', type: 'blob', sha });
+      }
+      const t = await this.req<{ sha: string }>('POST', '/git/trees', { base_tree: base.tree.sha, tree });
+      const commit = await this.req<{ sha: string; html_url: string }>('POST', '/git/commits', { message: hideKey(plan.message, this.key), tree: t.sha, parents: [head] });
       try {
-        const r = await this.req<{ commit: { sha: string; html_url: string } }>('PUT', `/contents/${path}`, {
-          message: hideKey(message, this.key), content: toBase64(new TextEncoder().encode(text)), sha: cur.sha, branch: REPO.branch,
-        });
-        return { sha: r.commit.sha, url: r.commit.html_url, text };
+        await this.req('PATCH', `/git/refs/heads/${REPO.branch}`, { sha: commit.sha, force: false });
+        return { sha: commit.sha, url: commit.html_url };
       } catch (e) {
         if (i + 1 < tries && e instanceof RepoError && (e.status === 409 || e.status === 422)) continue;
         throw e;
@@ -68,6 +96,7 @@ export class Repo {
   }
 
   async history(path: string, n = 20): Promise<Commit[]> {
+    // 폴더도 된다 (그 안에서 바뀐 커밋)
     const r = await this.req<{ sha: string; html_url: string; commit: { message: string; committer: { date: string } } }[]>('GET', `/commits?sha=${REPO.branch}&path=${encodeURIComponent(path)}&per_page=${n}`);
     return r.map((c) => ({ sha: c.sha, message: c.commit.message.split('\n')[0]!, at: c.commit.committer.date, url: c.html_url }));
   }

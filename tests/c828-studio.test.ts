@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { currentFile, matchItem, STUDIO_GROUPS, studioCatalog } from '../src/studio/catalog';
 import { checkPng, fromBase64, hasTransparency, toBase64 } from '../src/studio/png';
-import { historyOf, planRemove, planRevert, planUpload, stampOf, withIconEntry, withPlace, type RepoState } from '../src/studio/plan';
+import { historyOf, planRemove, planUpload, uploadChanges, stampOf, withIconEntry, withPlace, type RepoState } from '../src/studio/plan';
 import { artStemOfSrc, isDefaultPlace, placedBox, svgPlaceTransform } from '../src/ui/bha/artPlace';
 import { normRot } from '../src/studio/placeEditor';
-import { explainError, GitHubError, runLabel, StudioGitHub, type Fetch } from '../src/studio/github';
+import { Repo, RepoError, repoErrorText } from '../src/tools/shared/repo';
+import { fakeGitHub } from './helpers/fakeGitHub';
 import { FOOD_IDS } from '../src/engine/faction';
 import { MATERIAL_IDS } from '../src/data/materials';
 import { GEAR_LEGENDS } from '../src/data/gear';
@@ -15,8 +16,6 @@ import { engraveId } from '../src/engine/weapon';
 
 const png = (name: string) => new Uint8Array(readFileSync(`public/art/${name}`));
 const ICONS = readFileSync('src/data/art/iconImages.json', 'utf8');
-/** 기본 사신복 그림의 지금 칸 수 (C.851: 64 → 48 — 숫자를 박지 않고 설정에서 읽는다) */
-const ARMOR_SIZE = (JSON.parse(ICONS) as { icons: Record<string, { size: number }> }).icons['gear-armor']!.size;
 const PLACES = readFileSync('src/data/art/artPlace.json', 'utf8');
 
 describe('목록 = 게임 데이터에서 자동', () => {
@@ -105,105 +104,48 @@ describe('커밋 계획 (한 커밋 = 그림 + 아이콘 항목 + 원본 보관)
     expect(h.map((e) => e.sha)).toEqual(['s2', 's1', 's0']); // 최신 먼저, orig 끝, 다른 그림(gear-armor-hp) 안 섞임
     expect(h[0]!.label).toBe('2026-12-11 09:00:00');
     const st: RepoState = { art: { 'gear-armor.png': 's2' }, archive, iconImages: ICONS };
-    const r = planRevert(up('gear-armor', 'gear-armor', 'gear-armor').item, h[2]!, st, ARMOR_SIZE);
-    expect(r.message).toBe('art(studio): gear-armor 그림 되돌리기');
-    expect(r.changes).toEqual([{ path: 'public/art/gear-armor.png', sha: 's0' }]); // 크기 같으면 아이콘 항목 안 바뀜
-    expect(() => planRemove(up('gear-armor', 'gear-armor').item, st)).toThrow(/원래 그림/);
+    // 되돌리기 = 보관 그림을 다시 담는 것 (C.978) — 처음 그림(orig)은 다시 보관하지 않는다
+    expect(uploadChanges([up('gear-armor', 'gear-armor')], st, '20261212-000000').map((c) => c.path)).toEqual(['public/art/gear-armor.png', 'docs/design/user-art/studio/gear-armor-20261212-000000.png']);
+    expect(() => planRemove(up('gear-armor', 'gear-armor').item, st)).toThrow(/처음 그림/);
     expect(planRemove(up('x', 'item-x').item, { art: { 'item-x.png': 'q' }, archive: { 'item-x-20261210-120000.png': 'q' } }).changes).toEqual([{ path: 'public/art/item-x.png', sha: null }]);
     expect(stampOf(new Date(2026, 11, 10, 9, 5, 7))).toBe('20261210-090507');
   });
 });
 
-/** 가짜 GitHub (메모리 저장소) — 요청 기록, 첫 ref 갱신은 422(그 사이 다른 커밋) */
-function fakeGitHub() {
-  const calls: string[] = [];
-  let head = 'c0';
-  let n = 0;
-  const art: Record<string, string> = { 'item-heal-patch.png': 'old1', 'gear-armor.png': 'g0' };
-  const archive: Record<string, string> = {};
-  const blobs: Record<string, string> = {};
-  let rejectOnce = true;
-  let runPolls = 0;
-  const trees: Record<string, { path: string; sha: string | null }[]> = {};
-  const commits: Record<string, { tree: string; message: string }> = {};
-  const res = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body });
-  const f: Fetch = async (url, init) => {
-    const m = init?.method ?? 'GET';
-    const path = url.replace('https://api.github.com/repos/atho3398/bleach-hollow-Ascension', '');
-    calls.push(`${m} ${path.split('?')[0]}`);
-    expect(init?.headers?.Authorization).toBe('Bearer TOKEN');
-    const body = init?.body ? JSON.parse(init.body) : null;
-    if (m === 'GET' && path === '') return res(200, { permissions: { push: true } });
-    if (m === 'GET' && path === '/git/ref/heads/main') return res(200, { object: { sha: head } });
-    if (m === 'GET' && path.startsWith('/git/commits/')) return res(200, { tree: { sha: `t-${path.split('/').pop()}` } });
-    if (m === 'GET' && path.startsWith('/contents/public/art?')) return res(200, Object.entries(art).map(([name, sha]) => ({ name, sha, type: 'file' })));
-    if (m === 'GET' && path.startsWith('/contents/docs/design/user-art/studio?')) return Object.keys(archive).length ? res(200, Object.entries(archive).map(([name, sha]) => ({ name, sha, type: 'file' }))) : res(404, { message: 'Not Found' });
-    if (m === 'GET' && path.startsWith('/contents/src/data/art/iconImages.json?')) return res(200, { content: Buffer.from(ICONS).toString('base64') });
-    if (m === 'GET' && path.startsWith('/contents/src/data/art/artPlace.json?')) return res(200, { content: Buffer.from(PLACES).toString('base64') });
-    if (m === 'POST' && path === '/git/blobs') { const sha = `b${++n}`; blobs[sha] = body.content; return res(201, { sha }); }
-    if (m === 'GET' && path.startsWith('/git/blobs/')) return res(200, { content: blobs[path.split('/').pop()!] ?? toBase64(BYTES) });
-    if (m === 'POST' && path === '/git/trees') { const sha = `tr${++n}`; trees[sha] = body.tree; expect(body.base_tree).toMatch(/^t-c/); return res(201, { sha }); }
-    if (m === 'POST' && path === '/git/commits') { const sha = `c${++n}`; commits[sha] = { tree: body.tree, message: body.message }; expect(body.parents).toEqual([head]); return res(201, { sha, html_url: `https://github.com/x/commit/${sha}` }); }
-    if (m === 'PATCH' && path === '/git/refs/heads/main') {
-      expect(body.force).toBe(false);
-      if (rejectOnce) { rejectOnce = false; head = 'c-other'; return res(422, { message: 'Update is not a fast forward' }); }
-      head = body.sha;
-      for (const e of trees[commits[body.sha]!.tree]!) {
-        const [dir, name] = [e.path.slice(0, e.path.lastIndexOf('/')), e.path.slice(e.path.lastIndexOf('/') + 1)];
-        const box = dir === 'public/art' ? art : dir === 'docs/design/user-art/studio' ? archive : null;
-        if (box) { if (e.sha === null) delete box[name]; else box[name] = e.sha; }
-      }
-      return res(200, { object: { sha: body.sha } });
-    }
-    if (m === 'GET' && path.startsWith('/actions/runs?')) {
-      runPolls++;
-      const r = runPolls === 1 ? [] : runPolls === 2 ? [{ status: 'queued', conclusion: null, html_url: 'u', event: 'push' }] : runPolls === 3 ? [{ status: 'in_progress', conclusion: null, html_url: 'u', event: 'push' }] : [{ status: 'completed', conclusion: 'success', html_url: 'u', event: 'push' }];
-      return res(200, { workflow_runs: r });
-    }
-    return res(404, { message: `unknown ${m} ${path}` });
-  };
-  return { f, calls, art, archive, commits, trees };
-}
-
 describe('GitHub 흐름 (가짜 fetch — 실제 커밋 없음)', () => {
-  it('올리기: 한 커밋(git trees) · 그 사이 main 이 움직이면 새 main 으로 다시 짠다 · Actions 대기→진행→성공', async () => {
-    const fake = fakeGitHub();
-    const g = new StudioGitHub('TOKEN', fake.f);
-    expect(await g.check()).toEqual({ canPush: true });
-    const c = await g.commit((s) => planUpload([up('gear-armor', 'gear-armor', 'gear-armor')], s, '20261210-120000'), true);
+  const start = { 'public/art/gear-armor.png': 'g0', 'src/data/art/iconImages.json': ICONS };
+  const stateOf = async (g: Repo, head: string): Promise<RepoState> => ({ art: await g.dir('public/art', head), archive: await g.dir('docs/design/user-art/studio', head), iconImages: (await g.file('src/data/art/iconImages.json', head)).text });
+  it('올리기: 한 커밋(git trees) · 그 사이 main 이 움직이면 새 main 으로 다시 짠다 · 배포 대기→진행→성공', async () => {
+    const fake = fakeGitHub(start, { onPush: () => ({ 'other.txt': '남의 것' }), runs: [{ status: 'queued', conclusion: null }, { status: 'in_progress', conclusion: null }, { status: 'completed', conclusion: 'success' }] });
+    const g = new Repo('TOKEN', fake.f);
+    const c = (await g.commit(async (head) => planUpload([up('gear-armor', 'gear-armor', 'gear-armor')], await stateOf(g, head), '20261210-120000')))!;
     expect(c.url).toContain('/commit/');
-    expect(fake.calls.filter((x) => x === 'PATCH /git/refs/heads/main')).toHaveLength(2); // 422 한 번 뒤 다시
-    const tree = fake.trees[fake.commits[c.sha]!.tree]!;
+    expect(fake.calls.filter((x) => x.method === 'PATCH')).toHaveLength(2); // 422 한 번 뒤 다시
+    expect(fake.text('other.txt')).toBe('남의 것'); // 먼저 올라온 것을 덮지 않는다
+    const tree = fake.commits[c.sha]!.entries;
     expect(tree.map((e) => e.path)).toEqual(['public/art/gear-armor.png', 'docs/design/user-art/studio/gear-armor-orig.png', 'docs/design/user-art/studio/gear-armor-20261210-120000.png', 'src/data/art/iconImages.json']);
     expect(tree[0]!.sha).toBe(tree[2]!.sha); // 같은 그림 = blob 하나
-    expect(tree[1]!.sha).toBe('g0'); // 옛 그림은 올리지 않고 가리킨다
-    expect(fake.commits[c.sha]!.message).toBe('art(studio): gear-armor 그림 교체');
-    expect(fake.archive).toMatchObject({ 'gear-armor-orig.png': 'g0' });
+    expect(fake.text('docs/design/user-art/studio/gear-armor-orig.png')).toBe('g0');
+    expect(fake.messages[c.sha]).toBe('art(studio): gear-armor 그림 교체');
     const seen = [];
-    for (let i = 0; i < 4; i++) seen.push(runLabel(await g.runOf(c.sha)).tone);
-    expect(seen).toEqual(['wait', 'wait', 'run', 'ok']);
-    expect(runLabel({ status: 'completed', conclusion: 'success', url: null }).text).toBe('게임에 반영됨 (새로고침하면 보임)');
-    expect(runLabel({ status: 'completed', conclusion: 'failure', url: 'u' }).tone).toBe('fail');
+    for (let i = 0; i < 3; i++) seen.push((await g.run(c.sha)).state);
+    expect(seen).toEqual(['wait', 'run', 'ok']);
   });
-  it('되돌리기: 보관 그림을 다시 올리지 않고 그 blob 을 가리킨다', async () => {
-    const fake = fakeGitHub();
-    const g = new StudioGitHub('TOKEN', fake.f);
-    await g.commit((s) => planUpload([up('gear-armor', 'gear-armor', 'gear-armor')], s, '20261210-120000'), true);
-    const head = await g.headSha();
-    const st = await g.state(head, true);
-    const h = historyOf('gear-armor', st.archive);
+  it('예전 그림으로: 보관한 그림을 읽어 다시 올리면 처음 바이트 그대로', async () => {
+    const fake = fakeGitHub(start);
+    const g = new Repo('TOKEN', fake.f);
+    await g.commit(async (head) => planUpload([up('gear-armor', 'gear-armor', 'gear-armor')], await stateOf(g, head), '20261210-120000'));
+    const h = historyOf('gear-armor', await g.dir('docs/design/user-art/studio'));
     expect(h.map((e) => e.stamp)).toEqual(['20261210-120000', 'orig']);
-    const before = fake.calls.filter((x) => x === 'POST /git/blobs').length;
-    const c = await g.commit((s) => planRevert(up('gear-armor', 'gear-armor', 'gear-armor').item, h[1]!, s, ARMOR_SIZE), true);
-    const tree = fake.trees[fake.commits[c.sha]!.tree]!;
-    expect(tree[0]).toEqual({ path: 'public/art/gear-armor.png', mode: '100644', type: 'blob', sha: 'g0' });
-    expect(fake.calls.filter((x) => x === 'POST /git/blobs').length - before).toBe(0); // 새 blob 없음 (아이콘 크기도 같음)
-    expect(fake.art['gear-armor.png']).toBe('g0');
+    const bytes = await g.blob(h[1]!.sha);
+    await g.commit(async (head) => planUpload([{ ...up('gear-armor', 'gear-armor', 'gear-armor'), bytes }], await stateOf(g, head), '20261211-120000'));
+    expect(fake.text('public/art/gear-armor.png')).toBe('g0');
+    expect(fake.sha('public/art/gear-armor.png')).toBe(h[1]!.sha);
   });
   it('오류 문구', () => {
-    expect(explainError(new GitHubError(401, ''))).toContain('토큰');
-    expect(explainError(new GitHubError(403, ''))).toContain('Contents');
-    expect(explainError(new GitHubError(422, ''))).toContain('다시');
+    expect(repoErrorText(new RepoError(401, ''), 'k')).toContain('열쇠');
+    expect(repoErrorText(new RepoError(403, ''), 'k')).toContain('Contents');
+    expect(repoErrorText(new RepoError(422, ''), 'k')).toContain('다시');
   });
 });
 
