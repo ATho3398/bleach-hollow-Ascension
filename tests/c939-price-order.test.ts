@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { GOLD_ITEMS, WANDERER_ITEMS } from '../src/data/shop';
+import { sellGold } from '../src/engine/gear';
 import { ENGRAVE_IDS } from '../src/engine/weapon';
 import { consumableName } from '../src/inventory';
 import { wandererAmount, wandererFirstPrice, wandererPrice } from '../src/engine/wanderer';
@@ -93,9 +94,9 @@ describe('사서 되팔아 이득 없음', () => {
   });
   it('장비: 상점 노말 · 우라하라 레어·영웅', () => {
     const G = P.gear;
-    expect(G.sellGold.normal!).toBeLessThan(G.shopPrice);
-    expect(G.sellGold.rare!).toBeLessThan(P.wanderer.items['w-gear-rare']!.price);
-    expect(G.sellGold.epic!).toBeLessThan(P.wanderer.items['w-gear-epic']!.price);
+    expect(sellGold({ grade: 'normal' })).toBeLessThan(G.shopPrice);
+    expect(sellGold({ grade: 'rare' })).toBeLessThan(P.wanderer.items['w-gear-rare']!.price);
+    expect(sellGold({ grade: 'epic' })).toBeLessThan(P.wanderer.items['w-gear-epic']!.price);
   });
   it('각인석: 우라하라·뽑기에서 사서 팔면 손해 (C.959 부터 판매 가능)', () => {
     const s = newSaveData('hollow', 0);

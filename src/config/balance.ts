@@ -15,7 +15,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 306; // C.969 (GDD 7-6 v6.683): 장착 블록 등장 % = 기본 블록이 준 몫을 장착 블록으로(블록 총 속도 그대로) — 전투 계산만, 수치 표 그대로
+export const BALANCE_VERSION = 307; // C.970 (GDD 5-7 v6.684, 사용자 확정 2026-12-24 "판매금액은 구매금액의 1/5"): sell.shopRate 0.02 → 0.2(가장 싼 정가 기준, engine/sellPrice.ts) · rateById·wandererGrade·gear.sellGold 삭제 · gear.sellLegendary 12500·sell.confirmAt 1000·오리히메 600(provisional). 전투 수치 그대로
+// 이전: BALANCE_VERSION = 306; // C.969 (GDD 7-6 v6.683): 장착 블록 등장 % = 기본 블록이 준 몫을 장착 블록으로(블록 총 속도 그대로) — 전투 계산만, 수치 표 그대로
 // 이전: BALANCE_VERSION = 305; // C.968 (GDD 8-1·6-8 v6.682 — provisional): combatPower 비중(공격·체력·속도·고유 효과 몫)·장착 블록 등장 항·recPower 표 — 표시·참고용 수치만, 전투·적·장비 수치 그대로
 // 이전: BALANCE_VERSION = 304; // C.962 (GDD 9-4 v6.676, 사용자 2026-12-23 "45초는 너무 쎼고, 회복은 회복 량 말고 회복 주기를 늘려" — 주기 provisional): pets.unique every 까마귀 10 → 20 · 지옥나비 10 → 30(회복량 4% 그대로)
 // 이전: BALANCE_VERSION = 303; // C.961 (GDD 8-7 v6.675 — provisional): physBlocks.damageByElement 불·물·천둥 · evoUniques 14칸 수치 · 측정 가드 ladder.lateSlack 신설·content.rank 아래쪽 0.15

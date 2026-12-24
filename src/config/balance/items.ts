@@ -70,7 +70,7 @@ export const ITEMS = {
     },
   },
   /** 장비 (GDD 9-1 v6.384 장비 개편 1차, C.657 provisional). 칸 = 방어구·장신구 1·2·3 (무기 = 고유 무기 provisional.weapon, 신발 삭제).
-   *  드롭: 이긴 전투마다 dropChance(일반·강적·보스) → 등급 dropGrades(%) — 전설 없음. 기본 상점 = 노말 shopPrice(★ = 지금 단계 권장). 보관 상한 cap — 넘치면 sellGold.
+   *  드롭: 이긴 전투마다 dropChance(일반·강적·보스) → 등급 dropGrades(%) — 전설 없음. 기본 상점 = 노말 shopPrice(★ = 지금 단계 권장). 보관 상한 cap — 넘치면 판매가 골드.
    *  balance:check 기준 봇은 장비 없음(가드 그대로). 참고 줄 '그 단계 평균 장비' = refLoadout */
   gear: {
     // C.657 장비 개편 1차 (GDD 9-1 v6.384, 사용자 2026-12-05 — 수치 전부 provisional, 기획 초안 gear-plan-1205 v2.2 2·3·4장):
@@ -116,7 +116,8 @@ export const ITEMS = {
       boss: { normal: 25, rare: 40, epic: 35, legendary: 0 },
     } as Record<string, Record<string, number>>,
     shopPrice: 30000,
-    sellGold: { normal: 15, rare: 40, epic: 100, legendary: 250 } as Record<string, number>,
+    /** 전설 판매가 (파는 곳이 없어 표로, provisional) = (전설 설계도 37,500 + 제작 25,000) × 1/5. 나머지 등급 = 파는 곳의 값 × 1/5 (engine/sellPrice.ts gearSellPrice) */
+    sellLegendary: 12500,
     cap: 1000, // 40 → 1000 (사용자 2026-12-22 "가방 칸 한 1000개로 늘려")
     /** balance:check '그 단계 평균 장비' 참고 줄 (C.657): 레어 양방 방어구 + 일반 장신구 정신력·치명·방어 (강화 없음 — 장신구는 드롭·상점에서 일반만) */
     refLoadout: { grade: 'rare', accGrade: 'normal', armor: 'both', acc: ['spr', 'crit', 'def'] as readonly string[] },

@@ -4,6 +4,7 @@
 // 능력치 줄 = 내 능력치(종족값 + 노력치)의 %(GDD 9-1, 사용자 2026-12-22) — 장비끼리 더해 한 번만 곱하고 장비·칭호가 준 몫에는 다시 곱하지 않는다. 고유 무기·각인석은 고정값(CarrySource.flat).
 // 종족 무관 — 칸 이름은 종족 설정 gearSlotNames, 수치는 balance.ts provisional.gear. 진화·환생·트랙 바꿈에도 그대로(세이브 shared.gear, 공용 보관함).
 // 여기는 상태·굴림·효과 계산만 — 세이브 기록·런 로그는 game.ts·inventory.ts·shop.ts 가 한다.
+import { gearSellPrice } from './sellPrice';
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type StatId, type Stats } from '../data/schema';
 import { NORMAL_ELEMENT, PLAYER_ELEMENT_IDS } from '../data/elements';
@@ -468,7 +469,7 @@ export function enhanceMaterials(it: Pick<GearItem, 'grade' | 'plus' | 'legend'>
 
 /** 판매 골드 */
 export function sellGold(it: Pick<GearItem, 'grade'>): number {
-  return GX.sellGold[it.grade]!;
+  return gearSellPrice(it.grade);
 }
 
 export function findGear(state: GearState, uid: string): GearItem | undefined {

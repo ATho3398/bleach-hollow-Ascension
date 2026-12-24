@@ -119,7 +119,7 @@ export const NEST = {
       /** 싸구려: 상점 판매, 맛없어 억지로 — 먹을 때마다 교감 −1 */
       cheap: { hunger: 4, heal: 0.01, bond: -1 }, // C.391 (GDD 239장 1): 6 → 4
     },
-    /** 먹이 12종 = 유형 + (특식만) 추가 효과: risk = 리스크 게이지 +, condition = 컨디션 +, hpFull = 체력 가득, 팔 때 값은 sell.prices (C.388).
+    /** 먹이 12종 = 유형 + (특식만) 추가 효과: risk = 리스크 게이지 +, condition = 컨디션 +, hpFull = 체력 가득, 팔 때 값은 engine/sellPrice.ts (GDD 5-7).
      *  옛 id 그대로 새 유형으로 (GDD 235장 4): 간식(snack) → 싸구려, 고기(basic)·사냥감(hearty) → 일반, 보양(tonic)·잔치(feast) → 특식 */
     foods: {
       snack: { type: 'cheap' },
@@ -138,7 +138,7 @@ export const NEST = {
       flesh: { type: 'special', hunger: 20, risk: 20 }, // 살점: 배부름 꽤, 리스크 게이지 +20
       elixir: { type: 'special', hunger: 10, hpFull: true, condition: -10 }, // 재생: 체력 가득, 컨디션 −10
       purify: { type: 'special', hunger: 5, risk: -15, bond: -1 }, // 정화: 리스크 게이지 −15, 교감 −1(쓴맛)
-      relic: { type: 'special', hunger: 10 }, // 진상품: 팔면 600(sell.prices['food-relic']), 먹으면 아까움
+      relic: { type: 'special', hunger: 10 }, // 진상품: 음식 중 판매가 최고, 먹으면 아까움
       tutorial: { type: 'special', hunger: 100 }, // 첫 끼니 (GDD 241-B 5, provisional): 튜토리얼 회복 안내 전용 — 먹이면 배부름 가득. 상점·드롭·보물 표에 없음
     } as Record<string, { type: 'special' | 'normal' | 'cheap'; hunger?: number; risk?: number; condition?: number; hpFull?: boolean; bond?: number }>,
     /** 일반 먹이 선호·비선호 (GDD 235장 2, provisional): 진화체마다 선호 1·비선호 1(src/data/foodPrefs.json — 없으면 진화체 id 로 임시 배정).

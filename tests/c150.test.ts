@@ -12,6 +12,7 @@ import { applyEvolutionToParams } from '../src/engine/evolution';
 import { advance, chooseRelease, createExpedition, finishBattle, finishRest, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import {
   accLines, applyGearToParams, armorLines, carryOfItems, enhanceCost, equipGear, gearCarry, gearStatsOf, grantGear, newGearState, referenceLoadout, rollGear, sanitizeGear, type GearRoll,
+  sellGold,
 } from '../src/engine/gear';
 import { refStatOf } from '../src/engine/evolution';
 import { checkUnlocks, migrateSave, newSaveData, recordExpedition, type SaveData } from '../src/game';
@@ -125,8 +126,8 @@ describe('91장 강화·장착·판매 (보관함)', () => {
     expect(sellGearEntry(s, a.uid)).toBeNull();
     expect(unequipGearItem(s, a.uid)).toBe(true);
     s.shared.tradeCoins = 0;
-    expect(sellGearEntry(s, a.uid)).toBe(GX.sellGold.normal);
-    expect(s.shared.tradeCoins).toBe(GX.sellGold.normal);
+    expect(sellGearEntry(s, a.uid)).toBe(sellGold({ grade: 'normal' }));
+    expect(s.shared.tradeCoins).toBe(sellGold({ grade: 'normal' }));
     s.activeExpedition = {} as SaveData['activeExpedition'];
     expect(equipGearItem(s, b.uid, 'acc1')).toBeNull();
     expect(inventoryOf(s, H).find((e) => e.id === c.uid)!.lock).toBe('모험 중에는 바꿀 수 없습니다');
@@ -232,8 +233,8 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
     Object.assign(exp2, { phase: 'ended', outcome: 'returned', endReason: 'returned', lapsCompleted: 1, gearFinds: [{ roll: shoes({ grade: 'epic' }), lap: 1, from: 'boss' }] });
     recordExpedition(save, exp2, 60);
     expect(save.shared.gear.items).toHaveLength(GX.cap);
-    expect(save.runLog.gear.at(-1)).toMatchObject({ kind: 'autoSell', gold: GX.sellGold.epic });
-    expect(save.shared.tradeCoins - coins).toBeGreaterThanOrEqual(GX.sellGold.epic!);
+    expect(save.runLog.gear.at(-1)).toMatchObject({ kind: 'autoSell', gold: sellGold({ grade: 'epic' }) });
+    expect(save.shared.tradeCoins - coins).toBeGreaterThanOrEqual(sellGold({ grade: 'epic' }));
   });
 
   it('기본 상점 장비 탭 = 노말 방어구·장신구(★ = 권장, C.583 무기·C.657 신발 줄 없음) · 우라하라 = 레어·영웅 (전설 = 제작으로만)', () => {

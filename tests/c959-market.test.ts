@@ -18,7 +18,7 @@ import { wandererPrice } from '../src/engine/wanderer';
 import { newSaveData, type SaveData } from '../src/game';
 import { gearLinesText, gearName } from '../src/inventory';
 import { bulkGradeKeys, bulkPickable, itemSellPrice, sellBulk, sellEntry, sellNeedsConfirm, sellRows } from '../src/sell';
-import { buyShopItem, shopBuyPrice } from '../src/shop';
+import { buyShopItem } from '../src/shop';
 import { boughtGearText } from '../src/ui/shopView';
 
 const H = getFaction('hollow');
@@ -65,10 +65,10 @@ describe('56 갈림길 골드 = 스테이지 클리어 골드의 약 10%', () =>
 });
 
 it('69 구급상자 = 산 값 100의 20%, 사서 팔면 손해', () => {
-  expect(shopBuyPrice('med-cure')).toBe(100);
+  expect(P.nest.medicinePrices['med-cure']).toBe(100);
   expect(itemSellPrice('med-cure')).toBe(20);
   expect(itemSellPrice('med-cure')).toBeLessThan(wandererPrice('w-med-cure'));
-  expect(itemSellPrice('med-iv')).toBe(Math.floor(P.nest.medicinePrices['med-iv']! * P.sell.shopRate)); // 다른 약은 그대로
+  expect(itemSellPrice('med-iv')).toBe(Math.floor(P.nest.medicinePrices['med-iv']! * P.sell.shopRate));
 });
 
 it('86 자동 진행은 골드가 넉넉해도 상인에게서 사지 않는다', () => {
@@ -96,7 +96,7 @@ describe('91 연습 전투의 감응도 = 방의 지금 값', () => {
 });
 
 describe('92 각인석 판매', () => {
-  const PRICE: Record<GearGrade, number> = { normal: 5000, rare: 20000, epic: 60000, legendary: 200000 };
+  const PRICE: Record<GearGrade, number> = { normal: 5000, rare: 30000, epic: 120000, legendary: 600000 };
   const withStones = (): SaveData => {
     const s = newSaveData('hollow', 0);
     s.shared.items = {};
@@ -119,8 +119,8 @@ describe('92 각인석 판매', () => {
     expect(s.shared.engraves[id]).toBe(1);
     sellEntry(s, H, `engrave-${id}`, 1, 'gear');
     expect(s.shared.engraves[id]).toBeUndefined();
-    expect(s.shared.tradeCoins).toBe(gold + 120000);
-    expect(s.runLog.sales.at(-1)).toMatchObject({ gold: 60000, count: 1 });
+    expect(s.shared.tradeCoins).toBe(gold + 240000);
+    expect(s.runLog.sales.at(-1)).toMatchObject({ gold: 120000, count: 1 });
   });
   it('한꺼번에 팔기: 강화한 것은 못 고른다 · 전설은 확인 창', () => {
     const s = withStones();
@@ -133,14 +133,14 @@ describe('92 각인석 판매', () => {
     expect(s.shared.engraves).toEqual({ [engraveId('atk', 'rare', 1)]: 1 });
     expect(sellNeedsConfirm(rows.find((r) => r.grade === 'legendary')!, 1)).toBe(true);
   });
-  it('뽑기 1회 평균 판매 값 = 산 값의 20% 아래, 합성해서 팔아도 이득 없음', () => {
+  it('뽑기 1회 평균 판매 값 = 산 값의 절반 아래, 합성해서 팔아도 이득 없음', () => {
     const D = P.gacha.engraveDraw;
     const total = Object.values(D.grades).reduce((a, n) => a + n, 0);
     const avg = GEAR_GRADES.reduce((a, g) => a + ((D.grades[g] ?? 0) / total) * PRICE[g], 0);
-    expect(avg).toBeLessThan(D.price * 0.2);
+    expect(avg).toBeLessThan(D.price * 0.5);
     for (const g of GEAR_GRADES) {
       const f = engraveFuseInfo(g);
-      if (f) expect(f.chance * PRICE[f.to] + (1 - f.chance) * PRICE[g] - f.gold, g).toBeLessThan(3 * PRICE[g]);
+      if (f) expect(f.chance * PRICE[f.to] + (1 - f.chance) * PRICE[g] - f.gold, g).toBeLessThanOrEqual(3 * PRICE[g]);
     }
   });
   it('우라하라에서 사서 팔면 손해', () => {

@@ -23,8 +23,8 @@ describe('상점 음식 탭 = 건빵 1종', () => {
     expect(buyShopItem(s, H, 'food-basic').ok).toBe(false);
     expect(buyShopItem(s, H, 'food-snack').ok).toBe(true);
   });
-  it('빠진 먹이: 이미 가진 것은 그대로 먹고 판다 — 팔기 값 = 옛 산 값 절반(6·17·30, 건빵 = 500 × 0.02 = 10, C.917)', () => {
-    expect([foodSellPrice('scrap'), foodSellPrice('basic'), foodSellPrice('hearty'), foodSellPrice('snack')]).toEqual([6, 17, 30, 10]);
+  it('빠진 먹이: 이미 가진 것은 그대로 먹고 판다 — 판매가 = 가장 싼 정가의 1/5(식은 죽 50 · 일반 125 · 건빵 75)', () => {
+    expect([foodSellPrice('scrap'), foodSellPrice('basic'), foodSellPrice('hearty'), foodSellPrice('snack')]).toEqual([50, 125, 125, 75]);
     const s = newSaveData('hollow', 1);
     s.help.tutorialSeen = true;
     s.nest.hunger = 90;

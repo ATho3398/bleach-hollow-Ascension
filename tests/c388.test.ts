@@ -1,13 +1,11 @@
-// C.388 (GDD 236장): 팔기 — 어느 상점에서든 같은 목록, 상점 물건 = 산 값 절반, 그 밖 = 판매가 표, 받는 돈 = 골드, 런 로그 sales, 세이브 형식 71
+// C.388 (GDD 236장): 팔기 — 어느 상점에서든 같은 목록, 상점 물건 = 산 값의 1/5(사용자 2026-12-24), 그 밖 = 판매가 표, 받는 돈 = 골드, 런 로그 sales, 세이브 형식 71
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { equipGear, grantGear, rollGear, sellGold } from '../src/engine/gear';
 import { DETACH_TRAITS, traitSellPrice } from '../src/engine/traitShop';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
 import { foodSellPrice, itemSellPrice, sellEntry, sellNeedsConfirm, sellRows } from '../src/sell';
-import { shopBuyPrice } from '../src/shop';
 import { useLegacyMigrations } from './helpers/legacyGate';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
@@ -16,7 +14,6 @@ useLegacyMigrations();
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const H = getFaction('hollow');
 const T = 1_700_000_000_000;
-const SL = BALANCE.provisional.sell;
 
 function fresh() {
   const s = newSaveData('hollow', T);
@@ -27,22 +24,22 @@ function fresh() {
 }
 
 describe('236장 2: 값', () => {
-  it('상점 물건 = 산 값 × 0.5 내림(최소 1): 먹이·약·전투 소모품·정화제 (다시 뽑기권은 C.648 삭제)', () => {
-    expect(foodSellPrice('basic')).toBe(17); // C.917 롤백 (C.915 ×25 취소) // C.591: 상점에서 빠졌지만 팔기 값은 옛 산 값(35) 절반 그대로 — sell.prices
-    expect(foodSellPrice('snack')).toBe(10); // C.917 = 상점 500 × shopRate 0.02 (옛 판매가)
-    expect(itemSellPrice('med-cure')).toBe(Math.floor(shopBuyPrice('med-cure')! * SL.rateById['med-cure']!)); // C.959: 산 값 100 의 20%
-    expect(itemSellPrice('calm')).toBe(40); // C.917 = 2000 × 0.02 (옛 80 × 0.5)
-    expect(itemSellPrice('heal-patch')).toBe(Math.max(1, Math.floor(shopBuyPrice('heal-patch')! * SL.shopRate)));
+  it('살 수 있는 물건 = 가장 싼 정가 × 1/5 내림(최소 1): 먹이·약·전투 소모품·정화제 (다시 뽑기권은 C.648 삭제)', () => {
+    expect(foodSellPrice('basic')).toBe(125); // 모험 상인 625
+    expect(foodSellPrice('snack')).toBe(75); // 상점 500 · 우라하라 묶음 400 · 모험 상인 375 중 가장 싼 값
+    expect(itemSellPrice('med-cure')).toBe(20); // 100
+    expect(itemSellPrice('calm')).toBe(400); // 2,000
+    expect(itemSellPrice('heal-patch')).toBe(100);
   });
-  it('상점에 없는 물건 = 판매가 표: 특식 높게, 거금 특식(relic) 가장 높게, 일반 먹이 15(C.917 롤백), 우라하라 품목은 등급 값', () => {
-    expect(foodSellPrice('relic')).toBe(600);
-    expect(foodSellPrice('elixir')).toBe(200);
-    expect(foodSellPrice('sushi')).toBe(15);
+  it('특식 높게, 거금 특식(relic) 가장 높게, 우라하라 전용도 같은 규칙', () => {
+    expect(foodSellPrice('relic')).toBe(750);
+    expect(foodSellPrice('elixir')).toBe(600);
+    expect(foodSellPrice('sushi')).toBe(125);
     const others = (['basic', 'sushi', 'tonic', 'elixir', 'snack'] as const).map(foodSellPrice);
     expect(Math.max(...others)).toBeLessThan(foodSellPrice('relic'));
-    expect(itemSellPrice('w-calm-deep')).toBe(SL.wandererGrade.rare);
+    expect(itemSellPrice('w-calm-deep')).toBe(700);
   });
-  it('장비 = 지금 장비 판매가(gear.sellGold) · 특성 = 티어 값', () => {
+  it('장비 = 지금 장비 판매가(sellGold) · 특성 = 티어 값', () => {
     const s = fresh();
     const it = grantGear(s.shared.gear, rollGear({ grade: 'epic', star: 1 }, () => 0.3), T)!;
     const t = DETACH_TRAITS[0]!;
@@ -106,10 +103,10 @@ describe('236장 4·5: 팔기 · 런 로그', () => {
     expect(s.shared.gear.items.some((g) => g.uid === it.uid)).toBe(false);
     expect(s.runLog.sales[0]!.itemId).toBe(`gear:rare:${it.kind}`);
   });
-  it('확인 창: 합계 100 이상(C.917 롤백) · 특식 · 희귀 이상 장비', () => {
+  it('확인 창: 합계 1,000 이상 · 특식 · 희귀 이상 장비', () => {
     const e = (key: string, unit: number, group = 'food', grade?: string) => ({ key, unit, group, grade, name: '', count: 9, lock: null }) as never;
-    expect(sellNeedsConfirm(e('food-basic', 17), 1)).toBe(false);
-    expect(sellNeedsConfirm(e('food-basic', 17), 6)).toBe(true);
+    expect(sellNeedsConfirm(e('food-basic', 125), 1)).toBe(false);
+    expect(sellNeedsConfirm(e('food-basic', 125), 8)).toBe(true);
     expect(sellNeedsConfirm(e('food-tonic', 50), 1)).toBe(true);
     expect(sellNeedsConfirm(e('gear:x', 200, 'equipment', 'rare'), 1)).toBe(true);
     expect(sellNeedsConfirm(e('gear:x', 75, 'equipment', 'normal'), 1)).toBe(false);

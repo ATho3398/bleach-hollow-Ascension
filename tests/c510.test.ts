@@ -33,8 +33,8 @@ describe('특식은 상점에서 안 판다 — 드롭으로만 (GDD 4-5)', () =
     // C.718: 오리히메 특제 요리는 얻는 곳을 사용자가 아직 안 정함 — 드롭 표에 없다
     for (const t of tables) for (const f of SPECIAL) if (f === 'orihime') expect(t[f], f).toBeUndefined(); else expect(t[f], f).toBeGreaterThan(0);
   });
-  it('이미 가진 특식은 그대로 팔 수 있고 값도 그대로 (응축 50·대식 70 = 옛 산 값 절반, C.917 롤백)', () => {
-    expect(foodSellPrice('tonic')).toBe(50);
+  it('이미 가진 특식은 그대로 팔 수 있다 (응축 = 모험 상인 3,000 의 1/5)', () => {
+    expect(foodSellPrice('tonic')).toBe(600);
   });
 });
 

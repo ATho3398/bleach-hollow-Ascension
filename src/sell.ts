@@ -1,10 +1,9 @@
 // 팔기 (GDD 236장, C.388): 어느 상점에서든 같은 [팔기] 목록 — 먹이·소모품(약·전투 소모품·기타)·장비·남는 탈착 특성. 받는 돈 = 골드.
-// 값: 상점에서 파는 물건 = 산 값 × sell.shopRate(내림, 최소 1), 그 밖 = balance.ts sell 표(먹이·떠돌이 등급), 장비 = gear.sellGold.
+// 값: 살 수 있는 물건은 전부 가장 싼 정가 × 1/5 — engine/sellPrice.ts 한 곳 (GDD 5-7).
 // 팔 수 없는 것: 스킨·꾸밈·방 물건·기기(영구 해금), 펫, 수련권·타일(진행 열쇠), 장착 중 장비·끼운 특성(빼고 판다), 튜토리얼 회복 안내 중 구급상자.
 // 판 뒤 알림 없음(233장) — 골드·목록이 바로 바뀐다. 런 로그 sales 에 남긴다(9장).
 import { BALANCE } from './config/balance';
 import { GEAR_GRADES, type GearGrade } from './data/gear';
-import { getGoldItem, getWandererItem } from './data/shop';
 import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
 import { foodTypeOf } from './engine/foodPref';
 import { equippedSlotOf, sellGearItem, sellGold } from './engine/gear';
@@ -12,7 +11,8 @@ import { detachedOf, detachName, getDetachTrait, ownedTraits, tierGrade, traitSe
 import { petTraitSellable, petTraitTier, PET_TRAIT_KINDS, takePetTraits } from './engine/pet';
 import type { SaveData } from './game';
 import { BATTLE_ITEM_IDS, CONSUMABLE_IDS, consumableName, gearName, petTraitName, sortedGear } from './inventory';
-import { consumableGroupOf, shopBuyPrice } from './shop';
+import { engraveSellPrice, sellPriceOf } from './engine/sellPrice';
+import { consumableGroupOf } from './shop';
 import { parseEngraveId } from './engine/weapon';
 import { engraveName, engraveOrder } from './weapon';
 import { SORTIE_IDS } from './engine/sortie';
@@ -42,25 +42,11 @@ export interface SellEntry {
   lock: string | null;
 }
 
-/** 상점 물건이면 산 값 × sell.shopRate(내림, 최소 1), 아니면 null */
-function shopSellPrice(id: string): number | null {
-  const p = shopBuyPrice(id);
-  return p === null ? null : Math.max(1, Math.floor(p * (SL.rateById[id] ?? SL.shopRate)));
-}
+/** 소모품 한 개 판매가 = 가장 싼 정가 × 1/5 (engine/sellPrice.ts) */
+export const itemSellPrice = (id: string): number => sellPriceOf(id);
 
-/** 먹이 한 개 판매가 (GDD 236장 2): 상점 먹이 = 산 값 × shopRate, 그 밖 = 표 */
-export function foodSellPrice(food: FoodId): number {
-  return shopSellPrice(`food-${food}`) ?? SL.prices[`food-${food}`] ?? Math.max(1, Math.floor(BALANCE.provisional.nest.foodTypes[foodTypeOf(food)].hunger / 2));
-}
-
-/** 소모품 한 개 판매가: 상점 품목 = 산 값 × shopRate, 우라하라 품목 = 등급 값, 표에 있으면 표 */
-export function itemSellPrice(id: string): number {
-  const shop = shopSellPrice(id);
-  if (shop !== null) return shop;
-  if (SL.prices[id]) return SL.prices[id]!;
-  const w = getWandererItem(id);
-  return w ? SL.wandererGrade[w.grade] ?? 1 : 1;
-}
+/** 먹이 한 개 판매가 */
+export const foodSellPrice = (food: FoodId): number => sellPriceOf(`food-${food}`);
 
 /** 이 트랙들 어디든 끼운 탈착 특성 */
 function wornTraits(save: SaveData): Set<string> {
@@ -90,7 +76,7 @@ export function sellRows(save: SaveData, faction: FactionConfig): SellEntry[] {
   for (const id of Object.keys(save.shared.engraves).sort(engraveOrder)) { // 가방의 각인석만 — 장착한 것은 무기에 있어 여기 없다
     const p = parseEngraveId(id);
     const n = save.shared.engraves[id] ?? 0;
-    if (p && n > 0) out.push({ key: `engrave-${id}`, group: 'engrave', name: engraveName(id, faction), count: n, unit: SL.engrave[p.grade]!, grade: p.grade, lock: null, ...(p.plus > 0 ? { single: true } : {}) });
+    if (p && n > 0) out.push({ key: `engrave-${id}`, group: 'engrave', name: engraveName(id, faction), count: n, unit: engraveSellPrice(p.grade), grade: p.grade, lock: null, ...(p.plus > 0 ? { single: true } : {}) });
   }
   const worn = wornTraits(save);
   for (const id of ownedTraits(save.shared.traits)) {

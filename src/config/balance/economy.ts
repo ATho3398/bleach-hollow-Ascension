@@ -2,18 +2,16 @@
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
 export const ECONOMY = {
-  /** 팔기 (GDD 236장, C.388 provisional): 어느 상점에서든 [팔기] 탭, 받는 돈 = 골드.
-   *  shopRate: 상점에서 파는 물건 = 산 값 × 이 비율(내림, 최소 1). prices: 상점에서 안 파는 물건(먹이 food-<id> · 소모품 id) 골드 — 특식 높게, '거금' 특식(relic) 최고.
-   *  wandererGrade: 우라하라 전용 소모품(값이 방문마다 달라 등급으로). 탈착 특성 = 산 값 × shopRate. 장비 = gear.sellGold(등급, 가방 일괄 판매와 같은 함수).
+  /** 판매 (GDD 5-7, 사용자 확정 2026-12-24 "판매금액은 구매금액의 1/5"): 살 수 있는 모든 물건 = 가장 싼 정가(상점·우라하라·모험 상인, 묶음은 1개 값) × shopRate(내림, 최소 1) — 계산은 engine/sellPrice.ts.
+   *  예외 비율은 두지 않는다. prices·engrave = 어디서도 안 파는 물건만(provisional), 파는 곳이 없는 전설 장비 = gear.sellLegendary.
+   *  음식 순서 = 보급 < 일반 < 특식, 진상품(relic) 최고 (tests/sell-fifth.test.ts).
    *  jadeToGold: 영옥으로 산 물건을 팔 때 영옥 1 = 골드 n (지금 영옥 물건은 전부 영구 해금이라 팔 수 없음 — 표만). confirmAt: 한 번에 이 골드 이상이면 확인 창 */
   sell: {
-    shopRate: 0.02, // C.917: 0.5 → 0.02 — 산 값이 C.915 에 ×25 가 됐으니 판매가는 옛 값(옛 산 값 × 0.5)과 같게 (사용자 "판매로 골드 불어나지 않게", 마스터BB)
-    rateById: { 'med-cure': 0.2 } as Record<string, number>, // 산 값이 ×25 에서 빠진 물건은 비율도 따로 — 구급상자 100 → 20
-    engrave: { normal: 5000, rare: 20000, epic: 60000, legendary: 200000 } as Record<string, number>, // 각인석 (강화해도 등급 값 그대로)
-    prices: { 'food-sushi': 15, 'food-roast': 15, 'food-fizz': 15, 'food-mushroom': 15, 'food-elixir': 200, 'food-relic': 600, 'food-tutorial': 1, 'food-flesh': 80, 'food-purify': 80, 'food-tonic': 50, 'food-scrap': 6, 'food-basic': 17, 'food-hearty': 30 } as Record<string, number>, // C.591: 상점에서 빠진 식은 죽·주먹밥·군고구마 = 옛 산 값 절반 그대로
-    wandererGrade: { normal: 20, rare: 60, epic: 150, legendary: 300 } as Record<string, number>,
+    shopRate: 0.2,
+    prices: { 'food-tutorial': 1, 'food-orihime': 600 } as Record<string, number>,
+    engrave: { normal: 5000 } as Record<string, number>, // 노말 각인석은 뽑기로만 나온다 (강화해도 등급 값 그대로)
     jadeToGold: 10,
-    confirmAt: 100,
+    confirmAt: 1000, // 100 → 1000: 상점 물건 판매가가 10배가 된 만큼 (provisional)
   },
   // ── 먹이 = 전리품 (GDD 23-1, 수치 provisional): 먹이 5종 개수제, 슬롯 공유 자원 ──
   food: {
@@ -219,7 +217,7 @@ export const ECONOMY = {
     } as Record<string, { price: number; amount: number }>,
   },
   /** 출정품 (GDD 241-D 5, C.400 provisional — 이름·수치 마스터 위임): 칸 slots 개(3단계 해금, 241-0). 모험 출발 때 끼운 것마다 1개 소모 → 그 원정 동안 효과.
-   *  power = 내 공격 피해 + value · guard = 받는 피해 − value · drop = 먹이·장비·출정품 드롭 확률 × (1 + value). price = 상점 골드(팔기는 그 절반, 236장).
+   *  power = 내 공격 피해 + value · guard = 받는 피해 − value · drop = 먹이·장비·출정품 드롭 확률 × (1 + value). price = 상점 골드(판매가는 그 1/5, GDD 5-7).
    *  drop: 이긴 전투마다 dropChance[상대 등급] → 3종 고르게 1개 (가방 가득이면 없음) */
   sortie: {
     slots: 2,
