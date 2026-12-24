@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { defineConfig, type UserConfig } from 'vite';
 import { splitIsListsPlugin } from './scripts/css/splitIsLists';
+import { uiTextPlugin } from './scripts/patch/uiText/plugin';
 import { patchDataPlugin } from './scripts/patch/vitePlugin';
 import { parsePatch, patchHash, textHash } from './src/config/patch/core';
 
@@ -81,7 +82,7 @@ const jsonHash = (path: string): string => textHash(JSON.stringify(JSON.parse(re
 /** Firebase SDK 를 한 덩어리로 (C.323): 미리 캐시 목록에서 빼고(아래), 로그인할 때만 받는다 */
 const isFirebaseChunk = (f: string) => /^assets\/firebase-[^/]*\.js$/.test(f);
 /** 패치 툴과 옛 도구 주소 — 게임 미리 캐시·서비스 워커에 섞지 않는다 */
-const isToolFile = (f: string) => f.startsWith('art-studio/') || f.startsWith('tools/');
+const isToolFile = (f: string) => f.startsWith('art-studio/') || f.startsWith('tools/') || f === 'try.html';
 function pwaPlugin() {
   let outDir = 'dist';
   return {
@@ -143,7 +144,7 @@ const toolBasePlugin = {
 };
 const TOOLS_CONFIG = {
   base: './',
-  plugins: [toolBasePlugin, patchDataPlugin()],
+  plugins: [toolBasePlugin, uiTextPlugin('list'), patchDataPlugin()],
   // 배치 탭이 게임 화면을 그대로 그린다 — 게임 빌드와 같은 선택자 변환
   css: { postcss: { plugins: [splitIsListsPlugin()] } },
   define: DEFINE,
@@ -156,10 +157,48 @@ const TOOLS_CONFIG = {
   },
 };
 
-// 상대 경로로 빌드해 GitHub Pages(/bleach-hollow-ascension/) 등 어느 경로에 올려도 동작하게 한다
-export default defineConfig(({ mode }) => (mode === 'tools' ? TOOLS_CONFIG : ({
+// 해보기용 게임 (C.979): `vite build --mode try` → dist/try.html + dist/tools/play/. 같은 게임인데 화면 글 자리마다 편집본을 읽는 고리가 있다.
+// 평소 게임(index.html)에는 고리가 없어 용량·속도가 그대로고, 서비스 워커는 tools/ 를 건드리지 않는다
+/** 방금 만든 게임 빌드의 id — 다르면 해보기 게임이 '새 버전'으로 알고 다시 시작한다 */
+function gameBuildId(): string {
+  try {
+    return (JSON.parse(readFileSync('dist/version.json', 'utf8')) as { build: string }).build;
+  } catch {
+    return BUILD_ID;
+  }
+}
+const TRY_CONFIG = {
   base: './',
-  plugins: [patchDataPlugin(), pwaPlugin()],
+  plugins: [
+    uiTextPlugin('live'),
+    patchDataPlugin(),
+    {
+      name: 'bha-try-html',
+      enforce: 'post' as const,
+      generateBundle(_o: unknown, bundle: Record<string, { fileName: string }>) {
+        const h = bundle['index.html'];
+        if (h) h.fileName = 'try.html';
+      },
+    },
+  ],
+  css: { postcss: { plugins: [splitIsListsPlugin()] } },
+  define: { ...DEFINE, __BUILD_ID__: JSON.stringify(gameBuildId()) },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: false,
+    copyPublicDir: false,
+    assetsDir: 'tools/play',
+    rollupOptions: { output: { manualChunks: (id: string) => (/node_modules\/(@firebase|firebase)\//.test(id) ? 'firebase' : undefined) } },
+  },
+};
+/** 테스트·점검(vite-node)은 기본 글 그대로. BHA_PATCH=on 이면 고친 글을 굽고, BHA_UI_TEXT=mark 면 모든 글에 표시를 붙인다(판정·세이브에 글이 안 쓰이는지 보는 점검) */
+const textMode = process.env.BHA_UI_TEXT === 'mark' ? 'mark' as const : process.env.VITEST || (process.argv[1] ?? '').includes('vite-node') ? (process.env.BHA_PATCH === 'on' ? 'bake' as const : null) : 'bake' as const;
+const uiTextBake = () => uiTextPlugin(textMode);
+
+// 상대 경로로 빌드해 GitHub Pages(/bleach-hollow-ascension/) 등 어느 경로에 올려도 동작하게 한다
+export default defineConfig(({ mode }) => (mode === 'tools' ? TOOLS_CONFIG : mode === 'try' ? TRY_CONFIG : ({
+  base: './',
+  plugins: [uiTextBake(), patchDataPlugin(), pwaPlugin()],
   // 선택자 변환 (C.881, GDD 17절): 맨 끝이 여러 갈래 :is()/:where() 뿐인 규칙을 갈래마다 나눠 브라우저가 '모든 요소'에 대 보지 않게 — 뜻·우선순위 그대로 (scripts/css/splitIsLists.ts)
   css: { postcss: { plugins: [splitIsListsPlugin()] } },
   build: {

@@ -1,7 +1,7 @@
 // 세이브 형식 번호·형식 이력·읽을 수 있는 최소 형식·세이브 키
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 157; // C.979 (GDD 8-3): 서브 칸 앞 3개 = 노멀 자리 · 노멀 진화체의 원래 자리는 착용 불가(낀 블록은 보유로) · 빈 블록 shared.blankBlock·build.blank(둘 다 선택). 156 → 157 변환 SAVE_MIGRATIONS[156]
+export const SAVE_FORMAT_VERSION = 157; // C.980 (GDD 8-3): 서브 칸 앞 3개 = 노멀 자리 · 노멀 진화체의 원래 자리는 착용 불가(낀 블록은 보유로) · 빈 블록 shared.blankBlock·build.blank(둘 다 선택). 156 → 157 변환 SAVE_MIGRATIONS[156]
 // 이전: SAVE_FORMAT_VERSION = 156; // C.977 (GDD 6-17 ③): 트랙 칸 autoAbsorb.families(자동 흡수 블록 종류, 옛 세이브 = 전부) · 런 로그 autoOptions.families(선택). 155 → 156 변환 SAVE_MIGRATIONS[155]
 // 이전: SAVE_FORMAT_VERSION = 155; // C.966 (GDD 9-1): 향전의 발톱 = 장신구 — 방어구 칸에서 빼고 공통 효과 3줄을 장신구 풀로(굴림 위치·강화 그대로). 154 → 155 변환 SAVE_MIGRATIONS[154](migrateLegendKinds)
 // 이전: SAVE_FORMAT_VERSION = 154; // C.959 (GDD 9-1): 잠겨 못 받은 첫 보상 소급 shared.retroPaid · 남긴 소급 장비 shared.gearOwed(둘 다 선택). 153 → 154 변환 SAVE_MIGRATIONS[153](할 일 없음 — 지급은 checkUnlocks)

@@ -1,0 +1,15 @@
+/* 글 고치기 창 (C.979, GDD 17-5): 해보기용 게임에만 든다. 디자인 토큰만 */
+.bha-textpick {
+  position: fixed; left: 50%; bottom: var(--bha-sp-4); transform: translateX(-50%); z-index: calc(var(--bha-z-tutorial) + 3);
+  width: min(560px, 96vw); max-height: 72dvh; overflow: auto; display: flex; flex-direction: column; gap: var(--bha-sp-4);
+  padding: var(--bha-sp-5); border-radius: var(--bha-r-md); background: var(--bha-bg-1); color: var(--bha-text-1);
+  box-shadow: var(--bha-shadow-1), 0 0 0 1px var(--bha-line-2); font: var(--bha-fw-medium) var(--bha-fs-md) / var(--bha-lh-body) var(--bha-font-body);
+}
+.bha-textpick.is-top { bottom: auto; top: calc(var(--bha-sp-8) + env(safe-area-inset-top)); }
+.bha-textpick__head { display: flex; justify-content: space-between; align-items: center; }
+.bha-textpick__row { display: flex; flex-direction: column; gap: var(--bha-sp-2); padding-top: var(--bha-sp-4); border-top: 1px solid var(--bha-line-1); }
+.bha-textpick__was, .bha-textpick__note, .bha-textpick__msg { margin: 0; color: var(--bha-text-2); font-size: var(--bha-fs-sm); white-space: pre-line; overflow-wrap: anywhere; }
+.bha-textpick__msg p { margin: 0; color: var(--bha-warn); }
+.bha-textpick__in { width: 100%; box-sizing: border-box; resize: vertical; padding: var(--bha-sp-3) var(--bha-sp-4); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-0); color: var(--bha-text-1); font: inherit; user-select: text; }
+.bha-textpick__in:focus-visible { outline: 2px solid var(--bha-focus); outline-offset: -2px; }
+.bha-textpick__acts { display: flex; gap: var(--bha-sp-3); }

@@ -11,7 +11,8 @@ import './tool.css';
 import committedLayout from '../config/patch/layout.json';
 import committed from '../config/patch/patch.json';
 import { parsePatch, patchHash, printPatch, PATCH_PATH } from '../config/patch/core';
-import { TRY_DOC_KEY, TRY_PARAM } from '../config/patch/tryout';
+import texts from 'virtual:bha-ui-texts';
+import { TRY_DOC_KEY, TRY_INBOX_KEY, TRY_PAGE, TRY_PARAM } from '../config/patch/tryout';
 import { FACTIONS } from '../data/factions';
 import { button, el } from '../ui/bha/dom';
 import { layoutErrors, LAYOUT_PATH, parseLayout, sameLayout } from '../ui/bha/layoutFile';
@@ -30,7 +31,8 @@ import type { ToolCtx, ToolTab } from './ctx';
 import { buildCatalog } from './values/catalog';
 import { Draft } from './values/draft';
 import { loadAllTrees } from './values/leaves';
-import { checkDoc } from './values/rules';
+import { checkDoc, setReserved } from './values/rules';
+import { addUiTexts } from './values/uiTexts';
 import { valuesTab } from './values/view';
 
 /** 탭 목록 — 주소 뒤 #id 로도 열린다 */
@@ -44,6 +46,8 @@ async function start(): Promise<void> {
   document.body.append(root);
   await loadAllTrees();
   const catalog = buildCatalog();
+  addUiTexts(catalog, texts);
+  setReserved(texts.reserved);
   let store: Storage | null = null;
   try {
     store = localStorage;
@@ -111,7 +115,7 @@ async function start(): Promise<void> {
       } catch {
         return ctx.toast('이 브라우저가 저장을 막고 있어 해볼 수 없습니다.', 'fail');
       }
-      void art.saving.then(() => window.open(`${ROOT}?${TRY_PARAM}=1`, 'bha-patch-try'));
+      void art.saving.then(() => window.open(`${ROOT}${TRY_PAGE}?${TRY_PARAM}=1`, 'bha-patch-try'));
     },
   };
 
@@ -154,6 +158,26 @@ async function start(): Promise<void> {
   root.replaceChildren(top, body, footLinks(), toasts);
   ctx.go(location.hash.slice(1));
   addEventListener('hashchange', () => { if (location.hash.slice(1) !== now) ctx.go(location.hash.slice(1)); });
+
+  // 해보기 게임의 '글 고치기'에서 고친 글을 받는다 (툴이 떠 있으면 바로, 아니면 다음에 열 때)
+  const takeInbox = (): void => {
+    try {
+      const raw = store?.getItem(TRY_INBOX_KEY);
+      if (!raw) return;
+      store!.removeItem(TRY_INBOX_KEY);
+      const got = Object.entries(parsePatch(raw).values).filter(([p]) => catalog.byPath.has(p));
+      const by = new Map<string, string[]>();
+      for (const [p, e] of got) (by.get(JSON.stringify(e.v)) ?? by.set(JSON.stringify(e.v), []).get(JSON.stringify(e.v))!).push(p);
+      for (const [v, paths] of by) draft.set(paths, JSON.parse(v) as string);
+      if (!got.length) return;
+      ctx.toast(`해보기 게임에서 고친 글 ${got.length}곳을 받았습니다.`);
+      if (now === 'values' || now === 'publish') ctx.go(now);
+    } catch {
+      /* 깨진 칸은 버린다 */
+    }
+  };
+  takeInbox();
+  addEventListener('storage', (e) => { if (e.key === TRY_INBOX_KEY && e.newValue) takeInbox(); });
 
   // 배포된 툴보다 저장소가 앞서 있으면(방금 다른 곳에서 올림) 받아 온다 — 내가 고친 칸은 그대로. 못 받아도 반영할 때 다시 확인한다
   const repo = new Repo(readKey());

@@ -1,4 +1,4 @@
-# 패치 툴 (도구형) — 1단계 C.976, 2단계(툴 하나로) C.978
+# 패치 툴 (도구형) — 1단계 C.976, 2단계(툴 하나로) C.978, 화면 글 C.979
 - 용도: 사용자가 AI 세션 없이 수치·가격·문구·화면 배치·그림을 고쳐 게임에 올린다. 기획서 17-5.
 - 링크: https://atho3398.github.io/bleach-hollow-Ascension/tools/ (탭 바로 열기 = `#values`·`#layout`·`#art`·`#fx`·`#doll`·`#publish`). 옛 주소 `?layout`·`art-studio/`·`tools/patch/` 는 여기로 이어진다.
 - 빌드: `vite build --mode tools` → `dist/tools/`(게임 덩어리·서비스 워커 미리 캐시에 안 섞임). 개발 서버에서는 `/tools/index.html`. 빌드할 때만 게임 그림 주소 앞을 `../` 로 바꾼다(`vite.config.ts` toolBasePlugin).
@@ -10,7 +10,7 @@
 | 배치 파일 · 게임에 얹기 | `src/config/patch/layout.json` · `src/ui/bha/layoutBoot.ts` |
 | 읽기·얹기·합치기·표지(순수 함수) | `src/config/patch/core.ts` |
 | 게임 값에 얹는 곳 · 어떤 패치를 쓰나(file/try/draft/off) | `src/config/patch/runtime.ts`(`patchTree`) |
-| 해보기 탭 | `src/config/patch/tryout.ts` · 띠·끄기 `src/ui/testMode.ts` · 창 잠금 `src/tabLock.ts` |
+| 해보기 탭 | 화면 `try.html`(`vite build --mode try`) · `src/config/patch/tryout.ts` · 띠·끄기 `src/ui/testMode.ts` · 창 잠금 `src/tabLock.ts` |
 | 짧은 점검(새 게임·전투·상점) | `src/config/patch/smoke.ts` (CI 와 툴이 같이 씀) |
 | 데이터 JSON 감싸기 · 밸런스 주석 → 칸 이름 | `scripts/patch/vitePlugin.ts` · `balanceLabels.ts` |
 | CI 검사 | `scripts/patch/check.ts` · `smoke.ts` (`npm run patch:check`) |
@@ -44,5 +44,19 @@
 - 새 칸이 '고급'에 숨으면 밸런스 파일 그 칸 **윗줄 주석**을 짧은 한국어 이름으로 시작하거나 `labels.ts` 낱말을 더한다.
 - 이름을 물건 이름으로 알아보는 장비(이름 있는 영웅 장비)는 이름을 바꾸면 이미 가진 것은 옛 이름·기본 그림으로 남는다.
 
-## 아직 못 고치는 글
-코드 안에 직접 적힌 화면 글(버튼·안내·알림)은 툴에 없다. 분량과 방법은 dev-log C.976.
+## 화면 글 (C.979)
+| 무엇 | 어디 |
+| --- | --- |
+| 글 찾기 · 흐름 따라가기 | `scripts/patch/uiText/scan.ts` · `flow.ts` (결과는 `node_modules/.cache/bha-ui-text.json`, 약 15초) |
+| 빌드 플러그인 | `scripts/patch/uiText/plugin.ts` — bake(게임) · live(해보기 게임) · list(툴 목록) · mark(점검) |
+| 이름표·자리표·글 검사 | `src/config/patch/uiTextCore.ts` |
+| 해보기 게임에서만 도는 것 | `src/config/patch/uiText.ts` · `src/ui/textPick.ts`(글 고치기) · `src/tools/textPick.css` |
+| 툴 목록·화면 묶음 · 카드 | `src/tools/values/uiTexts.ts`(`SCREENS`) · `uiCard.ts` |
+
+- 이름표 = `text/<파일>#<원래 글>`(같은 파일에 같은 글이 또 있으면 `/2`, `/3`). 줄 번호가 없어 다른 줄이 바뀌어도 안 풀린다.
+- **코드의 화면 글을 바꿀 때**: `patch.json` 에 `text/<그 파일>#<옛 글>` 이 있나 본다. 있으면 툴 값이 이기고 있던 것이다 — 새 이름표로 옮기거나 지운다. 안 옮기면 그 줄은 쉬고 툴·CI 가 경고한다.
+- 새 화면 파일이 '그 밖의 화면'에 뜨면 `SCREENS` 에 한 줄.
+- 고칠 수 있어야 할 글이 없으면 `scanRepo().out` 의 `why`·`at`(막힌 자리)을 본다. 화면 모양만 정하는 비교면 `flow.ts` `VETTED` 에 그 식을 그대로 적는다. 판정·저장이면 두지 않는다.
+- 흐름 규칙을 고쳤으면 `BHA_UI_TEXT=mark npx vitest run` 으로 모든 글에 ※ 를 붙여 돌린다. 실패가 글 대조뿐이어야 한다.
+- 개발 서버에는 해보기용 게임이 없다(글은 원래대로 보임). 보려면 `npm run build && npm run preview`.
+- 못 고치는 글: 그림에 그려진 글, 게임이 비교·저장·검색에 쓰는 글, 오류·기록·테스트 화면 글, 끝까지 못 따라간 글.

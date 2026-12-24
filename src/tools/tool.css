@@ -64,6 +64,15 @@ body { background: var(--bha-bg-0); color: var(--bha-text-1); }
 .bha-pt-issue { padding: var(--bha-sp-3) var(--bha-sp-4); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); font-size: var(--bha-fs-sm); line-height: var(--bha-lh-body); white-space: pre-line; }
 .bha-pt-issue.is-block b { color: var(--bha-danger); }
 .bha-pt-issue.is-warn b { color: var(--bha-warn); }
+/* 화면 글 (C.979): 원래 글 | 바꿀 글 */
+.bha-pt-screens { flex: none; }
+.bha-pt-ui { display: flex; flex-direction: column; gap: var(--bha-sp-4); padding-top: var(--bha-sp-5); }
+.bha-pt-uirow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--bha-sp-3) var(--bha-sp-5); align-items: start; padding: var(--bha-sp-4); border-radius: var(--bha-r-md); }
+.bha-pt-uirow.is-changed { background: var(--bha-accent-soft); box-shadow: inset 3px 0 0 var(--bha-warn); }
+.bha-pt-uiwas > p { margin: 0; padding: var(--bha-sp-4) var(--bha-sp-5); border-radius: var(--bha-r-md); background: var(--bha-bg-1); font-size: var(--bha-fs-lg); line-height: var(--bha-lh-body); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.bha-pt-uiwas, .bha-pt-uinow { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; }
+.bha-pt-uirow > .bha-btn { grid-column: 2; justify-self: start; }
+.bha-pt-uirow > .bha-pt-issues { grid-column: 1 / -1; }
 .bha-pt-adv { margin-top: var(--bha-sp-6); }
 .bha-pt-adv > summary { min-height: var(--bha-touch); display: flex; align-items: center; cursor: pointer; color: var(--bha-text-2); font-size: var(--bha-fs-sm); text-decoration: underline; }
 
@@ -110,6 +119,8 @@ body { background: var(--bha-bg-0); color: var(--bha-text-1); }
   .bha-pt-cats { flex-wrap: nowrap; overflow-x: auto; }
   .bha-pt-cat { flex: none; }
   .bha-pt-field { grid-template-columns: 1fr; }
+  .bha-pt-uirow { grid-template-columns: 1fr; }
+  .bha-pt-uirow > .bha-btn { grid-column: 1; }
   .bha-pt-field__meta { grid-column: 1; }
 }
 /* 폰 가로: 위 막대를 얇게, 분류는 한 줄로 밀기 */

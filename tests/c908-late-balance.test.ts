@@ -10,7 +10,7 @@ const DX = BALANCE.provisional.difficulty;
 
 describe('C.908 ★별 보스 보정', () => {
   it('보스만 bossEase 를 탄다(★2·★4) — 일반·강적·다른 ★ 보스는 그대로', () => {
-    expect(Object.keys(DX.bossEase)).toEqual(['2', '4']); // ★2 = C.979
+    expect(Object.keys(DX.bossEase)).toEqual(['2', '4']); // ★2 = C.980
     for (const s of [2, 4]) {
       const n = difficultyEnemyScale(s, 'normal'), b = difficultyEnemyScale(s, 'boss'), e = DX.bossEase[s]!;
       expect(b.hp).toBeCloseTo(n.hp * e.hp, 9);

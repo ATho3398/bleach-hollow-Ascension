@@ -6,6 +6,8 @@ import { artOf } from './art';
 import { autoLines } from './auto';
 import { CATS, fieldsOf, matches, searchText, type CatId, type Field, type Item } from './catalog';
 import { checkDoc, checkValue, type Issue } from './rules';
+import { uiCard } from './uiCard';
+import { isUiItem, leafScreen, SCREEN_ORDER } from './uiTexts';
 
 const PAGE = 120;
 const show = (v: PatchValue): string => (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 6 }) : typeof v === 'boolean' ? (v ? '켜짐' : '꺼짐') : v);
@@ -18,7 +20,7 @@ export const valuesTab: ToolTab = {
   id: 'values', name: '수치·문구',
   mount(box, ctx) {
     const { catalog, draft } = ctx;
-    const ui = { cat: 'gear' as CatId, q: '', only: false, open: null as string | null, limit: PAGE };
+    const ui = { cat: 'gear' as CatId, q: '', only: false, open: null as string | null, limit: PAGE, screen: '' };
     const hay = new Map<string, string>();
     const hayOf = (it: Item): string => hay.get(it.id) ?? hay.set(it.id, searchText(it) + (it.cat === 'rest' ? fieldsOf(it).map((f) => (f.head + f.name).replace(/\s+/g, '')).join(' ').toLowerCase() : '')).get(it.id)!;
 
@@ -35,7 +37,15 @@ export const valuesTab: ToolTab = {
     const rows = el('div', 'bha-pt-list');
     const bar = el('div', 'bha-pt-row');
     bar.append(search, only);
-    side.append(cats, bar, rows);
+    // '문구' 분류에서만: 어느 화면 글인지 좁히기 (C.979)
+    const screens = el('select', 'bha-pt-input bha-pt-screens');
+    screens.setAttribute('aria-label', '어느 화면 글');
+    const per = new Map<string, number>();
+    for (const it of catalog.items) for (const s of it.screens ?? []) per.set(s, (per.get(s) ?? 0) + 1);
+    const opt = (value: string, text: string): HTMLOptionElement => { const o = el('option', '', text); o.value = value; return o; };
+    screens.append(opt('', '문구 전체'), ...SCREEN_ORDER.filter((s) => per.has(s)).map((s) => opt(s, `화면 글 · ${s} (${per.get(s)})`)), opt('-', '물건 이름·설명·대사'));
+    screens.onchange = () => { ui.screen = screens.value; ui.limit = PAGE; rows.scrollTop = 0; list(); };
+    side.append(cats, bar, screens, rows);
     root.append(side, card);
     box.append(root);
     let timer = 0;
@@ -60,11 +70,18 @@ export const valuesTab: ToolTab = {
 
     function list(): void {
       drawCats();
+      screens.hidden = ui.cat !== 'text' || !!ui.q;
       only.classList.toggle('is-on', ui.only);
       only.setAttribute('aria-pressed', String(ui.only));
-      const inScope = (it: Item): boolean => (ui.q || (ui.only && ui.cat !== 'rest') ? it.cat !== 'rest' || ui.cat === 'rest' : it.cat === ui.cat);
+      const inScope = (it: Item): boolean => (ui.q || (ui.only && ui.cat !== 'rest') ? it.cat !== 'rest' || ui.cat === 'rest' : it.cat === ui.cat && (ui.cat !== 'text' || !ui.screen || (ui.screen === '-' ? !it.screens : !!it.screens?.includes(ui.screen))));
       const ok = (it: Item): boolean => (!ui.q || matches(hayOf(it), ui.q)) && (!ui.only || changedIn(ctx, it) > 0);
       const hit = catalog.items.filter((it) => inScope(it) && (ui.cat !== 'rest' || !ui.q || it.cat === 'rest') && ok(it));
+      // 찾은 글과 똑같은 화면 글이 맨 앞
+      if (ui.q) {
+        const q = ui.q.replace(/\s+/g, '');
+        const near = (it: Item): number => (it.screens ? (it.name.replace(/\s+/g, '') === q ? 0 : 1) : 1);
+        hit.sort((a, b) => near(a) - near(b));
+      }
       const out: Node[] = [];
       let group = '';
       const wide = ui.q || ui.only;
@@ -108,6 +125,13 @@ export const valuesTab: ToolTab = {
       back.classList.add('bha-pt-back');
       const undo = button({ label: '이 물건 되돌리기', size: 'small', onClick: () => { draft.revert(it.leaves.map((l) => l.path)); drawCard(); } });
       head.append(back, artOf(it.art), title, undo);
+      if (isUiItem(it)) {
+        title.lastElementChild!.textContent = `화면 글 · ${[...new Set(it.leaves.map(leafScreen))].join(' · ')}`;
+        const note = (): void => { undo.disabled = !changedIn(ctx, it); };
+        card.replaceChildren(head, uiCard(it, ctx, note));
+        note();
+        return;
+      }
 
       const auto = el('dl', 'bha-pt-auto');
       const drawAuto = (): void => {
@@ -157,7 +181,7 @@ export const valuesTab: ToolTab = {
       show(item) {
         if (item) {
           const it = catalog.items.find((x) => x.id === item);
-          if (it) { ui.cat = it.cat; ui.q = search.value = ''; ui.only = false; ui.limit = Math.max(PAGE, catalog.items.filter((x) => x.cat === it.cat).indexOf(it) + 20); }
+          if (it) { ui.cat = it.cat; ui.q = search.value = ''; ui.only = false; ui.screen = screens.value = ''; ui.limit = Math.max(PAGE, catalog.items.filter((x) => x.cat === it.cat).indexOf(it) + 20); }
           list();
           open(item);
           rows.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'center' });

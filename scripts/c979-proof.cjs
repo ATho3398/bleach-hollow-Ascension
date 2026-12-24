@@ -1,85 +1,102 @@
-// C.979 proof (GDD 8-3): 가방 [블록] 탭 — 흐린 노멀 자리 · 덮어씀 · 착용 불가 · 메인 잠금 칸 · 빈 블록 · 등장 확률 전→후. 실제로 눌러 끼우고 뺀다. 실행: node scripts/c979-proof.cjs
-const path = require('node:path');
+// C.979 proof: 툴에서 화면 글 고치기 → 해보기 게임에 보임 → 게임에서 [글 고치기]로 찍어 고치기 → 툴이 받음 → 평소 게임은 그대로. 실제 main 에는 아무것도 올리지 않는다
+// 실행: npm run build && npx vite preview --port 4399 & node scripts/c979-proof.cjs
+const { execSync } = require('node:child_process');
 const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert');
 const { chromium } = require('playwright');
-const { startServer } = require('./c276-proof.cjs');
+
+const URL0 = process.env.URL0 ?? 'http://localhost:4399/';
 const OUT = path.resolve(__dirname, '../docs/captures/c979');
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const CASES = [
-  { key: 't1-empty', fid: 'shinigami', form: null, tier: 0, fill: [], own: ['t-water-b'], blank: false },
-  { key: 't3-six', fid: 'hollow', form: 't3:fire', tier: 2, fill: ['t-fire-a', 't-water-c', 't-earth-b', 't-thunder-c'], own: ['t-blood'], blank: true },
-  { key: 't4-normal', fid: 'shinigami', form: 't4:normal:physical', tier: 3, fill: ['t-fire-a', 't-water-c'], own: ['t-earth-a', 't-thunder-b'], blank: true },
-];
-async function boot(page, url, c) {
-  const base = `${url}?test=1`;
-  await page.goto(base);
-  await page.evaluate(() => localStorage.clear());
-  await page.evaluate(async (c) => {
-    const slots = await import('/src/saveSlots.ts');
-    const tm = await import('/src/engine/testMode.ts');
-    const ab = await import('/src/engine/absorb/index.ts');
-    const kit = await import('/src/game/kit.ts');
-    const now = Date.now();
-    const store = tm.testStorage(localStorage);
-    const s = tm.newTestSave(c.fid, now);
-    s.name = '검수'; s.gender = 'male'; s.help.tutorialSeen = true;
-    for (const k of Object.keys(s.help.guides || {})) s.help.guides[k] = 'done';
-    s.evolution.tierIndex = c.tier; s.evolution.formId = c.form;
-    s.build = ab.newBuild(); s.build.slots = Array.from({ length: 3 + c.tier }, () => null);
-    if (!c.blank) delete s.shared.blankBlock; else s.shared.blankBlock = now;
-    kit.syncTrackFormMain(s);
-    for (const id of c.fill) ab.gainTrait(s.build, id);
-    for (const id of c.own) ab.gainTrait(s.build, id, 'owned');
-    slots.writeSlotSave(store, s, 1); slots.touchSlot(store, 1, now);
-  }, c);
-  await page.goto(base); await wait(1200);
-  await page.getByRole('button', { name: '이어하기' }).click({ timeout: 8000 }); await wait(1800);
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /^(확인|닫기|건너뛰기)$/ }).first().click({ timeout: 300 }).catch(() => {});
-  await page.locator('[data-prop=chest]').first().click(); await wait(900);
-  await page.getByRole('tab', { name: /블록/ }).first().click(); await wait(500);
+const save = JSON.parse(/^SAVE(.*)$/m.exec(execSync('npx vite-node scripts/c979-save.ts', { encoding: 'utf8' }))[1]);
+const body = (p) => p.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+
+async function home(p) {
+  await p.getByRole('button', { name: '이어하기' }).click();
+  await wait(2200);
+  for (let i = 0; i < 4; i++) await p.getByRole('button', { name: /^(확인|닫기|건너뛰기)$/ }).first().click({ timeout: 250 }).catch(() => {});
 }
-const cells = (page) => page.evaluate(() => [...document.querySelectorAll('.bha-sgcell')].map((e) => ({ kind: e.dataset.kind, label: e.getAttribute('aria-label'), text: e.innerText.replace(/\n/g, '|'), over: [...e.querySelectorAll('.bha-sgcell__name, .bha-sgcell__enh')].some((x) => x.scrollWidth > x.clientWidth + 1), clip: e.scrollHeight > e.clientHeight + 1 })));
+async function edit(tool, find, to) {
+  await tool.locator('.bha-pt-search').fill(find);
+  await wait(500);
+  await tool.locator(`[data-item="${`ui:${find}`.replace(/"/g, '\\"')}"]`).click();
+  await tool.locator('.bha-pt-uirow textarea').first().fill(to);
+  await wait(300);
+  const now = await tool.locator('.bha-pt-card').innerText();
+  const back = tool.locator('.bha-pt-back');
+  if (await back.isVisible()) await back.click();
+  return now;
+}
+
+async function run(browser, name, viewport, phone) {
+  const ctx = await browser.newContext({ viewport, isMobile: phone, hasTouch: phone });
+  await ctx.addInitScript((s) => { if (location.protocol !== 'http:' && location.protocol !== 'https:') return; if (!localStorage.getItem('__seed')) { for (const k in s) localStorage.setItem(k, s[k]); localStorage.setItem('__seed', '1'); } }, save);
+  const errors = [];
+  ctx.on('page', (p) => { p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && /Content Security/.test(m.text())) errors.push(m.text()); }); });
+  const tool = await ctx.newPage();
+  await tool.goto(`${URL0}tools/#values`);
+  await tool.locator('.bha-pt-search').waitFor();
+  // 자리표를 지우면 그 자리에서 막는다
+  const lost = await edit(tool, '{숫자}단계', '단계');
+  assert.match(lost, /\{숫자\} 자리가 빠졌습니다/);
+  await edit(tool, '{숫자}단계', '제{숫자}단계');
+  await edit(tool, '소모품', '회복품');
+  if (!phone) await tool.screenshot({ path: `${OUT}/1-tool.png` });
+  const [game] = await Promise.all([ctx.waitForEvent('page'), tool.getByRole('button', { name: '내 게임에서 해보기' }).click()]);
+  await game.waitForLoadState();
+  assert.match(game.url(), /try\.html/);
+  await wait(2500);
+  await home(game);
+  const t = await body(game);
+  assert.match(t, /회복품/);
+  assert.match(t, /제4단계/);
+  assert.doesNotMatch(t, /소모품/);
+  await game.screenshot({ path: `${OUT}/${phone ? '4-phone' : '2-try'}.png` });
+  // 찍어 고치기: 버튼 글 · 숫자 섞인 글
+  await game.getByRole('button', { name: '글 고치기' }).click();
+  const tap = async (text) => {
+    const b = await game.getByText(text, { exact: false }).first().boundingBox();
+    await (phone ? game.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2) : game.mouse.click(b.x + b.width / 2, b.y + b.height / 2));
+    await wait(400);
+    return game.locator('.bha-textpick').innerText();
+  };
+  const a = await tap('제4단계');
+  assert.match(a, /\{숫자\}단계/);
+  const box = game.locator('.bha-textpick__row').filter({ hasText: '{숫자}단계' }).first();
+  await box.locator('textarea').fill('{숫자}번째 단계');
+  if (!phone) await game.screenshot({ path: `${OUT}/3-pick.png` });
+  await box.getByRole('button', { name: '바꾸기' }).click();
+  await wait(300);
+  assert.match(await body(game), /4번째 단계/);
+  await game.locator('.bha-textpick').getByRole('button', { name: '닫기' }).click();
+  const d = await tap('회복품');
+  assert.match(d, /소모품/);
+  assert.equal(await game.locator('.bha-modal').count(), 0, '켠 동안 누름은 게임으로 가지 않는다');
+  // 툴이 받았다
+  await tool.bringToFront();
+  await wait(600);
+  await tool.evaluate(() => { location.hash = 'publish'; });
+  await wait(800);
+  const pub = await tool.locator('.bha-pt-changes').innerText();
+  assert.match(pub, /번째 단계/);
+  assert.match(pub, /회복품/);
+  // 평소 게임은 그대로 (같은 브라우저)
+  const plain = await ctx.newPage();
+  await plain.goto(URL0);
+  await wait(2500);
+  assert.doesNotMatch(await body(plain), /글 고치기|적용 중/);
+  const keys = await plain.evaluate(() => Object.keys(localStorage).filter((k) => /^bha-save(?!-test)/.test(k)));
+  assert.deepEqual(errors, []);
+  console.log(name, '통과', { pub: pub.replace(/\s+/g, ' ').slice(0, 200), realSaves: keys });
+  await ctx.close();
+}
 (async () => {
-  const srv = await startServer();
   const browser = await chromium.launch();
-  const proof = { errors: [], runs: {} };
-  await Promise.all(CASES.map(async (c) => {
-    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
-    const page = await ctx.newPage();
-    page.on('pageerror', (e) => proof.errors.push(`${c.key}: ${e.message}`));
-    const r = (proof.runs[c.key] = {});
-    try {
-      await boot(page, srv.url, c);
-      r.start = await cells(page);
-      await page.screenshot({ path: path.join(OUT, `${c.key}-1.png`) });
-      await page.locator(`[data-trait="${c.own[0]}"]`).click(); await wait(400);
-      r.detail = await page.locator('.bha-itemdialog').innerText();
-      if (c.key !== 't3-six') await page.screenshot({ path: path.join(OUT, `${c.key}-2-detail.png`) });
-      await page.getByRole('button', { name: '칸 고르기' }).click(); await wait(400);
-      r.held = await cells(page);
-      if (c.key === 't4-normal') await page.screenshot({ path: path.join(OUT, `${c.key}-3-held.png`) });
-      await page.locator('.bha-sgcell.is-target').first().click(); await wait(400);
-      r.placed = await cells(page);
-      await page.locator('[data-item="blank"]').click(); await wait(400);
-      r.blank = await page.locator('.bha-itemdialog').innerText();
-      if (c.blank) {
-        await page.getByRole('button', { name: '칸 고르기' }).click(); await wait(300);
-        await page.locator('.bha-sgcell.is-target').nth(1).click(); await wait(400);
-        r.withBlank = await cells(page);
-        await page.screenshot({ path: path.join(OUT, `${c.key}-4-blank.png`) });
-        const lock = page.locator('.bha-sgcell--locked').first();
-        if (await lock.count()) { await lock.click(); await wait(300); r.lock = await page.locator('.bha-itemdialog').innerText(); await page.keyboard.press('Escape'); await wait(300); }
-        await page.locator('.bha-sgcell--blank').click(); await wait(300);
-        await page.getByRole('button', { name: '빼기' }).click(); await wait(300);
-        r.removed = (await cells(page)).filter((x) => x.kind === 'blank').length;
-      } else await page.screenshot({ path: path.join(OUT, `${c.key}-3-cond.png`) });
-    } catch (e) { proof.errors.push(`${c.key}: ${e.message.slice(0, 400)}`); }
-    await ctx.close();
-  }));
-  await browser.close();
-  srv.stop();
-  fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(proof, null, 2));
-  for (const [k, r] of Object.entries(proof.runs)) for (const [kk, v] of Object.entries(r)) console.log(k, kk, Array.isArray(v) ? '\n  ' + v.map((x) => `${x.kind} | ${x.text}${x.over ? ' [잘림]' : ''}${x.clip ? ' [넘침]' : ''}`).join('\n  ') : JSON.stringify(v));
-  console.log(proof.errors);
-})();
+  try {
+    await Promise.all([run(browser, 'PC', { width: 1280, height: 720 }, false), run(browser, '폰 가로', { width: 844, height: 390 }, true)]);
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => { console.error(e); process.exit(1); });

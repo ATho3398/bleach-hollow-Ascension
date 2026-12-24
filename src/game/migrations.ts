@@ -551,7 +551,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   154: (save) => migrateLegendKinds(save),
   // 155 → 156 (C.977, GDD 6-17 ③): 자동 흡수에 블록 종류 — 전부 켜짐(지금까지와 같은 동작)
   155: (save) => forEachTrack(save, (t) => { if (isRec(t.autoAbsorb)) (t.autoAbsorb as unknown as Record<string, unknown>).families ??= [...AUTO_ABSORB_FAMILIES]; }),
-  // 156 → 157 (C.979, GDD 8-3): 노멀 진화체의 원래 노멀 자리 = 착용 불가 — 낀 블록은 보유로. 다른 칸은 그대로(칸 순서 = 메인 + 서브라 옮길 것이 없다). 원정 중간 저장도 같이
+  // 156 → 157 (C.980, GDD 8-3): 노멀 진화체의 원래 노멀 자리 = 착용 불가 — 낀 블록은 보유로. 다른 칸은 그대로(칸 순서 = 메인 + 서브라 옮길 것이 없다). 원정 중간 저장도 같이
   156: (save) => forEachTrack(save, (t) => {
     if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t);
     const snap = t.activeExpedition as unknown;

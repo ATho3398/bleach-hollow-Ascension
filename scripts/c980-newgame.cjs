@@ -1,9 +1,9 @@
-// C.979 proof: 새 게임 → 튜토리얼 → 첫 흡수까지 실제로 눌러 흡수 화면의 칸(흐린 노멀 자리 → 덮어씀)과 모험 중 칸을 본다. 실행: node scripts/c979-newgame.cjs
+// C.980 proof: 새 게임 → 튜토리얼 → 첫 흡수까지 실제로 눌러 흡수 화면의 칸(흐린 노멀 자리 → 덮어씀)과 모험 중 칸을 본다. 실행: node scripts/c980-newgame.cjs
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(__dirname, '../docs/captures/c979');
+const OUT = path.resolve(__dirname, '../docs/captures/c980');
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** 튜토리얼 한 걸음: 카드가 가리키는 대상(data-dev-only) → 카드 [다음] → 진행 버튼. 누를 자리(화면 좌표)를 돌려준다 */

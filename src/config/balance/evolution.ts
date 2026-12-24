@@ -34,7 +34,7 @@ export const EVOLUTION = {
      *  앞 earlyLevels 단계는 earlyPerLevel(단계당 +5%, 10단계 +50% = 옛 속성 보너스만큼), 그 뒤는 attackPerLevel(+0.4%) — 100 = +86%. 노멀 강화는 기본 공격 블록에 (물공 블록 제외) */
     enhance: { max: 100, earlyLevels: 10, earlyPerLevel: 0.05, attackPerLevel: 0.004, guardHealPerLevel: 0.0005, guardHealMax: 0.3,
       /** C.184 (GDD 111장 3): 노멀 skill 특성(노멀 조·탄·교)은 기본 블록이 그 역할이라 칸에 들지 않는다 — 노멀 강화 1↑이면 빈 본체 칸마다 기본 공격 블록 위력 +이 값(옛 '빈 칸에 노멀 블록'을 대신) */
-      basicPerEmptySlot: 0.1 }, // C.979: 0.25 → 0.1 (노멀 블록이 칸 몫만큼 자주 나와, 옛 값이면 아무것도 안 끼운 속성 진화체가 채운 몸보다 셌다 — scripts/block-mix.ts)
+      basicPerEmptySlot: 0.1 }, // C.980: 0.25 → 0.1 (노멀 블록이 칸 몫만큼 자주 나와, 옛 값이면 아무것도 안 끼운 속성 진화체가 채운 몸보다 셌다 — scripts/block-mix.ts)
   },
   risk: {
     /** 한계값: 이상이 되면 돌파 (GDD 4-1) */
@@ -99,7 +99,7 @@ export const EVOLUTION = {
     scale: 1000,
     // C.968: 비중 전부 봇 측정에 맞춤 (scripts/power-truth.ts — 이어 깨기 봇 48명 × 2~8챕터 12스테이지 × 3판, 효과 하나씩 켜고 끈 승률·남은 체력 차). 모든 능력치 +5% = 전투력 +3.9% 를 자로 삼음
     weights: { attack: 0.33, health: 0.49, speed: 0.18 },
-    /** int = 블록 피해, atk = 일반 공격 피해 (합 1) · elementWeight = 가장 큰 속성 피해 칸 · blockShareWeight = 메인 블록 몫이 1 늘 때(메인 블록 확률) 주는 피해 + (C.979 측정: +10%p = 세기 +0.011 → 전투력 약 +1.6%) ·
+    /** int = 블록 피해, atk = 일반 공격 피해 (합 1) · elementWeight = 가장 큰 속성 피해 칸 · blockShareWeight = 메인 블록 몫이 1 늘 때(메인 블록 확률) 주는 피해 + (C.980 측정: +10%p = 세기 +0.011 → 전투력 약 +1.6%) ·
      *  motionWeight = 블록 모션 시간이 1 줄 때 주는 피해 + (C.977 측정: −30% = 승률 +2.2%p·세기 +0.039 → 전투력 약 +1.8%) */
     attack: { int: 0.65, atk: 0.35, elementWeight: 0.7, blockShareWeight: 0.55, motionWeight: 0.19 },
     health: { hp: 0.45, def: 0.17, spr: 0.38 },
