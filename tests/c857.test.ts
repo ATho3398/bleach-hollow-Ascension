@@ -13,7 +13,7 @@ describe('C.857 픽셀 스킨 3차 — 화면 전용 고리', () => {
     expect(rings).toBe(build());
   });
   it('걷기·챕터 맵·결과·상점·시장·도감·탑 화면 클래스가 들어 있다', () => {
-    for (const c of ['.bha-road__cell', '.bha-chmap__chrow', '.bha-tslots__slot', '.bha-resultv2 .bha-result__story', '.bha-lgline', '.bha-tower__card', '.bha-exp__banner'])
+    for (const c of ['.bha-road__cell', '.bha-chmap__chrow', '.bha-tslots__slot', '.bha-resultv2 .bha-result__story', '.bha-lgline', '.bha-sdg__item', '.bha-exp__banner'])
       expect(rings).toContain(c);
   });
   it('box-shadow 만 바꾼다 — 폭·테두리·여백(자리)은 안 건드림, 1px 딱딱한 고리 없음', () => {

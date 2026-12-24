@@ -1,6 +1,8 @@
 // 적 미니 얼굴 공용 (C.704 — 사용자 2026-12-08 "샌드트랩 미니 페이스온 뭐야. 사진 바꿔 얼굴쪽으로"): 작은 칸에 적 그림의 얼굴 쪽을 확대해 보인다.
 // 기준점 = 적 데이터 faceCrop(그림 원본 기준 x·y 0~1 · zoom, C.722), 없으면 그림 위쪽 가운데. 모험 자주 나오는 적 바둑판·흡수 화면 상대 초상이 이 함수 하나를 쓴다. 종족 무관
 import { findEnemyDef } from '../data/bosses';
+import type { ArtUrls } from '../data/art/manifest';
+import { HUMANOID_FACE, variantLook } from '../data/enemies/races';
 import { foeArtOf } from './bha/battle';
 import { el, icon } from './bha/dom';
 import { tintStillImg } from './bha/artTint';
@@ -14,6 +16,10 @@ export const FACE_CROP_DEFAULT = { x: 0.5, y: 0.55, zoom: 1.6 } as const;
 export function faceCropFrame(enemyId: string): { cx: number; cy: number; zoom: number } {
   let own: { x: number; y: number; zoom?: number } | undefined;
   try { own = findEnemyDef(enemyId).faceCrop; } catch { own = undefined; } // 테이블·보스에 없는 id(훈련 인형 등) = 기본
+  return cropFrame(own ?? variantLook(enemyId)?.face); // 종족 변형 = 표의 얼굴 위치 (races.json lookFace)
+}
+
+function cropFrame(own?: { x: number; y: number; zoom?: number }): { cx: number; cy: number; zoom: number } {
   const fc = { ...FACE_CROP_DEFAULT, ...(own ?? {}) };
   const zoom = Math.max(1, fc.zoom);
   const clamp = (v: number) => Math.min(1 - 0.5 / zoom, Math.max(0.5 / zoom, v));
@@ -29,15 +35,26 @@ export function enemyFaceBox(enemyId: string, cls = ''): HTMLElement {
     box.append(icon('i-tile-elite'));
     return box;
   }
-  const f = faceCropFrame(enemyId);
+  const img = faceImg(art.src, faceCropFrame(enemyId));
+  tintStillImg(img, art.tint);
+  box.append(img);
+  return box;
+}
+
+function faceImg(src: string, f: { cx: number; cy: number; zoom: number }): HTMLImageElement {
   const img = el('img', 'bha-foeface__img') as HTMLImageElement;
-  img.src = art.src;
+  img.src = src;
   img.alt = '';
   img.draggable = false;
   img.style.setProperty('--face-zoom', String(f.zoom));
   img.style.setProperty('--face-x', String(f.cx));
   img.style.setProperty('--face-y', String(f.cy));
-  tintStillImg(img, art.tint);
-  box.append(img);
+  return img;
+}
+
+/** 내 캐릭터 미니 얼굴 (진급 시험 내 자리 블록): 사람형 종이인형은 그 뼈대 얼굴 자리, 아니면 기본 기준점 */
+export function heroFaceBox(art: Pick<ArtUrls, 'src' | 'rig'>, cls = ''): HTMLElement {
+  const box = el('span', `bha-foeface ${cls}`.trim());
+  box.append(art.src ? faceImg(art.src, cropFrame(art.rig?.rigId === 'humanoid' ? HUMANOID_FACE : undefined)) : icon('i-title'));
   return box;
 }

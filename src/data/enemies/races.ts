@@ -11,6 +11,8 @@ interface RaceTable {
   variants: Record<RaceId, { look: string; names: Record<EnemyPatternKind, string> }>;
   lookScale: number;
   lookFieldScale: number;
+  /** 임시 외형(사람형 종이인형)의 얼굴 위치 — 미니 얼굴 칸 (faceCrop 과 같은 기준) */
+  lookFace: { x: number; y: number; zoom: number };
   tower: { from: number; to: number; races: RaceId[] }[];
   daily: RaceId[];
 }
@@ -59,10 +61,13 @@ export function raceVariant(def: EnemyDef, race: RaceId): EnemyDef {
 }
 
 /** 종족 변형의 임시 그림(종이인형 외형) — 변형이 아니면 null */
-export function variantLook(id: string): { rig: string; scale: number; fieldScale: number } | null {
+export function variantLook(id: string): { rig: string; scale: number; fieldScale: number; face: { x: number; y: number; zoom: number } } | null {
   const v = parseVariantId(id);
-  return v ? { rig: TABLE.variants[v.race]!.look, scale: TABLE.lookScale, fieldScale: TABLE.lookFieldScale } : null;
+  return v ? { rig: TABLE.variants[v.race]!.look, scale: TABLE.lookScale, fieldScale: TABLE.lookFieldScale, face: TABLE.lookFace } : null;
 }
+
+/** 사람형 종이인형의 얼굴 자리 (미니 얼굴 칸) */
+export const HUMANOID_FACE = TABLE.lookFace;
 
 const atOf = (list: readonly RaceId[], i: number): RaceId => list[((i % list.length) + list.length) % list.length]!;
 

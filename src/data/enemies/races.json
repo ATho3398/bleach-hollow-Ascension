@@ -19,6 +19,7 @@
   },
   "lookScale": 1.78,
   "lookFieldScale": 1.33,
+  "lookFace": { "x": 0.484, "y": 0.49, "zoom": 4 },
   "tower": [
     { "from": 1, "to": 10, "races": ["hollow"] },
     { "from": 11, "to": 20, "races": ["human"] },

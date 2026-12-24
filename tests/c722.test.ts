@@ -22,7 +22,7 @@ describe('적 미니 얼굴 (C.722)', () => {
     }
   });
   it('enemyFaceBox 는 art.scale 을 넘기지 않는다', () => {
-    expect(src('src/ui/enemyFace.ts')).toContain('faceCropFrame(enemyId);');
+    expect(src('src/ui/enemyFace.ts')).toContain('faceImg(art.src, faceCropFrame(enemyId))');
   });
 });
 

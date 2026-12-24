@@ -56,10 +56,10 @@ export function hasTransparency(rgba: ArrayLike<number>): boolean {
  *  모든 그림 = 64×64 투명 캔버스(장비 v6.572 와 같음). 장비 외 아이템은 그림(보이는 부분)의 긴 쪽이 64칸을 꽉 채운다 */
 export const ART_CANVAS = 64;
 
-/** 규격 경고 (순수 — 올릴 수는 있다): 캔버스 64×64 아님 · (장비 외) 보이는 부분 긴 쪽이 64칸이 아님. rgba 가 없으면 캔버스만 본다 */
-export function artSpecWarnings(width: number, height: number, rgba: ArrayLike<number> | null, gear: boolean): string[] {
+/** 규격 경고 (순수 — 올릴 수는 있다): 캔버스가 규격(아이템 64×64, 탑 층 144×40)이 아님 · (장비 외) 보이는 부분 긴 쪽이 64칸이 아님. rgba 가 없으면 캔버스만 본다 */
+export function artSpecWarnings(width: number, height: number, rgba: ArrayLike<number> | null, gear: boolean, canvas: { w: number; h: number } = { w: ART_CANVAS, h: ART_CANVAS }): string[] {
   const out: string[] = [];
-  if (width !== ART_CANVAS || height !== ART_CANVAS) out.push(`규격 ${ART_CANVAS}×${ART_CANVAS} 아님 (${width}×${height}) — 올릴 수는 있지만 새 그림은 ${ART_CANVAS}×${ART_CANVAS} 캔버스로`);
+  if (width !== canvas.w || height !== canvas.h) out.push(`규격 ${canvas.w}×${canvas.h} 아님 (${width}×${height}) — 올릴 수는 있지만 새 그림은 ${canvas.w}×${canvas.h} 캔버스로`);
   else if (!gear && rgba) {
     let x0 = width, y0 = height, x1 = -1, y1 = -1;
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (rgba[(y * width + x) * 4 + 3]! > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }

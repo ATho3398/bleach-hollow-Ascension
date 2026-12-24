@@ -147,7 +147,7 @@ export function setupFloats(ctx: BattleCtx): void {
   // 튜토리얼 각본 전투(GDD 224장 2): 블록 도트 연결 동작을 처음부터(휘두르기 → 타격 프레임 = 피해) — 지연 표도 그 기준
   // 강적 강공격 = 빨간 세로 (GDD 227장): 보스가 아닌 강적만. 시트(혈 속성 = 빨강)를 미리 받아 둔다 — 못 받으면 그 이펙트만 빠진다
   // 강적 강공격 세로 (GDD 227장): 이 적 몸(뼈대/몸 id)의 블록 — 입 자리가 몸마다 다르다. 종이인형이 아니면 덩치 값
-  const foeRigLook = foeArtOf(enemy.id)?.rig?.look;
+  const foeRigLook = foeArtOf(ctx.opts.foeLook ?? enemy.id)?.rig?.look;
   const foePack = foeRigLook ? rigPackOfLook(foeRigLook) : undefined;
   const foeBodyKey = foePack && foeRigLook ? `${foePack.id}/${foePack.rig.looks[foeRigLook]!.body}` : null;
   // 강적 강공격 + 튜토리얼 각본 전투의 강공격(각본 강공격·막기 단계, GDD 227장 보충 6 — 사용자 "튜토 강공격도 fx 반영 해야지?")에 빨간 세로. 일반 몬스터 평소 강공격·보스는 그대로

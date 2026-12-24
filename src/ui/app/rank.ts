@@ -10,6 +10,7 @@ import { applyCareToParams, bossSetupOf } from '../../engine/expedition';
 import { type FactionConfig, roomOf } from '../../engine/faction';
 import { battleCareOf, artSkinOf, carriedPetsOf, rankChallenge, rankRematchable, recordRankBattle, beginRankBattle, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData, trackRulesOf, statBonusOf, hogyokuDamageOfSave } from '../../game';
 import type { RankHolderDef } from '../../data/ranks';
+import { holderLookId } from '../../data/ranks/look';
 import { duelRuleOfHolder } from '../../data/ranks/rules';
 import { duelAllows, withDuelRule } from '../../engine/combat/duelRule';
 import { uniqueContext } from '../../engine/combat/legendUnique';
@@ -84,6 +85,7 @@ export function installRank(ctx: AppCtx): void {
     battleView(root, faction, s, {
       ...(allow.item ? ctx.battleItemOpts(s0, s) : {}),
       rule: duelRuleView(rule, faction),
+      foeLook: holderLookId(holder, faction.id),
       tierIndex: artTierIndexOf(s0),
       ...battleBasis(s0),
       skinId: artSkinOf(s0),

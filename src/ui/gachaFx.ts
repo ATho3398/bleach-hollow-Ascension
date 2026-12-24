@@ -6,7 +6,7 @@ import { trapModalFocus } from './bha/modalFocus';
 import { coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
 import { loadPixelFx, mountPixelFx, pivotBox, pixelFxImageOk, pixelFxKeyframes, sheetDurationMs, type PixelFxSheet } from './bha/pixelFx';
 import type { GachaBall } from '../data/shop';
-import { prefersReducedMotion } from './fxSettings';
+import { motionReduced } from './fxSettings';
 
 const STALL = 'gacha-stall';
 /** 가라퐁 시트 이름: 구슬 티어 1 흰 · 2 파랑 · 3 보라 · 4 금(주변 이펙트까지), 못 정한 뽑기(null) = 빨강 구슬 */
@@ -88,7 +88,7 @@ export async function preloadGachaFx(): Promise<void> {
 }
 
 /** 움직임 줄이기: 기기 설정 또는 게임 설정(html[data-calm], fxSettings applyCalmMode) */
-export const gachaFxReduced = (): boolean => prefersReducedMotion() || document.documentElement.hasAttribute('data-calm');
+export const gachaFxReduced = motionReduced;
 
 /** LCD 전체 투명 덮개: 어디를 눌러도 건너뛰기, 기기 ✓·◀·Esc·폰 뒤로도 건너뛰기(화면은 그대로 — 결과 창이 뜬다) */
 function coverScreen(stage: HTMLElement, onSkip: () => void): () => void {

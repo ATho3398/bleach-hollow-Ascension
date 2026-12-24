@@ -65,6 +65,9 @@ export function withSlotFx(common: FxSettings, slot = activeSlotSettings()): FxS
   return out;
 }
 
+/** 되풀이 움직임을 멈출까: 기기의 동작 줄이기 또는 게임 설정(html[data-calm], applyCalmMode) */
+export const motionReduced = (): boolean => prefersReducedMotion() || document.documentElement.hasAttribute('data-calm');
+
 export function prefersReducedMotion(): boolean {
   try {
     return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

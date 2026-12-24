@@ -347,7 +347,7 @@ const SCREENS = [
     name: '탑',
     async run(h, n) {
       await toTower(h);
-      await h.explore(n, { pick: '.bha-lcd .bha-tower__floor, .bha-lcd .bha-mdrow' });
+      await h.explore(n, { pick: '.bha-lcd .bha-towerv__floor, .bha-lcd .bha-mdrow' });
     },
   },
   {

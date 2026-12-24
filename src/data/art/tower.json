@@ -1,0 +1,12 @@
+{
+  "about": "탑 화면 그림 (GDD 6-16·15): 층 그림 = public/art/tower-floor-<두 자리 층>.webp|png (144×40 또는 정수배, 투명 여백 포함, 아래에서 위로 이어 붙음). 움직이는 배경(BGA) = tower-bga-<두 자리 층> → 없으면 tower-bga-zone-<구간 1~5> → 없으면 아래 sky(임시 하늘). BGA 파일 꼴: .webm·.mp4 영상 / 폴더 tower-bga-zone-1/idle-1.webp … (그림 연속, anim.json 으로 빠르기) / .webp·.png 한 장(움직이는 webp 가능)",
+  "provisional": true,
+  "floorArt": { "w": 144, "h": 40 },
+  "zones": [
+    { "from": 1, "to": 10, "sky": "desert" },
+    { "from": 11, "to": 20, "sky": "karakura-night" },
+    { "from": 21, "to": 30, "sky": "seireitei" },
+    { "from": 31, "to": 40, "sky": "karakura" },
+    { "from": 41, "to": 50, "sky": "dangai" }
+  ]
+}

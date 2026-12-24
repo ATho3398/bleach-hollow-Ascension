@@ -129,7 +129,7 @@ export function setupField(ctx: BattleCtx): void {
   const meHeads = heads(sealGauge, guardGauge, weakenGauge);
   const totals = { seal: 0, guard: 0, stance: 0, weaken: 0 };
 
-  const foe = foeEl(enemy.class === 'elite' ? 'foe-b' : 'foe-a', elementColor(enemy.element), foeArtOf(enemy.id));
+  const foe = foeEl(enemy.class === 'elite' ? 'foe-b' : 'foe-a', elementColor(enemy.element), foeArtOf(opts.foeLook ?? enemy.id));
   // 내 그림 한 장 (몸통박치기 연출 대상, GDD 17-4). 그림 파일이 없으면 자리표시 도형
   const heroArt = heroArtOf(roomOf(faction), faction.id, opts.tierIndex ?? 0, opts.skinId);
   const hero = heroEl(heroArt);

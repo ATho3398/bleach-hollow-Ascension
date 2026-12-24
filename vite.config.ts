@@ -23,7 +23,7 @@ function artFiles(): string[] {
     if (!existsSync('public/art')) return [];
     const out: string[] = [];
     for (const f of readdirSync('public/art')) {
-      if (/\.(png|webp)$/i.test(f)) out.push(f);
+      if (/\.(png|webp|webm|mp4)$/i.test(f)) out.push(f);
       else if (statSync(`public/art/${f}`).isDirectory()) {
         for (const g of readdirSync(`public/art/${f}`)) if (/\.(png|webp)$/i.test(g)) out.push(`${f}/${g}`);
       }
@@ -100,11 +100,13 @@ function pwaPlugin() {
       }
       // 플레이리스트 음원(GDD 97장)은 약 27MB 라 미리 받지 않는다 — 재생할 곡만 그때 불러온다
       // C.284 렉 (GDD 186장 1): 그림(art·icons)·이펙트(fx)는 버전과 상관없는 그림 캐시에 내용 해시로 — 바뀐 파일만 다시 받는다. fx 는 나중(1)에 천천히
-      const isMedia = (f: string) => /^(art|art-thumb|fx|icons)\//.test(f); // art-thumb = 카드용 작은 그림 (C.887)
+      // 탑 움직이는 배경 영상(art/tower-bga-*.webm·mp4, GDD 6-16)은 커서 미리 받지 않는다 — 탑 화면에서 그때 읽는다
+      const isVideo = (f: string) => /\.(webm|mp4)$/i.test(f);
+      const isMedia = (f: string) => !isVideo(f) && /^(art|art-thumb|fx|icons)\//.test(f); // art-thumb = 카드용 작은 그림 (C.887)
       const media: Record<string, [string, number]> = {};
       for (const f of files) if (isMedia(f)) media[f] = [createHash('sha1').update(readFileSync(`${dir}/${f}`)).digest('hex').slice(0, 12), f.startsWith('fx/') ? 1 : 0];
       // C.323 (GDD 196장): Firebase SDK 덩어리(assets/firebase-*.js)는 미리 받지 않는다 — 로그인 버튼을 누르거나 이미 로그인된 기기에서 동적 import 로 받고, 그 뒤엔 워커가 평소대로 캐시한다
-      const precache = ['./', ...files.filter((f) => f !== 'index.html' && !f.startsWith('audio/playlist/') && !isMedia(f) && !isFirebaseChunk(f) && !isStudioFile(f))];
+      const precache = ['./', ...files.filter((f) => f !== 'index.html' && !f.startsWith('audio/playlist/') && !isVideo(f) && !isMedia(f) && !isFirebaseChunk(f) && !isStudioFile(f))];
       const version = hash.digest('hex').slice(0, 12);
       const src = readFileSync('scripts/sw-template.js', 'utf8')
         .replace('__VERSION__', version)

@@ -168,9 +168,10 @@ describe('C.427 드래그 목록 선택', () => {
 
   it('목록 버튼을 누르면 선택 강조 + 오른쪽 큰 그림 칸 교체 (화면 구조)', () => {
     const v = read('src/ui/specialDungeonView.ts');
-    expect(v).toMatch(/enableDragScrollY\(list\)/);
-    expect(v).toMatch(/b\.onclick = \(\) => show\(i\)/);
-    expect(v).toMatch(/classList\.toggle\('is-selected', j === i\)/);
+    expect(read('src/ui/bha/stagePage.ts')).toMatch(/enableDragScrollY\(list\)/); // 목록·블록 = 공용 부품
+    expect(v).toMatch(/onPick: \(\) => show\(i\)/);
+    expect(v).toMatch(/pickStageItem\(/);
+    expect(read('src/ui/bha/stagePage.ts')).toMatch(/classList\.toggle\('is-selected', j === at\)/);
     expect(v).toMatch(/stage\.replaceChildren\(art, info\)/);
     expect(v).not.toMatch(/factionId === '|faction\.id === '/); // 종족 분기 없음
     const css = read('src/ui/bha/story.css');

@@ -18,6 +18,8 @@ export interface BattleViewBaseOptions {
   banner?: string;
   /** 상대 규칙 (GDD 11-2 번호 쟁탈전·진급 시험): 필드 가운데 칩 = 규칙 이름, 조우 연출·기록 첫 줄 = 효과. itemBlocked 가 있으면 [소모품]은 흐리게 + 누르면 이유 한 줄 */
   rule?: DuelRuleView | null;
+  /** 상대 그림을 빌려 올 적 id (번호 보유자 임시 그림 — data/ranks/look.ts). 없으면 그 적 자신 */
+  foeLook?: string;
   /** 있으면 필드 가운데 칩 줄 맨 위에 안내(.bha-notice)를 보인다 (체험 전투 "기록되지 않음" 등, C.160) */
   notice?: string;
   /** 폭주 중이면 그 이름 (GDD 23-2, 종족 설정 frenzyName): 위 막대에 상태 칩, 화면 테두리 */

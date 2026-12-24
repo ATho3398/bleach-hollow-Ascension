@@ -27,7 +27,7 @@
 :where(html[data-bha-skin="pixel"]) .bha-autoveil__panel { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-2); }
 
 /* story.css */
-:where(html[data-bha-skin="pixel"]) .bha-tower__card { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-towerv__floor.is-noart { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-2); }
 :where(html[data-bha-skin="pixel"]) .bha-sdg__item { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi); }
 :where(html[data-bha-skin="pixel"]) .bha-sdg__item.is-selected { box-shadow: inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
 :where(html[data-bha-skin="pixel"]) .bha-sdg__art { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
@@ -88,9 +88,6 @@
 :where(html[data-bha-skin="pixel"]) .bha-lcd .bha-start .bha-slot.is-last { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
 :where(html[data-bha-skin="pixel"]) .bha-tut__sampleblock { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
 :where(html[data-bha-skin="pixel"]) .bha-lcd .bha-start--title .bha-start__hero { box-shadow: 0 var(--bha-px) 0 var(--bha-line-1); }
-:where(html[data-bha-skin="pixel"]) .bha-rankrow { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
-:where(html[data-bha-skin="pixel"]) .bha-rankrow.is-me { box-shadow: inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
-:where(html[data-bha-skin="pixel"]) .bha-rankfoe { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
 :where(html[data-bha-skin="pixel"]) .bha-viewtitle__list { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-3); }
 :where(html[data-bha-skin="pixel"]) .bha-viewtitle__item { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
 :where(html[data-bha-skin="pixel"]) .bha-ident__field { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }

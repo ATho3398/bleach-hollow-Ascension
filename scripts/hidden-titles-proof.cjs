@@ -58,9 +58,9 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png
     await page.locator('.bha-prop--outside').first().click({ timeout: 4000 }); await wait(900);
     await page.locator('.bha-worldmap [data-place="rank"]').first().click({ timeout: 4000 }); await wait(1200);
     await shot(page, `${name}-list`);
-    await page.locator('.bha-rankrow .bha-btn').filter({ hasText: '재도전' }).last().click(); await wait(500);
+    await page.locator('.bha-rankseat').last().click(); await wait(300); // 맨 아래 = 이긴 10번 자리
     await shot(page, `${name}-rematch`);
-    console.log(name, '재도전 줄', await page.locator('.bha-rankrow .bha-btn').count(), '·', await page.locator('[data-duel-rule]').first().textContent());
+    console.log(name, '재도전 단추', await page.locator('[data-go="rematch"]').count(), '·', await page.locator('[data-duel-rule]').first().textContent());
     await page.evaluate(async (fid) => {
       const G = await import('/src/game.ts'), slots = await import('/src/saveSlots.ts');
       const { titleDexView } = await import('/src/ui/titleDexView.ts');
