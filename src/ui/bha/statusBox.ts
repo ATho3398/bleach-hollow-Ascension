@@ -9,6 +9,9 @@ import { roomStatusInfo } from './statusInfo';
 import { CARE_STATUS_HINTS, dyingClock, statusChips, type StatusChip } from './roomLogic';
 import { trackNameOf, type SaveData } from '../../game';
 import { tryGetTranscendent } from '../../data/transcendents';
+import { footCenterOf, footCenterX } from './itemUi';
+import { opaqueBoxOfPixels } from './artBoxCore';
+import { elementLocalBox } from './viewport';
 import { transcendentNameNode } from './glitchName';
 import { ACTION_FILL_MS, beginAction, tween } from './actionFx';
 import { getOverlayHost } from './overlayHost';
@@ -79,7 +82,8 @@ export function statusNameTag(save: Pick<SaveData, 'factionId'> & { name?: strin
 }
 
 /** 발밑 다시 그리기 (GDD 3-1 v6.556, C.841 — 사용자 "홈에서 이름 옆에 짧은 체력바 두라니까 왜 맘대로 이름 밑으로 체력바 내리냐." + C.825 "현재체력/전체체력 이건 무조건 체력바 안에 넣어"):
- *  한 줄 [이름 = 글자 폭, 최대 84(외곽선 글자, 막대 바로 앞) — C.872 줄 전체 가운데 = 캐릭터 중심][짧은 체력 막대 88 고정(숫자 'n/n' 막대 안 가운데, 도트 글꼴·외곽선)] — 검은 판 없음, 막대 자체 도트 테두리만. 30% 아래면 위험 색 */
+ *  한 줄 [이름 = 글자 폭, 최대 84(외곽선 글자, 막대 바로 앞) — C.872 줄 전체 가운데 = 캐릭터 중심][짧은 체력 막대 96 고정(5자리 88888/88888 까지 — C.973. 숫자 'n/n' 막대 안 가운데, 도트 글꼴·외곽선)] — 검은 판 없음, 막대 자체 도트 테두리만. 30% 아래면 위험 색.
+ *  방(C.973)은 이름이 왼쪽 위 HUD 에 있어 nameTag = null (막대만 — 막대 가운데 = 발 중심) */
 export function paintFootHp(box: HTMLElement, nameTag: HTMLElement | null, fraction: number, maxHp: number): void {
   const { now, max } = hpNumbers(fraction * maxHp, maxHp);
   const danger = fraction < 0.3;
@@ -99,18 +103,46 @@ export function hudNameLine(nameTag: HTMLElement | null, stage: string | null): 
   return line;
 }
 
-/** 홈 HUD 체력 줄 (L8 A): 상태 줄과 같은 [아이콘 | 막대 | 숫자 '현재/최대'] — 30% 아래면 위험 색. 같은 요소를 다시 칠한다(깜빡임 대상 data-gauge=hp) */
-export function paintHudHp(row: HTMLElement, fraction: number, maxHp: number): void {
-  const { now, max } = hpNumbers(fraction * maxHp, maxHp);
-  const danger = fraction < 0.3;
-  row.className = `bha-room__gauge bha-room__chip--hp bha-room__hudhp${danger ? ' is-danger' : ''}`;
-  tagGauge(row, 'hp');
-  row.title = '체력';
-  const track = el('span', 'bha-room__gaugetrack');
-  const fill = el('i');
-  fill.style.width = `${Math.max(0, Math.min(100, fraction * 100))}%`;
-  track.append(fill);
-  row.replaceChildren(icon('i-heal'), track, el('span', 'bha-room__gaugenum bha-num', `${now}/${max}`));
+/** 캔버스에 지금 그려진 몸의 보이는 테두리 (못 읽으면 null) */
+function canvasBox(art: HTMLCanvasElement): ReturnType<typeof opaqueBoxOfPixels> {
+  try {
+    const cx = art.getContext('2d', { willReadFrequently: true });
+    return cx && art.width && art.height ? opaqueBoxOfPixels(cx.getImageData(0, 0, art.width, art.height).data, art.width, art.height) : null;
+  } catch { return null; }
+}
+
+/** 발 중심 x 가 캐릭터 상자 가운데에서 몇 px 떨어졌나 (C.795 footCenterOf 재사용 — 칼처럼 얇게 뻗은 부분 빼고 몸 기둥 발). 그림이 없거나 못 재면 0.
+ *  lying = 사망으로 쓰러진 동작 중 (C.973): 발이 옆으로 누워 발 기둥이 없다 → 지금 프레임의 보이는 몸 가운데(기억하지 않음). CSS 로 눕힌 자세(.is-collapsed)는 몸 가운데가 이미 상자 가운데라 0 */
+const canvasFoot = new WeakMap<HTMLCanvasElement, number | null>();
+export function footOffsetPx(char: HTMLElement, lying = false): number {
+  if (char.classList.contains('is-collapsed')) return 0;
+  const art = char.querySelector<HTMLCanvasElement | HTMLImageElement>('.bha-char__body canvas, .bha-char__body img');
+  if (!art || char.offsetWidth === 0) return 0;
+  let fx: number | null = null;
+  let nw = 0;
+  if (art instanceof HTMLImageElement) {
+    if (!art.complete || !art.naturalWidth) return 0;
+    fx = footCenterX(art);
+    nw = art.naturalWidth;
+  } else {
+    nw = art.width;
+    if (lying) {
+      const box = canvasBox(art);
+      fx = box ? box.x + box.w / 2 : null;
+    } else if (!canvasFoot.has(art)) {
+      try {
+        const cx = art.getContext('2d', { willReadFrequently: true });
+        const f = cx && art.width && art.height ? footCenterOf(cx.getImageData(0, 0, art.width, art.height).data, art.width, art.height) : null;
+        if (f !== null) canvasFoot.set(art, f); // 아직 안 그려진 캔버스(빈 칸)는 기억하지 않는다 — 다음에 다시 잰다
+      } catch { canvasFoot.set(art, null); }
+    }
+    if (!lying) fx = canvasFoot.get(art) ?? null;
+  }
+  if (fx === null || !nw) return 0;
+  const ar = elementLocalBox(art); // 기기 안 좌표 (C.598 — 세로 폰 회전·확대와 무관)
+  const cr = elementLocalBox(char);
+  if (!ar.width || !cr.width) return 0;
+  return Math.round(ar.left + (fx / nw) * ar.width - (cr.left + cr.width / 2));
 }
 
 /** 발밑 이름 맞추기 (GDD 3절 v6.515, C.791 → v6.536 C.817 최대 폭 칸): 칸을 넘치면 글자 한 단계 작게(is-small), 그래도 넘치면 CSS 끝 말줄임(is-cut 표시). 붙기 전(폭 0)엔 아무것도 안 한다 */

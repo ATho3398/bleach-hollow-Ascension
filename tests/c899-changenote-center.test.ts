@@ -11,7 +11,7 @@ const measured = JSON.parse(read('docs/captures/c899/measure.json')) as Record<s
 
 describe('C.899 바뀐 값 알림 가운데 정렬', () => {
   it('홈 알림은 HUD 밖 장면 자식 · 옛 HUD 오른쪽 옆 자리 삭제', () => {
-    expect(room).toContain('scene.append(char, chipRow, note, bubble);');
+    expect(room).toContain('scene.append(char, hpBox, chipRow, note, bubble);');
     expect(room).not.toContain('chipRow.append(statusBtn, statusInfoBtn, note, probe);');
     expect(css).not.toContain('.bha-room__chips.is-hud > .bha-room__change');
     expect(css).toContain('.bha-room__scene > .bha-room__change { top: var(--note-top, 0px); }');

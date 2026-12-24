@@ -395,16 +395,17 @@
    + C.825 "현재체력/전체체력 이건 무조건 체력바 안에 넣어"): 이름 칸 84 고정(글자 오른쪽 붙임 — 1자든 7자든 막대 자리 그대로) + 막대 88 고정(9999/9999 가 들어가는 폭 —
    자릿수가 바뀌어도 폭·자리 그대로) · 높이 16 · 숫자 막대 안 가운데(도트 글꼴·외곽선). 검은 판 없음 — 막대 도트 테두리만. 줄 폭 = 84 + 4 + 88 = 176 고정.
    C.872 (사용자 "이름이랑 체력바 합친걸 하나로 보고 그걸 캐릭 중앙이랑 맞춰야지;; 이름은 우측정렬해서 체력바로 시작하면 되잖아"): 이름 칸은 글자 폭만큼(최대 84 — 넘으면 작게 → 말줄임),
-   막대는 이름 끝 + 4 에서 시작 · 폭 88 그대로. 줄 폭 = 이름 폭 + 4 + 88 → 줄 전체 가운데(translateX -50%) = 캐릭터 발 중심. 이름 길이가 바뀌면 줄 폭이 바뀌어 다시 가운데.
+   막대는 이름 끝 + 4 에서 시작 · 폭 고정. 줄 폭 = 이름 폭 + 4 + 막대 → 줄 전체 가운데(translateX -50%) = 캐릭터 발 중심. 이름 길이가 바뀌면 줄 폭이 바뀌어 다시 가운데.
+   C.973: 막대 88 → 96 (가장 넓은 5자리 88888/88888 이 87px + 외곽선 — 안쪽 92 에 들어감). 홈 방 = 이름 없이 막대만(이름은 왼쪽 위 HUD), 온천 = [이름][막대].
    자리 = 그림자 바로 아래 · 발 중심(--foot-dx, C.795) · 장면 끝 반폭 --hp-half · 아래 끝 안 잘림 ── */
 .bha-room__hp {
-  position: absolute; left: calc(clamp(var(--hp-half, 92px), var(--char-x, 50%), calc(100% - var(--hp-half, 92px))) + var(--foot-dx, 0px));
+  position: absolute; left: clamp(var(--hp-half, 92px), calc(var(--char-x, 50%) + var(--foot-dx, 0px)), calc(100% - var(--hp-half, 92px)));
   top: min(calc(var(--foot-y, 80%) + var(--bha-sp-2)), calc(100% - var(--bha-sp-6) - var(--bha-sp-2))); transform: translateX(-50%);
   display: flex; flex-direction: row; align-items: center; gap: var(--bha-sp-2); z-index: 1; pointer-events: none;
   --foot-ink: var(--bha-px-outline, 1px 0 0 var(--bha-bg-0), -1px 0 0 var(--bha-bg-0), 0 1px 0 var(--bha-bg-0), 0 -1px 0 var(--bha-bg-0));
 }
 .bha-room__hp .bha-meter, .bha-exp__hp .bha-meter { gap: 0; }
-.bha-room__hp:not(.bha-actfx__hp) > .bha-meter { flex: 0 0 88px; min-width: 0; }
+.bha-room__hp:not(.bha-actfx__hp) > .bha-meter { flex: 0 0 96px; min-width: 0; }
 .bha-room__hp:not(.bha-actfx__hp) .bha-meter__track {
   height: 16px; border-radius: 0; border: var(--bha-px, 2px) solid var(--bha-bg-0); box-sizing: border-box; clip-path: var(--bha-px-notch, none);
 }
@@ -475,7 +476,7 @@
 .bha-homedock__foodrow .bha-homedock__food:has(.bha-homedock__foodfx > :nth-child(4)) { flex-basis: auto; min-width: calc((100% - 5 * var(--bha-sp-2)) / 5.5); }
 .bha-homedock__foodfx { min-height: var(--bha-sp-6); flex-wrap: nowrap; column-gap: var(--bha-sp-1); white-space: nowrap; }
 /* ── 홈 왼쪽 위 고정 HUD (레이아웃 L8 A, GDD 14-4 v6.604 — 사용자 2026-12-17 "A로 해 우라하라 위치 옮기고."):
-   옛 머리 위 상태 박스(C.281) + 발밑 [이름][체력 막대](C.872)를 합친 박스 하나 — 위에서 [이름 · n단계] / 전투력 / 체력·배부름·컨디션·리스크 막대 4줄 / (있으면) 상태이상 이름 칩 한 줄.
+   옛 머리 위 상태 박스(C.281)를 옮긴 박스 하나 (체력은 C.973 부터 캐릭터 발밑 막대 .bha-room__hp) — 위에서 [이름 · n단계] / 전투력 / 배부름·컨디션·리스크 막대 3줄 / (있으면) 상태이상 이름 칩 한 줄.
    자리 = 장면 왼쪽 위, 위 끝은 오른쪽 위 재화 칩과 같은 높이(.bha-corner top). 왼쪽 위 버튼([부활]·모험 이어하기)은 HUD 오른쪽 옆(roomView 가 left 를 잰다).
    머리 높이·말풍선과 상관없이 늘 같은 자리 — 말풍선 동안에도 숨지 않는다 ── */
 .bha-room__chips.is-hud {
@@ -490,7 +491,6 @@
 .bha-room__hudname > .bha-room__footname { flex: 0 1 auto; max-width: none; text-align: left; font-size: var(--bha-fs-sm); }
 .bha-room__hudname > .bha-room__footname.is-small { font-size: var(--bha-fs-xs); }
 .bha-room__hudstage { flex: none; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-2); }
-.bha-room__hudhp > .bha-room__gaugenum { white-space: nowrap; }
 /* 바뀐 값 알림 (GDD 209장 · 14-3 v6.612 — 사용자 2026-12-17 "알람은 몇개든 중앙정렬 해야지 하") = 홈은 장면 바로 아래 자식, 가로 = 장면 가운데(묶음 전체).
    세로 = roomView 가 재화 칩 아래 → HUD 줄 → HUD 아래 중 안 걸리는 첫 자리(--note-top) */
 .bha-room__scene > .bha-room__change { top: var(--note-top, 0px); }

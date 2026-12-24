@@ -1,0 +1,1854 @@
+{
+ "dead-hollow": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk",
+   "hudstates"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "0/2629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 47,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "dead-shinigami": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk",
+   "hudstates"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "0/2629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 47,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 1,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "dying-hollow": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk",
+   "hudstates"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "1263/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 73,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 1,
+  "dx": [
+   2,
+   4
+  ],
+  "hits": {}
+ },
+ "dying-shinigami": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk",
+   "hudstates"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "1263/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 73,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   2
+  ],
+  "hits": {}
+ },
+ "form-hollow-1": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 4,
+  "dx": [
+   -2,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-h4:awakened": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-h4:complete": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-h4:void": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t2:base": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 6,
+  "dx": [
+   1,
+   1
+  ],
+  "hits": {}
+ },
+ "form-hollow-t3:earth": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t3:fire": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 4,
+  "dx": [
+   -3,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t3:thunder": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 4,
+  "dx": [
+   -3,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t3:water": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 4,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t4:blood:physical": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t4:earth:physical": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t4:fire:physical": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t4:kyo:mixed": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t4:normal:physical": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t4:poison:special": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t4:thunder:special": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-hollow-t4:water:special": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-1": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-h4:awakened": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-h4:complete": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-h4:void": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t2:base": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t3:earth": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t3:fire": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t3:thunder": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t3:water": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t4:blood:physical": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t4:earth:physical": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t4:fire:physical": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t4:kyo:mixed": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t4:normal:physical": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t4:poison:special": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t4:thunder:special": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "form-shinigami-t4:water:special": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "hollow-pc-3": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "629/629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 55,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   0
+  ],
+  "hits": {}
+ },
+ "hollow-pc-4": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "2629/2629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 71,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   -1,
+   -1
+  ],
+  "hits": {}
+ },
+ "hollow-pc-5": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   0
+  ],
+  "hits": {}
+ },
+ "hollow-phone-3": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "629/629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 55,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   0
+  ],
+  "hits": {}
+ },
+ "hollow-phone-4": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "2629/2629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 71,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   0
+  ],
+  "hits": {}
+ },
+ "hollow-phone-5": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   0
+  ],
+  "hits": {}
+ },
+ "hollow-portrait-3": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "629/629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 55,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   0
+  ],
+  "hits": {}
+ },
+ "hollow-portrait-4": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "2629/2629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 71,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   -1
+  ],
+  "hits": {}
+ },
+ "hollow-portrait-5": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 3,
+  "dx": [
+   -1,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-pc-3": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "629/629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 55,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-pc-4": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "2629/2629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 71,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-pc-5": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-phone-3": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "629/629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 55,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-phone-4": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "2629/2629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 71,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-phone-5": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-portrait-3": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "629/629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 55,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-portrait-4": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "2629/2629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 71,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ },
+ "shinigami-portrait-5": {
+  "hudRows": [
+   "hudname",
+   "bha-power",
+   "gauge:hunger",
+   "gauge:cond",
+   "gauge:risk"
+  ],
+  "tracks": [
+   72,
+   72,
+   72
+  ],
+  "powerOver": -4,
+  "powerOver7": -4,
+  "text": "12629/12629",
+  "bar": {
+   "w": 96,
+   "h": 16,
+   "below": 40
+  },
+  "inside": true,
+  "textW": 81,
+  "innerW": 92,
+  "textMax": 87,
+  "bodyHidden": 0,
+  "footGap": 2,
+  "dx": [
+   0,
+   0
+  ],
+  "hits": {}
+ }
+}
