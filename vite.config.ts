@@ -3,6 +3,8 @@ import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { defineConfig, type UserConfig } from 'vite';
 import { splitIsListsPlugin } from './scripts/css/splitIsLists';
+import { patchDataPlugin } from './scripts/patch/vitePlugin';
+import { parsePatch, patchHash } from './src/config/patch/core';
 
 // 버전 표시: 빌드 시점의 git 짧은 커밋 해시와 빌드 날짜(UTC). git 이 없으면 dev
 function gitCommit(): string {
@@ -114,8 +116,8 @@ function pwaPlugin() {
         .replace('/*__MEDIA__*/ {}', JSON.stringify(media));
       writeFileSync(`${dir}/sw.js`, src);
       writeFileSync(`${dir}/pwa-info.json`, JSON.stringify({ version, build: BUILD_ID, files: precache.length + Object.keys(media).length, bytes }) + '\n');
-      // C.283: 작은 버전 파일(미리 캐시 목록 밖 — 워커가 손대지 않는다). 앱이 켜자마자 no-store 로 본다
-      writeFileSync(`${dir}/version.json`, JSON.stringify({ build: BUILD_ID }) + '\n');
+      // C.283: 작은 버전 파일(미리 캐시 목록 밖 — 워커가 손대지 않는다). 앱이 켜자마자 no-store 로 본다. patch = 담긴 패치 표지(C.976 — 패치 툴이 반영 완료를 확인)
+      writeFileSync(`${dir}/version.json`, JSON.stringify({ build: BUILD_ID, patch: patchHash(parsePatch(readFileSync('src/config/patch/patch.json', 'utf8'))) }) + '\n');
     },
   };
 }
@@ -133,6 +135,7 @@ const DEFINE = {
 // 게임 덩어리(나눔·CSS 순서)와 서비스 워커 미리 캐시(게임 빌드 closeBundle 이 먼저 쓴다)에 섞이지 않는다
 const STUDIO_CONFIG = {
   base: './',
+  plugins: [patchDataPlugin()],
   define: DEFINE,
   build: {
     outDir: 'dist',
@@ -143,10 +146,17 @@ const STUDIO_CONFIG = {
   },
 };
 
+// 패치 툴 (C.976, GDD 17-5): `vite build --mode tools` — tools/patch/index.html → dist/tools/patch/. 그림 바꾸기 도구와 같은 방식(게임 덩어리·미리 캐시에 안 섞임)
+const TOOLS_CONFIG = {
+  ...STUDIO_CONFIG,
+  plugins: [patchDataPlugin()],
+  build: { ...STUDIO_CONFIG.build, assetsDir: 'tools/assets', rollupOptions: { input: { patch: 'tools/patch/index.html', check: 'tools/patch/check.html' } } },
+};
+
 // 상대 경로로 빌드해 GitHub Pages(/bleach-hollow-ascension/) 등 어느 경로에 올려도 동작하게 한다
-export default defineConfig(({ mode }) => (mode === 'studio' ? STUDIO_CONFIG : ({
+export default defineConfig(({ mode }) => (mode === 'studio' ? STUDIO_CONFIG : mode === 'tools' ? TOOLS_CONFIG : ({
   base: './',
-  plugins: [pwaPlugin()],
+  plugins: [patchDataPlugin(), pwaPlugin()],
   // 선택자 변환 (C.881, GDD 17절): 맨 끝이 여러 갈래 :is()/:where() 뿐인 규칙을 갈래마다 나눠 브라우저가 '모든 요소'에 대 보지 않게 — 뜻·우선순위 그대로 (scripts/css/splitIsLists.ts)
   css: { postcss: { plugins: [splitIsListsPlugin()] } },
   build: {

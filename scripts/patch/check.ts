@@ -1,0 +1,25 @@
+// 패치 파일 검사 (C.976, GDD 17-5) — `npm run patch:check` 앞쪽. 기본값 그대로 켜서 patch.json 의 모양·경로·범위를 본다. 막을 것이 하나라도 있으면 실패(배포 중단).
+import { readFileSync } from 'node:fs';
+import { applyTo, parsePatch, PATCH_PATH, type PatchDoc } from '../../src/config/patch/core';
+import { PATCH_TREES } from '../../src/config/patch/runtime';
+import { collectLeaves, loadAllTrees } from '../../src/tools/values/leaves';
+import { checkDoc } from '../../src/tools/values/rules';
+
+let doc: PatchDoc;
+try {
+  doc = parsePatch(readFileSync(PATCH_PATH, 'utf8'));
+} catch (e) {
+  console.log(`::error file=${PATCH_PATH}::패치 파일을 읽을 수 없습니다 — ${e instanceof Error ? e.message : String(e)}`);
+  process.exit(1);
+}
+await loadAllTrees();
+const leaves = collectLeaves();
+const byPath = new Map(leaves.map((l) => [l.path, l]));
+const moved = Object.entries(doc.values).filter(([p, e]) => byPath.has(p) && byPath.get(p)!.base !== e.base);
+for (const [id, tree] of PATCH_TREES) applyTo(id, tree, doc.values);
+const issues = checkDoc(doc, { leaves, byPath });
+for (const i of issues) console.log(`::${i.level === 'block' ? 'error' : 'warning'} file=${PATCH_PATH}::${i.path ? `${i.path} — ` : ''}${i.text}`);
+for (const [p, e] of moved) console.log(`::warning file=${PATCH_PATH}::${p} — 코드 기본값이 ${JSON.stringify(e.base)} → ${JSON.stringify(byPath.get(p)!.base)} 로 바뀜(툴 값 ${JSON.stringify(e.v)} 가 쓰인다)`);
+const blocks = issues.filter((i) => i.level === 'block').length;
+console.log(`패치 ${Object.keys(doc.values).length}줄 · 막음 ${blocks} · 경고 ${issues.length - blocks + moved.length}`);
+if (blocks) process.exit(1);

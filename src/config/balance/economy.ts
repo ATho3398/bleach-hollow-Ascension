@@ -1,6 +1,8 @@
 // 돈·상점 — 팔기·영옥·뽑기·특성 상점·떠돌이 상인·먹이·노력치 책·출정품 (GDD 5절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
+
 export const ECONOMY = {
   /** 판매 (GDD 5-7, 사용자 확정 2026-12-24 "판매금액은 구매금액의 1/5"): 살 수 있는 모든 물건 = 가장 싼 정가(상점·우라하라·모험 상인, 묶음은 1개 값) × shopRate(내림, 최소 1) — 계산은 engine/sellPrice.ts.
    *  예외 비율은 두지 않는다. prices·engrave = 어디서도 안 파는 물건만(provisional), 파는 곳이 없는 전설 장비 = gear.sellLegendary.
@@ -229,3 +231,5 @@ export const ECONOMY = {
     dropChance: { normal: 0.02, elite: 0.08, boss: 0.25 } as Record<'normal' | 'elite' | 'boss', number>,
   },
 } as const;
+
+patchTree('balance/economy', ECONOMY); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

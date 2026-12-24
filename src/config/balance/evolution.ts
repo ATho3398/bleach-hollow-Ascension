@@ -1,6 +1,8 @@
 // 성장·진화 — 능력치·흡수·리스크·진화·특성·패시브·노력치 (GDD 8절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
+
 export const EVOLUTION = {
   /** 기본 호로 색 숨은 조건 (GDD 15절 '색 고르기', C.850 → C.876 provisional): 그 속성 블록을 이 수만큼 흡수하면(누적 — 진화해도 이어짐, 환생하면 새 몸부터) 다음에 홈에 왔을 때 그 색이 열린다.
    *  C.876 사용자 2026-12-15 "속성 15번 흡수 너무 빡세 한 5번으로 ㄱㄱ" — 15 → 5. 조건은 화면에 안 보인다 */
@@ -445,3 +447,5 @@ export const EVOLUTION = {
     analysis: { samples: 6000, seed: 20261020 }, // C.136: 4000 → 6000 (막기·회복 속성 특성 삭제로 무작위 장착 표본이 바뀌어 드문 h4:fusion:fire+thunder 가 4000 표본에 안 뽑힘 — 점검 도구 표본 수)
   },
 } as const;
+
+patchTree('balance/evolution', EVOLUTION); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

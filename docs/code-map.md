@@ -161,6 +161,10 @@
 | 입력 처리 중 틱 보정(타격·몸동작 시각을 한 틱 뒤로) — step 이 켜고 끈다 | `tickLead.ts` | inputTickLead · setInputTickLead |
 | 블록·막기·아이템·장비 사용과 몸동작 예약, 입력 처리 | `useBlock.ts` | advanceBlockMotion · blockMotionBusy · chargeButtons · applyInput |
 
+## 패치 툴 — `src/tools/` · `src/config/patch/` (GDD 17-5)
+
+사용자가 툴로 고친 값 = `src/config/patch/patch.json`(같은 항목이면 코드 기본값을 이긴다). 파일 안내·탭 더하는 법은 `docs/tools/patch-tool.md`.
+
 ## 밸런스 수치 — `src/config/balance/` (입구 `src/config/balance.ts`)
 
 `BALANCE.provisional.<키>` 의 키가 어느 파일인지는 입구의 목록에도 그대로 적혀 있다. 수치를 바꾸면 **입구의 `BALANCE_VERSION`** 을 올리고 옛 줄은 `// 이전:` 으로 남긴다(5줄을 넘으면 맨 아래 줄을 `docs/archive/balance-history.md` 목록 맨 위로).

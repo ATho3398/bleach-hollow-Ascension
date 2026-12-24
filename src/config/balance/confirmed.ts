@@ -1,5 +1,7 @@
 // 확정 수치 — 기획서 2장 템포 (BALANCE 맨 위 칸: expedition·battle·absorb·elements·rank·shop)
 
+import { patchTree } from '../patch/runtime';
+
 export const CONFIRMED = {
   // ── 확정 수치: 기획서 2장 템포 ──
   expedition: {
@@ -52,3 +54,5 @@ export const CONFIRMED = {
     snackFoodPerRunGuard: [0.14, 0.35], // C.917: 드랍 골드 유지·건빵 20 → 500(×25) — 옛 [3.5, 8.75] ÷ 25 (옛 측정 8.31개 → 0.33개)
   },
 } as const;
+
+patchTree('balance/confirmed', CONFIRMED); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

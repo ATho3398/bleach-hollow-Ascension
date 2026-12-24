@@ -1,6 +1,7 @@
 // 전투 — 전투 수치·블록 생성·속성·처형·해방·보스·적 성향·소모품 효과 (GDD 7절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
 import type { FoeLeaning } from './types';
 
 export const COMBAT = {
@@ -341,3 +342,5 @@ export const COMBAT = {
   } as Record<string, { effect: 'heal'; fraction: number; price: number; daily: number } | { effect: 'haste'; seconds: number; spawnMult: number; price: number }>,
   // 보관함 소모품 보유 상한(옛 inventory.consumableCap 9)은 삭제 (C.651, 사용자 2026-12-05 "소모품 보유갯수 제한 없애고")
 } as const;
+
+patchTree('balance/combat', COMBAT); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

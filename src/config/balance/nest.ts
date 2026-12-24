@@ -1,6 +1,8 @@
 // 둥지·돌봄·대기 보상·수련·튜토리얼·해금·테스트 모드 (GDD 3·13절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
+
 export const NEST = {
   // ── 수련 (GDD 22-4·22-5 v5.13, 수치 provisional): 둥지 제단 → 4종목 미니게임 ──
   training: {
@@ -199,3 +201,5 @@ export const NEST = {
     foodId: 'basic',
   },
 } as const;
+
+patchTree('balance/nest', NEST); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)
