@@ -624,8 +624,9 @@ describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
   it('패배하면 빈 블록도 이 바퀴 시작 때 자리로 돌아간다 (GDD 8-3)', () => {
     const save = newSaveData('hollow', 1);
     save.shared.blankBlock = 1;
+    for (const id of ['t-water-a', 't-water-c']) gainTrait(save.build, id);
     setBlank(save.build, 1);
-    const exp = createExpedition({ factionId: 'hollow', seed: 5, hunger: 60, condition: 80, deck: sanitizeDeck(save.tiles, 'hollow'), build: save.build, evolution: save.evolution });
+    const exp = mk({ seed: 5, hunger: 60, build: save.build });
     toAbsorb(exp, { element: 'fire' });
     chooseAbsorb(exp, exp.absorbOffer!.candidates[0]!, 1); // 빈 블록 위에 덮는다
     expect(exp.build.blank).toBeUndefined();
@@ -636,7 +637,7 @@ describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
     finishBattle(exp, b);
     expect(exp.outcome).toBe('defeated');
     expect(exp.build.blank).toBe(1);
-    expect(exp.build.slots.every((x) => x === null)).toBe(true);
+    expect(exp.build.slots).toEqual(['t-water-a', null, 't-water-c']);
   });
 
   it('패배하면 이번 바퀴에서 얻은 특성은 사라지고 이전 바퀴 것은 남는다', () => {
