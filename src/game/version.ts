@@ -1,7 +1,8 @@
 // 세이브 형식 번호·형식 이력·읽을 수 있는 최소 형식·세이브 키
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 155; // C.966 (GDD 9-1): 향전의 발톱 = 장신구 — 방어구 칸에서 빼고 공통 효과 3줄을 장신구 풀로(굴림 위치·강화 그대로). 154 → 155 변환 SAVE_MIGRATIONS[154](migrateLegendKinds)
+export const SAVE_FORMAT_VERSION = 156; // C.977 (GDD 6-17 ③): 트랙 칸 autoAbsorb.families(자동 흡수 블록 종류, 옛 세이브 = 전부) · 런 로그 autoOptions.families(선택). 155 → 156 변환 SAVE_MIGRATIONS[155]
+// 이전: SAVE_FORMAT_VERSION = 155; // C.966 (GDD 9-1): 향전의 발톱 = 장신구 — 방어구 칸에서 빼고 공통 효과 3줄을 장신구 풀로(굴림 위치·강화 그대로). 154 → 155 변환 SAVE_MIGRATIONS[154](migrateLegendKinds)
 // 이전: SAVE_FORMAT_VERSION = 154; // C.959 (GDD 9-1): 잠겨 못 받은 첫 보상 소급 shared.retroPaid · 남긴 소급 장비 shared.gearOwed(둘 다 선택). 153 → 154 변환 SAVE_MIGRATIONS[153](할 일 없음 — 지급은 checkUnlocks)
 // 이전: SAVE_FORMAT_VERSION = 153; // C.957 (GDD 6-3·6-16 v6.671): 특수던전 싸우는 중 표시 special.running · 가져간 타일이 나올 칸 branch.sure(둘 다 선택). 152 → 153 변환 SAVE_MIGRATIONS[152](할 일 없음)
 // 이전: SAVE_FORMAT_VERSION = 152; // C.954 (GDD 3·6-16·12-4 v6.668): 지나온 날 기록 nest.bondDays·tower.tickets.days/weeks·shared.shopDaily.days · 초월자의 다른 무기 트랙 otherWeapons(모두 선택). 151 → 152 변환 SAVE_MIGRATIONS[151]

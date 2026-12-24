@@ -12,7 +12,7 @@ import { BALANCE } from '../../config/balance';
 import { showToast } from '../bha/nest';
 import { featureUnlocked } from '../../engine/unlocks';
 import { loadoutCarry } from '../../weapon';
-import { autoRunPanel } from '../autoAbsorbView';
+import { openAutoRunSettings } from '../autoAbsorbView';
 import { carriedPet } from '../../engine/pet';
 import { departSortie } from '../../sortie';
 import { consumableName, departFillBattleSlot } from '../../inventory';
@@ -194,7 +194,7 @@ export function installAdventure(ctx: AppCtx): void {
       picked: tiles ? rememberedTiles(s.adventure.memory.tiles, deck).filter(pickableTile) : [],
       tilesLocked: !tiles,
       ...(tiles ? {} : { tilesLockText: featureUnlockText(BALANCE.provisional.unlocks.tiles) }), // 타일 잠김 바 (C.896): 해금 조건을 그대로 읽어 '…후 해금'
-      autoPanel: () => autoRunPanel(faction, s, ctx.persist, autoLocked ? `환생 ${BALANCE.provisional.autoRun.minRebirths}회 후 해금` : undefined), // 자동 진행 설정 칸 (C.844): 바꾸는 즉시 저장 — [자동 진행] = 바로 출발 · 잠김 = 네모 판 + 자물쇠 + '환생 1회 후 해금'(C.847)
+      onAutoStart: (go) => openAutoRunSettings(faction, s, ctx.persist, go), // [자동 진행] = 설정 창 → [진행] 이 저장 + 자동 출발 (GDD 6-17)
       ...(autoLocked ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}),
       hpFraction: departHpOf(s),
       ...(s.nest.collapsed ? { hpNoWarn: true } : {}),

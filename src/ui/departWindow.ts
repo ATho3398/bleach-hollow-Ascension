@@ -1,5 +1,5 @@
 // 출발 창 (chapterMapView.ts 에서 나눔): 스토리 스테이지 창 · 무한 모험 창이 같이 쓰는 틀 + 무한 모험 창
-//  - 가운데 = 왼쪽 정보 + 가져갈 타일 칸 5개 | 오른쪽 자동 진행 설정, 아래 = [닫기][자동 진행][출발] (GDD 6-2·6-18, C.839·C.844·C.845)
+//  - 가운데 = 왼쪽 권장·보상 + 가져갈 타일 칸 5개 | 오른쪽 나오는 적, 아래 = [닫기][자동 진행][출발] (GDD 6-2·6-18, C.839·C.844·C.845)
 //  - 무한 모험 창은 모험 카드 화면(adventureHubView.ts) 위에 뜬다 — 닫으면 카드 화면
 import { button, el } from './bha/dom';
 import { foeFacesGrid } from './enemyFaces';
@@ -33,14 +33,14 @@ export interface DepartOpts {
   tilesLocked: boolean;
   /** 타일 잠김 바 문구 (C.894 — '…후 해금') */
   tilesLockText?: string;
-  /** 자동 진행 설정 칸 (C.844 — 창 오른쪽, 바꾸는 즉시 저장) */
-  autoPanel: () => HTMLElement;
+  /** [자동 진행] 을 누르면 — 설정 창을 띄우고 창의 [진행] 이 go() 를 부른다 (사용자 2026-12-24 "자동진행 버튼 누르면 그때서야 자동진행 관련 설정 뜨게") */
+  onAutoStart: (go: () => void) => void;
   autoLocked?: string;
   hpFraction?: number;
   hpNoWarn?: boolean;
 }
 
-/** 무한 모험 창 (GDD 6-18 v6.560, C.845 — 사용자 "무한모험도 맞춰"): 스테이지 창과 같은 틀 · 같은 타일 칸·자동 진행 설정(트랙 같은 저장값)·출발 줄 */
+/** 무한 모험 창 (GDD 6-18 v6.560, C.845 — 사용자 "무한모험도 맞춰"): 스테이지 창과 같은 틀 · 같은 타일 칸·출발 줄 */
 export interface EndlessDepartOpts {
   /** 처음 난이도 (모험 기억 · 없으면 추천) */
   level: number;
@@ -53,15 +53,15 @@ export interface EndlessDepartOpts {
   onGo: (level: number, picked: readonly string[], auto: boolean) => void;
 }
 
-/** 출발 창 틀 (스토리 스테이지 창 · 무한 모험 창 공용 — C.845): 가운데 = 왼쪽 정보 + 타일 칸 5개 | 오른쪽 자동 진행 설정, 아래 = [닫기][자동 진행][출발].
+/** 출발 창 틀 (스토리 스테이지 창 · 무한 모험 창 공용 — C.845): 가운데 = 왼쪽 권장·보상 + 타일 칸 5개 | 오른쪽 나오는 적, 아래 = [닫기][자동 진행][출발].
  *  창 크기 고정(chapterMap.css) — 무엇을 바꿔도 버튼·칸 자리·폭이 같다. 돌려주는 것 = 창 제목 칸(무한 모험 난이도를 바꾸면 글자만 바꾼다) */
-export function openDepart(faction: FactionConfig, d: DepartOpts, titleText: string, info: HTMLElement, hard: boolean, go: (auto: boolean) => void, tilesOff = false): HTMLElement | null {
+export function openDepart(faction: FactionConfig, d: DepartOpts, titleText: string, info: HTMLElement, foes: HTMLElement, hard: boolean, go: (auto: boolean) => void, tilesOff = false): HTMLElement | null {
   const body = el('div', 'bha-chmap__pbody');
   const left = el('div', 'bha-chmap__pleft');
   // 잠김 바 문구: 타일 해금 전 = 해금 조건(C.896) · 이벤트 칸이 없는 스테이지(1챕터 — C.900) = '이 스테이지에는 쓸 곳이 없다'
   const lockText = d.tilesLocked ? d.tilesLockText : tilesOff ? NO_ROOM_TILE_TEXT : undefined;
   left.append(info, tileSlots({ factionId: faction.id, deck: d.deck, picked: tilesOff ? [] : d.picked, locked: d.tilesLocked || tilesOff, ...(lockText ? { lockText } : {}) }));
-  body.append(left, d.autoPanel());
+  body.append(left, foes);
   confirmDialog({
     title: titleText, content: body, cls: `bha-chmap__dialog${hard ? ' is-hard' : ''}`, onYes: () => {},
     actions: (close) => {
@@ -69,7 +69,7 @@ export function openDepart(faction: FactionConfig, d: DepartOpts, titleText: str
       shut.dataset.stageClose = '';
       const { row, start } = departRow({
         factionId: faction.id, deck: d.deck, picked: d.picked, tiles: false,
-        onAutoStart: (goNow) => goNow(), // [자동 진행] = 바로 자동 출발 (설정은 창 안 칸, C.844)
+        onAutoStart: d.onAutoStart,
         ...(d.autoLocked ? { autoLocked: d.autoLocked } : {}),
         ...(d.hpFraction !== undefined ? { hpFraction: d.hpFraction } : {}),
         ...(d.hpNoWarn ? { hpNoWarn: true } : {}),
@@ -83,7 +83,7 @@ export function openDepart(faction: FactionConfig, d: DepartOpts, titleText: str
   return body.closest('.bha-modal')?.querySelector<HTMLElement>('.bha-modal__title') ?? null;
 }
 
-/** 무한 모험 창 (GDD 6-18 v6.560, C.845): 제목 줄 = '무한 모험 · 챕터 이름' + 오른쪽 [◀] 난이도 n (추천) [▶] / 왼쪽 = 권장 전투력 · 첫 깸 보상 · 나오는 적 · 타일 칸 / 오른쪽 = 자동 진행 설정.
+/** 무한 모험 창 (GDD 6-18 v6.560, C.845): 제목 줄 = '무한 모험 · 챕터 이름' + 오른쪽 [◀] 난이도 n (추천) [▶] / 왼쪽 = 권장 전투력 · 첫 깸 보상 · 타일 칸 / 오른쪽 = 나오는 적.
  *  난이도를 바꾸면 정보만 다시 그린다(창·버튼·칸 그대로, 단계 버튼 칸 폭 고정 — C.816). 제목 = '무한 모험 · 챕터 이름' */
 export function openEndless(faction: FactionConfig, save: SaveData, d: DepartOpts, E: EndlessDepartOpts): void {
   const SN = faction.storyNames; // 종족 스토리 이름 덮어쓰기 (C.930)
@@ -104,9 +104,7 @@ export function openEndless(faction: FactionConfig, save: SaveData, d: DepartOpt
   const titleText = el('span', 'bha-chmap__etitle');
   const rew = el('div', 'bha-chmap__reward');
   const foes = el('div', 'bha-chmap__foes');
-  const mid = el('div', 'bha-chmap__prow');
-  mid.append(rew, foes);
-  info.append(top, mid);
+  info.append(top, rew);
   const titleOf = (): string => `${ENDLESS_NAME} · ${chapterName(getChapter(endlessChapterOf(level))!, SN)}`;
   function paintE(): void {
     const ch = getChapter(endlessChapterOf(level))!;
@@ -132,7 +130,7 @@ export function openEndless(faction: FactionConfig, save: SaveData, d: DepartOpt
     paintE();
   }
   paintE();
-  const titleEl = openDepart(faction, d, titleOf(), info, false, (auto) => E.onGo(level, d.picked, auto));
+  const titleEl = openDepart(faction, d, titleOf(), info, foes, false, (auto) => E.onGo(level, d.picked, auto));
   // 난이도 단계 버튼 = 창 제목 줄 오른쪽 고정 자리 (제목 글자가 바뀌어도 단계 버튼 자리 그대로 — C.816)
   titleEl?.replaceChildren(titleText, pick);
 }

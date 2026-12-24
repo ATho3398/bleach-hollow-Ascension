@@ -437,6 +437,8 @@ export interface MotionParams {
    *  ascended(아란칼화/만해 구상화를 깬 몸) → byTier[진화 단계(tierIndex)] → default 순으로 고른다.
    *  있으면 블록 몸동작(위 표의 실제 동작 길이)을 이 길이로 늘이거나 줄인다 — 타격 시각은 같은 배율. 없으면 실제 동작 길이 그대로(옛 동작) */
   blockLength?: { default: readonly number[]; byTier?: Readonly<Record<string, readonly number[]>>; ascended?: readonly number[] };
+  /** 블록 모션 시간 −비율 (0~1, 장비 '모션 시간' — applyGearToParams 가 상한까지 넣는다): 블록 몸동작 길이·타격 시각 × (1 − 값). 평타·적·마무리 평타 연출(finisherCine)은 그대로 */
+  blockCut?: number;
   /** 이 몸의 진화 단계 (blockLength.byTier 키 — applyEvolutionToParams 가 넣는다) */
   tier?: number;
   /** 이 몸이 아란칼화/만해 구상화를 깼다 (blockLength.ascended — applyEvolutionToParams 가 넣는다, C.552) */

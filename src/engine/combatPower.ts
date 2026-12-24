@@ -82,7 +82,7 @@ export function combatPowerParts(params: Partial<CombatParams>): CombatPowerPart
   const statPart = r(st.int / w) ** CP.attack.int * r(st.atk / w) ** CP.attack.atk;
   const crit = critExpectOf(p) / ref.crit;
   const uq = uniqueRatios(p);
-  const dealt = (p.attackPowerMultiplier ?? 1) * (p.playerPowerMultiplier ?? 1) * uq.dealt * blockShareOf(p);
+  const dealt = (p.attackPowerMultiplier ?? 1) * (p.playerPowerMultiplier ?? 1) * uq.dealt * blockShareOf(p) * (1 + (p.motion?.blockCut ?? 0) * CP.attack.motionWeight);
   const x = p.extraDamage ?? { basic: 0, block: 0 };
   const extra = 1 + Math.max(0, (x.basic + x.block) / 2);
   const elemMax = Math.max(0, ...Object.values(p.elementDamage ?? {}).map((v) => (Number.isFinite(v) ? v : 0)));

@@ -132,7 +132,6 @@ export function createAnimPlayer(anims: AnimSet, still: string | null, host: Ani
       fit = fitRate(dur, o.lengthMs);
       preFit = fit;
       curHit = hitAt;
-      const held = Math.max(0, o.afterHitHoldMs ?? 0);
       holdLeft = 0;
       postFit = fit;
       // 준비 동작 길이 (C.610): 처음부터 — 타격 앞만 windupMs 에 맞춘 빠르기, 타격 뒤는 fit. 타격 앞이 없으면 첫 장으로 기다림
@@ -143,7 +142,8 @@ export function createAnimPlayer(anims: AnimSet, still: string | null, host: Ani
       elapsed = start;
       // 남는 시간 = 돌아오는 동작을 느리게 (C.665): 타격 뒤 구간 재생 시간 = 원래 ÷ fit + held. 타격 뒤 장면이 없으면 옛 멈춤
       const postLen = Math.max(0, dur - Math.max(start, hitAt));
-      if (held > 0) {
+      const held = Math.max((-0.9 * postLen) / fit, o.afterHitHoldMs ?? 0); // 음수 = 빨리 돌아옴(장비 '모션 시간')
+      if (held !== 0) {
         if (postLen > 0) postFit = postLen / (postLen / fit + held);
         else holdLeft = held;
       }

@@ -1,0 +1,69 @@
+{
+  "errors": [],
+  "runs": {
+    "shinigami-r1": {
+      "stage": {
+        "text": "3-1 · 정령정 권장: 3단계(평대원) 권장 전투력 2,530 클리어 보상 1 가져갈 타일 0/5 + + + + + 나오는 적 혈 혈 닫기 자동 진행 출발",
+        "scroll": false,
+        "overflow": [],
+        "foes": 2
+      },
+      "settings": {
+        "text": "모험 자동 진행 자동 블록 흡수할 속성 모두 선택 모두 해제 노 노멀 물 물 불 불 흙 흙 뇌 뇌 혈 혈 독 독 허 허무 흡수할 블록 종류 모두 선택 모두 해제 참 권 귀 흡수할 능력치 모두 선택 모두 해제 체력 힘 지능 방어 정신력 공격속도 블록속도 닫기 진행",
+        "scroll": false,
+        "overflow": [],
+        "foes": 0
+      },
+      "afterBack": {
+        "settings": 0,
+        "stage": 1
+      },
+      "reopened": "true",
+      "afterGo": "bha-app bha-app--fixed bha-exp bha-v2 is-auto",
+      "autoVeil": 1,
+      "saved": [
+        "[\"family-a\",\"family-c\"]"
+      ]
+    },
+    "hollow-r1": {
+      "gear": [
+        "영웅 모션 장신구",
+        "모션 시간 −6%"
+      ],
+      "stage": {
+        "text": "무한 모험 · 라스노체스 난이도 3 추천 권장 전투력 1,270 첫 깸 보상 3 가져갈 타일 0/5 + + + + + 나오는 적 닫기 자동 진행 출발",
+        "scroll": false,
+        "overflow": [
+          "",
+          ""
+        ],
+        "foes": 8
+      },
+      "settings": {
+        "text": "모험 자동 진행 자동 블록 흡수할 속성 모두 선택 모두 해제 노 노멀 물 물 불 불 흙 흙 뇌 뇌 혈 혈 독 독 허 허무 흡수할 블록 종류 모두 선택 모두 해제 조 교 탄 흡수할 능력치 모두 선택 모두 해제 체력 힘 지능 방어 정신력 공격속도 블록속도 닫기 진행",
+        "scroll": false,
+        "overflow": [],
+        "foes": 0
+      },
+      "afterBack": {
+        "settings": 0,
+        "stage": 1
+      },
+      "reopened": "true",
+      "afterGo": "bha-app bha-app--fixed bha-exp bha-v2 is-auto",
+      "autoVeil": 1,
+      "saved": [
+        "[\"family-a\",\"family-c\"]"
+      ]
+    },
+    "shinigami-r0": {
+      "stage": {
+        "text": "3-1 · 정령정 권장: 3단계(평대원) 권장 전투력 2,530 클리어 보상 1 가져갈 타일 0/5 + + + + + 나오는 적 혈 혈 닫기 자동 진행 환생 1회 출발",
+        "scroll": false,
+        "overflow": [],
+        "foes": 2
+      },
+      "settings": null
+    }
+  }
+}

@@ -147,7 +147,7 @@
 | 해방 게이지·키트 상태 만들기·해방 끝내기 | `gauge.ts` | newKitState · addGauge · kitSwapTray · endLiberation |
 | 타격 반영 — 적·나 체력 깎기, 상태 이상, 가시·펫 막기, 날아가는 타격(strike) | `hits.ts` | strike · landDueHits · dealDamage · takeDamage |
 | 초월자 키트 — 해방 시작·끝, 숙련, 키트 블록 사용 | `kit.ts` | useKitBlock · liberate · kitBasicShot · kitAfterBasic |
-| 블록 몸동작 길이·타격 시각 계산 | `motion.ts` | blockMotionTarget · blockMotionOf · fitMotion · motionSpecOf |
+| 블록 몸동작 길이·타격 시각 계산 (장비 '모션 시간 −' 포함) | `motion.ts` | blockMotionTarget · blockMotionOf · fitMotion · motionSpecOf |
 | 전투에 넣는 값의 구조 — CombatParams·블록·키트·자세·몸동작·패시브 타입 | `paramTypes.ts` | CombatParams · CombatSkill · CombatKit · AbilityEffects |
 | 전투 파라미터 기본값 defaultCombatParams | `params.ts` | defaultCombatParams |
 | 블록 생성표 — 어떤 블록이 몇 초마다 나오나, 뽑기 | `pool.ts` | isFormBlockUse · physBodyOn · basicSources · blockSources |

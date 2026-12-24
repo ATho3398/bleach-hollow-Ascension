@@ -6,10 +6,10 @@ import { uiSource } from './helpers/uiSource';
 const read = (p: string): string => readFileSync(p, 'utf8');
 
 describe('C.845 무한 모험 창', () => {
-  it('스토리 창과 같은 틀(openDepart) — 타일 칸·자동 진행 설정·[닫기][자동 진행][출발]', () => {
+  it('스토리 창과 같은 틀(openDepart) — 타일 칸·나오는 적·[닫기][자동 진행][출발]', () => {
     const cm = read('src/ui/departWindow.ts'); // 출발 창 틀 + 무한 모험 창을 챕터 맵에서 나눔
-    expect(cm).toContain('export function openDepart(faction: FactionConfig, d: DepartOpts, titleText: string, info: HTMLElement, hard: boolean, go: (auto: boolean) => void, tilesOff = false)');
-    expect(cm).toContain("const titleEl = openDepart(faction, d, titleOf(), info, false, (auto) => E.onGo(level, d.picked, auto));");
+    expect(cm).toContain('export function openDepart(faction: FactionConfig, d: DepartOpts, titleText: string, info: HTMLElement, foes: HTMLElement, hard: boolean, go: (auto: boolean) => void, tilesOff = false)');
+    expect(cm).toContain("const titleEl = openDepart(faction, d, titleOf(), info, foes, false, (auto) => E.onGo(level, d.picked, auto));");
     expect(cm).toContain('titleEl?.replaceChildren(titleText, pick);'); // 난이도 단계 = 제목 줄 오른쪽 고정 자리
     expect(cm).not.toMatch(/faction\.id === '|faction === '/);
   });

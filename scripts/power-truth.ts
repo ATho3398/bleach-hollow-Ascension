@@ -30,6 +30,8 @@ const LIST: [string, Put][] = [
   ...(['hp', 'atk', 'int', 'def', 'spr'] as const).map((k): [string, Put] => [`줄 ${k} +20%`, pct({ [k]: 0.2 })]),
   ['줄 crit +6%', (c) => { c.crit += 0.06; }], ['줄 dodge +5%', (c) => { c.dodge += 0.05; }], ['줄 dodge +10%', (c) => { c.dodge += 0.1; }], ['줄 taken −8%', (c) => { c.taken += 0.08; }],
   ['줄 block +5%', (c) => { c.blockShare = (c.blockShare ?? 0) + 0.05; }], ['줄 block +10%', (c) => { c.blockShare = (c.blockShare ?? 0) + 0.1; }],
+  ['줄 motion −6%', (c) => { c.motion = (c.motion ?? 0) + 0.06; }], ['줄 motion −15%', (c) => { c.motion = (c.motion ?? 0) + 0.15; }], ['줄 motion −30%', (c) => { c.motion = (c.motion ?? 0) + 0.3; }],
+  ['영웅 힘 +14%', pct({ atk: 0.14 })], ['영웅 지능 +14%', pct({ int: 0.14 })], ['영웅 치명 +3%', (c) => { c.crit += 0.03; }], ['영웅 블록 +4%p', (c) => { c.blockShare = (c.blockShare ?? 0) + 0.04; }],
   ['줄 allElem +8%', (c) => { for (const e of GEAR_ELEMENT_IDS) c.elem[e] = (c.elem[e] ?? 0) + 0.08; }],
   ...GEAR_LEGENDS.flatMap((l) => l.unique.map((f): [string, Put] => [`${l.name} ${f.kind}`, (c) => { addUniqueFx(c, [f as UniqueFx]); }])),
 ];
@@ -53,7 +55,7 @@ if (!arg('shard')) {
     const d = load(f), mine = rows.filter((x) => x.f === f);
     for (const st of new Set(mine.map((x) => x.st))) {
       const s = d.entries.find((e) => e.stage === st)!.save, body = bodyParamsOf(s), p0 = combatPower(withCarry(body, carryOf(s)));
-      const p = LIST.map(([, put]) => { const c = carryOf(s); put(c); return combatPower(withCarry(body, c)) / p0 - 1; });
+      const p = LINES.map(([, put]) => { const c = carryOf(s); put(c); return combatPower(withCarry(body, c)) / p0 - 1; });
       for (const x of mine) if (x.st === st) x.p = p[x.i]!;
     }
   }

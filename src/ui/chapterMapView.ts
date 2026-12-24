@@ -79,6 +79,8 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
 
   const map = el('div', 'bha-chmap__map');
   const panel = el('div', 'bha-chmap__panel');
+  /** 스테이지 창 오른쪽 '나오는 적' 칸 */
+  const foesBox = el('div', 'bha-chmap__foes');
   const title = el('b', 'bha-chmap__title');
   const region = el('span', 'bha-chmap__region');
   const count = el('span', 'bha-chmap__count');
@@ -224,12 +226,12 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
 
   /** 스테이지 창 (B안: 화면 가운데, 뒤 어둡게 — 공용 확인 창 틀, ◀·Esc = 닫기).
    *  C.837: 아래 줄 = 같은 폭 칸 출발 줄 — 창 크기 고정(chapterMap.css)이라 스테이지를 바꿔 열어도 버튼 자리·폭이 같다.
-   *  C.844 (마스터AW): 가운데 = 왼쪽 정보 + 가져갈 타일 칸 5개(누르면 고르기 창) · 오른쪽 자동 진행 설정 칸. 아래 줄 = [닫기][자동 진행][출발] — [자동 진행] = 바로 출발 */
+   *  C.844 (마스터AW): 아래 줄 = [닫기][자동 진행][출발] — [자동 진행] = 설정 창(사용자 2026-12-24 "자동진행 버튼 누르면 그때서야 자동진행 관련 설정 뜨게") */
   function openStage(): void {
     paintPanel();
     // 이벤트 칸이 없는 스테이지(1챕터 — 데이터 맵)는 타일을 가져가도 쓸 곳이 없다 → 타일 칸 잠금·가져가지 않음 (C.900 — 타일은 출발하면 사라지는 소모품)
     const noRooms = stageCellCount(sel.id, 'event') === 0;
-    openDepart(faction, h.depart, `${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${chapterName(getChapter(sel.chapter)!, SN)}`, panel, mode === 'hard', (auto) => { save_(); h.depart.onGo(sel.id, mode, noRooms ? [] : h.depart.picked, auto); }, noRooms);
+    openDepart(faction, h.depart, `${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${chapterName(getChapter(sel.chapter)!, SN)}`, panel, foesBox, mode === 'hard', (auto) => { save_(); h.depart.onGo(sel.id, mode, noRooms ? [] : h.depart.picked, auto); }, noRooms);
   }
 
   function paintPanel(): void {
@@ -251,13 +253,10 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const gearSpec = mode === 'hard' && sel.kind === 'boss' && hardFirst && featureUnlocked(save, 'gear') ? [{ kind: 'gear' as const, gearKind: HG.kind, grade: HG.grade }] : [];
     const grid = rewardGrid(rewardItemsOf(faction, save, [...(n > 0 ? [{ kind: 'jade' as const, n }] : []), ...gearSpec]), { label: '클리어 보상', empty: '없음' });
     rew.append(grid);
-    const foes = el('div', 'bha-chmap__foes');
     // 나오는 적 = 이 스테이지의 고정 적(순서대로) + 속성 로고 (C.900, GDD 6-2 v6.613) — 무한 모험 창은 옛 '자주 나오는 적' 그대로
-    foes.append(el('span', 'bha-label', '나오는 적'), stageFoesGrid(faction, sel.foes));
-    foes.dataset.stageFoes = sel.foes.join(',');
-    const mid = el('div', 'bha-chmap__prow');
-    mid.append(rew, foes);
-    panel.replaceChildren(...(rec.childNodes.length ? [rec] : []), mid);
+    foesBox.replaceChildren(el('span', 'bha-label', '나오는 적'), stageFoesGrid(faction, sel.foes));
+    foesBox.dataset.stageFoes = sel.foes.join(',');
+    panel.replaceChildren(...(rec.childNodes.length ? [rec] : []), rew);
     panel.dataset.stage = sel.id;
     panel.dataset.mode = mode;
   }

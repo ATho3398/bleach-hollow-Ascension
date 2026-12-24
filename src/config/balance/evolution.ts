@@ -99,8 +99,9 @@ export const EVOLUTION = {
     scale: 1000,
     // C.968: 비중 전부 봇 측정에 맞춤 (scripts/power-truth.ts — 이어 깨기 봇 48명 × 2~8챕터 12스테이지 × 3판, 효과 하나씩 켜고 끈 승률·남은 체력 차). 모든 능력치 +5% = 전투력 +3.9% 를 자로 삼음
     weights: { attack: 0.33, health: 0.49, speed: 0.18 },
-    /** int = 블록 피해, atk = 일반 공격 피해 (합 1) · elementWeight = 가장 큰 속성 피해 칸 · blockShareWeight = 기본 블록 몫이 1 줄 때(장착 블록 등장 %) 주는 피해 + */
-    attack: { int: 0.65, atk: 0.35, elementWeight: 0.7, blockShareWeight: 1.2 },
+    /** int = 블록 피해, atk = 일반 공격 피해 (합 1) · elementWeight = 가장 큰 속성 피해 칸 · blockShareWeight = 기본 블록 몫이 1 줄 때(장착 블록 등장 %) 주는 피해 + ·
+     *  motionWeight = 블록 모션 시간이 1 줄 때 주는 피해 + (C.977 측정: −30% = 승률 +2.2%p·세기 +0.039 → 전투력 약 +1.8%) */
+    attack: { int: 0.65, atk: 0.35, elementWeight: 0.7, blockShareWeight: 1.2, motionWeight: 0.19 },
     health: { hp: 0.45, def: 0.17, spr: 0.38 },
     speed: { aspd: 0.33, bspd: 0.67 },
     /** 고유 효과(전설·칭호)를 늘 도는 몫으로 어림 (GDD 8-1, provisional): 종족 효과 = 그 종족을 만나는 몫(스토리 2~8챕터는 호로뿐), 나머지 = 봇이 실제로 얻은 이득.

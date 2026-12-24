@@ -751,7 +751,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
 // ── 장비 (GDD 91장 2번, C.150): 기본 상점 '장비' 탭 = 노말 종류별 1개씩, 우라하라 = 레어·영웅·전설 (품목 등급 = 장비 등급) ──
 
 /** 종류별 주 능력치 안내 (GDD 91장 4번) */
-const GEAR_STAT_HINT: Record<string, string> = { armor: '물방·마방·양방·체력·회피 중 하나', accessory: '능력치·속성 피해·치명·블록 등 옵션 1줄' }; // GDD 9-1 v6.384
+const GEAR_STAT_HINT: Record<string, string> = { armor: '물방·마방·양방·체력·회피 중 하나', accessory: '능력치·속성 피해·치명·블록·모션 등 옵션 1줄' }; // GDD 9-1 v6.384
 
 /** 상점 장비 종류 이름 (종족 설정 gearSlotNames: 그 종류의 첫 칸 이름) */
 function gearKindLabel(item: GoldItemDef, faction: FactionConfig): string {

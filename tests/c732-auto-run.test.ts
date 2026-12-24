@@ -51,7 +51,7 @@ describe('C.732 ① 휴식 칸·체크포인트 자동 선택', () => {
         finishBattle(exp, b);
         exp.hpFraction = Math.max(0.05, (exp.hpFraction ?? 1) - 0.15);
       } else if (exp.phase === 'absorb') {
-        if (!autoAbsorb(exp, { elements: [], stats: [] }).ok) chooseRelease(exp);
+        if (!autoAbsorb(exp, { elements: [], families: [], stats: [] }).ok) chooseRelease(exp);
       } else if (exp.phase === 'rest') finishRest(exp);
       else if (exp.phase === 'nest-choice') {
         const pick = autoNestChoice(exp);
@@ -144,10 +144,10 @@ describe('C.732 ③ 자동 진행 중 전투 입력 잠금', () => {
 });
 
 describe('C.732 ⑤ 설정 창 모두 선택·모두 해제', () => {
-  it('속성 줄·능력치 줄 각각 작은 버튼 2개', () => {
+  it('속성 줄·블록 종류 줄·능력치 줄 각각 작은 버튼 2개', () => {
     const v = src('ui/autoAbsorbView.ts');
     expect(v).toContain("const all = button({ label: '모두 선택', size: 'small', onClick: () => setAll(true) });");
     expect(v).toContain("const none = button({ label: '모두 해제', size: 'small', onClick: () => setAll(false) });");
-    expect(v.match(/\(\) => \{\}, true\);/g)!.length).toBe(2);
+    for (const l of ['흡수할 속성', '흡수할 블록 종류', '흡수할 능력치']) expect(v).toContain(`chipGroup('${l}'`);
   });
 });

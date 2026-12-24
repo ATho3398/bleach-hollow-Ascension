@@ -159,9 +159,9 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
       const fired = m.hit !== undefined && start >= hitAt;
       // 남는 시간 = 돌아오는 동작을 느리게 (GDD 7-2 v6.392 사용자 2026-12-06 "멀뚱히 멈춰있잖아 … 모션 속도를 천천히 돌리면 되잖아", C.665 — 옛 C.610 타격 자세 멈춤 폐기):
       // 타격 뒤 구간(동작 ms) 재생 시간 = 원래 (dur − hit) ÷ speed + afterHitHoldMs. 타격 뒤 구간이 없는 동작만 옛 멈춤
-      const held = Math.max(0, o.afterHitHoldMs ?? 0);
       const postLen = Math.max(0, m.duration - Math.max(start, hitAt));
-      const postSpeed = held > 0 && postLen > 0 ? postLen / (postLen / speed + held) : undefined;
+      const held = Math.max(-0.9 * postLen / speed, o.afterHitHoldMs ?? 0); // 음수 = 빨리 돌아옴(장비 '모션 시간')
+      const postSpeed = held !== 0 && postLen > 0 ? postLen / (postLen / speed + held) : undefined;
       once = { action: a, id, opts: o, hitFired: m.hit === undefined || fired, ...(o.lengthMs && o.lengthMs > 0 ? { speed } : {}), ...(preSpeed !== undefined ? { preSpeed, speed } : {}), ...(postSpeed !== undefined ? { postSpeed } : held > 0 ? { holdLeft: held } : {}) };
       t = start;
       if (fired) o.onHit?.();

@@ -43,7 +43,7 @@ export interface GearCompareRow {
   change: string;
 }
 
-const ORDER: readonly string[] = [...STAT_IDS, 'aspdMult', 'crit', 'dodge', 'taken', 'block', 'allElem', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`)];
+const ORDER: readonly string[] = [...STAT_IDS, 'aspdMult', 'crit', 'dodge', 'taken', 'block', 'motion', 'allElem', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`)];
 
 /** 스탯 줄: 두 장비가 바꾸는 스탯을 모두 한 줄씩. 한쪽에만 있으면 다른 쪽은 0.
  *  능력치·회피·공격속도 배율 = 그 칸을 비웠을 때보다 실제로 오르는 값 → 차이가 상태 화면에서 바뀌는 양과 같다(전설 고유 효과의 상시 몫·반올림·회피 상한·같은 전설 겹침까지) */
@@ -56,7 +56,7 @@ export function gearCompareRows(probe: GearPowerProbe, slot: GearSlot, next: Gea
   const multOf = (l: GearLoadout) => near((l.params.unique?.attackSpeed ?? 0) - (none.params.unique?.attackSpeed ?? 0));
   /** 수치만 ('12%' · '3%p') */
   const rate = (k: GearStat, v: number) => gearLineLabel(k, v, faction.id).replace(/^.*[+−](?=[\d.]+%)/, '');
-  const nameOf = (k: GearStat) => (k === 'taken' ? '받는 피해 감소' : gearLineLabel(k, 1, faction.id).replace(/ [+−][\d.]+%p?$/, ''));
+  const nameOf = (k: GearStat) => (k === 'taken' ? '받는 피해 감소' : k === 'motion' ? '모션 시간 감소' : gearLineLabel(k, 1, faction.id).replace(/ [+−][\d.]+%p?$/, ''));
   const rows: GearCompareRow[] = [];
   const addRate = (key: GearCompareRow['key'], label: string, unit: GearStat, x: number, y: number, note?: (l: GearLoadout) => string): void => {
     if (!x && !y) return;

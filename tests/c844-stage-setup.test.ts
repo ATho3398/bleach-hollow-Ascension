@@ -6,12 +6,12 @@ import { uiSource } from './helpers/uiSource';
 const read = (p: string): string => readFileSync(p, 'utf8');
 
 describe('C.844 스테이지 창 설정 칸', () => {
-  it('창 = 타일 칸(tileSlots) + 자동 진행 설정 칸(autoPanel) · [타일 배치] 버튼 없음 · [자동 진행] = 바로 출발 · [닫기] = 기본 버튼 틀', () => {
+  it('창 = 타일 칸(tileSlots) + 나오는 적 · [타일 배치] 버튼 없음 · [자동 진행] = 설정 창 (C.977) · [닫기] = 기본 버튼 틀', () => {
     const cm = read('src/ui/departWindow.ts'); // 출발 창 틀을 챕터 맵에서 나눔
     expect(cm).toContain('tileSlots({ factionId: faction.id, deck: d.deck, picked: tilesOff ? [] : d.picked, locked: d.tilesLocked || tilesOff, ...(lockText ? { lockText } : {}) })'); // C.896 잠김 바 문구 · C.900 이벤트 칸 없는 스테이지 = 잠금
-    expect(cm).toContain('body.append(left, d.autoPanel());');
+    expect(cm).toContain('body.append(left, foes);');
     expect(cm).toContain('tiles: false,');
-    expect(cm).toContain('onAutoStart: (goNow) => goNow(),');
+    expect(cm).toContain('onAutoStart: d.onAutoStart,');
     expect(cm).toContain("const shut = button({ label: '닫기', icon: 'i-close', size: 'lg', onClick: close });");
     expect(cm).not.toContain("label: '닫기', variant: 'ghost', size: 'lg'");
   });
@@ -21,15 +21,14 @@ describe('C.844 스테이지 창 설정 칸', () => {
     expect(ts).toContain("el('span', 'bha-tslots__plus', '+')");
     expect(ts).toContain('openTilePick({');
     expect(ts).toContain("const bar = el('div', 'bha-tslots__lock');");
-    expect(ts).toContain("bar.append(icon('i-lock', 'sm'), el('span', 'bha-autorun__locktext', o.lockText ?? '잠김'));");
+    expect(ts).toContain("bar.append(icon('i-lock', 'sm'), el('span', 'bha-tslots__locktext', o.lockText ?? '잠김'));");
     expect(uiSource('app')).toContain('tilesLockText: featureUnlockText(BALANCE.provisional.unlocks.tiles)');
   });
-  it('자동 진행 설정 칸 = 설정 창과 같은 항목, 바꾸는 즉시 저장 · 잠김 = 같은 자리 흐림(inert)', () => {
+  it('자동 진행 설정 = 창 안 칸이 아니라 [자동 진행] 을 누르면 뜨는 창 (C.977, 사용자 2026-12-24)', () => {
     const av = read('src/ui/autoAbsorbView.ts');
-    expect(av).toContain('export function autoRunPanel(');
-    expect(av).toContain("switchLine('자동 블록', save.autoBlocks !== false, (on) => { if (locked) return; save.autoBlocks = on; onSaved(); });");
-    expect(av).toContain('for (const c of [head, elGroup, stGroup]) c.inert = true;'); // C.847 잠김 = 네모 판 + 자물쇠(흐림 아님)
-    expect(uiSource('app')).toContain('autoPanel: () => autoRunPanel(faction, s, persist, autoLocked ?');
+    expect(av).not.toContain('autoRunPanel');
+    expect(av).toContain('export function openAutoRunSettings(');
+    expect(uiSource('app')).toContain('onAutoStart: (go) => openAutoRunSettings(faction, s, persist, go)');
   });
   it('CSS: 토큰만 · 두 칸 같은 비율 · 타일 칸 40 고정', () => {
     const css = read('src/ui/bha/chapterMap.css');

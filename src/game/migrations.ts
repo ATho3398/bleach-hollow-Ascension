@@ -20,7 +20,7 @@ import { migrateSpecialBest, newSpecialState } from '../engine/specialDungeon';
 import type { WandererState } from '../engine/wanderer';
 import { createRng, nextFloat } from '../engine/rng';
 import { newSortieSlots } from '../engine/sortie';
-import { defaultAutoAbsorbOptions } from '../engine/absorb/auto';
+import { AUTO_ABSORB_FAMILIES, defaultAutoAbsorbOptions } from '../engine/absorb/auto';
 import { WEAPON_LEVEL_SCALE_126, WEAPON_SPOTS } from '../engine/weapon';
 import { sanitizeUnlocks } from '../engine/unlocks';
 import { sanitizePets } from '../engine/pet';
@@ -549,6 +549,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   153: () => {},
   // 154 → 155 (C.966, GDD 9-1): 종류가 바뀐 전설(향전의 발톱 방어구 → 장신구)
   154: (save) => migrateLegendKinds(save),
+  // 155 → 156 (C.977, GDD 6-17 ③): 자동 흡수에 블록 종류 — 전부 켜짐(지금까지와 같은 동작)
+  155: (save) => forEachTrack(save, (t) => { if (isRec(t.autoAbsorb)) (t.autoAbsorb as unknown as Record<string, unknown>).families ??= [...AUTO_ABSORB_FAMILIES]; }),
 };
 
 /** 형식 54 이상 세이브를 지금 형식까지 한 단계씩 올린다. 빠진 단계가 있으면 false (못 연다) */

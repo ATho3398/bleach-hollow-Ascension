@@ -86,10 +86,11 @@ export const ITEMS = {
     } as Record<string, Record<string, Record<string, readonly [number, number]>>>,
     //  장신구 = 일반·영웅·전설 (레어 없음 — 사용자 2026-12-05 "아니, 일반, 영웅, 전설로 가자. 일반은 진짜 일반, 영웅은 우라하라 상점이나 특수한 방식으로만, 전설은 제작만 가능하게").
     //  옵션 1줄(accLines[옵션][일반·영웅] = [최소, 최대]): stat = 능력치 하나(체력·힘·지능·방어·정신력) · allStat = 다섯 능력치 각각 · elem = 그 속성 피해 ·
-    //  allElem = 모든 속성 피해 · block = 장착한 블록 등장 확률 +%p(무기 코등이와 같은 칸 equippedBlockShareBonus — 하한 blockPool.basicShareFloor) · crit = 치명 확률. 옵션은 고르게 무작위(능력치 5 + 올스탯 + 속성 8 + 올속성 + 블록 + 치명)
+    //  allElem = 모든 속성 피해 · block = 장착한 블록 등장 확률 +%p(무기 코등이와 같은 칸 equippedBlockShareBonus — 하한 blockPool.basicShareFloor) · crit = 치명 확률 · motion = 블록 몸동작 길이 −. 옵션은 고르게 무작위(능력치 5 + 올스탯 + 속성 8 + 올속성 + 블록 + 치명 + 모션)
     accLines: {
       stat: [[0.07, 0.09], [0.12, 0.16]], allStat: [[0.021, 0.029], [0.038, 0.052]], elem: [[0.04, 0.06], [0.08, 0.1]], allElem: [[0.017, 0.023], [0.034, 0.046]],
       block: [[0.017, 0.023], [0.034, 0.046]], crit: [[0.01, 0.02], [0.025, 0.035]],
+      motion: [[0.02, 0.03], [0.05, 0.07]], // 블록 모션 시간 − (C.977, 사용자 2026-12-24 "장신구중에 모션 시간 감소 옵션도 추가하자")
     } as Record<string, readonly (readonly [number, number])[]>,
     /** 전설 공통 효과 3줄 (GDD 9-1 v6.425, 사용자 2026-12-07 "고유 효과는 그대로 갖고있고, 나머지 공통 효과를 3개 해서 그거 각각 변환, 세공, 강화할 수 잇게"):
      *  줄 = 효과 종류(방어구 풀 체력·방어·정신력·회피·받는 피해 − / 장신구 풀 = 장신구 옵션 전부) + 기본 수치. 기본 수치 = [최소, 최대] 안의 세공 굴림 q(0~1) 자리 (범위 = 사용자 2026-12-22 확정표, 올스탯·올속성·블록·받는 피해는 옛 범위 그대로).
@@ -97,11 +98,13 @@ export const ITEMS = {
     legendOpts: {
       count: 3,
       armor: { hp: [0.09, 0.21], def: [0.06, 0.14], spr: [0.06, 0.14], dodge: [0.02, 0.04], taken: [0.018, 0.042] } as Record<string, readonly [number, number]>,
-      accessory: { stat: [0.08, 0.2], allStat: [0.027, 0.063], elem: [0.05, 0.13], allElem: [0.024, 0.056], block: [0.024, 0.056], crit: [0.02, 0.04] } as Record<string, readonly [number, number]>,
+      accessory: { stat: [0.08, 0.2], allStat: [0.027, 0.063], elem: [0.05, 0.13], allElem: [0.024, 0.056], block: [0.024, 0.056], crit: [0.02, 0.04], motion: [0.04, 0.1] } as Record<string, readonly [number, number]>,
       cuts: [0.4, 0.7, 0.9] as readonly number[],
       maxUp: 10,
       upStep: 0.05,
     },
+    /** 장비 '모션 시간 −' 합 상한 (C.977, provisional) */
+    motionCap: 0.3,
     /** 장비 회피 합 상한 (+10%p — 초월자 기본 회피 10% 보다 크지 않게) */
     dodgeCap: 0.1,
     /** 강화 = 전설만 (GDD 9-1 "강화는 전설등급만") — 가방 상세 창, +1~+maxPlus(C.663 +10), 비용 = 골드 enhanceCost × 다음 단계 + 그 장비 재료 종류마다 smith.enhanceMats[다음 단계 − 1]개. 단계마다 모든 옵션 × (1 + plusStep × 단계) */
