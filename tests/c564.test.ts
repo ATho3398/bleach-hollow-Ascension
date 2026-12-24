@@ -70,7 +70,7 @@ describe('C.564 입장권 3종 (트랙마다)', () => {
     const f = getFaction('hollow');
     s.shared.tradeCoins = 250_000;
     expect(goldRows(s, f, MON).filter((r) => r.id.startsWith('ticket-'))).toEqual([]);
-    expect(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice)).toEqual([2500, 7500, 12500]);
+    expect(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice)).toEqual([10000, 30000, 50000]);
     for (let i = 0; i < 3; i++) {
       s.shared.wanderer.visit = { at: MON, runId: 1, tier: 1, stock: [{ itemId: 'w-ticket-daily', price: 100, sold: false }] };
       expect(buyWandererItem(s, f, 'w-ticket-daily', MON).ok).toBe(true);
@@ -256,7 +256,7 @@ describe('C.564 이름·화면·세이브', () => {
   });
 
   it('밸런스·기획서', () => {
-    expect(SX.tickets).toEqual({ daily: { refill: 2, price: 2500 }, boss: { refill: 3, price: 7500 }, raid: { refill: 2, price: 12500 } }); // C.915 ×25
+    expect(SX.tickets).toEqual({ daily: { refill: 2, price: 10000 }, boss: { refill: 3, price: 30000 }, raid: { refill: 2, price: 50000 } }); // C.915 ×25
     expect(SX.daily.days[0]).toHaveLength(7);
     const gdd = read('docs/gdd/06-adventure-tiles-tower.md');
     expect(gdd).toMatch(/요일던전[^\n]*구현 C\.564/);

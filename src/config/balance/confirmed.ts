@@ -32,8 +32,8 @@ export const CONFIRMED = {
     /** 골드 품목 가격 (품목 id → 골드). 덱 칸은 deckSlotPrices */
     goldPrices: {
       'food-snack': 500, // C.591 (GDD 5-3 v6.293, 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔."): 상점 먹이 = 눅눅한 건빵만 — 식은 죽 12·주먹밥 35·군고구마 60 판매 삭제(팔기 값은 sell.prices 에 옛 산 값 절반). C.510: 특식(응축 tonic·대식 feast)은 상점에서 안 판다 (사용자 2026-11-20)
-      'food-scrap': 300, 'food-instant': 500, 'food-driedfish': 500, // C.711 (GDD 5-3 v6.441, 사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해."): 식은 죽 12 = C.591 전 값 · 간편식 20 = 건빵과 같은 값(임시)
-      calm: 2000, wake: 1500, 'training-ticket': 2250, 'rare-tile': 150000,
+      'food-scrap': 500, 'food-instant': 500, 'food-driedfish': 500, // C.711 (GDD 5-3 v6.441, 사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해."): 식은 죽 12 = C.591 전 값 · 간편식 20 = 건빵과 같은 값(임시)
+      calm: 4000, wake: 3000, 'training-ticket': 5000, 'rare-tile': 150000,
     } as Record<string, number>,
     /** 타일 덱 칸 +1 의 n번째 가격 (최대 +2: 덱 8 → 9 → 10, 영구·슬롯 공유) */
     deckSlotPrices: [10000, 20000],

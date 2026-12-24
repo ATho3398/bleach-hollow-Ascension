@@ -8,7 +8,7 @@ export const ECONOMY = {
    *  jadeToGold: 영옥으로 산 물건을 팔 때 영옥 1 = 골드 n (지금 영옥 물건은 전부 영구 해금이라 팔 수 없음 — 표만). confirmAt: 한 번에 이 골드 이상이면 확인 창 */
   sell: {
     shopRate: 0.2,
-    prices: { 'food-tutorial': 1, 'food-orihime': 600 } as Record<string, number>,
+    prices: { 'food-tutorial': 1, 'food-orihime': 1200 } as Record<string, number>,
     engrave: { normal: 5000 } as Record<string, number>, // 노말 각인석은 뽑기로만 나온다 (강화해도 등급 값 그대로)
     jadeToGold: 10,
     confirmAt: 1000, // 100 → 1000: 상점 물건 판매가가 10배가 된 만큼 (provisional)
@@ -39,7 +39,7 @@ export const ECONOMY = {
    *  resets = 초기화권 품목 id → 상점 기타 탭 값(골드)·한 장이 깎는 노력치(고른 능력치 하나, 0 아래로 안 감, 상한 밖 몫·계승분은 안 깎음).
    *  bookEv = 책 한 권이 올리는 그 능력치 노력치(상한을 넘겨서는 안 오름). drops = 승리 보상에 책 1권이 붙을 확률(능력치는 무작위): bossRush 보스전 · raid 토벌전 */
   evItems: {
-    resets: { 'ev-reset-1': { price: 1250, step: 1 }, 'ev-reset-10': { price: 10000, step: 10 } } as Record<string, { price: number; step: number }>,
+    resets: { 'ev-reset-1': { price: 5000, step: 1 }, 'ev-reset-10': { price: 40000, step: 10 } } as Record<string, { price: number; step: number }>,
     /** 노력치 전체 초기화권 (코딩393, GDD 8-1 v6.413 — 사용자 2026-12-07 "특성이랑 노력치 관련 초기화권 만들어"): 한 장 = 모든 능력치의 노력치 0(상한 밖 노력치·계승분은 그대로). 골드 상점 값 없음(영옥 상점·대장장이) */
     resetAll: 'ev-reset-all',
     /** 특성 초기화권 (코딩393, GDD 8-6 v6.413 U-22 해제): 한 장 = 고른 특성 칸 1개 비우기(v6.416 확정 — 옛 '다시 뽑기' 취소) */
@@ -171,49 +171,49 @@ export const ECONOMY = {
     /** 첫 방문 (GDD 5-5 v6.333 '첫 마주침 → 우라하라 안내 + 첫 품목 고정·반값', C.618 — 사용자 "일단 임의로 고정시키고, 템값 반값"): 처음 마주친 방문의 품목 4칸은 무작위 대신 이 목록(등급마다 하나 —
      *  해금과 상관없이 바로 쓰는 것만: 작은 먹이 상자·깊은 정화제·큰 먹이 상자·영혼 정수), 값 = 정가 × priceRate 내림(최소 1). 두 번째 방문부터 무작위·정가 */
     firstVisit: { items: ['w-snack-crate', 'w-calm-deep', 'w-hp-potion', 'w-soul-elixir'] as string[], priceRate: 0.5 },
-    /** 특별 품목 (상인 전용, 목록·이름·등급은 src/data/shop/wanderer.json): 골드 가격 · 효과량 */
+    /** 특별 품목 (상인 전용, 목록·이름·등급은 src/data/shop/wanderer.json): 골드 가격 · 효과량. 값 = C.972 (GDD 5-5 v6.686, 사용자 2026-12-24 "우라하라 상점에서 파는거 금액을 늘려야지", provisional) — 아래 옛 근거 줄보다 이 표가 기준 */
     items: {
-        'w-snack-crate': { price: 1200, amount: 3 }, // C.939: 2250 → 1200 (상점 낱개 500 × 3 보다 20% 쌈 — 묶음이 낱개보다 비쌌다)
-      'w-calm-deep': { price: 3500, amount: 60 },
-      'w-wake-deep': { price: 2750, amount: 60 },
-      'w-training-ticket': { price: 2250, amount: 1 }, // C.681: 묶음 없이 1장 (옛 수련권 묶음 2장 160)
-      'w-refine-5': { price: 7500, amount: 5 }, // C.681 제련석 1개 ≈ 60골드 (요일던전 ★1 장비 재료 던전 제련석 2개 ≈ 골드 던전 150골드 → 1개 75, 조금 낮게)
-      'w-refine-10': { price: 13750, amount: 10 },
-      'w-bp': { price: 12500, amount: 1 },
-      'w-bp-legend': { price: 37500, amount: 1 }, // C.681 전설 설계도 15종 공통 값 (옛 우라하라 전설 장비 1500 그대로 — 사용자 "전설 설계도는 3티어이상에서만") // C.681 영웅 설계도 22종 공통 값 (옛 떠돌이 영웅 장비 700 보다 낮게 — 제작에 재료·골드가 더 든다)
+        'w-snack-crate': { price: 1500, amount: 3 }, // C.972: 낱개 500 × 3 과 같음
+      'w-calm-deep': { price: 7000, amount: 60 },
+      'w-wake-deep': { price: 5500, amount: 60 },
+      'w-training-ticket': { price: 5000, amount: 1 }, // C.681: 묶음 없이 1장 (옛 수련권 묶음 2장 160)
+      'w-refine-5': { price: 15000, amount: 5 }, // C.681 제련석 1개 ≈ 60골드 (요일던전 ★1 장비 재료 던전 제련석 2개 ≈ 골드 던전 150골드 → 1개 75, 조금 낮게)
+      'w-refine-10': { price: 28000, amount: 10 },
+      'w-bp': { price: 100000, amount: 1 },
+      'w-bp-legend': { price: 500000, amount: 1 }, // C.681 전설 설계도 15종 공통 값 (옛 우라하라 전설 장비 1500 그대로 — 사용자 "전설 설계도는 3티어이상에서만") // C.681 영웅 설계도 22종 공통 값 (옛 떠돌이 영웅 장비 700 보다 낮게 — 제작에 재료·골드가 더 든다)
       'w-rare-tile': { price: 150000, amount: 1 },
-      'w-soul-elixir': { price: 17500, amount: 100 },
-      'w-pet-egg': { price: 15000, amount: 1 },
+      'w-soul-elixir': { price: 50000, amount: 100 },
+      'w-pet-egg': { price: 100000, amount: 1 },
       // 장비 (GDD 91장 2번, C.150): 품목 등급 = 장비 등급, 안 가진 종류 우선 없이 종류 무작위 1개 → 보관함 장비 탭
       // 체력 포션 (GDD 123장 4, C.198): 영웅 등급 = 드물게. 홈에서 먹으면 체력 가득 (전투 회복 물건과 별개)
-      'w-hp-potion': { price: 8000, amount: 1 },
-      'w-gear-rare': { price: 7500, amount: 1 },
-      'w-gear-epic': { price: 17500, amount: 1 },
+      'w-hp-potion': { price: 15000, amount: 1 },
+      'w-gear-rare': { price: 60000, amount: 1 },
+      'w-gear-epic': { price: 150000, amount: 1 },
       // 각인석 (C.583, GDD 9-1 v6.269 — provisional): 품목 등급 = 각인석 등급, 효과 무작위 1개 → 가방(무기 각인 칸에 박는다)
         'w-engrave-rare': { price: 150000, amount: 1 },
         'w-engrave-epic': { price: 600000, amount: 1 },
         'w-engrave-legend': { price: 3000000, amount: 1 }, // C.939: 전설 300만 = 사용자 2026-12-22, 레어·영웅 = provisional(뽑기로 그 등급 하나를 얻는 평균 비용의 약 1/3)
       // 붕옥 재료 묶음 (GDD 12-3 v6.015, C.425): 사냥 밖 유일한 공급 — 몇 개씩 골드로
-      'w-hg-soul': { price: 3750, amount: 20 },
-      'w-hg-shard': { price: 3750, amount: 20 },
-      'w-hg-essence': { price: 3750, amount: 20 },
+      'w-hg-soul': { price: 10000, amount: 20 },
+      'w-hg-shard': { price: 10000, amount: 20 },
+      'w-hg-essence': { price: 10000, amount: 20 },
       // 옛 소모품 상점 기타 탭 품목 → 우라하라 전용 (C.662, 사용자 2026-12-05 "기타에서 파는 애들도 소모품에선 아예 안팔게 하고. 우라하라에서만"): 값 = 옛 상점 값
       // 옛 소모품 상점 '약' 탭 물건 → 우라하라 전용 (C.664, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): 값 = 옛 상점 값 그대로, 한 칸 1개(보통 등급)
       'w-med-cure': { price: 100, amount: 1 }, // C.929: 소모품 상점 구급상자와 같게 1750 → 100(×25 예외, provisional). C.909·C.910: 소모품 상점 구급상자 값(nest.medicinePrices)과 같게 210 → 120 → 70
-      'w-med-iv': { price: 2625, amount: 1 },
-      'w-med-energy': { price: 2625, amount: 1 },
-      'w-calm': { price: 2000, amount: 1 },
-      'w-wake': { price: 1500, amount: 1 },
-      'w-heal-patch': { price: 500, amount: 1 },
-      'w-battle-potion': { price: 1250, amount: 1 },
-      'w-heal-salve': { price: 2750, amount: 1 },
-      'w-ev-reset-1': { price: 1250, amount: 1 },
-      'w-ev-reset-10': { price: 10000, amount: 1 },
-      'w-ticket-daily': { price: 2500, amount: 1 },
-      'w-ticket-boss': { price: 7500, amount: 1 },
-      'w-ticket-raid': { price: 12500, amount: 1 },
-      'w-trait-reset': { price: 37500, amount: 1 }, // 코딩393 특성 초기화권 (GDD 5-5 v6.413 — 전설 칸, 낮은 확률)
-      'w-ev-book': { price: 30000, amount: 1 }, // C.582 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
+      'w-med-iv': { price: 5000, amount: 1 },
+      'w-med-energy': { price: 5000, amount: 1 },
+      'w-calm': { price: 4000, amount: 1 },
+      'w-wake': { price: 3000, amount: 1 },
+      'w-heal-patch': { price: 1500, amount: 1 },
+      'w-battle-potion': { price: 3000, amount: 1 },
+      'w-heal-salve': { price: 6000, amount: 1 },
+      'w-ev-reset-1': { price: 5000, amount: 1 },
+      'w-ev-reset-10': { price: 40000, amount: 1 },
+      'w-ticket-daily': { price: 10000, amount: 1 },
+      'w-ticket-boss': { price: 30000, amount: 1 },
+      'w-ticket-raid': { price: 50000, amount: 1 },
+      'w-trait-reset': { price: 200000, amount: 1 }, // 코딩393 특성 초기화권 (GDD 5-5 v6.413 — 전설 칸, 낮은 확률)
+      'w-ev-book': { price: 100000, amount: 1 }, // C.582 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
     } as Record<string, { price: number; amount: number }>,
   },
   /** 출정품 (GDD 241-D 5, C.400 provisional — 이름·수치 마스터 위임): 칸 slots 개(3단계 해금, 241-0). 모험 출발 때 끼운 것마다 1개 소모 → 그 원정 동안 효과.

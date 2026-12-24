@@ -25,19 +25,19 @@ function fresh() {
 
 describe('236장 2: 값', () => {
   it('살 수 있는 물건 = 가장 싼 정가 × 1/5 내림(최소 1): 먹이·약·전투 소모품·정화제 (다시 뽑기권은 C.648 삭제)', () => {
-    expect(foodSellPrice('basic')).toBe(125); // 모험 상인 625
-    expect(foodSellPrice('snack')).toBe(75); // 상점 500 · 우라하라 묶음 400 · 모험 상인 375 중 가장 싼 값
+    expect(foodSellPrice('basic')).toBe(300); // 모험 상인 1,500
+    expect(foodSellPrice('snack')).toBe(100); // 상점·우라하라 묶음·모험 상인 모두 500
     expect(itemSellPrice('med-cure')).toBe(20); // 100
-    expect(itemSellPrice('calm')).toBe(400); // 2,000
-    expect(itemSellPrice('heal-patch')).toBe(100);
+    expect(itemSellPrice('calm')).toBe(800); // 4,000
+    expect(itemSellPrice('heal-patch')).toBe(300);
   });
   it('특식 높게, 거금 특식(relic) 가장 높게, 우라하라 전용도 같은 규칙', () => {
-    expect(foodSellPrice('relic')).toBe(750);
-    expect(foodSellPrice('elixir')).toBe(600);
-    expect(foodSellPrice('sushi')).toBe(125);
+    expect(foodSellPrice('relic')).toBe(2000);
+    expect(foodSellPrice('elixir')).toBe(1200);
+    expect(foodSellPrice('sushi')).toBe(300);
     const others = (['basic', 'sushi', 'tonic', 'elixir', 'snack'] as const).map(foodSellPrice);
     expect(Math.max(...others)).toBeLessThan(foodSellPrice('relic'));
-    expect(itemSellPrice('w-calm-deep')).toBe(700);
+    expect(itemSellPrice('w-calm-deep')).toBe(1400);
   });
   it('장비 = 지금 장비 판매가(sellGold) · 특성 = 티어 값', () => {
     const s = fresh();

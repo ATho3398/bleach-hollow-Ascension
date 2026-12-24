@@ -115,9 +115,9 @@ export const ITEMS = {
       elite: { normal: 55, rare: 32, epic: 13, legendary: 0 },
       boss: { normal: 25, rare: 40, epic: 35, legendary: 0 },
     } as Record<string, Record<string, number>>,
-    shopPrice: 30000,
-    /** 전설 판매가 (파는 곳이 없어 표로, provisional) = (전설 설계도 37,500 + 제작 25,000) × 1/5. 나머지 등급 = 파는 곳의 값 × 1/5 (engine/sellPrice.ts gearSellPrice) */
-    sellLegendary: 12500,
+    shopPrice: 5000, // 30000 → 5000 (사용자 확정 2026-12-24 "상점 노말장비 5천원")
+    /** 전설 판매가 (파는 곳이 없어 표로, provisional) = (전설 설계도 500,000 + 제작 25,000) × 1/5. 나머지 등급 = 파는 곳의 값 × 1/5 (engine/sellPrice.ts gearSellPrice) */
+    sellLegendary: 105000,
     cap: 1000, // 40 → 1000 (사용자 2026-12-22 "가방 칸 한 1000개로 늘려")
     /** balance:check '그 단계 평균 장비' 참고 줄 (C.657): 레어 양방 방어구 + 일반 장신구 정신력·치명·방어 (강화 없음 — 장신구는 드롭·상점에서 일반만) */
     refLoadout: { grade: 'rare', accGrade: 'normal', armor: 'both', acc: ['spr', 'crit', 'def'] as readonly string[] },

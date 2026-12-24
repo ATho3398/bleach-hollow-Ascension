@@ -26,7 +26,7 @@ describe('144장 1: 회복 물건 4종', () => {
     expect(HEAL_ITEM_IDS).toEqual(['heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion']);
     expect(HEAL_ITEM_IDS.map((id) => getGoldItem(id)?.name)).toEqual(['소형 회복약', '중형 회복약', '대형 회복약', '치료제']);
     const BI = BALANCE.provisional.battleItems;
-    expect(HEAL_ITEM_IDS.map((id) => { const b = BI[id]!; return b.effect === 'heal' ? [b.fraction, b.price, b.daily] : null; })).toEqual([[0.1, 500, 5], [0.25, 1250, 3], [0.5, 2750, 2], [1, 8000, 1]] /* C.915 ×25 */);
+    expect(HEAL_ITEM_IDS.map((id) => { const b = BI[id]!; return b.effect === 'heal' ? [b.fraction, b.price, b.daily] : null; })).toEqual([[0.1, 1500, 5], [0.25, 3000, 3], [0.5, 6000, 2], [1, 15000, 1]] /* C.915 ×25 */);
     expect(getWandererItem('w-hp-potion')?.name).toBe('치료제'); // 우라하라도 그대로 판다
   });
   it("'체력 포션' 이름이 화면·도움말·튜토리얼에 없다", () => {

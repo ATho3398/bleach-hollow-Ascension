@@ -19,12 +19,12 @@ describe('상점 음식 탭 = 건빵 1종', () => {
     const s = newSaveData('hollow', 1);
     s.shared.tradeCoins = 12500;
     const foodRows = goldRows(s, H).filter((r) => r.id.startsWith('food-'));
-    expect(foodRows.map((r) => [r.id, r.price, r.canBuy])).toEqual([['food-snack', 500, true], ['food-scrap', 300, true], ['food-instant', 500, true], ['food-driedfish', 500, true]]);
+    expect(foodRows.map((r) => [r.id, r.price, r.canBuy])).toEqual([['food-snack', 500, true], ['food-scrap', 500, true], ['food-instant', 500, true], ['food-driedfish', 500, true]]);
     expect(buyShopItem(s, H, 'food-basic').ok).toBe(false);
     expect(buyShopItem(s, H, 'food-snack').ok).toBe(true);
   });
-  it('빠진 먹이: 이미 가진 것은 그대로 먹고 판다 — 판매가 = 가장 싼 정가의 1/5(식은 죽 50 · 일반 125 · 건빵 75)', () => {
-    expect([foodSellPrice('scrap'), foodSellPrice('basic'), foodSellPrice('hearty'), foodSellPrice('snack')]).toEqual([50, 125, 125, 75]);
+  it('빠진 먹이: 이미 가진 것은 그대로 먹고 판다 — 판매가 = 가장 싼 정가의 1/5(보급 100 · 일반 300)', () => {
+    expect([foodSellPrice('scrap'), foodSellPrice('basic'), foodSellPrice('hearty'), foodSellPrice('snack')]).toEqual([100, 300, 300, 100]);
     const s = newSaveData('hollow', 1);
     s.help.tutorialSeen = true;
     s.nest.hunger = 90;

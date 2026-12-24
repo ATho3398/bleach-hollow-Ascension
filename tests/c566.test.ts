@@ -155,7 +155,7 @@ describe('C.566 화면 연결', () => {
     expect(end).not.toMatch(/recordExpedition/);
     const items = JSON.parse(read('src/data/shop/items.json')) as { gold: { id: string; ticket?: string }[] };
     expect(items.gold.find((g) => g.id === 'ticket-raid')?.ticket).toBe('raid');
-    expect(SX.tickets.raid.price).toBe(12500); // C.915 ×25
+    expect(SX.tickets.raid.price).toBe(50000); // C.915 ×25
     const v = read('src/ui/specialDungeonView.ts');
     expect(v).toMatch(/보스전에서 \$\{bossRushName\(faction, e\.boss\)\}을\(를\) 이기면 열립니다/);
     expect(read('docs/gdd/06-adventure-tiles-tower.md')).toMatch(/토벌전\*\*[^\n]*구현 C\.566/);

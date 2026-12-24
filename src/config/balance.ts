@@ -15,7 +15,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 308; // C.971 (GDD 6-8·7-16·9-1 v6.685 — provisional): 측정 봇 = 게임 [자동 착용] — adventure.stages A 27곳 · hardStages A 24곳 · recPower · tower.attackByFloor 30~45층 · daily.levelAttack 6단계 · bossRushAttack·raidAttack · rank.rankAttack 10번 7.8 → 7.3 · combatPower.unique.critSpawn 0.04 → 0.03. 향전의 발톱 간격 2 → 4초(gear.json)
+export const BALANCE_VERSION = 309; // C.972 (GDD 5-4·5-5·5-7 v6.686, 사용자 2026-12-24 "상점 노말장비 5천원 … 보급 음식 500원 … 우라하라 상점에서 파는거 금액을 늘려야지"): gear.shopPrice 30000 → 5000 · food-scrap 300 → 500 · 우라하라 값 인상(wanderer.items 와 같은 물건 표, provisional) · 모험 상인 음식 값 · gear.sellLegendary 105000. 전투·골드 수입 그대로
+// 이전: BALANCE_VERSION = 308; // C.971 (GDD 6-8·7-16·9-1 v6.685 — provisional): 측정 봇 = 게임 [자동 착용] — adventure.stages A 27곳 · hardStages A 24곳 · recPower · tower.attackByFloor 30~45층 · daily.levelAttack 6단계 · bossRushAttack·raidAttack · rank.rankAttack 10번 7.8 → 7.3 · combatPower.unique.critSpawn 0.04 → 0.03. 향전의 발톱 간격 2 → 4초(gear.json)
 // 이전: BALANCE_VERSION = 307; // C.970 (GDD 5-7 v6.684, 사용자 확정 2026-12-24 "판매금액은 구매금액의 1/5"): sell.shopRate 0.02 → 0.2(가장 싼 정가 기준, engine/sellPrice.ts) · rateById·wandererGrade·gear.sellGold 삭제 · gear.sellLegendary 12500·sell.confirmAt 1000·오리히메 600(provisional). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 306; // C.969 (GDD 7-6 v6.683): 장착 블록 등장 % = 기본 블록이 준 몫을 장착 블록으로(블록 총 속도 그대로) — 전투 계산만, 수치 표 그대로
 // 이전: BALANCE_VERSION = 305; // C.968 (GDD 8-1·6-8 v6.682 — provisional): combatPower 비중(공격·체력·속도·고유 효과 몫)·장착 블록 등장 항·recPower 표 — 표시·참고용 수치만, 전투·적·장비 수치 그대로

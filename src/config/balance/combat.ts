@@ -333,10 +333,10 @@ export const COMBAT = {
   battleItems: {
     // 체력 회복 물건 4종 (GDD 144장 1·145장 4, C.223 provisional): 모험 걷기·전투 중 + 방(마을)에서도 쓴다(GDD 5절 v6.491, C.760). daily = 상점 하루 판매 수(기기 날짜)
     // 소형 회복약 10%(id heal-patch) · 중형 회복약 25%(id battle-potion) · 대형 회복약 50%(id heal-salve) · 치료제 100%(옛 우라하라 체력 포션 id — 상인도 그대로 판다)
-    'heal-patch': { effect: 'heal', fraction: 0.1, price: 500, daily: 5 },
-    'battle-potion': { effect: 'heal', fraction: 0.25, price: 1250, daily: 3 },
-    'heal-salve': { effect: 'heal', fraction: 0.5, price: 2750, daily: 2 },
-    'w-hp-potion': { effect: 'heal', fraction: 1, price: 8000, daily: 1 },
+    'heal-patch': { effect: 'heal', fraction: 0.1, price: 1500, daily: 5 },
+    'battle-potion': { effect: 'heal', fraction: 0.25, price: 3000, daily: 3 },
+    'heal-salve': { effect: 'heal', fraction: 0.5, price: 6000, daily: 2 },
+    'w-hp-potion': { effect: 'heal', fraction: 1, price: 15000, daily: 1 },
     'battle-haste': { effect: 'haste', seconds: 5, spawnMult: 2, price: 1750 },
   } as Record<string, { effect: 'heal'; fraction: number; price: number; daily: number } | { effect: 'haste'; seconds: number; spawnMult: number; price: number }>,
   // 보관함 소모품 보유 상한(옛 inventory.consumableCap 9)은 삭제 (C.651, 사용자 2026-12-05 "소모품 보유갯수 제한 없애고")

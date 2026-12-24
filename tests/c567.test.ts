@@ -21,7 +21,7 @@ describe('C.567 입장권 3종 + 연습 (마스터 지시 대조)', () => {
     const s = newSaveData('hollow', 1);
     specialState(s, NOW);
     expect(goldRows(s, getFaction('hollow'), NOW).filter((r) => r.id.startsWith('ticket-'))).toEqual([]); // C.662: 우라하라 전용
-    expect(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice)).toEqual([2500, 7500, 12500]); // C.915 ×25
+    expect(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice)).toEqual([10000, 30000, 50000]); // C.915 ×25
     expect(cornerValues(cornerKindOf('tower')!, s, NOW).map((v) => v.value)).toEqual([2, 3, 2]);
   });
 
