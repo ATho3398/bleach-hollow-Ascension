@@ -70,10 +70,10 @@ describe('파는 곳마다 값 순서', () => {
     }
     expect(bad).toEqual([]);
   });
-  it('건빵 묶음 = 낱개보다 10~20% 쌈', () => {
+  it('건빵 묶음 = 낱개와 같거나 조금 쌈 (C.972: 1,500 = 500 × 3)', () => {
     const rate = wandererPrice('w-snack-crate') / (wandererAmount('w-snack-crate') * BALANCE.shop.goldPrices['food-snack']!);
     expect(rate).toBeGreaterThanOrEqual(0.8);
-    expect(rate).toBeLessThanOrEqual(0.9);
+    expect(rate).toBeLessThanOrEqual(1);
   });
 });
 

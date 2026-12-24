@@ -40,7 +40,6 @@ import { toward } from '../bha/nestLogic';
 import { shopPicker, shopView } from '../shopView';
 import { characterPickerDialog } from '../characterPicker';
 import { idleBadge, showAbsenceReturn, showIdlePanel, showIdleReturn } from '../idleView';
-import { endlessUnlocked } from '../../engine/endless';
 import { trackFaction, ROOM_PREDECODE_DELAY_MS } from './labels';
 import type { AppCtx } from './ctx';
 
@@ -189,9 +188,7 @@ export function installHome(ctx: AppCtx): void {
     if (ctx.careBlocked(s)) return;
     ctx.askDying(s, () => {
       if (firstRunPending(s)) return ctx.startTutorialRun(faction);
-      // 모험 기억: 마지막 출발이 무한 모험이면 챕터 맵 위에 무한 모험 창을 바로 연다 (C.792 → C.845 창 틀)
-      ctx.chapterMapScreen(faction, s.adventure.memory.mode === 'endless' && endlessUnlocked(s.rebirth.count));
-      // 모험 기억 (GDD 6-2 v6.516, C.792 — 사용자 "마지막에 무한모드 돌았으면, 모험 다시 켰을 때 무한모험으로 켜지게"): 챕터 맵 위에 무한 모험 준비를 바로 연다(뒤로 = 챕터 맵)
+      ctx.adventureHubScreen(faction); // 늘 카드 2장이 먼저 (GDD 6-2) — 마지막에 출발한 쪽 카드가 골라진 채로
     });
   }
 

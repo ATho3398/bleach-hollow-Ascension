@@ -37,11 +37,8 @@ describe('C.847 월드맵 그림 · 자동 진행 잠김 판', () => {
     expect(p.lock.opacity).toBe('1');
     expect(p.lock.autoBtn).toBe('locked');
   });
-  it('잠김 판 코드: 문구 = 환생 n회 후 해금(밸런스 값) · 토큰만', () => {
-    expect(uiSource('app')).toContain('`환생 ${BALANCE.provisional.autoRun.minRebirths}회 후 해금`');
-    const css = read('src/ui/bha/chapterMap.css');
-    const rule = css.slice(css.indexOf('.bha-autorun__lock {'), css.indexOf('}', css.indexOf('.bha-autorun__lock {')));
-    expect(rule).toContain('inset: 0;');
-    expect(rule).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
+  it('자동 진행 잠김 = [자동 진행] 버튼 칸의 자물쇠 + 환생 n회(밸런스 값) — 설정 칸이 없어져 잠김 판도 없다 (C.977)', () => {
+    expect(uiSource('app')).toContain('autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회`');
+    expect(read('src/ui/bha/chapterMap.css')).not.toContain('.bha-autorun__lock');
   });
 });

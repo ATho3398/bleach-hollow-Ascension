@@ -41,7 +41,7 @@ describe('상점 데이터 (25-9 표)', () => {
     expect([count('aura'), count('tint'), count('trail'), count('fx'), count('bar'), count('shell'), count('plate')]).toEqual([4, 4, 3, 3, 3, 3, 3]);
     expect(getCosmetic('skin-grandfisher')?.category).toBe('skin');
     expect(skinIdOfItem(skinItemId('grandfisher'))).toBe('grandfisher');
-    expect(Object.values(SX.goldPrices)).toEqual([500, 300, 500, 500, 2000, 1500, 2250, 150000]); // C.915 ×25·희귀 타일 15만 // C.718 말린 생선 20 // C.711: 식은 죽 12·간편식 20 추가 // C.648: 다시 뽑기권 120 삭제 // C.591: 식은 죽 12·주먹밥 35·군고구마 60 삭제(건빵만) · C.510: 특식 응축 100·대식 140 판매 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20, GDD 4-5)
+    expect(Object.values(SX.goldPrices)).toEqual([500, 500, 500, 500, 4000, 3000, 5000, 150000]); // C.915 ×25·희귀 타일 15만 // C.718 말린 생선 20 // C.711: 식은 죽 12·간편식 20 추가 // C.648: 다시 뽑기권 120 삭제 // C.591: 식은 죽 12·주먹밥 35·군고구마 60 삭제(건빵만) · C.510: 특식 응축 100·대식 140 판매 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20, GDD 4-5)
     expect(SX.deckSlotPrices).toEqual([10000, 20000]); // C.915
     expect(SX.cosmeticPrices).toMatchObject({ aura: 8, tint: 6, trail: 5, fx: 6, bar: 5, shell: 6, plate: 3 }); // 2차 가격은 c61
     expect(SX.skinPrice).toBe(30);

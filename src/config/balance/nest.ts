@@ -1,6 +1,8 @@
 // 둥지·돌봄·대기 보상·수련·튜토리얼·해금·테스트 모드 (GDD 3·13절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
+
 export const NEST = {
   // ── 수련 (GDD 22-4·22-5 v5.13, 수치 provisional): 둥지 제단 → 4종목 미니게임 ──
   training: {
@@ -105,7 +107,7 @@ export const NEST = {
       touch: { likeCount: 4, dislikeCount: 2, gain: 1, loss: 1, resetHours: 3 },
     },
     /** 약 3종 값 (GDD 102-4, provisional): 보통 먹이(옛 상점 값 35 — C.591 부터 상점에서 안 팜) 기준 구급상자 약 6배, 링거·에너지 드링크 약 3배 */
-    medicinePrices: { 'med-cure': 100, 'med-iv': 2625, 'med-energy': 2625 } as Record<string, number>, // C.929 (검수504 1번, 마스터BC — provisional): 구급상자만 ×25 예외 1750 → 100 = 1챕터 판당 골드 약 40 의 2~3판(다른 약은 ×25 그대로). 옛: C.910: 120 → 70 — 보스방 골드를 옛 값으로 되돌려 1챕터 한 판 골드 = 클리어 1-1 39 · 1-2 48 · 패배 약 30~50(scripts/c909-ch1-boss.ts) → 1~2판 분량. C.909 (검수490 1번, 마스터BA): 210 → 120, 소모품 상점 상시 판매
+    medicinePrices: { 'med-cure': 100, 'med-iv': 5000, 'med-energy': 5000 } as Record<string, number>, // C.929 (검수504 1번, 마스터BC — provisional): 구급상자만 ×25 예외 1750 → 100 = 1챕터 판당 골드 약 40 의 2~3판(다른 약은 ×25 그대로). 옛: C.910: 120 → 70 — 보스방 골드를 옛 값으로 되돌려 1챕터 한 판 골드 = 클리어 1-1 39 · 1-2 48 · 패배 약 30~50(scripts/c909-ch1-boss.ts) → 1~2판 분량. C.909 (검수490 1번, 마스터BA): 210 → 120, 소모품 상점 상시 판매
     /** 소모품 상점 '약' 탭에서 파는 약 (C.909 검수490 1번, 마스터BA 2026-12-17 — provisional): 빈사를 푸는 구급상자만. 그 밖 약·회복 물건은 그대로 우라하라 전용(C.664) */
     consumableShopMedicine: ['med-cure'] as readonly string[],
     feedHunger: 8, // C.391 (GDD 239장 1): 일반 먹이 배부름과 같게 12 → 8. C.387 (GDD 235장 2): 5 → 12. 옛 C.272 (GDD 180장 3): 3 → 5
@@ -199,3 +201,5 @@ export const NEST = {
     foodId: 'basic',
   },
 } as const;
+
+patchTree('balance/nest', NEST); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

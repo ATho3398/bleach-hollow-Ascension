@@ -4,7 +4,7 @@ import { BALANCE } from '../../src/config/balance';
 import { scaleEnemy } from '../../src/data/enemies';
 import { createCombat, elapsedSeconds, playCombatHuman, liberationStartGaugeOf, type CombatParams } from '../../src/engine/combat';
 import { enemyScale } from '../../src/engine/expedition';
-import { buildCombatParams, type BuildState } from '../../src/engine/absorb';
+import { autoPlace, buildCombatParams, isFull, type BuildState } from '../../src/engine/absorb';
 import { FORM_TABLE, PHYS_ABILITY_EFFECTS, PHYS_ELEMENT_IDS } from '../../src/data/evolution';
 import { applyEvolutionToParams, MAX_TIER_INDEX, TIER_COUNT } from '../../src/engine/evolution';
 import type { SaveData } from '../../src/game';
@@ -38,8 +38,9 @@ function withFormBlockOf(build: BuildState, formId: string, factionId: string): 
   const b: BuildState = { ...build, owned: [...build.owned], slots: [...build.slots], equipOrder: [...(build.equipOrder ?? [])], enhance: { ...(build.enhance ?? {}) } };
   if (b.slots.includes(t.id)) return b;
   if (!b.owned.includes(t.id)) b.owned.push(t.id);
-  const i = b.slots.indexOf(null);
-  b.slots[i >= 0 ? i : b.slots.length - 1] = t.id;
+  const last = b.slots.length - 1;
+  const i = isFull(b) ? last : autoPlace(b, t.id);
+  if (i === last) b.slots[i] = t.id;
   return b;
 }
 

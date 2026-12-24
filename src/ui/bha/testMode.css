@@ -7,6 +7,9 @@
   font: var(--bha-fw-heavy) var(--bha-fs-xs) / var(--bha-lh-tight) var(--bha-font-body); letter-spacing: var(--bha-tracking-label);
   box-shadow: var(--bha-shadow-1);
 }
+/* 패치 툴 해보기 띠 (C.976): 띠는 누름을 안 받고 [끄기]만 받는다 */
+.bha-testband.is-try { display: flex; align-items: center; gap: var(--bha-sp-3); }
+.bha-testband__off { pointer-events: auto; padding: var(--bha-sp-2) var(--bha-sp-4); border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; }
 .bha-testver { white-space: normal; text-align: left; touch-action: manipulation; user-select: none; } /* 설정 [정보]의 버전 글 줄 (C.324: 단추 아님, 7번 누름만 받는다) */
 
 .bha-test__grid { display: grid; grid-template-columns: auto 1fr; gap: var(--bha-sp-1) var(--bha-sp-2); align-items: center; }

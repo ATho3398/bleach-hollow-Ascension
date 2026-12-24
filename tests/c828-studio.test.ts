@@ -21,8 +21,8 @@ const PLACES = readFileSync('src/data/art/artPlace.json', 'utf8');
 
 describe('목록 = 게임 데이터에서 자동', () => {
   const cat = studioCatalog();
-  it('분류 순서: 가방 소모품 하위 탭 → 장비 → 재료, 모든 분류에 물건이 있다', () => {
-    expect(STUDIO_GROUPS.map(([g]) => g)).toEqual(['food', 'medicine', 'battle', 'sortie', 'engrave', 'etc', 'ticket', 'gear', 'material']);
+  it('분류 순서: 가방 소모품 하위 탭 → 장비 → 재료 → 탑 층, 모든 분류에 물건이 있다', () => {
+    expect(STUDIO_GROUPS.map(([g]) => g)).toEqual(['food', 'medicine', 'battle', 'sortie', 'engrave', 'etc', 'ticket', 'gear', 'material', 'tower']);
     for (const [g] of STUDIO_GROUPS) expect(cat.some((x) => x.group === g), g).toBe(true);
   });
   it('먹이·재료·전설 장비가 데이터 수만큼 (손으로 적은 목록 아님)', () => {

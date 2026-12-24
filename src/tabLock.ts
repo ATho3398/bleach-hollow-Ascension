@@ -2,7 +2,18 @@
 // 먼저 연 창이 잠금을 쥐고, 뒤에 연 창은 "다른 창에서 실행 중" 안내만 띄우고 저장소를 건드리지 않는다.
 // navigator.locks 가 있으면 그것(창이 닫히면 브라우저가 풀어 준다), 없으면 BroadcastChannel 로 먼저 연 창에 물어본다.
 
+import { patchTryOn } from './config/patch/tryout';
+import { TEST_FLAG_KEY } from './engine/testMode';
+
 export const PLAY_LOCK_NAME = 'bha-play';
+/** 패치 툴 해보기 탭 (C.976): 테스트 세이브 칸만 쓰므로 평소 게임과 따로 잠근다 — 게임을 켜 둔 채 해볼 수 있다. 기기가 테스트 모드면 같은 칸이라 같은 잠금 */
+export function playLockName(): string {
+  try {
+    return patchTryOn() && localStorage.getItem(TEST_FLAG_KEY) !== '1' ? `${PLAY_LOCK_NAME}-try` : PLAY_LOCK_NAME;
+  } catch {
+    return PLAY_LOCK_NAME;
+  }
+}
 /** BroadcastChannel 방식에서 먼저 연 창의 답을 기다리는 시간 */
 export const PLAY_LOCK_ASK_MS = 300;
 
@@ -25,7 +36,7 @@ function defaultDeps(): PlayLockDeps {
   const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManagerLike }) : undefined;
   return {
     locks: nav?.locks ?? null,
-    channel: typeof BroadcastChannel !== 'undefined' ? () => new BroadcastChannel(PLAY_LOCK_NAME) as unknown as ChannelLike : null,
+    channel: typeof BroadcastChannel !== 'undefined' ? () => new BroadcastChannel(playLockName()) as unknown as ChannelLike : null,
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
   };
 }
@@ -36,7 +47,7 @@ export function acquirePlayLock(deps: PlayLockDeps = defaultDeps()): Promise<boo
   if (locks) {
     return new Promise<boolean>((resolve) => {
       locks
-        .request(PLAY_LOCK_NAME, { ifAvailable: true }, (lock) => {
+        .request(playLockName(), { ifAvailable: true }, (lock) => {
           if (!lock) {
             resolve(false);
             return undefined;

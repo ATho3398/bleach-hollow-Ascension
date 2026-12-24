@@ -26,15 +26,15 @@ export const GEAR_OPTION_STATS = ['hp', 'atk', 'int', 'def', 'spr'] as const sat
 /** 속성 피해 옵션이 붙는 속성 = 전투 속성 피해 칸 8종(노멀·물·불·흙·뇌·혈·독·허무 — GDD 7-5 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해") */
 export const GEAR_ELEMENT_IDS: readonly string[] = PLAYER_ELEMENT_IDS;
 
-/** 장비 줄 키: 능력치 7종 · crit 치명 확률 · dodge 회피 · block 장착한 블록 등장 확률 · taken 받는 피해 − · allElem 모든 속성 피해 · el:<속성> 그 속성 피해 (확률·비율은 0~1) */
-export type GearStat = StatId | 'crit' | 'dodge' | 'block' | 'taken' | 'allElem' | `el:${string}`;
+/** 장비 줄 키: 능력치 7종 · crit 치명 확률 · dodge 회피 · block 메인 블록 등장 확률 · motion 블록 모션 시간 − · taken 받는 피해 − · allElem 모든 속성 피해 · el:<속성> 그 속성 피해 (확률·비율은 0~1) */
+export type GearStat = StatId | 'crit' | 'dodge' | 'block' | 'motion' | 'taken' | 'allElem' | `el:${string}`;
 export const isGearStat = (k: string): k is GearStat =>
-  (STAT_IDS as readonly string[]).includes(k) || k === 'crit' || k === 'dodge' || k === 'block' || k === 'taken' || k === 'allElem' || (k.startsWith('el:') && GEAR_ELEMENT_IDS.includes(k.slice(3)));
+  (STAT_IDS as readonly string[]).includes(k) || k === 'crit' || k === 'dodge' || k === 'block' || k === 'motion' || k === 'taken' || k === 'allElem' || (k.startsWith('el:') && GEAR_ELEMENT_IDS.includes(k.slice(3)));
 /** 능력치 줄인가 (장비 = 내 능력치의 비율, 고유 무기 몫 = 고정 정수) — 아니면 확률·비율 줄 */
 export const isIntStat = (k: string): k is StatId => (STAT_IDS as readonly string[]).includes(k);
 
-/** 장신구 옵션 (노말~영웅 1줄, 전설 랜덤 옵션 풀): 능력치 5 · 올스탯 · 속성 피해 8 · 올속성 · 장착 블록 등장 확률 · 치명 */
-export const ACC_OPTIONS: readonly string[] = [...GEAR_OPTION_STATS, 'allStat', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`), 'allElem', 'block', 'crit'];
+/** 장신구 옵션 (노말~영웅 1줄, 전설 랜덤 옵션 풀): 능력치 5 · 올스탯 · 속성 피해 8 · 올속성 · 메인 블록 등장 확률 · 치명 · 모션 시간 */
+export const ACC_OPTIONS: readonly string[] = [...GEAR_OPTION_STATS, 'allStat', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`), 'allElem', 'block', 'crit', 'motion'];
 /** 전설 방어구 랜덤 옵션 풀: 체력·방어·정신력 · 회피 · 받는 피해 − */
 export const LEGEND_ARMOR_RANDOM: readonly string[] = ['hp', 'def', 'spr', 'dodge', 'taken'];
 
@@ -90,7 +90,7 @@ export interface CarrySource {
   legend?: string;
   /** 내 피해 + 비율 (무기 칼날 — GDD 9-1 v6.376) */
   damage?: number;
-  /** 장착 블록 몫 보정 (무기 코등이 — GDD 7-6 v6.384) */
+  /** 메인 블록 몫 보정 (무기 코등이 — GDD 7-6 v6.384) */
   blockShare?: number;
   /** 지금 진화체 속성 칸 속성 피해 +% (무기 각인석 '속성' — GDD 9-1 v6.388) */
   ownElement?: number;
@@ -121,8 +121,10 @@ export interface GearCarry {
   shield: number;
   /** 내 피해 + 비율 (고유 무기 칼날, GDD 9-1 v6.376) — 물리·특수 모두. 옛 원정 중간 저장엔 없음(= 0) */
   damage?: number;
-  /** 장착 블록 몫 보정 합 (GDD 7-6 v6.384: 기본 공격 블록 몫 → 장착 블록 몫, %p) — 원천 합산(무기 코등이 + 장신구 옵션 '장착한 블록 등장 확률'). 옛 저장엔 없음 = 0 */
+  /** 메인 블록 몫 보정 합 (GDD 7-6 v6.384: 다른 칸 몫 → 메인 블록 몫, %p) — 원천 합산(무기 코등이 + 장신구 옵션 '메인 블록 등장 확률'). 옛 저장엔 없음 = 0 */
   blockShare?: number;
+  /** 블록 모션 시간 −비율 합 (장신구 '모션 시간', GDD 9-1 — 적용 때 motionCap 까지). 옛 저장엔 없음 = 0 */
+  motion?: number;
   /** 지금 진화체 속성의 속성 피해 +% (각인석 '속성', GDD 9-1 v6.388) — params.playerElements 의 속성 칸(없으면 노멀)에 더한다. 옛 저장엔 없음 = 0 */
   ownElement?: number;
 }
@@ -533,7 +535,7 @@ export function sellGearItem(state: GearState, uid: string): number | null {
 
 /** 빈 합계 */
 export function emptyCarry(): GearCarry {
-  return { stats: {}, pct: {}, fx: [], crit: 0, dodge: 0, taken: 0, elem: {}, family: {}, elite: 0, critDamage: 0, shield: 0, damage: 0, blockShare: 0, ownElement: 0 };
+  return { stats: {}, pct: {}, fx: [], crit: 0, dodge: 0, taken: 0, elem: {}, family: {}, elite: 0, critDamage: 0, shield: 0, damage: 0, blockShare: 0, motion: 0, ownElement: 0 };
 }
 
 /** 고유 효과(전설·칭호)를 합계에 더한다: 능력치는 장비 % 와 같은 합, 나머지는 fx 목록 */
@@ -577,6 +579,7 @@ export function carryOfItems(items: readonly CarrySource[]): GearCarry {
       else if (k === 'crit') c.crit += v;
       else if (k === 'dodge') c.dodge += v;
       else if (k === 'block') c.blockShare = (c.blockShare ?? 0) + v; // 장신구 '메인 블록 등장 확률' = 코등이와 같은 칸
+      else if (k === 'motion') c.motion = (c.motion ?? 0) + v;
       else if (k === 'taken') c.taken += v;
       else if (k === 'allElem') for (const e of GEAR_ELEMENT_IDS) c.elem[e] = (c.elem[e] ?? 0) + v;
       else if (k.startsWith('el:')) c.elem[k.slice(3)] = (c.elem[k.slice(3)] ?? 0) + v;
@@ -597,7 +600,7 @@ export function gearCarry(state: GearState): GearCarry | null {
   return items.length > 0 ? carryOfItems(items) : null;
 }
 
-/** 전투 파라미터에 장비를 싣는다 (applyEvolutionToParams 뒤): 능력치 더함 · 치명 확률 · 회피(상한 dodgeCap) · 장착 블록 등장 확률 · 받는 피해 − · 속성 피해 +% ·
+/** 전투 파라미터에 장비를 싣는다 (applyEvolutionToParams 뒤): 능력치 더함 · 치명 확률 · 회피(상한 dodgeCap) · 장착 블록 등장 확률 · 블록 모션 시간 − · 받는 피해 − · 속성 피해 +% ·
  *  무기 각인석(계열 블록 피해 · 치명 피해 · 시작 보호막 · 강적). strong = 강적·보스 상대(각인석 elite). carry 가 없으면 그대로 */
 export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarry | null | undefined, strong = false): void {
   if (!carry) return;
@@ -631,6 +634,7 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
   if (carry.critDamage > 0) params.critMultiplier = (params.critMultiplier ?? CX.critMultiplier) + carry.critDamage;
   if (carry.shield > 0) params.startShieldFraction = (params.startShieldFraction ?? 0) + carry.shield;
   if ((carry.blockShare ?? 0) > 0) params.mainBlockShareBonus = (params.mainBlockShareBonus ?? 0) + carry.blockShare!; // 메인 블록 등장 확률 (GDD 7-6 — 코등이·각인석·장신구 합산 한 지점)
+  if ((carry.motion ?? 0) > 0 && params.motion) params.motion = { ...params.motion, blockCut: Math.min(GX.motionCap, carry.motion!) }; // 블록 몸동작 길이·타격 시각 − (GDD 7-2·9-1, 엔진·화면 같은 값)
   if ((carry.damage ?? 0) > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + carry.damage!); // 무기 칼날 = 내 피해 + (물리·특수, GDD 9-1 v6.376)
   if (strong && carry.elite > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + carry.elite);
   if (params.families) {

@@ -1,6 +1,8 @@
 // 모험 — 난이도 ★·스토리 스테이지·탑·특수던전·미로·타일·원정 (GDD 6절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
+
 export const ADVENTURE = {
   /** 원정 난이도 ★ (GDD 32-1, C.75, provisional): 적 능력치 = ★n 의 기준 능력치(tierTotals[n-1] ÷ 6) × 성향.
    *  k = ★n 기준 능력치 ÷ 세계 기준(★1). 적 체력·공격의 "기본 공격 N회분"은 그 난이도의 권장 단계 플레이어 기준이므로 ★이 오르면 체력·공격도 k 배 가까이 오른다
@@ -270,9 +272,9 @@ export const ADVENTURE = {
     // 이전(C.427): weekly { entries 3(주), battles, enemyScale 1, material [3,5,8,12], goldPerStar 30 } — C.564 에 daily 로 바뀜. 던전·보스마다 세던 하루·주 횟수(daily.entries·boss.entries)는 입장권 tickets 로 대체(GDD 6-16 v6.248)
     /** 입장권 3종 (GDD 6-16 v6.248, 트랙마다): 요일던전권 = 매일 refill 장까지 채움 · 보스전권·토벌전권 = 매주 월요일 refill 장까지 채움(쌓이지 않음) + 상점 기타 탭 price 골드(산 것은 상한 없이 쌓임) */
     tickets: {
-      daily: { refill: 2, price: 2500 },
-      boss: { refill: 3, price: 7500 },
-      raid: { refill: 2, price: 12500 },
+      daily: { refill: 2, price: 10000 },
+      boss: { refill: 3, price: 30000 },
+      raid: { refill: 2, price: 50000 },
     },
     daily: {
       battles: ['normal', 'normal', 'elite'] as readonly ('normal' | 'elite')[],
@@ -506,7 +508,7 @@ export const ADVENTURE = {
     /** ③ 이벤트 타일 */
     events: {
       /** 상인: 판매 줄 수(먹이 2 + 타일 1), 가격(골드) */
-      merchant: { foodOffers: 2, prices: { snack: 375, scrap: 250, basic: 625, hearty: 625, sushi: 625, fizz: 625, mushroom: 625, roast: 625, tonic: 3000, flesh: 2500, elixir: 3000, purify: 2500, relic: 3750, tile: 50000 } as Record<string, number> },
+      merchant: { foodOffers: 2, prices: { snack: 500, scrap: 500, basic: 1500, hearty: 1500, sushi: 1500, fizz: 1500, mushroom: 1500, roast: 1500, tonic: 6000, flesh: 5000, elixir: 6000, purify: 5000, relic: 10000, tile: 50000 } as Record<string, number> },
       /** 제단: 리스크 +risk 대신 장착 특성 하나 위력 +traitPower (이번 원정 동안) */
       altar: { risk: 15, traitPower: 0.1 },
       /** 보물: foodChance 로 희귀 먹이 1(표), 아니면 골드 gold[0]~gold[1] */
@@ -520,3 +522,5 @@ export const ADVENTURE = {
   /** 타일 배치 프리셋 (GDD 85장 11번, C.140 provisional): 종족마다 저장 칸 수. 배치 칸 수 = expedition.deckSize(8) + 상점 배치 칸(shared.deckSlots) */
   tilePresets: { max: 5, nameMax: 12 },
 } as const;
+
+patchTree('balance/adventure', ADVENTURE); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

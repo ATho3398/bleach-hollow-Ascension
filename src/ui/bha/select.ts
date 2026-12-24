@@ -119,6 +119,15 @@ export class ScreenStack {
     return true;
   }
 
+  /** 아래에 쌓인 그 화면까지 위 화면을 모두 빼고 다시 연다 — 중간 화면은 그리지 않는다. 아래에 없으면 false (챕터 맵 [월드맵으로]) */
+  popTo(id: string): boolean {
+    const at = this.ids.lastIndexOf(id);
+    if (at < 0 || at >= this.entries.length - 1) return false;
+    this.entries.length = at + 1;
+    this.reopen();
+    return true;
+  }
+
   /** 뒤로 갈 수 있는가: 홈 위에 쌓인 화면이 있고 맨 위가 locked 가 아니다 */
   get canBack(): boolean {
     const t = this.top;

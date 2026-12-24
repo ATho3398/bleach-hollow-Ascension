@@ -1,6 +1,6 @@
 // 영웅 장비 설계도 (C.681, GDD 5-5·9-2 — 사용자 2026-12-07 "영웅 템 설계도 만들어서 우라하라상점에서 팔게하고" · 쓰임 = 마스터 추천안 "니맘대로 정해"):
 // 우라하라에서 산다 → 가방 기타(shared.items, id 'bp:<종류>:<옵션>') → 대장장이 [장비 제작]에서 설계도 1장 + 그 설계도 재료 종류마다 matEach 개 + 골드 → 그 영웅 장비 1개.
-// 옵션 종류는 설계도에 고정(방어구 5종 / 장신구 옵션 17종), 값만 굴린다(rollGear opt). 종족 무관 — 수치·재료는 balance provisional.blueprint.
+// 옵션 종류는 설계도에 고정(방어구 5종 / 장신구 옵션 18종), 값만 굴린다(rollGear opt). 종족 무관 — 수치·재료는 balance provisional.blueprint.
 import { BALANCE } from '../config/balance';
 import { ARMOR_TYPE_NAMES, ARMOR_TYPES, armorItemLabel, GEAR_GRADE_NAMES, GEAR_LEGENDS, getGearLegend, type ArmorType } from '../data/gear';
 import { elementName, statName } from '../data/elements';
@@ -10,7 +10,7 @@ import { ACC_OPTIONS } from './gear';
 export type BlueprintKind = 'armor' | 'accessory' | 'legend';
 const PREFIX = 'bp:';
 export const blueprintId = (kind: BlueprintKind, opt: string): string => `${PREFIX}${kind}:${opt}`;
-/** 영웅 설계도 22종 (방어구 5 + 장신구 옵션 17) */
+/** 영웅 설계도 23종 (방어구 5 + 장신구 옵션 18) */
 export const EPIC_BLUEPRINT_IDS: readonly string[] = [...ARMOR_TYPES.map((o) => blueprintId('armor', o)), ...ACC_OPTIONS.map((o) => blueprintId('accessory', o))];
 /** 전설 설계도 15종 (C.681, 사용자 2026-12-07 "전설 설계도는 3티어이상에서만") — 대장장이 전설 제작에 1장 든다 */
 export const LEGEND_BLUEPRINT_IDS: readonly string[] = GEAR_LEGENDS.map((l) => blueprintId('legend', l.id));
@@ -54,7 +54,7 @@ export function fixedGearLabel(grade: 'normal' | 'rare' | 'epic', kind: 'armor' 
   const o = kind === 'armor' ? ARMOR_TYPE_NAMES[opt as ArmorType]
     : (STAT_IDS as readonly string[]).includes(opt) ? statName(opt as StatId, faction.id)
     : opt.startsWith('el:') ? elementName(opt.slice(3), faction.id)
-    : ({ allStat: '올스탯', allElem: '올속성', block: '블록', crit: '치명' } as Record<string, string>)[opt] ?? opt;
+    : ({ allStat: '올스탯', allElem: '올속성', block: '블록', crit: '치명', motion: '모션' } as Record<string, string>)[opt] ?? opt;
   const g = kind === 'accessory' && grade !== 'epic' ? '' : `${GEAR_GRADE_NAMES[grade]} `;
   return `${g}${o} ${faction.gearSlotNames[kind === 'armor' ? 'armor' : 'acc1'] ?? ''}`;
 }

@@ -1,24 +1,28 @@
-// 등급전 화면 (GDD 21장, C.49): 왼쪽 = 번호 사다리(No.1 → No.10 → 무번호), 오른쪽 = 지금 도전할 상대와 [도전] / 막힌 이유. 결과 화면은 rankResultView.
+// 등급전 화면 (GDD 11-2): 요일던전·보스전과 같은 틀(bha/stagePage) — 왼쪽 = 자리 블록 10개, 오른쪽 = 고른 자리의 상세창. 결과 화면은 rankResultView.
 // 번호의 표시 이름은 종족 설정 rankNames·unrankedName 에서 읽는다 (엔진은 번호만, 종족 id 분기 없음). 번호 보유자는 자리 표시 데이터(provisional).
 import { JADE_NAME } from '../data/economy';
 import { featureLockScreen } from './bha/lockScreen';
 import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
 import { RANK_COUNT, getHolder, type RankHolderDef } from '../data/ranks';
+import { holderLookId } from '../data/ranks/look';
 import { duelRuleOfHolder } from '../data/ranks/rules';
 import { duelRuleView } from './duelRuleText';
 import { enemyPatternKind } from '../data/enemies';
 import { pickFaction } from '../data/schema';
 import { elapsedSeconds, type CombatState } from '../engine/combat';
-import type { FactionConfig } from '../engine/faction';
-import { powerText } from './specialDungeonView';
-import { holderAt, holderRA, PLAYER_ID, rankOf, rematchHolder, type ChallengeResult } from '../engine/rank';
-import { rankChallenge, rankRematchable, type SaveData } from '../game';
+import { roomOf, type FactionConfig } from '../engine/faction';
+import { stageEquivOf } from '../engine/contentLevels';
+import { challengeTarget, holderRA, rankOf, rematchHolder, type ChallengeResult } from '../engine/rank';
+import { artSkinOf, artTierIndexOf, rankChallenge, rankRematchable, type SaveData } from '../game';
 import { combatPowerOfSave } from '../home';
 import { recPowerLine } from './bha/combatPower';
 import { fixParticles } from '../engine/josa';
-import { button, el, icon, notice, panel, tag } from './bha/dom';
-import { elementDot, paintElement } from './bha/element';
+import { button, el, icon, panel, tag } from './bha/dom';
+import { elementColor, elementDot } from './bha/element';
+import { arenaSceneBg } from './bha/sceneBg';
+import { pickStageItem, revealStageItem, stageArt, stageItem, stageLine, stageList } from './bha/stagePage';
+import { enemyFaceBox, heroFaceBox } from './enemyFace';
 import { iconInfo, type IconInfoRow } from './bha/expedition';
 import { toward } from './bha/nestLogic';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -28,7 +32,7 @@ import { ascensionUnlockText, battleLabels } from './labels';
 import { playCosmeticFx } from './bha/cosmeticFx';
 import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
-import { heroEl } from './bha/battle';
+import { foeArtOf, heroArtOf, heroEl } from './bha/battle';
 import type { ArtUrls } from '../data/art/manifest';
 
 /** 번호(1~10, null = 무번호)의 종족별 표시 이름 */
@@ -46,15 +50,16 @@ function holderMeta(h: RankHolderDef, faction: FactionConfig): string {
 function ruleLine(h: RankHolderDef, faction: FactionConfig): HTMLElement[] {
   const v = duelRuleView(duelRuleOfHolder(h.id), faction);
   if (!v) return [];
-  const line = el('p', 'bha-small bha-rankrule');
+  const text = el('span');
+  text.append(el('b', '', `규칙 · ${v.name}`), ` ${v.line}`);
+  const line = stageLine('i-title', text, 'bha-sdg__reward bha-rankrule');
   line.dataset.duelRule = v.name;
-  line.append(el('b', '', `규칙 · ${v.name}`), ` ${v.line}`);
   return [line];
 }
 
 export interface RankHandlers {
   onChallenge: (holder: RankHolderDef) => void;
-  /** 이긴 번호 재도전 (GDD 11-1): 목록 줄의 [재도전] */
+  /** 이긴 번호 재도전 (GDD 11-1): 상세창의 [재도전] */
   onRematch?: (n: number) => void;
   /** 머리 제목 (수련장 토글, GDD 99장 2). 없으면 글자 제목 */
   title?: Node;
@@ -81,87 +86,100 @@ export function rankLoseLine(faction: Pick<FactionConfig, 'unrankedName' | 'rank
   return res.before === null && res.after === null ? `패배. ${faction.unrankedName} 그대로입니다.` : faction.rankLoseText;
 }
 
-/** 상대 카드 + 규칙 한 줄 (도전·재도전 공용) */
-function foeCard(faction: FactionConfig, save: SaveData, holder: RankHolderDef, n: number): HTMLElement[] {
-  const card = paintElement(el('div', 'bha-rankfoe'), holder.element);
-  const mark = el('span', 'bha-foerow__mark');
-  mark.append(elementDot(holder.element, faction.id));
-  const body = el('div');
-  const nm = el('span', 'bha-foerow__name', `${rankLabel(faction, n)} · ${shownName(pickFaction(holder.name, faction.id))}`);
-  body.append(nm, el('span', 'bha-foerow__meta', holderMeta(holder, faction)), recPowerLine(combatPowerOfSave(save), holderRA(holder).R)); // 권장 전투력 (GDD 11-2 v6.495, C.764)
-  card.append(mark, body);
-  return [card, ...ruleLine(holder, faction)];
+/** 자리 블록의 상태: 지금 도전할 자리 · 내 자리 · 이긴 자리(재도전만) · 잠김 */
+export type RankSeatState = 'target' | 'mine' | 'won' | 'locked';
+
+/** 사다리 10칸의 상태와 상대. 상대 = 그 칸에서 [도전]·[재도전]을 누르면 싸우는 사람 = 처음 그 번호의 보유자
+ *  (사다리에서는 나만 자리를 옮기므로 아직 못 이긴 칸의 지금 주인도 늘 같다 — 엔진 rank.ts) */
+export function rankSeats(save: SaveData): { n: number; state: RankSeatState; foe: RankHolderDef; rematch: boolean }[] {
+  const me = rankOf(save.rank);
+  const target = challengeTarget(save.rank)?.targetRank ?? null;
+  return Array.from({ length: RANK_COUNT }, (_, i) => {
+    const n = i + 1;
+    const rematch = rankRematchable(save, n);
+    return { n, state: n === me ? 'mine' : n === target ? 'target' : rematch ? 'won' : 'locked', foe: rematchHolder(n), rematch };
+  });
 }
 
+/** 진급 시험 / 번호 쟁탈전 (GDD 11-2): 요일던전·보스전과 같은 틀 — 왼쪽 = 자리 블록 10개, 오른쪽 = 고른 자리의 상세창 */
 export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: RankHandlers): void {
   const r = save.rank;
   const me = rankOf(r);
   const sub = el('span');
-  sub.append('지금 ', el('b', '', rankLabel(faction, me)), ` · ${r.wins}승 ${r.losses}패 `);
-
-  // ── 왼쪽: 사다리 ──
-  const list = el('ol', 'bha-ranklist');
-  list.setAttribute('aria-label', '등급표');
-  if (h.onRematch && rankRematchable(save, RANK_COUNT)) list.classList.add('has-again'); // 오른쪽에 [재도전] 열
-  // 번호 칸만 (GDD 159장 42): 맨 아래 무번호 줄(내 줄)과 줄 앞 순번은 뺐다 — 이름이 이미 번호를 말한다. 내가 번호를 달면 그 줄에 '나'
-  for (let n = 1; n <= RANK_COUNT; n++) {
-    const id = holderAt(r, n)!;
-    const mine = id === PLAYER_ID;
-    const row = el('li', `bha-rankrow${mine ? ' is-me' : ''}`);
-    const name = el('span', 'bha-rankrow__name', rankLabel(faction, n));
-    const who = el('span', 'bha-rankrow__who');
-    if (mine) who.append(tag('나', 'kind'));
-    else {
-      const holder = getHolder(id);
-      who.append(elementDot(holder.element, faction.id), shownName(pickFaction(holder.name, faction.id)), ' ', el('span', 'bha-faint', powerText(holderRA(holder).R)));
-    }
-    // 이긴 적 있는 번호는 처음 그 번호의 상대와 다시 싸울 수 있다 (GDD 11-1, 사용자 2026-12-22): 번호는 그대로
-    if (h.onRematch && rankRematchable(save, n)) {
-      const again = button({ label: '재도전', size: 'small', variant: 'ghost', onClick: () => showRematch(n) });
-      again.setAttribute('aria-label', `${rankLabel(faction, n)} 재도전`);
-      row.append(name, who, again);
-    } else row.append(name, who);
-    list.append(row);
-  }
-
-  // ── 오른쪽: 도전 ──
-  const right: HTMLElement[] = [];
-  let rematchPane: HTMLElement | null = null;
+  sub.append('지금 ', el('b', '', rankLabel(faction, me)), ` · ${r.wins}승 ${r.losses}패${r.history.everRanked ? ` · 최고 ${rankLabel(faction, r.history.best)}` : ''}`);
   const c = rankChallenge(save);
-  if (c.ok) {
-    const holder = getHolder(c.opponentId);
-    right.push(
-      ...foeCard(faction, save, holder, c.targetRank),
-      // '이기면 …을(를) 빼앗고 …' 설명 줄 삭제 (C.720 — 검수 1208 #10). 규칙은 도움말 [진급 시험]
-      // 버튼 = "<상대 번호>에 도전" (C.68: 사신 이름이 "석차 도전"이라 "석차 도전 도전"으로 겹쳤다)
-      button({ label: `${rankLabel(faction, c.targetRank)}에 도전`, icon: 'i-attack', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(holder) }),
-    );
-  } else if (c.reason === 'locked') {
-    right.push(featureLockScreen(faction, 'rankBattle')); // 잠김 화면 공용 (C.675)
-  } else if (c.reason === 'top') {
-    right.push(notice('good', `${rankLabel(faction, 1)} — 더 오를 곳이 없습니다.`, { icon: 'i-flag-win', title: '정상' }));
-  } else {
-    const holder = getHolder(c.opponentId!);
-    right.push(notice('warn', `${shownName(pickFaction(holder.name, faction.id))}에게 졌습니다. 모험을 한 번 다녀온 뒤 다시 도전할 수 있습니다.`, { icon: 'i-timer', title: '재도전 대기' }), ...ruleLine(holder, faction));
-  }
-  if (r.history.everRanked) right.push(el('p', 'bha-faint', `최고 기록 ${rankLabel(faction, r.history.best)}`));
+  const seats = rankSeats(save);
+  const myPower = combatPowerOfSave(save);
+  const foeName = (d: RankHolderDef): string => shownName(pickFaction(d.name, faction.id));
 
-  // 재도전 (GDD 11-1): 오른쪽 칸을 그 번호의 처음 상대로 바꿔 규칙을 먼저 보여 준다. 번호는 그대로
-  function showRematch(n: number): void {
-    const pane = right[0]?.parentElement ?? rematchPane;
-    if (!pane) return;
-    rematchPane = pane;
-    const go = button({ label: `${rankLabel(faction, n)} 재도전`, icon: 'i-loop', variant: 'primary', size: 'lg', onClick: () => h.onRematch!(n) });
-    pane.replaceChildren(
-      ...foeCard(faction, save, rematchHolder(n), n),
-      el('p', 'bha-small', '이겨도 져도 번호는 그대로입니다.'),
-      go,
-      button({ label: '돌아가기', variant: 'ghost', onClick: () => pane.replaceChildren(...right) }),
-    );
-    go.scrollIntoView?.({ block: 'nearest' });
-  }
+  // ── 왼쪽: 자리 블록 ──
+  const list = stageList('등급표');
+  const items = seats.map((s, i) => {
+    const who = el('span', 'bha-rankseat__who');
+    who.append(elementDot(s.foe.element, faction.id), foeName(s.foe));
+    const mark = s.state === 'mine' ? tag('나', 'kind') : icon(s.state === 'target' ? 'i-attack' : s.state === 'won' ? 'i-check' : 'i-lock');
+    const b = stageItem({
+      key: `rank-${s.n}`, lead: s.state === 'mine' ? heroFaceBox(heroArtOf(roomOf(faction), faction.id, artTierIndexOf(save), artSkinOf(save)), 'bha-rankseat__face') : enemyFaceBox(holderLookId(s.foe, faction.id), 'bha-rankseat__face'), name: rankLabel(faction, s.n), sub: s.state === 'mine' ? '내 자리' : who,
+      mark, locked: s.state === 'locked', cls: `bha-rankseat is-${s.state}`, onPick: () => show(i),
+    });
+    list.append(b);
+    return b;
+  });
 
-  lcdPage(root, { cls: 'bha-rankpage', cols: 'minmax(0, 1.1fr) minmax(0, 0.9fr)' }, lcdHead({ title: h.title ?? faction.rankBattleName, sub }), [list], right);
+  // ── 오른쪽: 상세창 ──
+  const stage = el('div', 'bha-sdg__stage');
+  function show(i: number): void {
+    const { n, state, foe, rematch } = seats[i]!;
+    pickStageItem(items, i);
+    if (!c.ok && c.reason === 'locked') return void stage.replaceChildren(featureLockScreen(faction, 'rankBattle')); // 잠김 화면 공용 (C.675)
+    const seat = rankLabel(faction, n);
+    const again = state === 'mine' || state === 'won';
+    const art = stageArt({
+      bg: arenaSceneBg(faction), art: faction.arenaBg, foe: { art: foeArtOf(holderLookId(foe, faction.id)), aura: elementColor(foe.element) },
+      eyebrow: again ? `${seat} · 재도전 상대` : seat, name: foeName(foe),
+    });
+    const info = el('div', 'bha-sdg__info');
+    info.append(stageLine('i-attack', `${holderMeta(foe, faction)} · 비슷한 스테이지 ${stageEquivOf(holderRA(foe).R)}`), recPowerLine(myPower, holderRA(foe).R), ...ruleLine(foe, faction));
+    const row = el('div', 'bha-sdg__go');
+    const note = (text: string, iconId = 'i-lock'): HTMLElement => stageLine(iconId, text, 'bha-sdg__left bha-rankseat__note');
+    if (again) {
+      // 재도전 (GDD 11-1): 상대 = 처음 그 번호의 보유자, 번호·전적·보상 변화 없음
+      info.append(stageLine('i-loop', `처음 ${seat}이던 상대 · 이겨도 져도 자리는 그대로 · 보상 없음`));
+    } else {
+      const jade = r.history.best === null || n < r.history.best ? ` · ${JADE_NAME} +${BALANCE.rank.recordJade}` : '';
+      const down = me === null ? null : me + 1 > RANK_COUNT ? null : me + 1;
+      info.append(stageLine('i-flag-win', state === 'target' ? `이기면 ${seat}${jade} · 지면 ${me === null ? `${faction.unrankedName} 그대로` : rankLabel(faction, down)}` : `이기면 ${seat}${jade}`));
+    }
+    const rematchBtn = (main: boolean): HTMLButtonElement => {
+      const b = button({ label: '재도전', icon: 'i-loop', variant: main ? 'primary' : 'ghost', size: 'lg', onClick: () => h.onRematch!(n) });
+      b.setAttribute('aria-label', `${seat} 재도전`);
+      b.dataset.go = 'rematch';
+      b.title = '이겨도 져도 내 자리는 그대로입니다';
+      return b;
+    };
+    const canAgain = rematch && !!h.onRematch;
+    if (state === 'locked') row.append(note(`${rankLabel(faction, n + 1)}에 오르면 도전할 수 있습니다.`));
+    else if (again) {
+      if (n === 1 && state === 'mine') row.append(note('더 오를 곳이 없습니다.', 'i-flag-win'));
+      if (canAgain) row.append(rematchBtn(true));
+    } else {
+      if (!c.ok) row.append(note('졌습니다. 모험을 한 번 다녀오면 다시 도전할 수 있습니다.', 'i-timer'));
+      if (canAgain) row.append(rematchBtn(false));
+      if (c.ok) {
+        const go = button({ label: `${seat}에 도전`, icon: 'i-attack', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(getHolder(c.opponentId)) });
+        go.dataset.go = 'rank';
+        row.append(go);
+      }
+    }
+    info.append(row);
+    stage.replaceChildren(art, info);
+  }
+  const first = Math.max(0, seats.findIndex((s) => s.state === 'target'));
+  show(first);
+
+  const { app } = lcdPage(root, { cls: 'bha-tower bha-sdg bha-rankpage', cols: '1fr 2.2fr' }, lcdHead({ title: h.title ?? faction.rankBattleName, sub }), [list], [stage]);
+  app.dataset.screen = 'rank';
+  revealStageItem(list, items[first]);
 }
 
 export interface RankResultHandlers {

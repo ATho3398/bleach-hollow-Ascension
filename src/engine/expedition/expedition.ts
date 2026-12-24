@@ -2002,7 +2002,7 @@ export function autoAbsorb(exp: ExpeditionState, options: AutoAbsorbOptions): Ab
   const r = choice.mode === 'none' ? chooseRelease(exp) : chooseAbsorb(exp, choice.blockId ?? null, place, choice.mode);
   if (!r.ok) return r;
   const rec = exp.absorbRecords[before];
-  if (rec) Object.assign(rec, { auto: true, autoOptions: { elements: [...options.elements], stats: [...options.stats] } });
+  if (rec) Object.assign(rec, { auto: true, autoOptions: { elements: [...options.elements], families: [...options.families], stats: [...options.stats] } });
   return { ok: true, choice };
 }
 

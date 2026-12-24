@@ -96,7 +96,7 @@ describe('C.565 화면·데이터', () => {
   it('그림 키 = 종족 설정 bossArt(보스 6명), 그림 없음 → 실루엣, 잠김 = 앞 보스 이름', () => {
     for (const f of FACTIONS) for (const b of BOSS_RUSH) expect(specialDungeonLabels(f).bossArt[b.id]).toBeTruthy();
     const v = read('src/ui/specialDungeonView.ts');
-    expect(v).toMatch(/foeEl\('foe-b', null\)/);
+    expect(v).toContain('c.silhouette ? { foe: { art: null, aura: null } }'); // 그림 칸 = 공용 부품 stageArt
     expect(v).toMatch(/을\(를\) 이기면 열립니다/);
     expect(v).not.toMatch(/towerLabels\(faction\)\.finalBossName/);
     expect(uiSource('app')).not.toMatch(/run\.entry\?\.owner/);

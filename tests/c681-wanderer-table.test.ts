@@ -1,5 +1,5 @@
 // C.681 (사용자 2026-12-07 "우라하라상점은 테이블 티어 한 4개 … 품목에 각각 %를 … 영웅 템 설계도 … 한 7개정도 파는데, 같은 템 2개 나올수도 있음" · "니맘대로 정해"):
-// 티어별 품목 % 표 · 7칸 칸마다 굴림 · 제련석 5/10 · 수련권 1장 · 영웅 설계도 22종 → 대장장이 제작
+// 티어별 품목 % 표 · 7칸 칸마다 굴림 · 제련석 5/10 · 수련권 1장 · 영웅 설계도 23종 → 대장장이 제작
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
@@ -44,8 +44,8 @@ describe('새 품목', () => {
     expect(buyWandererItem(s, H, 'w-training-ticket', 1).ok).toBe(true);
     expect(s.training.tickets).toBe(t0 + 1);
   });
-  it('설계도 = 영웅 22종(방어구 5 + 장신구 옵션 17) + 전설 17종, 이름·효과(제작 재료)', () => {
-    expect(BLUEPRINT_IDS).toHaveLength(22 + 17); // 영웅 22 + 전설 17
+  it('설계도 = 영웅 23종(방어구 5 + 장신구 옵션 18) + 전설 17종, 이름·효과(제작 재료)', () => {
+    expect(BLUEPRINT_IDS).toHaveLength(23 + 17); // 영웅 23 + 전설 17
     const bps = WANDERER_ITEMS.filter((w) => w.kind === 'blueprint');
     expect(new Set(bps.map((w) => w.item))).toEqual(new Set(BLUEPRINT_IDS));
     expect(blueprintName('bp:armor:def', H)).toMatch(/^영웅 물방 .+ 설계도$/);

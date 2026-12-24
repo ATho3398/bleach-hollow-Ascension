@@ -32,7 +32,7 @@ describe('C.116 오프라인 플레이(PWA)', () => {
 
   it('빌드 플러그인이 sw.js 를 쓰고 index.html 이 매니페스트를 건다', () => {
     const cfg = read('vite.config.ts');
-    expect(cfg).toContain('plugins: [pwaPlugin()]');
+    expect(cfg).toMatch(/plugins: \[(\w+\(\), )*pwaPlugin\(\)\]/); // C.976: 앞에 패치 플러그인이 같이 있다
     expect(cfg).toContain('/sw.js');
     expect(cfg).toContain('c.build.outDir'); // --outDir 로 빌드해도 워커가 그 폴더에 써진다
     const html = read('index.html');

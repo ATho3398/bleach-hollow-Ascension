@@ -121,9 +121,9 @@ describe('상점 가격 확정 (GDD 25-9 v5.70)', () => {
   it('가격표는 확정 구역(BALANCE.shop)으로, 값은 그대로, 임시 표시 없음', () => {
     expect((BALANCE.provisional as Record<string, unknown>).shop).toBeUndefined();
     expect(BALANCE.shop.goldPrices).toEqual({
-      'food-scrap': 300, 'food-instant': 500, 'food-driedfish': 500, // C.915 ×25 · C.711: 보급 먹이 전부 상점에서
+      'food-scrap': 500, 'food-instant': 500, 'food-driedfish': 500, // C.915 ×25 · C.711: 보급 먹이 전부 상점에서
       'food-snack': 500, // C.591: 상점 먹이 = 건빵만(옛 food-scrap 12·food-basic 35·food-hearty 60) · C.510: 특식 tonic 100·feast 140 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20)
-      calm: 2000, wake: 1500, 'training-ticket': 2250, 'rare-tile': 150000, // C.915 ×25 · 희귀 타일 꾸러미 15만 // C.648: reroll 120 삭제(다시 뽑기권)
+      calm: 4000, wake: 3000, 'training-ticket': 5000, 'rare-tile': 150000, // C.915 ×25 · 희귀 타일 꾸러미 15만 // C.648: reroll 120 삭제(다시 뽑기권)
     });
     expect(BALANCE.shop.deckSlotPrices).toEqual([10000, 20000]); // C.915 ×25
     expect(BALANCE.shop.skinPrice).toBe(30);

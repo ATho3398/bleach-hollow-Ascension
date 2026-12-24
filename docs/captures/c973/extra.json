@@ -1,0 +1,20 @@
+{
+ "heal": {
+  "from": "체력17824/88888",
+  "steps": 53,
+  "to": "체력25114/88888",
+  "blinked": true,
+  "blinkEnds": true,
+  "dangerFrom": true
+ },
+ "window": {
+  "text": "88888 / 88888",
+  "textW": 97,
+  "innerW": 140
+ },
+ "spa": {
+  "text": "56515/88888",
+  "textW": 84,
+  "innerW": 92
+ }
+}

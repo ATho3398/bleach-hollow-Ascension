@@ -168,9 +168,10 @@ describe('C.427 드래그 목록 선택', () => {
 
   it('목록 버튼을 누르면 선택 강조 + 오른쪽 큰 그림 칸 교체 (화면 구조)', () => {
     const v = read('src/ui/specialDungeonView.ts');
-    expect(v).toMatch(/enableDragScrollY\(list\)/);
-    expect(v).toMatch(/b\.onclick = \(\) => show\(i\)/);
-    expect(v).toMatch(/classList\.toggle\('is-selected', j === i\)/);
+    expect(read('src/ui/bha/stagePage.ts')).toMatch(/enableDragScrollY\(list\)/); // 목록·블록 = 공용 부품
+    expect(v).toMatch(/onPick: \(\) => show\(i\)/);
+    expect(v).toMatch(/pickStageItem\(/);
+    expect(read('src/ui/bha/stagePage.ts')).toMatch(/classList\.toggle\('is-selected', j === at\)/);
     expect(v).toMatch(/stage\.replaceChildren\(art, info\)/);
     expect(v).not.toMatch(/factionId === '|faction\.id === '/); // 종족 분기 없음
     const css = read('src/ui/bha/story.css');
@@ -193,13 +194,13 @@ describe('C.427 이름·탭·세이브', () => {
   });
 
   it('세이브 형식 80 → 81: shared.special 새로·런 로그 specialRuns', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(156) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(157) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number }; shared: Record<string, unknown>; runLog: Record<string, unknown> };
     raw.meta.format = 80;
     delete raw.shared.special;
     delete raw.runLog.specialRuns;
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(156); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(157); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.special.best).toEqual({}); // C.564: 옛 used 칸 없음
     expect(m.runLog.specialRuns).toEqual([]);
   });

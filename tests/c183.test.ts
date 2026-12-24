@@ -25,8 +25,13 @@ describe('C.183 전투 상태 칩 자리 · 세로 회전 좌표', () => {
     expect(b).toContain('arena.append(units, fieldTags, meStatus, topRow');
     expect(read('src/ui/bha/v2/bha.css')).toMatch(/\.bha-v2status\{position:absolute;left:50%;bottom:/);
   });
-  it('ⓘ 설명 창·제목 펼침 목록·탑 층 스크롤은 기기 안 좌표(elementLocalRect)로 잰다', () => {
-    for (const p of ['src/ui/bha/infoTip.ts', 'src/ui/bha/viewtitle.ts', 'src/ui/towerView.ts']) {
+  it('탑 층 스크롤은 회전에 흔들리지 않는 offsetTop 으로 잰다', () => {
+    const s = read('src/ui/bha/towerScene.ts');
+    expect(s).toContain('b.offsetTop');
+    expect(s).not.toContain('getBoundingClientRect');
+  });
+  it('ⓘ 설명 창·제목 펼침 목록은 기기 안 좌표(elementLocalRect)로 잰다', () => {
+    for (const p of ['src/ui/bha/infoTip.ts', 'src/ui/bha/viewtitle.ts']) {
       const s = read(p);
       expect(s).toContain('elementLocalRect(');
       expect(s).not.toMatch(/(host|b|list|row|box)(\(\))?\.getBoundingClientRect\(\)/);

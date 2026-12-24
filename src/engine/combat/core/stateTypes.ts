@@ -364,7 +364,7 @@ export interface CombatState {
   /** 예약된 피해 (GDD 214장, C.357): 틱 시작에 atTick 이 된 것부터 순서대로 넣는다. 전투가 끝나면 남은 것은 버린다. 옛 상태(없음) = 빈 목록 */
   pendingHits?: PendingHit[];
   /** 블록 몸동작 줄 (GDD 7-2, C.448): 재생 중(끝 틱·배율) + 기다리는 것(누른 틱·키). 재생 중이거나 기다리는 게 있으면 평타 타이머가 멈춘다. 옛 상태(없음) = 빈 줄 */
-  motion?: { cur: { id: number; endTick: number; rate: number } | null; queue: { id: number; key: string | null; chain: number; pressTick: number }[]; seq: number };
+  motion?: { cur: { id: number; endTick: number; rate: number } | null; queue: { id: number; key: string | null; chain: number; pressTick: number }[]; seq: number; /** 틱 올림으로 더 쓴 몫(틱) — 다음 블록에서 뺀다 (장비 '모션 시간') */ over?: number };
   /** 예약 (GDD 7절 v6.320 '블록은 누르는 즉시 바에서 사라지고 엔진이 순서대로 기억', C.610 — 옛 C.603 '바에 남겨 두고 줄 순서 숫자' 대체):
    *  누른 순서대로 그 사용이 쓸 블록 묶음(체인 그대로)을 바에서 빼 둔다. 앞 블록 몸동작이 끝난 틱에 맨 앞 묶음을 쓴다 */
   useQueue?: { blocks: Block[] }[];

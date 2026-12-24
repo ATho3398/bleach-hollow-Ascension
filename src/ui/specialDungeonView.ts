@@ -10,7 +10,6 @@ import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf, specialRewardSpecs } from './rewardItems';
 import { sceneBg } from '../data/art/backgrounds';
 import { bossRushDisplayName } from '../data/bossRush';
-import { foeEl } from './bha/battle';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from '../data/hogyoku';
 import { difficultyLabels, difficultyText, specialDungeonLabels, towerFloorText, towerLabels, type FactionConfig } from '../engine/faction';
 import {
@@ -35,9 +34,10 @@ import { combatPowerOfSave } from '../home';
 import { recPowerLine } from './bha/combatPower';
 import { button, el, icon, mountApp, seg } from './bha/dom';
 import { showToast } from './bha/nest';
-import { enableDragScrollY } from './bha/dragScroll';
+import { pickStageItem, revealStageItem, stageArt, stageItem, stageList } from './bha/stagePage';
 import { lcdPage, selectLast } from './bha/lcdpage';
 import { sceneBgEl } from './bha/sceneBg';
+import { hubCardRow } from './bha/hubCard';
 import { shownName } from './displayName';
 import { elapsedSeconds, type CombatState } from '../engine/combat';
 import type { SpecialOutcome } from '../game';
@@ -221,22 +221,15 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
   const mode: SpecialMode = tab;
 
   // 왼쪽: 위아래로 끌어 넘기는 버튼 목록
-  const list = el('div', 'bha-sdg__list');
-  list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', L.tabs[tab]);
+  const list = stageList(L.tabs[tab]);
   list.dataset.sdgList = tab;
-  enableDragScrollY(list);
   const items = cards.map((c, i) => {
-    const b = el('button', `bha-sdg__item${c.open ? '' : ' is-locked'}`);
-    b.type = 'button';
-    b.setAttribute('role', 'option');
-    b.dataset.key = c.key;
     const best = st.best[c.key] ?? 0;
-    const name = el('span', 'bha-sdg__itemname');
-    name.append(el('b', '', c.name), el('small', 'bha-faint', c.open ? c.sub : listLockText(c.lockText)));
     // 오른쪽 작은 칸 = 이긴 최고 ★ (C.564: 던전마다 세던 남은 횟수 → 입장권으로 대체)
-    b.append(icon(c.open ? c.icon : 'i-lock'), name, el('span', `bha-sdg__count bha-num${best <= 0 ? ' is-empty' : ''}`, best > 0 ? specialLevelText(mode, best) : '—'));
-    b.onclick = () => show(i);
+    const b = stageItem({
+      key: c.key, lead: icon(c.open ? c.icon : 'i-lock'), name: c.name, sub: c.open ? c.sub : listLockText(c.lockText), locked: !c.open,
+      mark: el('span', `bha-sdg__count bha-num${best <= 0 ? ' is-empty' : ''}`, best > 0 ? specialLevelText(mode, best) : '—'), onPick: () => show(i),
+    });
     list.append(b);
     return b;
   });
@@ -248,31 +241,12 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
   function show(i: number): void {
     pick[tab] = i;
     const c = cards[i]!;
-    items.forEach((b, j) => {
-      b.classList.toggle('is-selected', j === i);
-      b.setAttribute('aria-selected', String(j === i));
-    });
+    pickStageItem(items, i);
     const cStars = c.stars;
     const picked = pick.star[c.key];
     const locked = c.locked ?? [];
     const star = picked !== undefined && cStars.includes(picked) && !locked.includes(picked) ? picked : c.defaultStar;
-    const art = el('div', 'bha-sdg__art');
-    art.dataset.art = c.art ?? '';
-    const bg = sceneBg(c.art, ART_BASE);
-    if (bg) art.append(sceneBgEl(bg, false));
-    if (c.silhouette) {
-      const foe = el('div', 'bha-sdg__foe');
-      foe.append(foeEl('foe-b', null));
-      art.append(foe);
-    }
-    const cap = el('div', 'bha-sdg__cap');
-    cap.append(el('span', 'bha-label', c.sub), el('b', 'bha-sdg__title', c.name));
-    art.append(cap);
-    if (!c.open) {
-      const lock = el('div', 'bha-sdg__lock');
-      lock.append(icon('i-lock'), el('span', '', listLockText(c.lockText)));
-      art.append(lock);
-    }
+    const art = stageArt({ bg: sceneBg(c.art, ART_BASE), art: c.art, ...(c.silhouette ? { foe: { art: null, aura: null } } : {}), eyebrow: c.sub, name: c.name, ...(c.open ? {} : { lock: listLockText(c.lockText) }) });
     const info = el('div', 'bha-sdg__info');
     // 같은 자리 교체 (코딩 F): 요일던전 = 단계 1~8(열린 데까지), 보스전·토벌전 = 쉬움·노멀·어려움 3칸
     const starSeg = seg(cStars.map((n) => ({ id: String(n), label: tab === 'daily' ? String(n) : specialLevelText(mode, n) })), String(star), (id) => { pick.star[c.key] = Number(id); show(i); }, { small: true });
@@ -313,11 +287,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
   const head = specialHead(faction, tab, h);
   const { app } = lcdPage(root, { cls: 'bha-tower bha-sdg', cols: '1fr 2.2fr' }, head, [list], [stage]);
   app.dataset.screen = `special-${tab}`;
-  // 고른 버튼이 목록 안에 보이게 (스크롤 칸만)
-  requestAnimationFrame(() => {
-    const b = items[sel];
-    if (b && list.scrollHeight > list.clientHeight) list.scrollTop = Math.max(0, b.offsetTop - list.clientHeight / 2);
-  });
+  revealStageItem(list, items[sel]); // 고른 버튼이 목록 안에 보이게
 }
 
 /** 특수던전 첫 화면 카드 (C.805, 사용자 2026-12-10 "특수던전도 수련장처럼 종류들 블록형태로 띄워."): 탑·요일던전·보스전·토벌전 = 수련장 카드 모양(bha-thall).
@@ -347,27 +317,8 @@ export function specialHubCards(faction: FactionConfig, save: SaveData, nowMs: n
 
 export function specialHubView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: { onPick: (tab: SpecialTab) => void; onHelp: () => void }, nowMs: number = Date.now()): void {
   const L = specialDungeonLabels(faction);
-  const row = el('div', 'bha-thall__cards');
-  row.setAttribute('role', 'list');
-  row.setAttribute('aria-label', L.name);
+  const row = hubCardRow(L.name, specialHubCards(faction, save, nowMs).map((c) => ({ ...c, id: c.tab })), (c) => h.onPick(c.id as SpecialTab));
   row.dataset.sdgHub = '';
-  for (const c of specialHubCards(faction, save, nowMs)) {
-    const b = el('button', 'bha-thall__card');
-    b.type = 'button';
-    b.setAttribute('role', 'listitem');
-    b.dataset.hub = c.tab;
-    const art = el('span', 'bha-thall__art');
-    art.dataset.art = c.art ?? '';
-    const bg = sceneBg(c.art, ART_BASE);
-    if (bg) art.append(sceneBgEl(bg, false));
-    const mark = icon(c.icon);
-    mark.classList.add('bha-thall__icon');
-    art.append(mark);
-    b.append(art, el('b', 'bha-thall__name', c.name), el('small', 'bha-thall__sub bha-faint', c.sub));
-    b.setAttribute('aria-label', `${c.name}. ${c.sub}`);
-    b.onclick = () => h.onPick(c.tab);
-    row.append(b);
-  }
   const head = el('header', 'bha-exp__head bha-depart-head bha-sdg__head');
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
   head.append(el('h2', 'bha-plan__title', L.name), selectLast(help));

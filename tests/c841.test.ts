@@ -100,11 +100,11 @@ describe('C.841 방 발밑 한 줄 [이름][짧은 체력 막대] (GDD 3-1 v6.55
   const css = readFileSync('src/ui/bha/room.css', 'utf8');
   const sb = readFileSync('src/ui/bha/statusBox.ts', 'utf8');
   const box = css.slice(css.indexOf('.bha-room__hp {'), css.indexOf('}', css.indexOf('.bha-room__hp {')));
-  it('한 줄(가로) · 이름 칸 = 글자 폭(최대 84) · 막대 88 고정 — C.872 줄 전체 가운데 = 캐릭터 중심', () => {
+  it('한 줄(가로) · 이름 칸 = 글자 폭(최대 84) · 막대 96 고정 — C.872 줄 전체 가운데 = 캐릭터 중심', () => {
     expect(box).toContain('flex-direction: row;');
     expect(css).toContain('.bha-room__footname { flex: 0 1 auto; min-width: 0; max-width: 84px; text-align: right;');
     expect(css).toContain('.bha-room__footname:empty { display: none; }');
-    expect(css).toContain('.bha-room__hp:not(.bha-actfx__hp) > .bha-meter { flex: 0 0 88px; min-width: 0; }');
+    expect(css).toContain('.bha-room__hp:not(.bha-actfx__hp) > .bha-meter { flex: 0 0 96px; min-width: 0; }');
     expect(css).toContain('height: 16px;');
   });
   it('숫자 현재/최대는 막대 안 · 이름 없어도 빈 이름 칸', () => {

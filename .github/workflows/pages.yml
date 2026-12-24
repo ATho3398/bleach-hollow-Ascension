@@ -29,11 +29,32 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run balance:check
+      # 패치 툴이 올린 값 (C.976, GDD 17-5): 위 검사들은 기본값으로 돌고, 여기서 패치의 모양·범위와 '새 게임·전투·상점'을 본다. 실패 = 배포 안 함
+      - name: 패치 점검 (patch:check)
+        run: npm run patch:check
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  # 패치를 얹은 난이도 (C.976): 목표에서 벗어나도 경고만 — 배포를 막지도 기다리게 하지도 않는다. 패치가 비었으면 안 돈다
+  patch-difficulty:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: patch
+        run: node -e "const n=Object.keys(JSON.parse(require('fs').readFileSync('src/config/patch/patch.json','utf8')).values).length;console.log('n='+n)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.patch.outputs.n != '0'
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.patch.outputs.n != '0'
+        run: npm ci
+      - if: steps.patch.outputs.n != '0'
+        name: 패치를 얹은 난이도 (경고만)
+        run: BHA_PATCH=on npm run balance:check || echo "::warning::툴에서 고친 값을 얹으면 난이도가 목표에서 벗어납니다. 배포는 그대로 됩니다"
 
   deploy:
     needs: build

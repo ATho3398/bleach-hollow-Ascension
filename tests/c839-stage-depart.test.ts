@@ -7,7 +7,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 
 describe('C.839 스테이지 창 출발 줄', () => {
   it('스테이지 창 = [출발 준비] 버튼 없음 · 공용 출발 줄(departRow) + 앞 칸 [닫기]', () => {
-    const cm = read('src/ui/chapterMapView.ts');
+    const cm = read('src/ui/chapterMapView.ts') + read('src/ui/departWindow.ts'); // 출발 창 틀 = departWindow.ts
     expect(cm).not.toContain("yes: '출발 준비'");
     expect(cm).toContain('departRow({');
     expect(cm).toContain('lead: shut,');

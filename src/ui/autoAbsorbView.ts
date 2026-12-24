@@ -1,46 +1,30 @@
-// 자동 흡수 설정 창 (GDD 6-17 v6.294 ③, C.600 — 사용자 2026-12-01 "흡수는 자동에 흡수 옵션 만들어서, 선택한 속성, 스텟만 흡수할 수 있게 해."):
-// 흡수할 속성(여러 개)·능력치(여러 개)를 칩으로 켜고 끈다. 저장은 트랙 칸 autoAbsorb. 여는 곳 = 모험 준비(출발 전) 화면 · 흡수 화면 [자동 흡수 설정].
-// 종족 무관 — 속성·능력치 표시 이름은 종족 설정(elementName·statName), 행위 이름은 absorbActionName.
+// 자동 진행 설정 창 (GDD 6-17 자동): 모험 창 [자동 진행]을 누르면 뜬다 — '자동 블록' · 흡수할 속성·블록 종류·능력치 칩 · 아래 고정 [진행](저장 + 자동 출발).
+// + 자동 진행 중 창(걷기·전투 공용). 저장은 트랙 칸 autoAbsorb·autoBlocks. 종족 무관 — 표시 이름은 종족 설정(elementName·families·statName).
 import { elementName, statName } from '../data/elements';
 import type { StatId } from '../data/schema';
-import { AUTO_ABSORB_ELEMENTS, AUTO_ABSORB_STATS, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from '../engine/absorb/auto';
+import { AUTO_ABSORB_ELEMENTS, AUTO_ABSORB_FAMILIES, AUTO_ABSORB_STATS, sanitizeAutoAbsorbOptions } from '../engine/absorb/auto';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
-import { button, el, icon } from './bha/dom';
+import { button, el } from './bha/dom';
 import { elementDot } from './bha/element';
 import { iconArt, itemDialog } from './bha/itemUi';
 
-/** 규칙 한 줄 (창 위쪽) */
-export function autoAbsorbRuleText(faction: Pick<FactionConfig, 'absorbModeNames' | 'riskGaugeName'>): string {
-  const n = faction.absorbModeNames;
-  return `둘 다 맞으면 ${n.both} · 속성만 ${n.trait} · 능력치만 ${n.stat} · 아니면 ${n.none} (새 블록 먼저 · ${faction.riskGaugeName} 한계면 ${n.none})`;
-}
-
-/** 지금 옵션 한 줄 요약: "속성 6/8 · 능력치 7/7" */
-export function autoAbsorbSummary(o: AutoAbsorbOptions): string {
-  return `속성 ${o.elements.length}/${AUTO_ABSORB_ELEMENTS.length} · 능력치 ${o.stats.length}/${AUTO_ABSORB_STATS.length}`;
-}
-
-/** 칩 한 묶음 (켜고 끄기 — role checkbox). bulk = 이름 줄 오른쪽 [모두 선택] [모두 해제] 작은 버튼 (자동 진행 설정 창, C.732) */
-function chipGroup(label: string, ids: readonly string[], on: Set<string>, text: (id: string) => (Node | string)[], changed: () => void, bulk = false): HTMLElement {
+/** 칩 한 묶음 (켜고 끄기 — role checkbox). 이름 줄 오른쪽 [모두 선택] [모두 해제] 작은 버튼 (C.732) */
+function chipGroup(label: string, ids: readonly string[], on: Set<string>, text: (id: string) => (Node | string)[]): HTMLElement {
   const wrap = el('div', 'bha-autoabs__group');
   const paints: (() => void)[] = [];
-  const head = el('h4', 'bha-label', label);
-  if (bulk) {
-    // 사용자 2026-12-08 "자동 전투 흡수 설정할 때 모두 선택, 모두 선택 해제 기능 만들고"
-    const bar = el('div', 'bha-row bha-autoabs__head');
-    const setAll = (v: boolean): void => {
-      for (const id of ids) if (v) on.add(id); else on.delete(id);
-      for (const p of paints) p();
-      changed();
-    };
-    const all = button({ label: '모두 선택', size: 'small', onClick: () => setAll(true) });
-    all.dataset.autoAbsorbAll = label;
-    const none = button({ label: '모두 해제', size: 'small', onClick: () => setAll(false) });
-    none.dataset.autoAbsorbNone = label;
-    bar.append(head, el('span', 'bha-grow'), all, none);
-    wrap.append(bar);
-  } else wrap.append(head);
+  // 사용자 2026-12-08 "자동 전투 흡수 설정할 때 모두 선택, 모두 선택 해제 기능 만들고"
+  const bar = el('div', 'bha-row bha-autoabs__head');
+  const setAll = (v: boolean): void => {
+    for (const id of ids) if (v) on.add(id); else on.delete(id);
+    for (const p of paints) p();
+  };
+  const all = button({ label: '모두 선택', size: 'small', onClick: () => setAll(true) });
+  all.dataset.autoAbsorbAll = label;
+  const none = button({ label: '모두 해제', size: 'small', onClick: () => setAll(false) });
+  none.dataset.autoAbsorbNone = label;
+  bar.append(el('h4', 'bha-label', label), el('span', 'bha-grow'), all, none);
+  wrap.append(bar);
   const row = el('div', 'bha-row bha-skinpick__chips');
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', label);
@@ -58,7 +42,6 @@ function chipGroup(label: string, ids: readonly string[], on: Set<string>, text:
       if (on.has(id)) on.delete(id);
       else on.add(id);
       paint();
-      changed();
     };
     paint();
     paints.push(paint);
@@ -66,46 +49,6 @@ function chipGroup(label: string, ids: readonly string[], on: Set<string>, text:
   }
   wrap.append(row);
   return wrap;
-}
-
-/** 자동 흡수 설정 창: 속성 칩(종족 설정 이름 + 속성 점) · 능력치 칩 7종 · [전부 켜기] [확인]. 확인하면 save.autoAbsorb 에 저장하고 onSaved */
-export function openAutoAbsorbSettings(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb'>, onSaved: () => void): () => void {
-  const cur = sanitizeAutoAbsorbOptions(save.autoAbsorb);
-  const els = new Set<string>(cur.elements);
-  const sts = new Set<string>(cur.stats);
-  const sum = el('p', 'bha-small bha-autoabs__sum');
-  const paintSum = (): void => {
-    sum.textContent = autoAbsorbSummary({ elements: [...els], stats: [...sts] as StatId[] });
-  };
-  const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)], paintSum);
-  const stGroup = chipGroup('흡수할 능력치', AUTO_ABSORB_STATS, sts, (id) => [statName(id as StatId, faction.id)], paintSum);
-  paintSum();
-  let close: () => void = () => {};
-  close = itemDialog({
-    heading: '자동 모드', id: 'auto-absorb', name: `자동 ${faction.absorbActionName} 설정`, art: iconArt('i-absorb'),
-    desc: '',
-    content: [el('p', 'bha-small', autoAbsorbRuleText(faction)), elGroup, stGroup, sum],
-    actions: [
-      {
-        key: 'all', label: () => '전부 켜기', variant: 'ghost',
-        onClick: () => {
-          close();
-          save.autoAbsorb = { elements: [...AUTO_ABSORB_ELEMENTS], stats: [...AUTO_ABSORB_STATS] };
-          onSaved();
-          openAutoAbsorbSettings(faction, save, onSaved);
-        },
-      },
-      {
-        key: 'ok', label: () => '확인', variant: 'primary',
-        onClick: () => {
-          save.autoAbsorb = sanitizeAutoAbsorbOptions({ elements: [...els], stats: [...sts] });
-          close();
-          onSaved();
-        },
-      },
-    ],
-  });
-  return close;
 }
 
 /** 켬/끔 한 줄 (설정 화면 켬/끔 줄과 같은 bha-setswitch 모양 — 설명 글 없음) */
@@ -133,7 +76,7 @@ function switchLine(label: string, on: boolean, changed: (on: boolean) => void):
 
 /**
  * 자동 진행 설정 창 (GDD 6-17 자동, C.703 — 사용자 2026-12-08 "자동진행 누르면 자동진행에 대한 설정창 띄우고. 설정창에 진행 버튼 하단에 메인고정으로"):
- * '자동 블록' 켬/끔 한 줄(C.731, 기본 켬) + 흡수할 속성·능력치 칩 + 아래 고정 [진행]. 설명 글 없음. [진행] = 옵션 저장(트랙 칸 autoBlocks·autoAbsorb) 뒤 go() — 갈림길·전투 블록·흡수 자동으로 출발
+ * '자동 블록' 켬/끔 한 줄(C.731, 기본 켬) + 흡수할 속성·블록 종류·능력치 칩 + 아래 고정 [진행]. 설명 글 없음. [진행] = 옵션 저장(트랙 칸 autoBlocks·autoAbsorb) 뒤 go() — 갈림길·전투 블록·흡수 자동으로 출발
  */
 export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb' | 'autoBlocks'>, onSaved: () => void, go: () => void): () => void {
   const cur = sanitizeAutoAbsorbOptions(save.autoAbsorb);
@@ -141,20 +84,23 @@ export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData,
   const blockLine = switchLine('자동 블록', blocks, (on) => { blocks = on; });
   blockLine.dataset.autoBlocks = '';
   const els = new Set<string>(cur.elements);
+  const fams = new Set<string>(cur.families);
   const sts = new Set<string>(cur.stats);
-  const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)], () => {}, true);
-  const stGroup = chipGroup('흡수할 능력치', AUTO_ABSORB_STATS, sts, (id) => [statName(id as StatId, faction.id)], () => {}, true);
+  const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)]);
+  const kinds = faction.families.filter((f) => AUTO_ABSORB_FAMILIES.includes(f.id));
+  const famGroup = chipGroup('흡수할 블록 종류', kinds.map((f) => f.id), fams, (id) => [kinds.find((f) => f.id === id)!.abbr]);
+  const stGroup = chipGroup('흡수할 능력치', AUTO_ABSORB_STATS, sts, (id) => [statName(id as StatId, faction.id)]);
   let close: () => void = () => {};
   close = itemDialog({
-    heading: '자동 진행', id: 'auto-run', name: '자동 진행', art: iconArt('i-loop'),
+    heading: '모험', id: 'auto-run', name: '자동 진행', art: iconArt('i-loop'),
     desc: '',
-    content: [blockLine, elGroup, stGroup],
+    content: [blockLine, elGroup, famGroup, stGroup], cls: 'bha-autorun',
     actions: [
       {
         key: 'go', label: () => '진행', variant: 'primary',
         onClick: () => {
           save.autoBlocks = blocks;
-          save.autoAbsorb = sanitizeAutoAbsorbOptions({ elements: [...els], stats: [...sts] });
+          save.autoAbsorb = sanitizeAutoAbsorbOptions({ elements: [...els], families: [...fams], stats: [...sts] });
           close();
           onSaved();
           go();
@@ -163,43 +109,6 @@ export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData,
     ],
   });
   return close;
-}
-
-/**
- * 자동 진행 설정 칸 (GDD 6-2 v6.559, C.844 — 마스터AW 지시 '자동 진행 설정 항목을 스테이지 창 안에 바로'): 설정 창(openAutoRunSettings)과 같은 항목 —
- * '자동 블록' 켬/끔 · 흡수할 속성 · 흡수할 능력치(모두 선택·모두 해제). 바꾸는 즉시 트랙 칸(autoBlocks·autoAbsorb)에 저장하고 onSaved. 창 [자동 진행] = 바로 출발.
- * lockText = 자동 진행 잠김(환생 전) 문구 — 있으면 칸 전체를 같은 자리·크기의 네모 판으로 가리고 가운데 자물쇠 + 문구(C.847, 자리·폭 불변)
- */
-export function autoRunPanel(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb' | 'autoBlocks'>, onSaved: () => void, lockText?: string): HTMLElement {
-  const locked = lockText !== undefined;
-  const cur = sanitizeAutoAbsorbOptions(save.autoAbsorb);
-  const els = new Set<string>(cur.elements);
-  const sts = new Set<string>(cur.stats);
-  const store = (): void => {
-    if (locked) return;
-    save.autoAbsorb = sanitizeAutoAbsorbOptions({ elements: [...els], stats: [...sts] });
-    onSaved();
-  };
-  const blockLine = switchLine('자동 블록', save.autoBlocks !== false, (on) => { if (locked) return; save.autoBlocks = on; onSaved(); });
-  blockLine.dataset.autoBlocks = '';
-  const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)], store, true);
-  const stGroup = chipGroup('흡수할 능력치', AUTO_ABSORB_STATS, sts, (id) => [statName(id as StatId, faction.id)], store, true);
-  const box = el('div', `bha-autorun${locked ? ' is-locked' : ''}`);
-  box.dataset.autoRunPanel = locked ? 'locked' : '';
-  const head = el('div', 'bha-autorun__head');
-  head.append(el('span', 'bha-label', '자동 진행 설정'), el('span', 'bha-grow'), blockLine); // 자동 블록 켬/끔 = 머리 줄 오른쪽 (칸 높이 아끼기)
-  box.append(head, elGroup, stGroup); // 종료 조건 칩(C.864)은 C.880 삭제
-  if (locked) {
-    // 잠김 (C.847 — 사용자 "네모 박스로 가리고 가운데에 자물쇠와 '환생 1회 후 해금'"): 칸 전체를 같은 자리·크기의 네모 판으로 덮고 가운데 자물쇠 + 문구.
-    // 아래 항목은 자리만 잡고(크기 그대로) 누를 수 없다
-    box.setAttribute('aria-disabled', 'true');
-    for (const c of [head, elGroup, stGroup]) c.inert = true;
-    const cover = el('div', 'bha-autorun__lock');
-    cover.dataset.autoRunLock = '';
-    cover.append(icon('i-lock'), el('span', 'bha-autorun__locktext', lockText));
-    box.append(cover);
-  }
-  return box;
 }
 
 /** 자동 진행 중 창 조종 (걷기·전투 공용) */

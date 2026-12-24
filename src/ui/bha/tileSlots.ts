@@ -50,7 +50,7 @@ export function tileSlots(o: TileSlotsOpts): HTMLElement {
     const bar = el('div', 'bha-tslots__lock');
     bar.dataset.tileLock = '';
     bar.setAttribute('aria-disabled', 'true');
-    bar.append(icon('i-lock', 'sm'), el('span', 'bha-autorun__locktext', o.lockText ?? '잠김'));
+    bar.append(icon('i-lock', 'sm'), el('span', 'bha-tslots__locktext', o.lockText ?? '잠김'));
     wrap.dataset.tilePicked = '0';
     wrap.append(head, bar);
     return wrap;

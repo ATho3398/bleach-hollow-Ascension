@@ -6,14 +6,12 @@ import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { STAT_IDS } from '../src/data/schema';
 import {
-  AUTO_ABSORB_ELEMENTS, absorbRisk, autoAbsorbBlock, autoAbsorbChoice, buildOffer, defaultAutoAbsorbOptions, gainTrait, newBuild, sanitizeAutoAbsorbOptions,
+  AUTO_ABSORB_ELEMENTS, AUTO_ABSORB_FAMILIES, absorbRisk, autoAbsorbBlock, autoAbsorbChoice, buildOffer, defaultAutoAbsorbOptions, gainTrait, newBuild, sanitizeAutoAbsorbOptions,
   type AutoAbsorbOptions, type AutoAbsorbState,
 } from '../src/engine/absorb';
 import { autoAbsorb, autoAbsorbState, createExpedition } from '../src/engine/expedition';
 import { createRng } from '../src/engine/rng';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, TRACK_KEYS } from '../src/game';
-import { autoAbsorbRuleText, autoAbsorbSummary } from '../src/ui/autoAbsorbView';
-import { getFaction } from '../src/data/factions';
 
 const LIMIT = BALANCE.provisional.risk.limit;
 const WON = { status: 'won', finisher: null, chain3Count: 0, weakChain3Count: 0 } as const;
@@ -80,9 +78,9 @@ describe('autoAbsorbChoice 매핑 (GDD 6-17 ③)', () => {
   });
 
   it('옵션 정리: 모르는 id 는 버림 · 순서는 데이터 순서 · 객체가 아니면 기본', () => {
-    expect(sanitizeAutoAbsorbOptions({ elements: ['fire', 'nope', 'water'], stats: ['spr', 'x', 'atk'] })).toEqual({ elements: ['water', 'fire'], stats: ['atk', 'spr'] });
+    expect(sanitizeAutoAbsorbOptions({ elements: ['fire', 'nope', 'water'], stats: ['spr', 'x', 'atk'] })).toEqual({ elements: ['water', 'fire'], families: [...AUTO_ABSORB_FAMILIES], stats: ['atk', 'spr'] });
     expect(sanitizeAutoAbsorbOptions(null)).toEqual(defaultAutoAbsorbOptions());
-    expect(sanitizeAutoAbsorbOptions({ elements: [], stats: [] })).toEqual({ elements: [], stats: [] });
+    expect(sanitizeAutoAbsorbOptions({ elements: [], families: [], stats: [] })).toEqual({ elements: [], families: [], stats: [] });
   });
 });
 
@@ -130,26 +128,16 @@ describe('원정 적용 · 기록', () => {
 describe('세이브 · 화면 문구 · 종족 분기 없음', () => {
   it('트랙 칸 autoAbsorb = 기본 전부 · 형식 107 · 106 → 107 = 기본값 · 저장/불러오기', () => {
     expect(TRACK_KEYS).toContain('autoAbsorb');
-    expect(SAVE_FORMAT_VERSION).toBe(156) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107)
+    expect(SAVE_FORMAT_VERSION).toBe(157) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107)
     expect(typeof SAVE_MIGRATIONS[106]).toBe('function');
     const s = newSaveData('shinigami', 1);
     expect(s.autoAbsorb).toEqual(defaultAutoAbsorbOptions());
-    s.autoAbsorb = { elements: ['fire'], stats: ['atk'] };
-    expect(migrateSave(JSON.parse(JSON.stringify(s)))!.autoAbsorb).toEqual({ elements: ['fire'], stats: ['atk'] });
+    s.autoAbsorb = { elements: ['fire'], families: ['family-b'], stats: ['atk'] };
+    expect(migrateSave(JSON.parse(JSON.stringify(s)))!.autoAbsorb).toEqual({ elements: ['fire'], families: ['family-b'], stats: ['atk'] });
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
     old.meta.format = 106;
     delete old.autoAbsorb;
     expect(migrateSave(old)!.autoAbsorb).toEqual(defaultAutoAbsorbOptions());
-  });
-
-  it('창 문구는 종족 설정 갈래 이름·리스크 이름, 요약 = n/전체', () => {
-    for (const fid of ['hollow', 'shinigami']) {
-      const f = getFaction(fid);
-      const t = autoAbsorbRuleText(f);
-      for (const k of ['both', 'trait', 'stat', 'none'] as const) expect(t).toContain(f.absorbModeNames[k]);
-      expect(t).toContain(f.riskGaugeName);
-    }
-    expect(autoAbsorbSummary(opt(['fire'], ['atk', 'hp']))).toBe(`속성 1/${AUTO_ABSORB_ELEMENTS.length} · 능력치 2/${STAT_IDS.length}`);
   });
 
   it('종족 분기 하드코딩 없음', () => {

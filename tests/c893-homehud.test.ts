@@ -15,13 +15,11 @@ describe('C.893 홈 왼쪽 위 HUD (L8 A)', () => {
     expect(room).toContain("if (chipRow.classList.contains('is-hud')) return; // 왼쪽 위 고정 HUD");
     expect(css).toContain('.is-saying > .bha-room__chips.is-hud { visibility: visible; }');
   });
-  it('위에서 이름 · 단계 / 전투력 / 체력·배부름·컨디션·리스크 4줄 — 옛 발밑 이름·체력 묶음 없음', () => {
+  it('위에서 이름 · 단계 / 전투력 / 배부름·컨디션·리스크 3줄 — 체력 줄 없음 (C.973 발밑 막대로)', () => {
     expect(room).toContain("paintStatusBox(statusBtn, chips, hudName, '상태 보기: ', powerLine);");
-    expect(room).toContain('powerLine.after(hpRow);');
-    expect(room).not.toContain("el('div', 'bha-room__hp')");
-    expect(room).not.toContain('paintFootHp(');
+    expect(room).not.toContain('hpRow');
   });
-  it('실측: 모든 화면에서 HUD 순서·장면 안·물건/캐릭터/재화·우라하라 칩/[부활]과 겹침 0', () => {
+  it('실측(C.893 당시 — 체력 줄이 있던 때. 지금 줄 순서는 c973 실측): 모든 화면에서 HUD 순서·장면 안·물건/캐릭터/재화·우라하라 칩/[부활]과 겹침 0', () => {
     const keys = Object.keys(measured);
     expect(keys.length).toBeGreaterThanOrEqual(19);
     for (const k of ['hollow-pc', 'shinigami-pc', 'hollow-phone', 'shinigami-phone', 'hollow-portrait', 'shinigami-portrait', 'tutorial-hollow-pc', 'tutorial-shinigami-phone', 'hollow-wanderer-pc', 'hollow-dead-pc']) expect(keys, k).toContain(k);

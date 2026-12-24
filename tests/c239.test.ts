@@ -133,7 +133,7 @@ describe('159장 그 밖', () => {
   it('41·42: 탑 배율은 ⓘ 안, 쟁탈전 목록은 번호 칸만(순번·무번호 줄 없음)', () => {
     expect(read('src/ui/towerView.ts')).not.toContain("el('span', 'bha-faint bha-num', `적 +");
     const r = read('src/ui/rankView.ts');
-    expect(r).toContain('for (let n = 1; n <= RANK_COUNT; n++) {');
+    expect(r).toContain('Array.from({ length: RANK_COUNT }'); // 블록 = 1~10번뿐
     expect(r).not.toContain('bha-rankrow__num');
   });
   it('14·39: 기기 화면 안 초점 표시는 선택 하이라이트 하나', () => {

@@ -16,26 +16,51 @@
 /* 결과 화면 스토리 모험 결과 줄 */
 .bha-result__story { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
 
-/* 도전의 탑 (GDD 36장, C.85): 왼쪽 = 지금 상태·다음 층 카드, 오른쪽 = 층 목록 (위가 높은 층) */
-.bha-tower__status { display: flex; align-items: baseline; justify-content: space-between; gap: var(--bha-sp-2); }
+/* 도전의 탑 (GDD 6-16): 왼쪽 = 이름·최고 층·구간 바로 가기, 가운데 = 층 그림이 이어진 탑, 오른쪽 = 고른 층 상세(.bha-sdg__stage) */
 .bha-tower__name { font-size: var(--bha-fs-md); font-weight: var(--bha-fw-heavy); color: var(--bha-accent-hi); }
-.bha-tower__card { display: flex; flex-direction: column; gap: var(--bha-sp-2); padding: var(--bha-sp-3); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-md); background: var(--bha-bg-2); }
-.bha-tower__card p { margin: 0; font-size: var(--bha-fs-xs); }
-.bha-tower__card.is-boss { border-color: var(--bha-rare); }
-.bha-tower__card.is-locked { border-style: dashed; background: var(--bha-bg-0); color: var(--bha-text-3); align-items: center; text-align: center; }
-.bha-tower__card.is-cleared { border-color: var(--bha-primary-line); color: var(--bha-good); align-items: center; text-align: center; }
-.bha-tower__floor { display: flex; flex-direction: column; gap: 2px; }
-.bha-tower__foe { font-size: var(--bha-fs-md); font-weight: var(--bha-fw-bold); color: var(--bha-text-1); }
-.bha-tower__reward { display: flex; align-items: center; gap: var(--bha-sp-1); color: var(--bha-text-2); line-height: var(--bha-lh-tight); }
-.bha-tower__reward .bha-icon { flex: none; width: 14px; height: 14px; color: var(--bha-rare); }
-.bha-tower__card > .bha-btn { align-self: stretch; }
-.bha-tower__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; }
-.bha-tower__row { display: grid; grid-template-columns: 18px 3.2em minmax(0, 1fr) auto; align-items: center; gap: var(--bha-sp-2); padding: 2px var(--bha-sp-2); border: 1px solid transparent; border-radius: var(--bha-r-sm); color: var(--bha-text-3); font-size: var(--bha-fs-xs); }
-.bha-tower__row .bha-icon { width: 14px; height: 14px; }
-.bha-tower__rowname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bha-tower__row.is-boss { color: var(--bha-text-2); }
-.bha-tower__row.is-cleared { color: var(--bha-good); }
-.bha-tower__row.is-next { border-color: var(--bha-accent); background: var(--bha-bg-2); color: var(--bha-text-1); font-weight: var(--bha-fw-bold); }
+/* 가운데 = 탑: 층 그림 144×40 도트를 2배로 이어 붙인다 (바꾼 그림도 이 칸에 맞춰진다) */
+.bha-towerpage { --tower-w: 288px; --tower-floor-h: 80px; }
+.bha-towerpage .bha-lcdpage__col { margin-bottom: 0; padding-bottom: 0; }
+.bha-towerv__col { min-height: 0; overflow: hidden; }
+.bha-towerv { position: relative; height: 100%; overflow: hidden; border-radius: var(--bha-r-md); background: var(--bha-bg-0); }
+.bha-towerv__bga { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; }
+.bha-towerv__bga > :is(img, video) { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.bha-towerv__sky { --sky-w: calc(100cqh * var(--tile-ratio, 1)); position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + var(--sky-w)); background-image: var(--bg-url); background-size: var(--sky-w) 100%; background-repeat: repeat-x; image-rendering: pixelated; animation: bha-tower-sky 60s linear infinite; }
+.bha-towerv__bga::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--bha-bg-0) 40%, transparent); }
+.bha-towerv__bga.is-paused .bha-towerv__sky { animation-play-state: paused; }
+@keyframes bha-tower-sky { to { transform: translate3d(calc(var(--sky-w) * -1), 0, 0); } }
+.bha-towerv__scroll { position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; user-select: none; scrollbar-width: none; }
+.bha-towerv__scroll::-webkit-scrollbar { display: none; }
+.bha-towerv > .bha-more { background: transparent !important; }
+.bha-towerv__floor { position: relative; display: block; width: 100%; height: var(--tower-floor-h); margin: 0; padding: 0; border: 0; background: none; color: var(--bha-text-1); cursor: pointer; }
+.bha-towerv__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; pointer-events: none; transition: filter var(--bha-dur-4); }
+.bha-towerv__floor.is-noart { background: var(--bha-bg-2); box-shadow: inset 0 1px 0 var(--bha-line-2); }
+.bha-towerv__floor.is-locked .bha-towerv__img { filter: brightness(.36) saturate(.6); }
+.bha-towerv__floor::after { content: ''; position: absolute; inset: 2px; border: 2px solid transparent; pointer-events: none; }
+.bha-towerv__floor.is-next::after { border-color: var(--bha-accent); }
+.bha-towerv__floor.is-selected::after { border-color: var(--bha-text-1); }
+.bha-towerv__scroll .bha-towerv__floor:is(.bha-sel, :focus-visible) { outline-offset: -2px; box-shadow: none; } /* 고른 테두리는 층 안쪽 — 바깥이면 스크롤 칸에 잘린다 */
+.bha-towerv__no, .bha-towerv__mark { position: absolute; bottom: 14px; display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 var(--bha-sp-2); background: var(--bha-plate-bg-soft); font-size: var(--bha-fs-xs); }
+.bha-towerv__no { left: 4px; }
+.bha-towerv__mark { right: 4px; color: var(--bha-text-3); }
+.bha-towerv__mark .bha-icon { width: 14px; height: 14px; }
+.bha-towerv__floor.is-cleared .bha-towerv__mark { color: var(--bha-good); }
+.bha-towerv__floor.is-next :is(.bha-towerv__no, .bha-towerv__mark) { background: var(--bha-bg-0); color: var(--bha-accent-hi); }
+.bha-towerv__floor.is-locked .bha-towerv__no { color: var(--bha-text-2); }
+.bha-towerv__floor.is-fresh .bha-towerv__mark { animation: bha-tower-fresh 420ms steps(4) 1; }
+@keyframes bha-tower-fresh { from { transform: scale(2.4); } to { transform: none; } }
+.bha-towerv__status { display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-xs); }
+.bha-towerpage .bha-towerv__zones { display: flex; flex-direction: column; gap: var(--bha-sp-2); }
+.bha-towerpage .bha-towerv__zone { grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: var(--bha-touch); padding-block: 0; font-size: var(--bha-fs-xs); white-space: nowrap; }
+.bha-towerpage .bha-towerv__zone > .bha-icon { width: 14px; height: 14px; color: var(--bha-text-3); }
+.bha-towerpage .bha-towerv__zone.is-done > .bha-icon { color: var(--bha-good); }
+.bha-towerv__detail .bha-sdg__info p { word-break: keep-all; }
+.bha-towerv__detail .bha-sdg__reward.is-got { color: var(--bha-text-3); }
+.bha-towerv__detail .bha-sdg__go { min-height: var(--bha-btn-h-lg); }
+.bha-towerv__detail .bha-sdg__go > .bha-btn { flex: 1 1 auto; }
+.bha-towerv__note { color: var(--bha-text-2); }
+.bha-towerv__note.is-done { color: var(--bha-good); }
+@media (prefers-reduced-motion: reduce) { .bha-towerv__sky, .bha-towerv__floor.is-fresh .bha-towerv__mark { animation: none; } }
 
 /* 특수던전 (GDD 6-16 v6.017, C.427): 머리 = 이름 + 위 탭 [탑][주간던전][보스전]. 주간던전·보스전 = 사용자 스케치 — 왼쪽 세로 버튼 목록(위아래 끌기), 오른쪽 큰 그림 칸 + 정보·[입장]. 기존 토큰만 */
 .bha-sdg__head { display: flex; align-items: center; gap: var(--bha-sp-3); }

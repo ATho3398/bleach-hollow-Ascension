@@ -769,12 +769,12 @@ export function gearKindName(kind: GearKind, faction: Pick<FactionConfig, 'gearS
   return faction.gearSlotNames[slotsForKind(kind)[0]!];
 }
 
-/** 옵션 이름 (GDD 9-1 v6.384): 방어구 5종 '물방·마방·양방·체력·회피' · 장신구 = 능력치 이름 · '올스탯' · 속성 이름 · '올속성' · '블록' · '치명' */
+/** 옵션 이름 (GDD 9-1 v6.384): 방어구 5종 '물방·마방·양방·체력·회피' · 장신구 = 능력치 이름 · '올스탯' · 속성 이름 · '올속성' · '블록' · '치명' · '모션' */
 export function gearOptName(opt: string, faction: Pick<FactionConfig, 'id'>): string {
   if ((ARMOR_TYPES as readonly string[]).includes(opt)) return ARMOR_TYPE_NAMES[opt as ArmorType];
   if ((STAT_IDS as readonly string[]).includes(opt)) return statName(opt as StatId, faction.id);
   if (opt.startsWith('el:')) return elementName(opt.slice(3), faction.id);
-  return ({ allStat: '올스탯', allElem: '올속성', block: '블록', crit: '치명' } as Record<string, string>)[opt] ?? opt;
+  return ({ allStat: '올스탯', allElem: '올속성', block: '블록', crit: '치명', motion: '모션' } as Record<string, string>)[opt] ?? opt;
 }
 
 /** 등급 표시 이름: 장신구 노말 = '일반'(장신구는 일반·영웅·전설, 사용자 2026-12-05) · 나머지는 GEAR_GRADE_NAMES */
@@ -799,6 +799,7 @@ export function gearLineLabel(k: GearStat, v: number, factionId: string, base?: 
     case 'crit': return `치명 +${pct(v)}`;
     case 'dodge': return `회피 +${pct(v)}`;
     case 'block': return `메인 블록 등장 +${pct(v)}p`;
+    case 'motion': return `모션 시간 −${pct(v)}`;
     case 'taken': return `받는 피해 −${pct(v)}`;
     case 'allElem': return `모든 속성 피해 +${pct(v)}`;
     default: return `${elementName(k.slice(3), factionId)} 피해 +${pct(v)}`;

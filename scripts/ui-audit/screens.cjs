@@ -1,10 +1,16 @@
 // UI 검수 화면 목록 (GDD 110장 2, C.182). 각 항목: name, run(h, name). fresh = 슬롯 없이 시작 화면부터.
 // 전투 화면은 C.177 배포 뒤 넣었다(마스터 13장 03:2x 지시). h.explore = 정적 점검 + 탭·ⓘ·목록 고르기 전후 비교(audit.cjs).
 
-/** 방 → 모험 시작 화면 (GDD 130장): [월드맵] → 지도 [모험]. 장소를 고르면 걸어가서 페이드 전환이라 기다림이 길다 (137장 3, C.215) */
-async function toAdventure(h) {
+/** 방 → 모험 카드 2장 화면 (GDD 6-2): [월드맵] → 지도 [모험]. 장소를 고르면 걸어가서 페이드 전환이라 기다림이 길다 (137장 3, C.215) */
+async function toAdventureHub(h) {
   await h.click('.bha-prop--outside', { ms: 700 });
   await h.click('.bha-worldmap [data-place="adventure"]', { ms: 2000 });
+}
+
+/** 방 → 모험 카드 → [스토리 모험] = 챕터 맵 */
+async function toAdventure(h) {
+  await toAdventureHub(h);
+  await h.click('.bha-adv-hub [data-hub="story"]', { ms: 700 });
 }
 
 /** 방 → 챕터 맵 → 지금 스테이지(노드) 창 = 모험 준비 (C.839: 옛 [출발 준비] 단계 삭제, 창 안 출발 줄 — GDD 6-2 챕터·스테이지) */
@@ -341,14 +347,16 @@ const SCREENS = [
     name: '탑',
     async run(h, n) {
       await toTower(h);
-      await h.explore(n, { pick: '.bha-lcd .bha-tower__floor, .bha-lcd .bha-mdrow' });
+      await h.explore(n, { pick: '.bha-lcd .bha-towerv__floor, .bha-lcd .bha-mdrow' });
     },
   },
   {
     name: '원정 출발',
     async run(h, n) {
       // C.720: 챕터 맵 → 스테이지 창 → 모험 준비(★ 줄·[타일 배치] 탭 없음 — GDD 6-2). 가져갈 타일 칩 고르기
-      await toAdventure(h);
+      await toAdventureHub(h);
+      await h.check(`${n}/모험 카드`);
+      await h.click('.bha-adv-hub [data-hub="story"]', { ms: 700 });
       await h.explore(`${n}/챕터 맵`, { tabs: false });
       await h.page.locator('.bha-lcd .bha-chmap__node.is-sel, .bha-lcd .bha-chmap__node.is-cur').first().click({ timeout: 5000 });
       await h.wait(600);

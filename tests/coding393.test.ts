@@ -150,7 +150,7 @@ describe('특성 초기화권 = 고른 특성 칸 1개 비우기 (U-22, 마스�
 describe('파는 곳', () => {
   it('우라하라 전설 칸 37500골드 · 대장장이 레시피 (전체 = −10 재료 3배 + 37500 · 특성 = 보스 재료 + 50000) — C.915 ×25', () => {
     expect(getWandererItem('w-trait-reset')).toMatchObject({ grade: 'legendary', kind: 'evReset', item: 'trait-reset' });
-    expect(BALANCE.provisional.wanderer.items['w-trait-reset']!.price).toBe(37500);
+    expect(BALANCE.provisional.wanderer.items['w-trait-reset']!.price).toBe(200000);
     expect(SMITH_ITEM_IDS).toEqual(['ev-reset-1', 'ev-reset-10', 'ev-reset-all', 'trait-reset']);
     const ten = itemRecipe('ev-reset-10')!;
     const all = itemRecipe('ev-reset-all')!;

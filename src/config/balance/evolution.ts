@@ -1,6 +1,8 @@
 // 성장·진화 — 능력치·흡수·리스크·진화·특성·패시브·노력치 (GDD 8절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
+
 export const EVOLUTION = {
   /** 기본 호로 색 숨은 조건 (GDD 15절 '색 고르기', C.850 → C.876 provisional): 그 속성 블록을 이 수만큼 흡수하면(누적 — 진화해도 이어짐, 환생하면 새 몸부터) 다음에 홈에 왔을 때 그 색이 열린다.
    *  C.876 사용자 2026-12-15 "속성 15번 흡수 너무 빡세 한 5번으로 ㄱㄱ" — 15 → 5. 조건은 화면에 안 보인다 */
@@ -97,8 +99,9 @@ export const EVOLUTION = {
     scale: 1000,
     // C.968: 비중 전부 봇 측정에 맞춤 (scripts/power-truth.ts — 이어 깨기 봇 48명 × 2~8챕터 12스테이지 × 3판, 효과 하나씩 켜고 끈 승률·남은 체력 차). 모든 능력치 +5% = 전투력 +3.9% 를 자로 삼음
     weights: { attack: 0.33, health: 0.49, speed: 0.18 },
-    /** int = 블록 피해, atk = 일반 공격 피해 (합 1) · elementWeight = 가장 큰 속성 피해 칸 · blockShareWeight = 메인 블록 몫이 1 늘 때(메인 블록 등장 %) 주는 피해 + */
-    attack: { int: 0.65, atk: 0.35, elementWeight: 0.7, blockShareWeight: 1.2 },
+    /** int = 블록 피해, atk = 일반 공격 피해 (합 1) · elementWeight = 가장 큰 속성 피해 칸 · blockShareWeight = 메인 블록 몫이 1 늘 때(메인 블록 등장 %) 주는 피해 + ·
+     *  motionWeight = 블록 모션 시간이 1 줄 때 주는 피해 + (C.977 측정: −30% = 승률 +2.2%p·세기 +0.039 → 전투력 약 +1.8%) */
+    attack: { int: 0.65, atk: 0.35, elementWeight: 0.7, blockShareWeight: 1.2, motionWeight: 0.19 },
     health: { hp: 0.45, def: 0.17, spr: 0.38 },
     speed: { aspd: 0.33, bspd: 0.67 },
     /** 고유 효과(전설·칭호)를 늘 도는 몫으로 어림 (GDD 8-1, provisional): 종족 효과 = 그 종족을 만나는 몫(스토리 2~8챕터는 호로뿐), 나머지 = 봇이 실제로 얻은 이득.
@@ -445,3 +448,5 @@ export const EVOLUTION = {
     analysis: { samples: 6000, seed: 20261020 }, // C.136: 4000 → 6000 (막기·회복 속성 특성 삭제로 무작위 장착 표본이 바뀌어 드문 h4:fusion:fire+thunder 가 4000 표본에 안 뽑힘 — 점검 도구 표본 수)
   },
 } as const;
+
+patchTree('balance/evolution', EVOLUTION); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

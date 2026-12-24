@@ -2,8 +2,18 @@
 
 import type { CombatParams, MotionFit, MotionParams, MotionSpec } from './paramTypes';
 
-/** 블록 모션 기준 길이(초) (GDD 7절 v6.226, C.552): 아란칼화/구상화 뒤 → 진화 단계 키 → default, 체인 1~3(넘으면 마지막 값 — 값 하나면 체인 무관). 표가 없으면 null */
-export function blockMotionTarget(m: Pick<MotionParams, 'blockLength' | 'tier' | 'ascended'> | undefined, chain: number): number | null {
+/** 블록 모션 기준 길이(초) (GDD 7절 v6.226, C.552): 아란칼화/구상화 뒤 → 진화 단계 키 → default, 체인 1~3(넘으면 마지막 값 — 값 하나면 체인 무관). 표가 없으면 null.
+ *  장비 '모션 시간'(blockCut)만큼 짧다 — 화면 재생 배율도 이 값으로 셈한다 */
+export function blockMotionTarget(m: Pick<MotionParams, 'blockLength' | 'tier' | 'ascended' | 'blockCut'> | undefined, chain: number): number | null {
+  const v = fullTarget(m, chain);
+  return v === null ? null : v * cutRate(m);
+}
+
+/** 블록 모션 시간에 곱하는 값 (장비 '모션 시간' −) */
+const cutRate = (m: Pick<MotionParams, 'blockCut'> | undefined): number => 1 - Math.max(0, Math.min(0.9, m?.blockCut ?? 0));
+
+/** 장비 몫을 빼기 전 기준 길이 */
+function fullTarget(m: Pick<MotionParams, 'blockLength' | 'tier' | 'ascended'> | undefined, chain: number): number | null {
   const t = m?.blockLength;
   if (!t) return null;
   const row = (m!.ascended ? t.ascended : undefined) ?? (m!.tier !== undefined ? t.byTier?.[String(m!.tier)] : undefined) ?? t.default;
@@ -21,10 +31,23 @@ function chainOfKey(key: string | null): number {
 /** 기준 길이에 맞춘 블록 몸동작 (GDD 7절 v6.106, C.476): total = 기준 길이, rate = 실제 길이 ÷ 기준 길이(배율), hit = 실제 타격 시각 ÷ max(1, 배율).
  *  몸동작은 느리게 재생하지 않는다(배율 하한 1배, GDD 7절 v6.167, C.519): 기준보다 짧은 동작은 1배 그대로(타격 = 원래 시각), 남는 시간은 화면이 기본 대기 동작으로 채운다 — 줄 길이는 그대로 기준 길이.
  *  몸동작이 없으면(실제 길이 0 — 그림 없는 몸) null = 줄에 안 섬. 기준 길이 표가 없으면 실제 길이 그대로(rate 1) */
-export function blockMotionOf(p: Pick<CombatParams, 'motion'>, key: string | null, chain = chainOfKey(key)): (MotionSpec & { rate: number; /** 짧은 동작의 타격 뒤 멈춤(초, C.610) */ hold?: number; /** 짧은 동작의 준비 동작에 더한 시간(초, C.610) */ extra?: number }) | null {
+export function blockMotionOf(p: Pick<CombatParams, 'motion'>, key: string | null, chain = chainOfKey(key)): BlockMotion | null {
+  const b = fullMotionOf(p, key, chain);
+  const f = cutRate(p.motion);
+  if (!b || f === 1) return b;
+  // 장비 '모션 시간' −: 길이·타격 시각을 같은 비율로. 돌아오는 동작이 남은 자리에 안 들어가면 hold 가 음수 = 그만큼 빨리 돌아온다
+  const n = motionSpecOf(p, key)!;
+  const total = b.total * f, hit = b.hit * f, rate = Math.max(1, n.total / total);
+  return { total, hit, rate, hold: b.hold === undefined ? 0 : total - hit - Math.max(0, n.total - n.hit) / rate };
+}
+
+type BlockMotion = MotionSpec & { rate: number; /** 짧은 동작의 타격 뒤 남는 시간(초, C.610 — 돌아오는 동작을 그만큼 느리게, 음수면 빠르게) */ hold?: number; /** 짧은 동작의 준비 동작에 더한 시간(초, C.610) */ extra?: number };
+
+/** 장비 몫을 빼기 전 블록 몸동작 */
+function fullMotionOf(p: Pick<CombatParams, 'motion'>, key: string | null, chain: number): BlockMotion | null {
   const n = motionSpecOf(p, key);
   if (!n || !(n.total > 0)) return null;
-  const target = blockMotionTarget(p.motion, chain);
+  const target = fullTarget(p.motion, chain);
   if (target === null) return { total: n.total, hit: n.hit, rate: 1 };
   const k = n.total / target;
   // 긴 동작은 빠르게 (GDD 7절 v6.106·v6.295): 타격 = 그림 타격 비율 × 기준 길이
@@ -69,12 +92,14 @@ export function hitDelayTicks(p: Pick<CombatParams, 'tickSeconds'>, seconds: num
  *  블록 피해 = 몸동작 타격 순간에 바로 (GDD 7절 v6.225, 사용자 2026-11-27 "스킬은 쓰면 그냥 모션에 맞춰서 딜 들어가게 하자", C.551):
  *  지연 = 몸 몫 ÷ max(1, 배율)만 — 이펙트·투사체 도착 시각을 기다리지 않는다(옛 C.512 '+ 1배 이펙트 몫' 폐기). 이펙트는 화면에서 1배로 보이기만 */
 export function blockHitDelayOf(p: Pick<CombatParams, 'hitDelay' | 'motion'>, key: string | null, chain = chainOfKey(key)): number {
-  const m = blockMotionOf(p, key, chain);
+  const m = fullMotionOf(p, key, chain);
+  const f = cutRate(p.motion);
   // 블록 피해 = 몸 타격 순간 (GDD 7절 v6.225·v6.320, C.610 — 옛 C.603 '타격 지연 표 ÷ 배율(늘임 포함)')
   const d = (key ? p.hitDelay.blockBy?.[key] : undefined) ?? p.hitDelay.block;
-  if (!m || !(m.rate > 0) || blockMotionTarget(p.motion, chain) === null) return d; // 기준 길이가 없으면 타격 지연 표 그대로(옛 동작)
+  if (!m) return d; // 몸동작 없는 몸
+  if (!(m.rate > 0) || fullTarget(p.motion, chain) === null) return d * f; // 기준 길이가 없으면 타격 지연 표 그대로(옛 동작)
   // 긴 동작 = ÷ 배율 · 짧은 동작 = 원래 타격 + 준비 동작에 더한 시간 (= 몸동작 표 타격과 같은 값 — 타격 지연 표도 처음부터 휘두르는 몸으로 잰다)
-  return d / Math.max(1, m.rate) + (m.extra ?? 0);
+  return (d / Math.max(1, m.rate) + (m.extra ?? 0)) * f;
 }
 
 /** 블록 공격 타격 지연 키: 계열 공격 = `계열:단계(1~3)`, 콤보 'combo', 해방 블록 'liberation', 그 밖(계열 없는 기본 블록) null */

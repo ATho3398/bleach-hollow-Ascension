@@ -3,9 +3,10 @@ import type { ArtEntry } from './manifest';
 import { animCountsLine, animDir } from './anim';
 import { artFileName, charArtKeys, enemyArtKey, findArtFile } from './files';
 import { skinArtKey } from '../skins';
+import { TOWER_ZONES, towerFloorKey, towerFloorProvisional } from './towerArt';
 
 export interface ArtWishRow {
-  group: '캐릭터' | '몬스터' | '방';
+  group: '캐릭터' | '몬스터' | '방' | '탑 층';
   /** 제작할 파일 이름(.png 기준, .webp 도 된다) */
   file: string;
   /** 사람이 읽는 설명 */
@@ -27,6 +28,7 @@ export function artWishlist(factions: readonly FactionLike[], enemies: readonly 
   }
   for (const e of enemies.filter((x) => !x.testOnly)) row('몬스터', enemyArtKey(e.id), `${e.name['*'] ?? e.id} (${e.class === 'elite' ? '강적' : '일반'})`);
   for (const key of Object.keys(manifest).filter((k) => /^(scene|prop)\./.test(k))) row('방', key, key.startsWith('scene.') ? '방 배경' : '방 안 물건');
+  for (let n = 1; n <= TOWER_ZONES[TOWER_ZONES.length - 1]!.to; n++) row('탑 층', towerFloorKey(n), `탑 ${n}층${towerFloorProvisional(n, files) ? ' (임시 그림)' : ''}`);
   return rows;
 }
 

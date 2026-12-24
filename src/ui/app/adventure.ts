@@ -12,7 +12,7 @@ import { BALANCE } from '../../config/balance';
 import { showToast } from '../bha/nest';
 import { featureUnlocked } from '../../engine/unlocks';
 import { loadoutCarry } from '../../weapon';
-import { autoRunPanel } from '../autoAbsorbView';
+import { openAutoRunSettings } from '../autoAbsorbView';
 import { carriedPet } from '../../engine/pet';
 import { departSortie } from '../../sortie';
 import { consumableName, departFillBattleSlot } from '../../inventory';
@@ -21,7 +21,9 @@ import { applyTestExpeditionForce } from '../../engine/testMode';
 import { frontierStage, isDiffOpen, isStageOpen, rememberDepart, rememberedTiles } from '../../engine/adventure';
 import { pickableTile } from '../tilePickView';
 import { clampEndlessLevel, endlessJadeOf, endlessRecommend, endlessUnlocked, isEndlessClear } from '../../engine/endless';
-import { chapterMapView, type EndlessDepartOpts, type StageDepartOpts } from '../chapterMapView';
+import { chapterMapView, type StageDepartOpts } from '../chapterMapView';
+import { ENDLESS_NAME, openEndless, type DepartOpts, type EndlessDepartOpts } from '../departWindow';
+import { adventureHubView } from '../adventureHubView';
 import type { StageDiff } from '../../engine/difficulty';
 import type { AppCtx } from './ctx';
 
@@ -29,27 +31,43 @@ import type { AppCtx } from './ctx';
 export function installAdventure(ctx: AppCtx): void {
   const { testOn, nav, root } = ctx;
   // ── 원정 ──
-  /** 일반 모험 챕터 맵 (GDD 6-2, C.692 — C안): 월드맵 '모험' → 챕터 맵 → 노드 → 스테이지 창 [타일 배치][자동 진행][출발] → 원정 (C.839 — 옛 모험 준비 화면 단계 없음). 뒤로 = 월드맵 */
-  function chapterMapScreen(faction: FactionConfig, endlessOpen = false): void {
+  /** 모험 첫 화면 (GDD 6-2 — 사용자 2026-12-24 "모험 누르면 스토리 모험, 무한 모험 2개 카드식으로 띄우고 선택해서 들어가게 하자."): 월드맵 '모험' → 카드 2장.
+   *  스토리 = 챕터 맵 · 무한 = 이 화면 위 무한 모험 창(닫으면 이 화면). 뒤로 = 월드맵 */
+  function adventureHubScreen(faction: FactionConfig): void {
     if (!ctx.save) return;
-    let openE = endlessOpen; // 처음 그릴 때만 (뒤로 돌아와 다시 그릴 땐 안 연다)
+    nav.push({
+      id: 'adventure-hub', locked: false,
+      render: () => {
+        const s = ctx.save!;
+        setBgm('expedition');
+        const depart = departOpts(faction, s); // 창을 닫았다 열어도 고른 타일 유지
+        const lockText = featureUnlockText({ rebirths: BALANCE.provisional.endless.minRebirths });
+        adventureHubView(root, faction, s, {
+          recommended: endlessRecOf(s),
+          lockText,
+          onStory: () => chapterMapScreen(faction),
+          onEndless: () => openEndless(faction, s, depart, endlessDepartOpts(faction, s)),
+          onLocked: () => showToast({ eyebrow: ENDLESS_NAME, title: lockText, meta: '' }, 0, 1800),
+          onHelp: () => ctx.openHelp('expedition', false),
+        });
+        root.scrollTop = 0;
+      },
+    });
+  }
+
+  /** 스토리 모험 챕터 맵 (GDD 6-2, C.692): 모험 카드 [스토리 모험] → 챕터 맵 → 노드 → 스테이지 창 [닫기][자동 진행][출발] → 원정 (C.839 — 옛 모험 준비 화면 단계 없음). 뒤로 = 카드 화면 */
+  function chapterMapScreen(faction: FactionConfig): void {
+    if (!ctx.save) return;
     nav.push({
       id: 'chapter-map', locked: false,
       render: () => {
-        const autoE = openE;
-        openE = false;
         setBgm('expedition');
         chapterMapView(root, faction, ctx.save!, {
-          onWorld: () => nav.back(),
+          onWorld: () => { if (!nav.popTo('worldmap')) nav.back(); }, // 버튼 글자대로 월드맵까지 (기기 ◀ = 카드 화면)
           // 스테이지 창 아래 출발 줄 (GDD 6-2 v6.554, C.839 — 사용자 "출발준비 누르면 아예 새 창으로 넘기지 말고, 그 출발준비 누르는 창에다가 정보랑 설정할 수 있는 것들을 띄워"):
-          // [닫기][타일 배치 n/5][자동 진행][출발] — 옛 [출발 준비] → 모험 준비 화면 단계 없음. 가져갈 타일 = 모험 기억(C.792)으로 미리 골라 둔 것, 창을 닫았다 열어도 유지
+          // 가져갈 타일 = 모험 기억(C.792)으로 미리 골라 둔 것, 창을 닫았다 열어도 유지
           depart: storyDepartOpts(faction, ctx.save!),
           onChange: () => ctx.persist(),
-          // [무한 모험] (GDD 6-18, C.738): 환생 1회부터 — 잠기면 자물쇠 + '환생 1회', 눌러도 안 열림
-          // C.845 (사용자 "무한모험도 맞춰"): 스테이지 창과 같은 틀의 무한 모험 창 — 처음 = 마지막에 출발한 난이도, 없으면 추천 (C.751 → C.792 모험 기억)
-          endless: endlessDepartOpts(faction, ctx.save!),
-          ...(autoE ? { endlessOpen: true } : {}),
-          ...(!endlessUnlocked(ctx.save!.rebirth.count) ? { endlessLocked: `환생 ${BALANCE.provisional.endless.minRebirths}회` } : {}),
         });
         root.scrollTop = 0;
       },
@@ -166,8 +184,8 @@ export function installAdventure(ctx: AppCtx): void {
     return '해방 클리어 후 해금';
   }
 
-  /** 스토리 모험 스테이지 창 출발 줄 설정 (GDD 6-2 v6.554, C.839): 가진 타일·모험 기억 타일·자동 진행 잠김·출발 체력 */
-  function storyDepartOpts(faction: FactionConfig, s: SaveData): StageDepartOpts {
+  /** 출발 창 공용 설정 (GDD 6-2 v6.554, C.839 — 스토리·무한 같이): 가진 타일·모험 기억 타일·자동 진행 잠김·출발 체력 */
+  function departOpts(faction: FactionConfig, s: SaveData): DepartOpts {
     const deck = ownedTileList(s.tiles, faction.id);
     const tiles = tilesUnlocked(s);
     const autoLocked = !autoRunUnlocked(s.rebirth.count);
@@ -176,10 +194,17 @@ export function installAdventure(ctx: AppCtx): void {
       picked: tiles ? rememberedTiles(s.adventure.memory.tiles, deck).filter(pickableTile) : [],
       tilesLocked: !tiles,
       ...(tiles ? {} : { tilesLockText: featureUnlockText(BALANCE.provisional.unlocks.tiles) }), // 타일 잠김 바 (C.896): 해금 조건을 그대로 읽어 '…후 해금'
-      autoPanel: () => autoRunPanel(faction, s, ctx.persist, autoLocked ? `환생 ${BALANCE.provisional.autoRun.minRebirths}회 후 해금` : undefined), // 자동 진행 설정 칸 (C.844): 바꾸는 즉시 저장 — [자동 진행] = 바로 출발 · 잠김 = 네모 판 + 자물쇠 + '환생 1회 후 해금'(C.847)
+      onAutoStart: (go) => openAutoRunSettings(faction, s, ctx.persist, go), // [자동 진행] = 설정 창 → [진행] 이 저장 + 자동 출발 (GDD 6-17)
       ...(autoLocked ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}),
       hpFraction: departHpOf(s),
       ...(s.nest.collapsed ? { hpNoWarn: true } : {}),
+    };
+  }
+
+  /** 스토리 모험 스테이지 창 설정: 공용 설정 + [출발] = 바로 원정 */
+  function storyDepartOpts(faction: FactionConfig, s: SaveData): StageDepartOpts {
+    return {
+      ...departOpts(faction, s),
       onGo: (id, diff, picked, auto) => {
         if (!ctx.save || ctx.careBlocked(ctx.save)) return;
         const exp = buildAdventure(faction, { id, diff }, null);
@@ -194,5 +219,5 @@ export function installAdventure(ctx: AppCtx): void {
     };
   }
 
-  Object.assign(ctx, { chapterMapScreen } satisfies Partial<AppCtx>);
+  Object.assign(ctx, { adventureHubScreen } satisfies Partial<AppCtx>);
 }

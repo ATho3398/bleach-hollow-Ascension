@@ -30,19 +30,19 @@ describe('C.792 모험 기억', () => {
     expect(sanitizeAdventure({ memory: { mode: 'endless', level: 5, tiles: [] } }).memory.mode).toBe('endless');
   });
   it('131 → 132: 옛 세이브 = 지금 기본 동작', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(156) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133)
+    expect(SAVE_FORMAT_VERSION).toBe(157) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133)
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 0)));
     old.meta.format = 131;
     delete old.adventure.memory;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(156); // C.919 형식 142 (옛 141)
+    expect(m.meta.format).toBe(157); // C.919 형식 142 (옛 141)
     expect(m.adventure.memory).toEqual(newAdventureMemory());
   });
   it('앱 연결: 출발 때 기억 · 준비 화면에 지난 타일 미리 고름 · 모험 열기 = 무한이면 무한 모험 준비 · [무한 모험] = 기억한 난이도(없으면 추천)', () => {
     const app = uiSource('app');
     expect(app).toContain("rememberDepart(s.adventure, { mode: exp.stage?.mode === 'endless' ? 'endless' : 'story'");
     expect(app).toContain('rememberedTiles(s.adventure.memory.tiles, exp.deck).filter(pickableTile)');
-    expect(app).toContain("chapterMapScreen(faction, s.adventure.memory.mode === 'endless' && endlessUnlocked(s.rebirth.count));"); // C.845 무한 모험 창을 바로
+    expect(app).toContain('adventureHubScreen(faction);'); // 사용자 2026-12-24: 늘 카드 2장이 먼저 — 마지막 쪽이 골라진 채 (adventure-hub.test.ts)
     expect(app).toContain('level: s.adventure.memory.level ?? rec,');
   });
 });

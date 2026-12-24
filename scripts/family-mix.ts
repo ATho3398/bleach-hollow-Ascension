@@ -3,6 +3,7 @@
 //   npm run family:mix -- --check  평균 2계열 미만이면 실패 (CI balance:check 와는 별개로 쓰는 점검)
 // 정책(사람이 자연스럽게 고르는 쪽): 공격 특성이 후보에 있으면 아직 없는 계열을 먼저, 없으면 공격 아닌 skill > 패시브 > 파츠. 빈 슬롯이 없으면 놓아준다.
 import { BALANCE_VERSION } from '../src/config/balance';
+import { isFull } from '../src/engine/absorb';
 import { getTrait } from '../src/data/traits';
 import { chooseAbsorb, chooseContinue, chooseRelease, chooseReturn, createExpedition, advance, finishBattle, finishRest, placeAll, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { playCombatBot } from '../src/engine/combat';
@@ -42,7 +43,7 @@ function run(factionId: string, seed: number, laps: number): { offered: Set<stri
         return t.kind === 'skill' ? 3 : t.kind === 'passive' ? 2 : 1;
       };
       const best = [...offer.candidates].sort((a, b) => score(b) - score(a))[0] ?? null;
-      if (best && exp.build.slots.includes(null)) {
+      if (best && !isFull(exp.build)) {
         chooseAbsorb(exp, best, null);
         absorbs++;
       } else chooseRelease(exp);

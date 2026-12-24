@@ -27,7 +27,12 @@ function startBlockMotion(s: CombatState, item: { id: number; key: string | null
   const p = s.params;
   const m = s.motion!;
   const spec = blockMotionOf(p, item.key, item.chain) ?? { total: 0, hit: 0 };
-  m.cur = { id: item.id, endTick: now + Math.max(1, Math.ceil(spec.total / p.tickSeconds - 1e-6)), rate: 1 };
+  // 장비 '모션 시간' −: 틱(0.1초) 올림에 작은 감소가 묻히지 않게 올림으로 더 쓴 몫을 다음 블록에서 뺀다 — 여러 블록 평균 = 정확한 길이
+  const cut = (p.motion?.blockCut ?? 0) > 0;
+  const want = spec.total / p.tickSeconds - (cut ? m.over ?? 0 : 0);
+  const ticks = Math.max(1, Math.ceil(want - 1e-6));
+  if (cut) m.over = Math.max(0, ticks - want);
+  m.cur = { id: item.id, endTick: now + ticks, rate: 1 };
   emit(s, { kind: 'block-motion', id: item.id, rate: 1, trim: 0, hit: spec.hit, ...('hold' in spec && spec.hold ? { hold: spec.hold } : {}) });
 }
 

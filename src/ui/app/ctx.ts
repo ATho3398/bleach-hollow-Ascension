@@ -82,7 +82,7 @@ export interface AppCtx {
   readonly careBlocked: (s: SaveData) => boolean;
 
   // ── adventure.ts — 챕터 맵·모험 배치·무한 모험 ──
-  readonly chapterMapScreen: (faction: FactionConfig, endlessOpen?: boolean) => void;
+  readonly adventureHubScreen: (faction: FactionConfig) => void;
 
   // ── special.ts — 탑·요일던전·보스전·레이드 ──
   readonly towerScreen: (faction: FactionConfig) => void;

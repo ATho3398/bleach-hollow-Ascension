@@ -1,6 +1,7 @@
 // 투트랙·붕옥·합체·초월자·환생 (GDD 12절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
 import type { TybwModeNumbers } from './types';
 
 export const TRANSCEND = {
@@ -153,3 +154,5 @@ export const TRANSCEND = {
     evCapRebirthMax: 5,
   },
 } as const;
+
+patchTree('balance/transcend', TRANSCEND); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

@@ -1,6 +1,8 @@
 // 4단계 진화체 고유 능력 수치 — 진화체 × 종족 (GDD 8-7)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
+
 /** 불 공통 화상 스택 (C.638, GDD 8-7 v6.365 '불 속성 공통 옵션 = 화상 스택' 사용자 2026-12-03 — provisional, 옛 C.517 SHARED_BURN '8초·받는 피해 +8%' 대체):
  *  불 블록 → 적 화상 +burnAdd(최대 burnMax, 시간으로 안 사라짐) · 일반 공격·블록이 맞을 때마다 1 소모 → 그 공격 피해 × 화상 수 × burnPct(× (1 + burnGrow × 노력치)) 방어 무시 불 피해.
  *  불 진화체 수치 칸에 펼쳐 넣고 진화체가 덮어쓴다 (uniques.json elementCommon.fire) */
@@ -207,3 +209,5 @@ export const EVO_UNIQUES = {
     } as Record<string, Record<string, Record<string, unknown>>>,
   },
 } as const;
+
+patchTree('balance/evoUniques', EVO_UNIQUES); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

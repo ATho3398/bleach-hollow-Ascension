@@ -10,9 +10,9 @@ const H = getFaction('hollow');
 const W = (id: string) => WANDERER_ITEMS.find((w) => w.id === id)!;
 
 describe('정해진 장비·타일·펫', () => {
-  it('옛 상자 품목 없음 · 장비 44(레어/영웅 × 방어구 5 + 장신구 17) · 타일·펫은 하나씩', () => {
+  it('옛 상자 품목 없음 · 장비 46(레어/영웅 × 방어구 5 + 장신구 18) · 타일·펫은 하나씩', () => {
     for (const id of ['w-gear-rare', 'w-gear-epic', 'w-rare-tile', 'w-pet-egg']) expect(WANDERER_ITEMS.find((w) => w.id === id)).toBeUndefined();
-    expect(WANDERER_ITEMS.filter((w) => w.kind === 'gear')).toHaveLength(44);
+    expect(WANDERER_ITEMS.filter((w) => w.kind === 'gear')).toHaveLength(46);
     expect(WANDERER_ITEMS.filter((w) => w.kind === 'rareTile').every((w) => w.item)).toBe(true);
     expect(WANDERER_ITEMS.filter((w) => w.kind === 'pet').every((w) => w.item)).toBe(true);
     for (let t = 1; t <= 4; t++) expect(Object.values(wandererTierTable(t)).reduce((a, b) => a + b, 0)).toBeCloseTo(100, 5);

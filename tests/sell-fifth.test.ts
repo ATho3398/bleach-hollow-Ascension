@@ -45,12 +45,12 @@ describe('한 규칙: 가장 싼 정가 ÷ 5', () => {
       const [key, qty] = w.kind === 'food' ? [`food-${w.food}`, wandererAmount(id)] : [id, 1];
       expect(sellPriceOf(key) * qty, id).toBeLessThan(wandererFirstPrice(id));
     }
-    expect(itemSellPrice('w-calm-deep')).toBe(700);
+    expect(itemSellPrice('w-calm-deep')).toBe(1400);
   });
   it('각인석 · 장비', () => {
     expect(['normal', 'rare', 'epic', 'legendary'].map(engraveSellPrice)).toEqual([5000, 30000, 120000, 600000]);
-    expect((['normal', 'rare', 'epic'] as const).map((grade) => sellGold({ grade }))).toEqual([P.gear.shopPrice / 5, 1500, 3500]);
-    for (const g of ['normal', 'rare', 'epic'] as const) expect(sellGold({ grade: 'legendary' })).toBeGreaterThan(sellGold({ grade: g }));
+    expect((['normal', 'rare', 'epic'] as const).map((grade) => sellGold({ grade }))).toEqual([1000, 12000, 30000]);
+    expect(sellGold({ grade: 'legendary' })).toBe((wandererPrice('w-bp-lg-ouken') + P.smith.craft.gold) / 5); // 105,000 = 설계도 + 제작 골드의 1/5
   });
 });
 
@@ -89,9 +89,38 @@ describe('뽑기 · 제작으로 불릴 수 없다', () => {
     expect(one).toBeLessThanOrEqual(price / 2);
     expect(ten).toBeLessThanOrEqual((price * 10) / 2);
   });
-  it('대장간: 제작 골드보다 만든 장비 판매가가 싸다', () => {
-    expect(sellGold({ grade: 'epic' })).toBeLessThan(P.blueprint.gold);
-    expect(sellGold({ grade: 'legendary' })).toBeLessThan(P.smith.craft.gold);
+  it('대장간: 설계도 값 + 제작 골드보다 만든 장비 판매가가 싸다 (설계도는 우라하라에서만 나오고 1장 소모)', () => {
+    const bps = WANDERER_ITEMS.filter((w) => w.kind === 'blueprint');
+    expect(bps.length).toBeGreaterThan(0);
+    for (const w of bps) {
+      const legend = w.item!.startsWith('bp:legend:');
+      expect(sellGold({ grade: legend ? 'legendary' : 'epic' }), w.id).toBeLessThan(wandererPrice(w.id) + (legend ? P.smith.craft.gold : P.blueprint.gold));
+    }
     for (const [id, r] of Object.entries(P.smith.items)) if (ITEMS.includes(id)) expect(itemSellPrice(id), id).toBeLessThan(r.gold);
+  });
+});
+
+describe('등급이 낮은 물건이 높은 물건보다 비싸지 않다 (사는 값 · 파는 값)', () => {
+  const rising = (l: number[]): void => l.forEach((v, i) => i > 0 && expect(v, JSON.stringify(l)).toBeGreaterThan(l[i - 1]!));
+  it('장비', () => {
+    rising([P.gear.shopPrice, wandererPrice('w-gear-rare-armor-def'), wandererPrice('w-gear-epic-armor-def'), wandererPrice('w-bp-lg-ouken')]);
+    rising((['normal', 'rare', 'epic', 'legendary'] as const).map((grade) => sellGold({ grade })));
+  });
+  it('설계도 · 각인석', () => {
+    rising([wandererPrice('w-bp-armor-def'), wandererPrice('w-bp-lg-ouken')]);
+    rising(['rare', 'epic', 'legend'].map((g) => wandererPrice(`w-engrave-atk-${g}`)));
+    rising(['normal', 'rare', 'epic', 'legendary'].map(engraveSellPrice));
+  });
+  it('음식을 사는 값: 보급 < 일반 < 특식 (파는 곳마다의 값 전부)', () => {
+    const buy = (t: string): number[] => FOOD_IDS.filter((f) => f !== 'tutorial' && foodTypeOf(f) === t).flatMap((f) => listPrices(`food-${f}`));
+    expect(Math.max(...buy('cheap'))).toBeLessThan(Math.min(...buy('normal')));
+    expect(Math.max(...buy('normal'))).toBeLessThan(Math.min(...buy('special')));
+  });
+  it('회복약: 소형 < 중형 < 대형 < 치료제', () => rising(['heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion'].map(itemSellPrice)));
+  it('같은 물건은 상점 표와 우라하라 값이 같다', () => {
+    for (const w of WANDERER_ITEMS) if (w.item && ITEMS.includes(w.item)) expect(new Set(listPrices(w.item)).size, w.id).toBe(1);
+    expect([P.evItems.resets['ev-reset-1']!.price, P.evItems.resets['ev-reset-10']!.price, BALANCE.shop.goldPrices['training-ticket']]).toEqual(['w-ev-reset-1', 'w-ev-reset-10', 'w-training-ticket'].map(wandererPrice));
+    const t = P.specialDungeon.tickets;
+    expect([t.daily.price, t.boss.price, t.raid.price]).toEqual(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice));
   });
 });

@@ -1,6 +1,8 @@
 // 펫·장비·대장간·무기·설계도 (GDD 9·10절)
 // 임시값(provisional): 여기 값은 확정이 아니다. BALANCE.provisional.<키> 로 읽는다 — 키를 더하면 ../balance.ts 목록에도 한 줄 더한다.
 
+import { patchTree } from '../patch/runtime';
+
 export const ITEMS = {
   /** 펫 (GDD 90장, C.144 마스터 초안 provisional — 이름·수치 모두 가칭). 1마리만 데리고 다닌다.
    *  효과 = 1단계 값 × (1 + affinityStep × (친밀도 − 1)) → 5단계 2배. 친밀도 = 데리고 다닌 원정 바퀴(대기 모드 바퀴 포함) 누계가 affinityLaps 에 닿을 때마다 +1.
@@ -84,10 +86,11 @@ export const ITEMS = {
     } as Record<string, Record<string, Record<string, readonly [number, number]>>>,
     //  장신구 = 일반·영웅·전설 (레어 없음 — 사용자 2026-12-05 "아니, 일반, 영웅, 전설로 가자. 일반은 진짜 일반, 영웅은 우라하라 상점이나 특수한 방식으로만, 전설은 제작만 가능하게").
     //  옵션 1줄(accLines[옵션][일반·영웅] = [최소, 최대]): stat = 능력치 하나(체력·힘·지능·방어·정신력) · allStat = 다섯 능력치 각각 · elem = 그 속성 피해 ·
-    //  allElem = 모든 속성 피해 · block = 장착한 블록 등장 확률 +%p(무기 코등이와 같은 칸 equippedBlockShareBonus — 하한 blockPool.basicShareFloor) · crit = 치명 확률. 옵션은 고르게 무작위(능력치 5 + 올스탯 + 속성 8 + 올속성 + 블록 + 치명)
+    //  allElem = 모든 속성 피해 · block = 메인 블록 등장 확률 +%p(무기 코등이와 같은 칸 mainBlockShareBonus — 상한 blockPool.mainShareMax) · crit = 치명 확률 · motion = 블록 몸동작 길이 −. 옵션은 고르게 무작위(능력치 5 + 올스탯 + 속성 8 + 올속성 + 블록 + 치명 + 모션)
     accLines: {
       stat: [[0.07, 0.09], [0.12, 0.16]], allStat: [[0.021, 0.029], [0.038, 0.052]], elem: [[0.04, 0.06], [0.08, 0.1]], allElem: [[0.017, 0.023], [0.034, 0.046]],
       block: [[0.017, 0.023], [0.034, 0.046]], crit: [[0.01, 0.02], [0.025, 0.035]],
+      motion: [[0.02, 0.03], [0.05, 0.07]], // 블록 모션 시간 − (C.977, 사용자 2026-12-24 "장신구중에 모션 시간 감소 옵션도 추가하자")
     } as Record<string, readonly (readonly [number, number])[]>,
     /** 전설 공통 효과 3줄 (GDD 9-1 v6.425, 사용자 2026-12-07 "고유 효과는 그대로 갖고있고, 나머지 공통 효과를 3개 해서 그거 각각 변환, 세공, 강화할 수 잇게"):
      *  줄 = 효과 종류(방어구 풀 체력·방어·정신력·회피·받는 피해 − / 장신구 풀 = 장신구 옵션 전부) + 기본 수치. 기본 수치 = [최소, 최대] 안의 세공 굴림 q(0~1) 자리 (범위 = 사용자 2026-12-22 확정표, 올스탯·올속성·블록·받는 피해는 옛 범위 그대로).
@@ -95,11 +98,13 @@ export const ITEMS = {
     legendOpts: {
       count: 3,
       armor: { hp: [0.09, 0.21], def: [0.06, 0.14], spr: [0.06, 0.14], dodge: [0.02, 0.04], taken: [0.018, 0.042] } as Record<string, readonly [number, number]>,
-      accessory: { stat: [0.08, 0.2], allStat: [0.027, 0.063], elem: [0.05, 0.13], allElem: [0.024, 0.056], block: [0.024, 0.056], crit: [0.02, 0.04] } as Record<string, readonly [number, number]>,
+      accessory: { stat: [0.08, 0.2], allStat: [0.027, 0.063], elem: [0.05, 0.13], allElem: [0.024, 0.056], block: [0.024, 0.056], crit: [0.02, 0.04], motion: [0.04, 0.1] } as Record<string, readonly [number, number]>,
       cuts: [0.4, 0.7, 0.9] as readonly number[],
       maxUp: 10,
       upStep: 0.05,
     },
+    /** 장비 '모션 시간 −' 합 상한 (C.977, provisional) */
+    motionCap: 0.3,
     /** 장비 회피 합 상한 (+10%p — 초월자 기본 회피 10% 보다 크지 않게) */
     dodgeCap: 0.1,
     /** 강화 = 전설만 (GDD 9-1 "강화는 전설등급만") — 가방 상세 창, +1~+maxPlus(C.663 +10), 비용 = 골드 enhanceCost × 다음 단계 + 그 장비 재료 종류마다 smith.enhanceMats[다음 단계 − 1]개. 단계마다 모든 옵션 × (1 + plusStep × 단계) */
@@ -115,9 +120,9 @@ export const ITEMS = {
       elite: { normal: 55, rare: 32, epic: 13, legendary: 0 },
       boss: { normal: 25, rare: 40, epic: 35, legendary: 0 },
     } as Record<string, Record<string, number>>,
-    shopPrice: 30000,
-    /** 전설 판매가 (파는 곳이 없어 표로, provisional) = (전설 설계도 37,500 + 제작 25,000) × 1/5. 나머지 등급 = 파는 곳의 값 × 1/5 (engine/sellPrice.ts gearSellPrice) */
-    sellLegendary: 12500,
+    shopPrice: 5000, // 30000 → 5000 (사용자 확정 2026-12-24 "상점 노말장비 5천원")
+    /** 전설 판매가 (파는 곳이 없어 표로, provisional) = (전설 설계도 500,000 + 제작 25,000) × 1/5. 나머지 등급 = 파는 곳의 값 × 1/5 (engine/sellPrice.ts gearSellPrice) */
+    sellLegendary: 105000,
     cap: 1000, // 40 → 1000 (사용자 2026-12-22 "가방 칸 한 1000개로 늘려")
     /** balance:check '그 단계 평균 장비' 참고 줄 (C.657): 레어 양방 방어구 + 일반 장신구 정신력·치명·방어 (강화 없음 — 장신구는 드롭·상점에서 일반만) */
     refLoadout: { grade: 'rare', accGrade: 'normal', armor: 'both', acc: ['spr', 'crit', 'def'] as readonly string[] },
@@ -171,8 +176,8 @@ export const ITEMS = {
     maxLevel: 100,
     // C.649 (GDD 9-1 v6.376 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional, 기준 +10 = 장비 한 칸 이하):
     //  speedPerLevel = 손잡이 공격속도·블록속도 각각 round(기준 능력치 97.5 × 0.006 × 단계) → +10 = 6·6(합 12 = 전설 신발 공격속도 줄 12 한 줄) — 노력치 밖 몫(0.3초·1초 끝, GDD 7절)
-    //  blockSharePerLevel = 코등이 장착 블록 등장 확률(기본 공격 블록 몫 → 장착 블록 몫, %p — 사용자 2026-12-05 "장착한 블록 확률 증가 … 코등이도 효과 이거로") → +10 = 10%p
-    //   (3칸 몸 기본 몫 15% → 5% = blockPool.basicShareFloor, 장착 블록 몫 85% → 95% ≈ 블록 수 +12% — 장신구 한 칸 수준) · damagePerLevel = 칼날 내 피해(물리·특수) → +10 = +10% = 출정품 '용기' 한 칸(power 0.1)
+    //  blockSharePerLevel = 코등이 장착 블록 등장 확률(다른 칸 몫 → 메인 블록 몫, %p — 사용자 2026-12-05 "장착한 블록 확률 증가 … 코등이도 효과 이거로") → +10 = 10%p
+    //   (옛 규칙의 측정: 장착 블록 몫 85% → 95% ≈ 블록 수 +12% — 장신구 한 칸 수준) · damagePerLevel = 칼날 내 피해(물리·특수) → +10 = +10% = 출정품 '용기' 한 칸(power 0.1)
     speedPerLevel: 0.0006,
     blockSharePerLevel: 0.001,
     damagePerLevel: 0.001,
@@ -195,3 +200,5 @@ export const ITEMS = {
     engraveDrop: { normal: 0, elite: 0.08, boss: 0.25 } as Record<'normal' | 'elite' | 'boss', number>,
   },
 } as const;
+
+patchTree('balance/items', ITEMS); // 툴에서 고친 값(config/patch/patch.json)을 얹는다 — 맨 끝에 둔다 (C.976, GDD 17-5)

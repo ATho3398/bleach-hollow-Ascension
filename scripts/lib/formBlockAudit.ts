@@ -1,7 +1,7 @@
 // 진화체 고유 블록 전체 검수 (C.874, GDD 8-7 — 사용자 2026-12-15 "노멀 조 진화체로 진화하면 노멀 조 블록이 진화체블록이 되야하는데, 그냥 별개의 노멀 조 블록 2개가 됨 … 전체검수 ㄱㄱ").
 // 모든 진화체 × 종족에 대해 진화 전후 블록(칸·가방·전투 출현표)을 뽑아 '바뀌어야 하는 블록이 하나로 바뀌는가 · 중복·누락·남는 블록이 없는가'를 본다.
 // scripts/form-block-audit.ts 가 표로 찍고, tests/c874-form-block-audit.test.ts 가 문제 0 을 지킨다(새 진화체·새 블록이 들어와도 잡히게 데이터에서 목록을 만든다).
-import { buildCombatParams, cloneBuild, gainTrait, heldBlockIds, isBasicBlockTrait, newBuild, type BuildState } from '../../src/engine/absorb';
+import { buildCombatParams, cloneBuild, gainTrait, heldBlockIds, isBasicBlockTrait, isFull, newBuild, type BuildState } from '../../src/engine/absorb';
 import { createCombat, isFormBlockUse, spawnTableOf } from '../../src/engine/combat';
 import { ENEMIES } from '../../src/data/enemies';
 import { FORM_TABLE } from '../../src/data/evolution';
@@ -83,7 +83,7 @@ export function auditFormBlock(form: FormDef, factionId: string): FormBlockAudit
   // ① 가진 몸: 흡수 블록 전부 보유, 칸은 메인 블록이 아닌 블록으로 가득(메인 블록은 가방에)
   const have = newBuild();
   have.slots = Array.from({ length: slots }, () => null);
-  for (const id of ABSORB_BLOCKS.filter((x) => x !== main)) gainTrait(have, id, have.slots.includes(null) ? undefined : 'owned');
+  for (const id of ABSORB_BLOCKS.filter((x) => x !== main)) gainTrait(have, id, isFull(have) ? 'owned' : undefined);
   if (main && ABSORB_BLOCKS.includes(main)) gainTrait(have, main, 'owned');
   const haveBefore = cloneBuild(have);
   const r1 = syncFormMain(have, form.id, factionId);

@@ -20,12 +20,15 @@ import { bagIconId } from '../ui/bha/lootGrid';
 import { itemArtKey } from '../ui/bha/itemArt';
 import { sortieIcon } from '../ui/sortieView';
 import { artStem } from '../data/art/files';
+import { TOWER_FLOOR_ART, towerFloorKey, towerFloorProvisional } from '../data/art/towerArt';
+import { TOWER_FLOORS, towerFloorKind } from '../engine/tower';
+import { ART_CANVAS } from './png';
 
 /** 목록 분류 (가방 소모품 하위 탭 순서 → 장비 → 재료) */
-export type StudioGroup = 'food' | 'medicine' | 'battle' | 'sortie' | 'engrave' | 'etc' | 'ticket' | 'gear' | 'material';
+export type StudioGroup = 'food' | 'medicine' | 'battle' | 'sortie' | 'engrave' | 'etc' | 'ticket' | 'gear' | 'material' | 'tower';
 export const STUDIO_GROUPS: readonly [StudioGroup, string][] = [
   ['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', '출정품'], ['engrave', '각인'], ['etc', '기타'], ['ticket', '입장권'],
-  ['gear', '장비'], ['material', '재료'],
+  ['gear', '장비'], ['material', '재료'], ['tower', '탑 층'],
 ];
 
 export interface StudioItem {
@@ -42,6 +45,8 @@ export interface StudioItem {
   iconId?: string;
   /** 한 줄 설명 (묶음 그림 등) */
   note?: string;
+  /** 그림 규격이 아이템(64×64)과 다르면 그 크기 */
+  canvas?: { w: number; h: number };
 }
 
 /** 종족마다 다른 이름이면 ' / ' 로 잇는다 */
@@ -88,6 +93,11 @@ export function studioCatalog(): StudioItem[] {
   for (const t of ARMOR_TYPES) gear(`gear-armor-${t}`, ARMOR_ITEM_NAMES[t] ?? `${ARMOR_TYPE_NAMES[t]} 방어구`, 'armor', `노말~영웅 ${ARMOR_TYPE_NAMES[t]} 방어구`);
   for (const k of ['armor', 'accessory'] as const) if (isGearItemKind(k)) gear(`gear-${k}`, `${GEAR_KIND_LABEL[k]} 기본`, k, '노말~영웅 — 따로 그림이 없는 것 모두');
   for (const m of MATERIALS) out.push(make(m.id, m.name, 'material', itemArtKey(m.id), m.icon));
+  // 도전의 탑 층 그림 (GDD 6-16): 스크립트가 만든 임시 그림(webp) → 여기서 올리면 png 로 바뀌고 '임시' 표시가 사라진다
+  for (let n = 1; n <= TOWER_FLOORS; n++) {
+    const kind = { normal: '', elite: ' · 강적', boss: n === TOWER_FLOORS ? ' · 꼭대기' : ' · 보스' }[towerFloorKind(n)];
+    out.push(make(`tower-floor-${n}`, `탑 ${n}층${kind}`, 'tower', towerFloorKey(n), 'i-flag-win', { canvas: TOWER_FLOOR_ART, note: `${towerFloorProvisional(n) ? '임시 그림 · ' : ''}위아래 층과 이어 붙는다` }));
+  }
   // 같은 그림 키가 둘이면(데이터 겹침) 앞의 것만
   const seen = new Set<string>();
   return out.filter((x) => (seen.has(x.artKey) ? false : (seen.add(x.artKey), true)));
@@ -99,6 +109,9 @@ export function matchItem(it: Pick<StudioItem, 'id' | 'name' | 'stem'>, q: strin
   if (!k) return true;
   return [it.id, it.name, it.stem].some((s) => s.replace(/\s+/g, '').toLowerCase().includes(k));
 }
+
+/** 이 물건의 그림 규격 (도트 칸) */
+export const canvasOf = (it: Pick<StudioItem, 'canvas'>): { w: number; h: number } => it.canvas ?? { w: ART_CANVAS, h: ART_CANVAS };
 
 /** 지금 그림 파일 (webp 우선 — 게임 findArtFile 과 같은 순서). 없으면 null */
 export function currentFile(stem: string, files: readonly string[]): string | null {

@@ -1,6 +1,8 @@
 // 테스트 모드 화면 쪽 (GDD 38장, C.88): 켜기·끄기, 화면 위 "테스트" 띠, 설정 [정보]의 버전 줄(7번 누르면 켜짐), 다마고치 키링 1초 안 3번(GDD 109장 7, C.181), 속도 배율.
 // 엔진 쪽(세이브 분리·전체 해금·값 넣기)은 src/engine/testMode.ts, 테스트 패널 화면은 testModePanel.ts.
 import { countKeyringTap, countTap, loadTestConfig, resolveTestMode, saveTestConfig, setTestFlag, TEST_SPEEDS, TEST_TAPS, type TestConfig, type TestSpeed } from '../engine/testMode';
+import { patchCount } from '../config/patch/runtime';
+import { endPatchTry, patchTryOn } from '../config/patch/tryout';
 import { versionLabel } from '../version';
 import { DEFAULT_WEAPON_LOOK, resolveWeaponLook, type WeaponLook } from '../engine/weaponLook';
 import { button, el } from './bha/dom';
@@ -19,7 +21,8 @@ const local = (): Storage | null => {
 
 /** 앱 시작 때 한 번: 주소(?test=1/0)·기기 표시로 켜졌는지 정하고, 켜졌으면 띠를 단다 */
 export function initTestMode(): boolean {
-  active = resolveTestMode(location.search, local());
+  // 패치 툴 [내 게임에서 해보기] 탭 (C.976, GDD 17-5): 늘 테스트 세이브 칸 — 기기의 테스트 모드 표시는 남기지 않아 평소 게임은 그대로다
+  active = patchTryOn() || resolveTestMode(location.search, local());
   if (active) {
     cfg = loadTestConfig(local());
     mountBand();
@@ -44,12 +47,21 @@ export function setTestWeaponLook(look: WeaponLook): void {
   saveTestConfig(local(), cfg);
 }
 
-/** 화면 위 가장자리 작은 띠 (늘 보임, 누를 수 없음) */
+/** 화면 위 가장자리 작은 띠 (늘 보임, 누를 수 없음 — 해보기 탭만 [끄기]) */
 function mountBand(): void {
   if (document.querySelector('.bha-testband')) return;
   const band = el('div', 'bha-testband', '테스트');
   band.setAttribute('role', 'status');
   band.setAttribute('aria-label', '테스트 모드 — 따로 된 테스트 세이브를 쓰는 중');
+  if (patchTryOn()) {
+    band.classList.add('is-try');
+    band.textContent = `툴에서 고친 값 ${patchCount}개 적용 중`;
+    band.setAttribute('aria-label', '패치 툴에서 고친 값으로 해보는 중 — 따로 된 테스트 세이브를 쓴다');
+    const off = el('button', 'bha-testband__off', '끄기');
+    off.type = 'button';
+    off.onclick = endPatchTry;
+    band.append(off);
+  }
   document.body.append(band);
 }
 
@@ -67,6 +79,7 @@ export function enableTestMode(): void {
 }
 
 export function disableTestMode(): void {
+  if (patchTryOn()) return endPatchTry(); // 해보기 탭의 [테스트 모드 끄기] = 해보기 끄기
   setTestFlag(local(), false);
   reloadWithout();
 }

@@ -82,10 +82,10 @@ describe('C.864 자동 진행 종료 조건 (C.880 — 우라하라 칩·세이�
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
     expect('autoRunStop' in m).toBe(false);
   });
-  it('설정 칸·설정 창에 종료 조건 칩 없음 · 결과 화면 자동 줄', () => {
+  it('설정 창에 종료 조건 칩 없음 · 결과 화면 자동 줄', () => {
     const v = src('ui/autoAbsorbView.ts');
     expect(v).not.toContain("chipGroup('종료 조건'");
-    expect(v).toContain('box.append(head, elGroup, stGroup);');
+    expect(v).toContain('content: [blockLine, elGroup, famGroup, stGroup]');
     expect(src('ui/resultView.ts')).toContain("line.append(icon('i-pause', 'sm'), ` 자동 진행 종료 — ${stop}`);");
   });
 });

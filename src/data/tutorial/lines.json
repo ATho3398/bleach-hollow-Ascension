@@ -215,7 +215,7 @@
     {
       "id": "first-absorb.mode-both.body",
       "when": "첫 모험 · 첫 흡수 화면 · 2/6장 본문",
-      "text": "블록도 얻고 능력치도 얻어유!"
+      "text": "블록도 얻고 능력치도 얻어유!\n얻은 블록은 흐린 노멀 블록 자리에 들어가서 그 블록 대신 나와유."
     },
     {
       "id": "first-absorb.mode-trait.title",

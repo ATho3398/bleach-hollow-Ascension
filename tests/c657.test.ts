@@ -20,8 +20,8 @@ describe('데이터·규칙', () => {
     expect(GEAR_SPECIALS.map((s) => s.effect)).toEqual(['family', 'family', 'family', 'elite', 'critDamage', 'shield']);
     expect(read('src/data/gear/gear.json')).not.toMatch(/"shoes"|방패 부적|폭발석/);
   });
-  it('장신구 옵션 = 능력치 5 · 올스탯 · 속성 피해(노멀 + 원소) · 올속성 · 장착 블록 등장 · 치명 — 속도는 없음', () => {
-    expect(ACC_OPTIONS).toEqual(['hp', 'atk', 'int', 'def', 'spr', 'allStat', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`), 'allElem', 'block', 'crit']);
+  it('장신구 옵션 = 능력치 5 · 올스탯 · 속성 피해(노멀 + 원소) · 올속성 · 장착 블록 등장 · 치명 · 모션 시간 — 속도는 없음', () => {
+    expect(ACC_OPTIONS).toEqual(['hp', 'atk', 'int', 'def', 'spr', 'allStat', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`), 'allElem', 'block', 'crit', 'motion']);
     expect(GEAR_ELEMENT_IDS).toEqual(['normal', 'water', 'fire', 'earth', 'thunder', 'blood', 'poison', 'kyo']); // 8종 (v6.395 혈·독·허무 칸 추가)
     expect(ACC_OPTIONS).not.toContain('aspd');
     expect(accLines('block', 'normal')).toEqual({ block: 0.02 });
@@ -80,7 +80,7 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
     return s as unknown as SaveData;
   };
   it('형식 113, 변환 단계가 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(156) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113 — 이 변환 112 → 113 은 그대로)
+    expect(SAVE_FORMAT_VERSION).toBe(157) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113 — 이 변환 112 → 113 은 그대로)
     expect(typeof SAVE_MIGRATIONS[112]).toBe('function');
   });
   it('신발 = 판매가 골드(+ 강화 골드)로 지움 · 노말~영웅 강화 환급·단계 0·줄 다시 · 전설 유지·강화 유지 · 옛 전설 신발 → 회피형 방어구 · 비염각 = 판매가', () => {
@@ -113,7 +113,7 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
   it('migrateSave 로 열면 변환되고 같은 세이브는 같은 결과', () => {
     const m1 = migrateSave(JSON.parse(JSON.stringify(old())))!;
     const m2 = migrateSave(JSON.parse(JSON.stringify(old())))!;
-    expect(m1.meta.format).toBe(156); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113)
+    expect(m1.meta.format).toBe(157); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113)
     expect(m1.shared.gear.items).toEqual(m2.shared.gear.items);
     expect(m1.shared.gear.items.every((i) => i.kind === 'armor' || i.kind === 'accessory')).toBe(true);
     expect(m1.shared.gear.items.filter((i) => i.grade !== 'legendary').every((i) => i.plus === 0)).toBe(true);

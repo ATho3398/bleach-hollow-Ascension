@@ -13,7 +13,7 @@
 | 처음 화면·세이브 슬롯·종족·이름·설정 열기 | `title.ts` |
 | 방·온천·시장·월드맵 | `home.ts` |
 | 붕옥·융합·수련·환생·출발 전 확인 | `growth.ts` |
-| 챕터 맵·모험 배치·무한 모험 | `adventure.ts` |
+| 모험 카드 2장·챕터 맵·모험 배치·무한 모험 | `adventure.ts` (화면 = `src/ui/adventureHubView.ts` 카드 · `chapterMapView.ts` 챕터 맵 · `departWindow.ts` 출발 창 틀·무한 모험 창 · 카드 부품 `src/ui/bha/hubCard.ts`) |
 | 탑·요일던전·보스전·레이드 | `special.ts` |
 | 첫 모험·이어 하기·모험 중 전투 열기 | `battle.ts` |
 | 모험 걷기 열기·진화 연출·결산 | `expedition.ts` |
@@ -147,7 +147,7 @@
 | 해방 게이지·키트 상태 만들기·해방 끝내기 | `gauge.ts` | newKitState · addGauge · kitSwapTray · endLiberation |
 | 타격 반영 — 적·나 체력 깎기, 상태 이상, 가시·펫 막기, 날아가는 타격(strike) | `hits.ts` | strike · landDueHits · dealDamage · takeDamage |
 | 초월자 키트 — 해방 시작·끝, 숙련, 키트 블록 사용 | `kit.ts` | useKitBlock · liberate · kitBasicShot · kitAfterBasic |
-| 블록 몸동작 길이·타격 시각 계산 | `motion.ts` | blockMotionTarget · blockMotionOf · fitMotion · motionSpecOf |
+| 블록 몸동작 길이·타격 시각 계산 (장비 '모션 시간 −' 포함) | `motion.ts` | blockMotionTarget · blockMotionOf · fitMotion · motionSpecOf |
 | 전투에 넣는 값의 구조 — CombatParams·블록·키트·자세·몸동작·패시브 타입 | `paramTypes.ts` | CombatParams · CombatSkill · CombatKit · AbilityEffects |
 | 전투 파라미터 기본값 defaultCombatParams | `params.ts` | defaultCombatParams |
 | 블록 생성표 — 어떤 블록이 몇 초마다 나오나, 뽑기 | `pool.ts` | isFormBlockUse · physBodyOn · basicSources · blockSources |
@@ -160,6 +160,10 @@
 | 한 틱 진행 — advanceTick·step·replayCombat | `step.ts` | step · replayCombat |
 | 입력 처리 중 틱 보정(타격·몸동작 시각을 한 틱 뒤로) — step 이 켜고 끈다 | `tickLead.ts` | inputTickLead · setInputTickLead |
 | 블록·막기·아이템·장비 사용과 몸동작 예약, 입력 처리 | `useBlock.ts` | advanceBlockMotion · blockMotionBusy · chargeButtons · applyInput |
+
+## 패치 툴 — `src/tools/` · `src/config/patch/` (GDD 17-5)
+
+사용자가 툴로 고친 값 = `src/config/patch/patch.json`(같은 항목이면 코드 기본값을 이긴다). 파일 안내·탭 더하는 법은 `docs/tools/patch-tool.md`.
 
 ## 밸런스 수치 — `src/config/balance/` (입구 `src/config/balance.ts`)
 
@@ -204,3 +208,14 @@
 | 구간 variants · boss1 — 타일 변형, 1단계 보스전 | `variants.ts` | runVariants · runBoss1 |
 
 스토리 난이도를 다시 맞출 때(GDD 6-8·7-16): `scripts/story-sweep.ts`(bodies = 봇 키우기, sweep = 승률 표) → `scripts/story-fit.ts`(A 맞춤) → `scripts/power-truth.ts`(전투력 식이 실제 세기와 맞나 — 식을 고치면 권장 표도 다시) → `scripts/story-rec.ts`(권장 전투력 표) → `scripts/content-sweep.ts`(다른 콘텐츠 표·맞춤) → `scripts/combo-sweep.ts`(전설·칭호·특성 하나씩, `--only=set` = 전설 4칸을 다 갖춘 조합). 몸 가정은 `scripts/lib/storyBodies.ts`·`storyChain.ts` PROGRESS, 다른 콘텐츠 몸은 `scripts/lib/contentChain.ts`. 진화체끼리 비교는 `scripts/form-sweep.ts`(같은 몸에 진화체만 바꿔 끼움 — `scripts/lib/formSwap.ts`).
+
+## 특수던전·진급 시험·탑 화면 (C.975)
+
+| 고칠 것 | 파일 |
+|---|---|
+| 왼쪽 블록 목록 + 오른쪽 상세창 공용 부품 | `src/ui/bha/stagePage.ts` (모양 = `story.css` `.bha-sdg__*`) |
+| 요일던전·보스전·토벌전 | `src/ui/specialDungeonView.ts` |
+| 진급 시험·번호 쟁탈전 · 보유자 임시 그림 | `src/ui/rankView.ts` · `src/data/ranks/look.ts` |
+| 탑 화면(왼쪽 구간·오른쪽 층 상세) · 가운데 탑 그림과 BGA | `src/ui/towerView.ts` · `src/ui/bha/towerScene.ts` |
+| 탑 층 그림·BGA 파일 찾기, 구간별 임시 하늘 | `src/data/art/towerArt.ts` · `src/data/art/tower.json` |
+| 탑 층 임시 그림 만들기 | `scripts/art/tower-floors.py` |
