@@ -135,9 +135,15 @@ const DEFINE = {
 
 // 패치 툴 (C.976 · C.978, GDD 17-5): `vite build --mode tools` 로 게임 빌드 뒤에 따로 — tools/index.html → dist/tools/.
 // 게임 덩어리(나눔·CSS 순서)와 서비스 워커 미리 캐시(게임 빌드 closeBundle 이 먼저 쓴다)에 섞이지 않는다
+/** 툴은 한 칸 아래(tools/)에 있어 게임 그림 주소(BASE_URL + 'art/…')의 앞을 '../' 로 바꾼다 */
+const toolBasePlugin = {
+  name: 'bha-tool-base',
+  enforce: 'pre' as const,
+  transform: (code: string, id: string) => (/\/src\/.*\.ts$/.test(id) && code.includes('BASE_URL') ? code.replace(/\(import\.meta as [^)]*\)\.env\?\.BASE_URL \?\? '\/'/g, "'../'") : null),
+};
 const TOOLS_CONFIG = {
   base: './',
-  plugins: [patchDataPlugin()],
+  plugins: [toolBasePlugin, patchDataPlugin()],
   // 배치 탭이 게임 화면을 그대로 그린다 — 게임 빌드와 같은 선택자 변환
   css: { postcss: { plugins: [splitIsListsPlugin()] } },
   define: DEFINE,

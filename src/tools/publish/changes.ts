@@ -41,7 +41,10 @@ export function drawChanges(changes: HTMLElement, ctx: ToolCtx, draw: () => void
     const name = at ? `${at.item.name} — ${[at.field.head, at.field.name].filter(Boolean).join(' · ')}` : '게임에서 없어진 칸';
     const a = button({ label: name, variant: 'ghost', size: 'small', onClick: () => at && ctx.go('values', at.item.id) });
     li.append(a, el('span', 'bha-pt-vals', `${say(d.from?.v ?? base)} → ${say(d.to?.v ?? base)}${d.to ? '' : ' (기본값)'}`));
-    if (!at) li.append(button({ label: '줄 지우기', size: 'small', onClick: () => { draft.revert([d.path]); draw(); } }));
+    if (at) {
+      // 게임에 지금 들어가 있는 값으로 (툴로 예전에 고친 값이면 그 값)
+      li.append(button({ label: '버리기', size: 'small', onClick: () => { if (d.from) draft.set(at.field.paths, d.from.v); else draft.revert(at.field.paths); draw(); } }));
+    } else li.append(button({ label: '줄 지우기', size: 'small', onClick: () => { draft.revert([d.path]); draw(); } }));
     list.append(li);
   }
   const line = (name: string, what: string, tab: string, item: string, drop: () => void): void => {

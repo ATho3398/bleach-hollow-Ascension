@@ -4,7 +4,7 @@ import type { FoodId } from '../../engine/faction';
 import { iconArt, imageArt } from '../../ui/bha/itemUi';
 import { iconImage, el } from '../../ui/bha/dom';
 import { foodArt, itemArtOr } from '../../ui/bha/lootGrid';
-import { fixArt, ROOT } from '../shared/root';
+import { ROOT } from '../shared/root';
 import type { ArtRef } from './catalog';
 
 const known = (id: string): boolean => !!document.getElementById(id) || !!iconImage(id)?.src;
@@ -24,5 +24,5 @@ export function artOf(a: ArtRef): HTMLElement {
     box.append(iconArt('i-basic'));
   }
   for (const img of box.querySelectorAll('img')) img.loading = 'lazy';
-  return fixArt(box);
+  return box;
 }

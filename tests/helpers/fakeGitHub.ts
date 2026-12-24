@@ -66,11 +66,23 @@ export function fakeGitHub(init: Record<string, string | Uint8Array>, opt: { sta
       files = at[head]!;
       return res(200, {});
     }
+    if (m === 'GET' && path === '/commits') {
+      const p = u.searchParams.get('path')!;
+      return res(200, Object.entries(commits).filter(([, c]) => c.entries.some((e) => e.path === p || e.path.startsWith(`${p}/`))).reverse().map(([sha]) => ({ sha, html_url: `https://github.com/x/commit/${sha}`, commit: { message: messages[sha], committer: { date: '2026-12-24T09:00:00Z' } } })));
+    }
     if (m === 'GET' && path === '/actions/runs') {
       const r = opt.runs?.[Math.min(polls++, (opt.runs?.length ?? 1) - 1)];
       return res(200, { workflow_runs: r ? [{ id: 1, ...r, html_url: 'u', event: 'push' }] : [] });
     }
     return res(404, {});
   };
-  return { f, calls, commits, messages, head: () => head, text: (p: string) => (files[p] ? blobs.get(files[p]!)!.toString('utf8') : null), sha: (p: string) => files[p], files: () => Object.keys(files) };
+  /** 사람이 GitHub 화면에서 파일을 고쳐 커밋한 것처럼 */
+  const edit = (p: string, text: string): void => {
+    files = { ...files, [p]: put(text) };
+    head = `c${++n}`;
+    at[head] = files;
+    messages[head] = `Update ${p}`;
+    commits[head] = { files, entries: [{ path: p, sha: files[p]! }] };
+  };
+  return { f, calls, edit, commits, messages, head: () => head, text: (p: string) => (files[p] ? blobs.get(files[p]!)!.toString('utf8') : null), sha: (p: string) => files[p], files: () => Object.keys(files) };
 }

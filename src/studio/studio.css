@@ -29,8 +29,8 @@
 /* 올리기 칸 */
 .bha-studio-drop { display: flex; align-items: center; justify-content: center; gap: var(--bha-sp-4); min-height: calc(var(--bha-sp-10) + var(--bha-sp-6)); padding: var(--bha-sp-5); border-radius: var(--bha-r-md); border: 1px dashed var(--bha-line-2); color: var(--bha-text-2); cursor: pointer; text-align: center; }
 .bha-studio-drop.is-over { border-color: var(--bha-accent-hi); background: var(--bha-accent-soft); }
-/* 물건 창 */
-.bha-studio-layer { position: fixed; inset: 0; z-index: var(--bha-z-overlay); display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: var(--bha-sp-6); background: var(--bha-scrim); }
+/* 물건 창: 탭 안에만 — 위 막대([되돌리기]·탭)는 계속 눌린다 */
+.bha-studio-layer { position: absolute; inset: 0; z-index: var(--bha-z-overlay); display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: var(--bha-sp-6); background: var(--bha-scrim); }
 .bha-studio-win { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: var(--bha-sp-4); padding: var(--bha-sp-6); border-radius: var(--bha-r-lg); background: var(--bha-bg-1); box-shadow: inset 0 0 0 1px var(--bha-line-2); }
 .bha-studio-win__head { display: flex; align-items: center; gap: var(--bha-sp-4); flex-wrap: wrap; }
 .bha-studio-hist { display: flex; flex-direction: column; gap: var(--bha-sp-3); }
