@@ -13,7 +13,7 @@ export const ECONOMY = {
     prices: { 'food-tutorial': 1, 'food-orihime': 1200 } as Record<string, number>,
     engrave: { normal: 5000 } as Record<string, number>, // 노말 각인석은 뽑기로만 나온다 (강화해도 등급 값 그대로)
     jadeToGold: 10,
-    confirmAt: 1000, // 100 → 1000: 상점 물건 판매가가 10배가 된 만큼 (provisional)
+    confirmAt: 1001, // 1000 → 1001: 노말 장비 1개(1,000)는 바로 팔린다 (C.977, provisional)
   },
   // ── 먹이 = 전리품 (GDD 23-1, 수치 provisional): 먹이 5종 개수제, 슬롯 공유 자원 ──
   food: {
