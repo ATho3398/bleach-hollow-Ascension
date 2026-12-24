@@ -50,7 +50,7 @@
 | 글 찾기 · 흐름 따라가기 | `scripts/patch/uiText/scan.ts` · `flow.ts` (결과는 `node_modules/.cache/bha-ui-text.json`, 약 15초) |
 | 빌드 플러그인 | `scripts/patch/uiText/plugin.ts` — bake(게임) · live(해보기 게임) · list(툴 목록) · mark(점검) |
 | 이름표·자리표·글 검사 | `src/config/patch/uiTextCore.ts` |
-| 해보기 게임에서만 도는 것 | `src/config/patch/uiText.ts` · `src/ui/textPick.ts`(글 고치기) · `src/ui/bha/textPick.css` |
+| 해보기 게임에서만 도는 것 | `src/config/patch/uiText.ts` · `src/ui/textPick.ts`(글 고치기) · `src/tools/textPick.css` |
 | 툴 목록·화면 묶음 · 카드 | `src/tools/values/uiTexts.ts`(`SCREENS`) · `uiCard.ts` |
 
 - 이름표 = `text/<파일>#<원래 글>`(같은 파일에 같은 글이 또 있으면 `/2`, `/3`). 줄 번호가 없어 다른 줄이 바뀌어도 안 풀린다.

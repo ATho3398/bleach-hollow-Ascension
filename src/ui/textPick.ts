@@ -1,6 +1,6 @@
 // 글 고치기 (C.979, GDD 17-5): 해보기용 게임(try.html)에만 들어간다 — 빌드 플러그인이 main.ts 끝에 붙인다. 평소 게임에는 이 파일도 이 CSS 도 없다.
 // 띠의 [글 고치기]를 켜고 화면 글자를 누르면, 그 글이 적힌 코드 자리(또는 데이터 칸)를 찾아 고칠 칸을 띄운다. 켠 동안은 누름이 게임으로 가지 않는다.
-import './bha/textPick.css';
+import '../tools/textPick.css';
 import { parsePatch, pathOf, printPatch, readAt, splitPath, walkTree, writeAt, type PatchEntry } from '../config/patch/core';
 import { PATCH_TREES } from '../config/patch/runtime';
 import { readTryDoc, TRY_DOC_KEY, TRY_INBOX_KEY } from '../config/patch/tryout';
