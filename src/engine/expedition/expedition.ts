@@ -277,6 +277,8 @@ export interface ExpeditionState extends RiskState {
   build: BuildState;
   /** 이번 바퀴 시작 때의 슬롯. 패배하면 슬롯을 이것으로 되돌린다("마지막 바퀴에서 얻은 것만 잃는다") */
   lapStartSlots: (string | null)[];
+  /** 그때 빈 블록이 낀 칸 (GDD 8-3 — 없으면 안 낌) */
+  lapStartBlank?: number;
   /** 이 모험 정산에서 '빈 블록'을 얻었다 (결과 화면 줄 — GDD 8-3) */
   blankBlockGot?: true;
   /** 원정 중 새로 얻은 특성 (패배 시 마지막 바퀴 것을 잃는다) */
@@ -853,7 +855,8 @@ function startNextStageLap(exp: ExpeditionState): void {
   b.cards = [];
   b.rooms = [];
   exp.pos = 0;
-  exp.lapStartSlots = [...exp.build.slots]; // 지면 이번 바퀴 것만 잃는다 — 슬롯도 이 바퀴 시작 때로 (GDD 6-11)
+  exp.lapStartSlots = [...exp.build.slots];
+  exp.lapStartBlank = exp.build.blank; // 지면 이번 바퀴 것만 잃는다 — 슬롯도 이 바퀴 시작 때로 (GDD 6-11)
   exp.phase = 'moving';
 }
 
@@ -1229,6 +1232,7 @@ function causesBattle(id: string | null): boolean {
 /** 새 바퀴 시작: 야생 전투 칸을 뽑는다. 놓은 전투 타일이 기본 전투 횟수를 대신하고, 기본 횟수보다 많이 놓으면 그만큼 전투가 는다 */
 function planLap(exp: ExpeditionState): void {
   exp.lapStartSlots = [...exp.build.slots];
+  exp.lapStartBlank = exp.build.blank;
   const free: number[] = [];
   let tileBattles = 0;
   for (let c = 1; c < EX.loopTiles; c++) {
@@ -2616,6 +2620,8 @@ function endExpedition(exp: ExpeditionState, outcome: 'returned' | 'defeated', r
     const lostIds = new Set(exp.acquiredTraits.filter((a) => a.lap === lapNoOf(exp)).map((a) => a.traitId));
     exp.build.owned = exp.build.owned.filter((id) => !lostIds.has(id));
     exp.build.slots = exp.lapStartSlots.map((id) => (id !== null && (exp.build.owned.includes(id) || id === exp.build.main) ? id : null)); // 노멀 메인 블록(1번 칸, C.798)은 보유 목록에 없다
+    if (exp.lapStartBlank === undefined) delete exp.build.blank;
+    else exp.build.blank = exp.lapStartBlank;
     tidySlots(exp.build);
   }
   exp.outcome = outcome;

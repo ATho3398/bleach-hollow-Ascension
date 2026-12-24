@@ -8,8 +8,7 @@ import { ELEMENTS, NORMAL_ELEMENT } from '../src/data/elements';
 import { TRAITS, getTrait, traitDescription } from '../src/data/traits';
 import {
   absorbReasons, absorbRisk, attackFamilyOf, buildCombatParams, buildOffer, canAbsorb, changeRisk, equippedAttackFamilies, equippedSkills, gainTrait, lateLapRisk, newBuild,
-  passiveMultipliers, setSlot, settleRiskToNest, type BuildState,
-} from '../src/engine/absorb';
+  passiveMultipliers, setSlot, settleRiskToNest, type BuildState, setBlank } from '../src/engine/absorb';
 import { BASIC_GUARD_ID, BASIC_HEAL_ID, BASIC_SKILL_ID, isBasicBlockId, applyInput, blockSources, createCombat, type Block, type CombatState } from '../src/engine/combat';
 import { createRng } from '../src/engine/rng';
 import {
@@ -621,6 +620,24 @@ describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
     recordExpedition(save, exp, 100);
     return { save, exp, first, second };
   }
+
+  it('패배하면 빈 블록도 이 바퀴 시작 때 자리로 돌아간다 (GDD 8-3)', () => {
+    const save = newSaveData('hollow', 1);
+    save.shared.blankBlock = 1;
+    setBlank(save.build, 1);
+    const exp = createExpedition({ factionId: 'hollow', seed: 5, hunger: 60, condition: 80, deck: sanitizeDeck(save.tiles, 'hollow'), build: save.build, evolution: save.evolution });
+    toAbsorb(exp, { element: 'fire' });
+    chooseAbsorb(exp, exp.absorbOffer!.candidates[0]!, 1); // 빈 블록 위에 덮는다
+    expect(exp.build.blank).toBeUndefined();
+    fightNext(exp);
+    const b = startBattle(exp);
+    b.status = 'lost';
+    b.lossReason = 'hp';
+    finishBattle(exp, b);
+    expect(exp.outcome).toBe('defeated');
+    expect(exp.build.blank).toBe(1);
+    expect(exp.build.slots.every((x) => x === null)).toBe(true);
+  });
 
   it('패배하면 이번 바퀴에서 얻은 특성은 사라지고 이전 바퀴 것은 남는다', () => {
     const { save, exp, first, second } = twoLapRun('lose');

@@ -11,6 +11,7 @@ import { mainShareOf } from '../src/engine/combat/core/pool';
 import { syncFormMain } from '../src/engine/evolution';
 import { rebirthBuild } from '../src/engine/rebirth';
 import { applyGearToParams, carryOfItems } from '../src/engine/gear';
+import { SAVE_MIGRATIONS } from '../src/game/migrations';
 import { BLANK_BLOCK, checkBlankBlock, hasBlankBlock, migrateSave, newSaveData, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { cellShares } from '../src/blockShares';
 import { blockCells, cellCountText } from '../src/ui/blockCells';
@@ -173,6 +174,38 @@ describe('세이브 형식 올리기: 낀 블록·보유·강화를 잃지 않�
     expect(m.build.slots).toHaveLength(before.slots.length);
     m.build.slots.forEach((id, i) => { if (slotKind(m.build, i) !== 'locked') expect(id, `${name} ${i}`).toBe(before.slots[i]); else expect(id).toBeNull(); });
     expect(migrateSave(JSON.parse(JSON.stringify(m)))!.build).toEqual(m.build); // 다시 열어도 같다
+  });
+});
+
+describe('같은 블록은 한 칸에만', () => {
+  it('손으로·자동으로·흡수로 다시 넣어도 두 칸에 있지 않다', () => {
+    const b = newBuild(); b.slots = Array.from({ length: 6 }, () => null);
+    syncFormMain(b, 't4:fire:physical', 'hollow');
+    gainTrait(b, 't-water-a');
+    gainTrait(b, 't-water-a');
+    autoPlace(b, 't-water-a');
+    placeTrait(b, { area: 'body', index: 4 }, 't-water-a');
+    placeTrait(b, { area: 'body', index: 3 }, b.main!);
+    setSlot(b, 5, 't-water-a');
+    expect(b.slots.filter((x) => x === 't-water-a')).toHaveLength(1);
+    expect(b.slots.filter((x) => x === b.main)).toHaveLength(1);
+  });
+});
+
+describe('형식 156 → 157: 모험 중간 저장 · 쉬는 트랙', () => {
+  it('중간 저장의 착용 불가 자리 블록은 보유로, 나머지 칸은 그대로', () => {
+    const s = newSaveData('hollow', 1);
+    const build = { ...newBuild(), main: 't-normal-a', slots: ['t-normal-a', 't-fire-a', 't-water-b', null, 't-earth-c', null], owned: ['t-fire-a', 't-water-b', 't-earth-c'], enhance: { fire: 7 } };
+    (s as unknown as { activeExpedition: unknown }).activeExpedition = { exp: { build } };
+    const rest = JSON.parse(JSON.stringify({ ...newSaveData('shinigami', 1), activeExpedition: { exp: { build } } }));
+    s.otherTracks = [rest];
+    SAVE_MIGRATIONS[156]!(s);
+    for (const t of [s, s.otherTracks[0]!]) {
+      const b = (t.activeExpedition as unknown as { exp: { build: BuildState } }).exp.build;
+      expect(b.slots).toEqual(['t-normal-a', null, 't-water-b', null, 't-earth-c', null]);
+      expect(b.owned).toContain('t-fire-a');
+      expect(b.enhance).toEqual({ fire: 7 });
+    }
   });
 });
 
