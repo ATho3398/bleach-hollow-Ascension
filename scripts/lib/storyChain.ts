@@ -97,7 +97,7 @@ export function equipOwnElement(s: SaveData): void {
   if (!els.length) return;
   for (const id of b.owned) {
     if (!own(id) || b.slots.includes(id)) continue;
-    const others = b.slots.map((x, i) => ({ x, i })).filter((c) => ['basic', 'block', 'empty'].includes(slotKind(b, c.i)) && !own(c.x));
+    const others = b.slots.map((x, i) => ({ x, i })).filter((c) => ['basic', 'block'].includes(slotKind(b, c.i)) && !own(c.x));
     if (!others.length) return;
     const worst = others.sort((p, q) => (p.x === null ? -1 : equipRecency(b, p.x)) - (q.x === null ? -1 : equipRecency(b, q.x)))[0]!;
     setSlot(b, worst.i, id);

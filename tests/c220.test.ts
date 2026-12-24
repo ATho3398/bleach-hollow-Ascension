@@ -54,11 +54,11 @@ describe('4단계 구조 (GDD 126장 확정 1·2·9, 142장 1·2·8)', () => {
     expect(getFaction('shinigami').rankNames).toEqual(['대장', '부대장', '3석', '4석', '5석', '6석', '7석', '8석', '9석', '10석']);
     expect(BALANCE.rank.unlockTierIndex).toBe(3);
   });
-  it('원정 난이도 ★1~4 · 콤보 3개(2·3·4단계) · 흡수 칸 최대 6 · 진화 걸음 3칸', () => {
+  it('원정 난이도 ★1~4 · 콤보 3개(2·3·4단계) · 서브 블록 칸 3 · 진화 걸음 3칸', () => {
     expect(MAX_DIFFICULTY).toBe(4);
     expect(COMBOS.map((c) => c.tier)).toEqual([2, 3, 4]);
     expect(COMBOS.map((c) => c.name.hollow)).toEqual(['그랑 레이 세로', '야수의 폭풍', '세로 오스큐라스 포화']);
-    expect(BALANCE.absorb.slotCount + (TIER_COUNT - 1) * BALANCE.provisional.evolution.slotsPerEvolution).toBe(6);
+    expect(BALANCE.absorb.slotCount).toBe(3);
     expect(BALANCE.provisional.evolution.stepsNeeded).toHaveLength(3);
   });
   it("'한계 돌파' 용어 폐기: 진화체 이름·특성 이름은 폭주(호로) / 호로화(사신) — 종족 설정 frenzyName", () => {
@@ -171,7 +171,7 @@ describe('세이브 형식 57 → 58 (GDD 142장 9, 123장 6 — C.223 이 57 �
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
     expect(typeof SAVE_MIGRATIONS[57]).toBe('function');
   });
-  it('옛 5단계 → 같은 속성·타입 4단계 + 아란칼화를 깬 것으로(외형 유지), 옛 특성 → 보유 목록, 칸 = 새 규칙, 흡수 칸 최대 6', () => {
+  it('옛 5단계 → 같은 속성·타입 4단계 + 아란칼화를 깬 것으로(외형 유지), 옛 특성 → 보유 목록, 칸 = 새 규칙, 블록 칸 = 메인 1 + 서브 3', () => {
     const old = old56({ tierIndex: 4, history: ['t2:base', 't3:base', 't4:water', 't5:water:mixed'], slots: 7 });
     old.rebirth.count = 1;
     const m = migrateSave(old)!;
@@ -182,7 +182,7 @@ describe('세이브 형식 57 → 58 (GDD 142장 9, 123장 6 — C.223 이 57 �
     expect(getFaction('hollow').formLooks!['t4:water:mixed']).toContain(m.evolution.look);
     expect(m.evolution.abilities!.slots).toBe(3); // 1 + 아란칼화 1 + 환생 1
     expect(Object.keys(m.evolution.abilities!.owned)).toEqual(['t4:ilgyeok']); // 110(코딩381): 물 혼합 칸 첫 일반 특성. 59(C.225): 성향 빠짐 → 60(C.226): 물 3단계 특성 → 4단계 특성
-    expect(m.build.slots).toHaveLength(6);
+    expect(m.build.slots).toHaveLength(4);
     expect(m.formDex).toEqual(expect.arrayContaining(['t2:base', 't3:water', 't4:water:mixed']));
     expect(m.formDex).not.toContain('t5:water:mixed');
   });

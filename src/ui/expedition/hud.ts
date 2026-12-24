@@ -59,28 +59,23 @@ export function setupHud(ctx: ExpeditionCtx): void {
   const makeSlotsLine = (): HTMLElement => {
     const line = el('div', 'bha-exp__slots');
     line.append(icon('i-slot', 'sm'), el('span', '', faction.slotName));
-    const cells = blockCells(exp.build);
-    const empty = cells.filter((c) => c.kind === 'empty').length;
-    for (const c of cells) {
+    for (const c of blockCells(exp.build)) {
       if (c.id) {
         const m = paintElement(el('span', `bha-lin${c.kind === 'basic' ? ' bha-exp__slot--basic' : ''}`), getTrait(c.id).element);
         m.append(elementDot(getTrait(c.id).element, faction.id), traitName(c.id, faction.id));
         line.append(m);
-      } else if (c.kind !== 'empty') line.append(el('span', 'bha-faint', c.text));
+      } else line.append(el('span', 'bha-faint', c.text));
     }
-    if (empty > 0) line.append(el('span', 'bha-faint', `빈칸 ${empty}`));
     return line;
   };
   const slotsLine = makeSlotsLine();
-  // 왼쪽 위 판 슬롯 칸 (C.853 사용자 2026-12-14 "왼쪽 위 텍스트 튀어나옴"): 판 폭 고정 — 이름 줄 대신 '본체 슬롯 · 빈칸 n' 한 줄 + 칸마다 속성 표시 한 줄(빈 칸 = 빈 동그라미).
+  // 왼쪽 위 판 슬롯 칸 (C.853 사용자 2026-12-14 "왼쪽 위 텍스트 튀어나옴"): 판 폭 고정 — 이름 줄 대신 '본체 슬롯' 한 줄 + 칸마다 속성 표시 한 줄(빈 칸 = 빈 동그라미).
   // 슬롯 수·이름 길이와 상관없이 두 줄 그대로. 이름은 낭독·마우스 글(aria-label·title), 일시정지 창은 이름 줄 그대로
   const makeSlotsPane = (): HTMLElement => {
     const box = el('div', 'bha-exp__slots bha-exp__slots--pane');
     const cells = blockCells(exp.build);
-    const empty = cells.filter((c) => c.kind === 'empty').length;
     const head = el('div', 'bha-exp__slotshead');
     head.append(icon('i-slot', 'sm'), el('span', '', faction.slotName));
-    if (empty > 0) head.append(el('span', 'bha-faint', `빈칸 ${empty}`));
     const dots = el('div', 'bha-exp__slotdots');
     for (const c of cells) {
       if (c.id) {
@@ -95,7 +90,7 @@ export function setupHud(ctx: ExpeditionCtx): void {
       }
     }
     box.append(head, dots);
-    const say = [...cells.filter((c) => c.kind !== 'empty').map((c) => (c.id ? `${traitName(c.id, faction.id)}${c.kind === 'basic' ? '(기본)' : ''}` : c.text)), ...(empty > 0 ? [`빈칸 ${empty}`] : [])].join(', ');
+    const say = cells.map((c) => (c.id ? `${traitName(c.id, faction.id)}${c.kind === 'basic' ? '(기본)' : ''}` : c.text)).join(', ');
     box.setAttribute('aria-label', `${faction.slotName}: ${say}`);
     box.title = say;
     return box;

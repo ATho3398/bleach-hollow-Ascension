@@ -8,15 +8,15 @@ import { syncFormMain } from '../src/engine/evolution';
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('B1 배치 · 메인 칸 강조', () => {
-  it('가운데 큰 1번(행 전부) + 둘레 칸 grid-area, 둘레 5↑이면 3줄', () => {
+  it('윗줄 전체를 쓰는 큰 메인 칸 + 아래 한 줄에 같은 크기 서브 3칸 (C.982 — 서브는 늘 3개)', () => {
     const src = read('src/ui/buildPanel.ts');
     expect(src).toContain("const body = h('div', 'bha-sgrow bha-sgring');");
-    expect(src).toContain('const rows = subs.length > 4 ? 3 : 2;');
-    expect(src).toContain('center.style.gridArea = `1 / 2 / ${rows + 1} / 3`;');
+    expect(src).not.toContain('gridArea');
     expect(src).toContain("b.append(h('span', 'bha-sgcell__band', '메인'), lock);");
     const css = read('src/ui/bha/screens-lcd.css');
     expect(css).toMatch(/\.bha-sgcell--main\.is-locked \{ border: 5px double var\(--bha-text-1\); \}/);
-    expect(css).toContain('.bha-chest-page .bha-sgring {');
+    expect(css).toContain('.bha-chest-page .bha-sgring { grid-template-columns: repeat(3, minmax(0, 1fr));');
+    expect(css).toContain('.bha-sgring > .bha-sgcell--main { grid-column: 1 / -1;');
     expect(css).not.toMatch(/bha-sgring[^{]*::(before|after)/); // 잇는 선 없음
   });
   it('메인 칸에는 놓을 수 없고, 둘레 칸은 그대로', () => {

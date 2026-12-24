@@ -131,11 +131,10 @@ describe('진화 연출 문구 데이터', () => {
 describe('진화 후 달라진 점 행', () => {
   const faction = FACTIONS[0]!;
   const form = FORM_TABLE.find((f) => f.tier === 2 && !f.hidden)!;
-  it('슬롯 +N칸만 — 체력 회복 줄·능력치 고정 문구 없음 (사용자 2026-12-09)', () => {
-    const rows = evolutionEffectRows(faction, form, 4);
-    const per = BALANCE.provisional.evolution.slotsPerEvolution;
-    expect(rows[0]!.value).toBe(`+${per}칸`);
-    expect(rows.map((r) => r.label)).toEqual([faction.slotName]);
+  it('블록 칸 줄 = 메인 칸이 열리는 진화체만 (서브 칸은 늘 3개, GDD 8-3) — 체력 회복 줄·능력치 고정 문구 없음', () => {
+    expect(evolutionEffectRows(faction, form)).toEqual([]);
+    const t4 = FORM_TABLE.find((f) => f.id === 't4:fire:physical')!;
+    expect(evolutionEffectRows(faction, t4).map((r) => [r.label, r.value])).toEqual([[faction.slotName, '메인 칸 열림']]);
   });
   it('능력치 줄 = 진화 전 → 후 실제 값 중 바뀐 것만, 오름/내림 색', () => {
     const mk = (o: Partial<Record<StatId, [string, number]>>) => Object.fromEntries(STAT_IDS.map((k) => [k, { text: (o[k] ?? ['1', 1])[0], value: (o[k] ?? ['1', 1])[1] }])) as Record<StatId, StatDisplay>;
@@ -152,8 +151,5 @@ describe('진화 후 달라진 점 행', () => {
     const line = statsLine(faction.id, form.stats);
     expect(line.split(' · ')).toHaveLength(7);
     expect(line).toContain(`체력 ${form.stats.hp}`);
-  });
-  it('칸 수를 모르면 +N칸만 보인다', () => {
-    expect(evolutionEffectRows(faction, form)[0]!.value).toBe(`+${BALANCE.provisional.evolution.slotsPerEvolution}칸`);
   });
 });

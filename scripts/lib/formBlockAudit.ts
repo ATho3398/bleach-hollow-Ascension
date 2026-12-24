@@ -29,8 +29,6 @@ export interface FormBlockAuditRow {
 /** 흡수로 얻는 공격 블록 전부 (노멀 = 기본 블록이라 보유에 안 들어간다) */
 const ABSORB_BLOCKS = TRAITS.filter((t) => t.kind === 'skill' && t.role === 'attack' && !t.boss && !t.formOnly && !isBasicBlockTrait(t.id)).map((t) => t.id);
 
-const slotCountOf = (tier: number): number => 3 + Math.max(0, tier - 1);
-
 function evoOf(form: FormDef): EvolutionState {
   const zero = { hp: 0, str: 0, def: 0, int: 0, res: 0, aspd: 0, bspd: 0 } as never;
   return { ...newEvolution(), tierIndex: form.tier - 1, formId: form.id, formHistory: [form.id], ability: abilityFor(zero, form) };
@@ -79,10 +77,8 @@ export function auditFormBlock(form: FormDef, factionId: string): FormBlockAudit
   const name = formBlockText(target, factionId)?.name ?? null;
   if (target && !main) problems.push('고유 블록 대상은 있는데 메인 블록 id 를 못 찾음');
   if (target && !name) problems.push('고유 블록 이름 없음');
-  const slots = slotCountOf(form.tier);
   // ① 가진 몸: 흡수 블록 전부 보유, 칸은 메인 블록이 아닌 블록으로 가득(메인 블록은 가방에)
   const have = newBuild();
-  have.slots = Array.from({ length: slots }, () => null);
   for (const id of ABSORB_BLOCKS.filter((x) => x !== main)) gainTrait(have, id, isFull(have) ? 'owned' : undefined);
   if (main && ABSORB_BLOCKS.includes(main)) gainTrait(have, main, 'owned');
   const haveBefore = cloneBuild(have);
@@ -95,7 +91,6 @@ export function auditFormBlock(form: FormDef, factionId: string): FormBlockAudit
   if (JSON.stringify(again) !== JSON.stringify(have)) problems.push('가진 몸: 다시 맞추면 달라짐');
   // ② 안 가진 몸: 빈 빌드
   const none = newBuild();
-  none.slots = Array.from({ length: slots }, () => null);
   const noneBefore = cloneBuild(none);
   syncFormMain(none, form.id, factionId);
   checkBuild('빈 몸', none, noneBefore, form, factionId, main, problems);

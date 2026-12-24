@@ -2,6 +2,7 @@
 // 진화 타이밍(걸음 수)·후보는 숨긴다(v4.1): 제단은 지금 진화체·속성·고유 특성만 보이고, 진화는 둥지에 돌아오면 저절로 일어난다.
 import { traitCondLabel } from '../engine/evolution/traitPool';
 import { elementLocalBox, elementLocalRect } from './bha/viewport';
+import { formMainTraitId } from '../engine/evolution/formBlock';
 import { abilityNameByEffect, formName, physProcText, tryGetForm } from '../data/evolution';
 import { lookUnitName } from '../engine/evolution/lookDex';
 import { STAT_IDS, type FormDef, type StatId, type Stats } from '../data/schema';
@@ -43,7 +44,7 @@ export function statsLine(factionId: string, stats: Stats): string {
 
 /** 진화체 설명 줄 (도감 상세): 종족값 · 외형 */
 export function formEffectLines(faction: FactionConfig, form: FormDef): string[] {
-  return [`${faction.slotName} +${EV.slotsPerEvolution}칸`, `종족값 ${statsLine(faction.id, form.stats)}`, form.stab ? `자기 속성 보정 ×${form.stab}` : '', appearanceText(faction)].filter(Boolean);
+  return [`종족값 ${statsLine(faction.id, form.stats)}`, form.stab ? `자기 속성 보정 ×${form.stab}` : '', appearanceText(faction)].filter(Boolean);
 }
 
 /** 지금 특성 줄 (GDD 39장 → 126-1 수정, C.220): 특성 칸에 낀 것 (보유·장착이 없는 옛 모양이면 진화체 특성 전부) */
@@ -257,14 +258,11 @@ export function statChanges(before: Record<StatId, StatDisplay>, after: Record<S
 
 /** 진화 후 달라진 점 행들(임시 수치): 슬롯·속성·특성·능력치(바뀐 실제 값) (GDD 8-5 — 체력 회복 줄·'기본 능력치가 바뀌었다' 줄 삭제, 사용자 2026-12-09) */
 export function evolutionEffectRows(
-  faction: FactionConfig, form: FormDef, _slotsAfter?: number, extra?: EvolutionExtra,
+  faction: FactionConfig, form: FormDef, extra?: EvolutionExtra,
 ): { icon: string; label: string; value: string | Node; sub?: string; mod?: 'good' | 'stack' }[] {
-  const slots = EV.slotsPerEvolution;
   const rows: { icon: string; label: string; value: string | Node; sub?: string; mod?: 'good' | 'stack' }[] = [
-    {
-      icon: 'i-slot', label: faction.slotName, mod: 'good',
-      value: `+${slots}칸`, // 몇 칸 → 몇 칸·종족값 수치는 상태 화면·도감 상세에서 (GDD 176장 20)
-    },
+    // 진화체 고유 블록이 있으면 가운데 메인 칸이 열린다 (GDD 8-3). 서브 칸 수는 진화해도 그대로
+    ...(formMainTraitId(form.id, faction.id) ? [{ icon: 'i-slot', label: faction.slotName, mod: 'good' as const, value: '메인 칸 열림' }] : []),
   ];
   if (extra) rows.push({ icon: 'i-weak', label: '속성', value: elementsMark(extra.elements, faction.id) });
   if (extra?.abilitySlotsAdded && extra.abilitySlots !== undefined) {
@@ -367,7 +365,6 @@ export function evolutionView(
   to: number,
   form: FormDef,
   onDone: () => void,
-  slotsAfter?: number,
   extra?: EvolutionExtra,
   hooks: EvolveCutHooks = {},
 ): void {
@@ -456,7 +453,7 @@ export function evolutionView(
   const effects = panel({ title: '달라진 점', mod: undefined });
   effects.classList.add('bha-evolve__effects');
   const dl = h('dl', 'bha-evolve__info'); // 옛 dl 목록 이름(.bha-info)은 v2 에서 ⓘ 버튼 — 이 화면은 제 이름으로
-  for (const r of evolutionEffectRows(faction, form, slotsAfter, extra)) {
+  for (const r of evolutionEffectRows(faction, form, extra)) {
     const row = h('div', `bha-info__row${r.mod ? ` bha-info__row--${r.mod}` : ''}`);
     const dt = h('dt');
     dt.append(icon(r.icon), r.label);

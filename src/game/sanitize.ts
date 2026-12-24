@@ -375,7 +375,7 @@ function coreValuesProblem(factionId: string, evo: Record<string, unknown>, b: R
   const badOwned = owned.find((id) => typeof id !== 'string' || !TRAITS.some((x) => x.id === id));
   if (badOwned !== undefined) return `보유 블록에 모르는 블록 id(${String(badOwned)})`;
   const slots = b.slots as unknown[];
-  // 슬롯은 최소 slotCount 칸(옛 형식의 남는 칸은 허용 — 옛 세이브 마이그레이션 테스트가 4칸)
+  // 슬롯은 최소 slotCount 칸 — 넘치는 칸은 syncTrackFormMain(fitSlots)이 줄인다
   if (slots.length < BALANCE.absorb.slotCount) return `블록 칸 수가 모자랍니다(${slots.length}/${BALANCE.absorb.slotCount})`;
   const main = typeof b.main === 'string' && slots[0] === b.main && TRAITS.some((x) => x.id === b.main) ? b.main : null; // 노멀 메인 블록(1번 칸 잠금, C.798)은 보유 목록에 없다
   const badSlot = slots.find((id, i) => !(id === null || (typeof id === 'string' && (owned.includes(id) || (i === 0 && id === main)))));

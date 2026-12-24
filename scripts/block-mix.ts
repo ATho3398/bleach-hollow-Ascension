@@ -1,5 +1,5 @@
 // 블록 칸 구성 비교 (GDD 7-6·8-3, C.980): 같은 몸·같은 스테이지에서 칸 구성만 바꿔 승률·전투 시간·메인 등장 % 를 잰다 — 나오는 블록 종류가 가장 적은 조합(노멀 진화체 + 빈 블록 + 메인 블록 확률)이 얼마나 센지.
-// 실행: npx vite-node scripts/block-mix.ts -- --dir=<story-sweep bodies 폴더> [--stages=8-3,8-6,8-9 --k=2 --diff=hard --seat=0.1 --fam=0.3 (노멀 칸 배율·계열 겹침을 측정에만 덮어씀)]
+// 실행: npx vite-node scripts/block-mix.ts -- --dir=<story-sweep bodies 폴더> [--stages=8-3,8-6,8-9 --k=2 --diff=hard --mixes=비움,1칸,2칸,3칸 --seat=0.1 --fam=0.3 (노멀 칸 배율·계열 겹침을 측정에만 덮어씀)]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,13 +30,16 @@ const blockOf = (el: string, fam: string): string => TRAITS.find((t) => t.kind =
 /** 칸 구성: 메인 계열 m · 메인 속성 el → 끼울 블록 (같은 블록은 한 칸에만). '종류 최소' = 노멀 자리 하나를 빈 블록으로 막고 나머지를 비움 + 메인 블록 확률 +BONUS */
 function mixes(el: string, m: string): Record<string, { ids: string[]; blank?: boolean; bonus?: number }> {
   const others = FAM.filter((f) => f !== m), rest = ELS.filter((e) => e !== el), own = el === 'normal' ? 'fire' : el;
+  // 채우는 순서 = 자기 속성 다른 계열 둘 → 다른 속성 메인 계열 (노멀 진화체는 착용 불가 자리가 있어 2칸이 끝)
+  const three = [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, m)];
   return {
-    '안 끼움': { ids: [] },
-    '섞음 3': { ids: [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, m)] },
-    '섞음 5': { ids: [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, others[0]!), blockOf(rest[1]!, others[1]!), blockOf(rest[2] ?? rest[0]!, m)] },
+    '비움': { ids: [] },
+    '1칸': { ids: three.slice(0, 1) },
+    '2칸': { ids: three.slice(0, 2) },
+    '3칸': { ids: three },
     '빈 블록': { ids: [], blank: true },
     '빈 블록 + 메인 확률': { ids: [], blank: true, bonus: BONUS },
-    '섞음 3 + 메인 확률': { ids: [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, m)], bonus: BONUS },
+    '3칸 + 메인 확률': { ids: three, bonus: BONUS },
   };
 }
 
@@ -64,10 +67,9 @@ if (!arg('shard')) {
       const top = Math.max(0, ...Object.values(enhance));
       const el = form.split(':')[1]!, main = s.build.main;
       if (!main) throw new Error(`메인 없음 ${form}`);
-      for (const [mix, { ids, blank, bonus }] of Object.entries(mixes(el, getTrait(main).family!))) {
+      for (const [mix, { ids, blank, bonus }] of Object.entries(mixes(el, getTrait(main).family!)).filter(([k]) => !arg('mixes') || arg('mixes').split(',').includes(k))) {
         const t = structuredClone(s);
         t.build = newBuild();
-        t.build.slots = Array.from({ length: 6 }, () => null);
         for (const e of [...ELS, 'normal']) (t.build.enhance ??= {})[e] = Math.round(top / 2); // 속성 강화 차이를 없애 구성만 비교
         syncTrackFormMain(t);
         for (const id of ids) gainTrait(t.build, id);

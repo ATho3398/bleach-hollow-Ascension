@@ -4,7 +4,7 @@ import { BALANCE } from '../../config/balance';
 import { PLAYER_ELEMENT_IDS } from '../../data/elements';
 import { TRAITS, isPlayerTrait } from '../../data/traits';
 import type { FormDef } from '../../data/schema';
-import { newBuild, gainTrait, type BuildState } from '../absorb/build';
+import { newBuild, gainTrait, isFull, type BuildState } from '../absorb/build';
 import { createRng, nextFloat, nextInt, type Rng } from '../rng';
 import { newEvolution, type EvolutionState } from './evolution';
 import { judgeEvolution } from './judge';
@@ -18,15 +18,14 @@ export interface TreeReport {
   hiddenRate: Record<number, { samples: number; hidden: number }>;
 }
 
-/** 무작위 장착: 0~slots 개, 속성 쏠림을 섞는다 */
-function randomBuild(rng: Rng, slots: number, focus: string | null): BuildState {
+/** 무작위 보유: 0~held 개, 속성 쏠림을 섞는다. 칸이 차면 가방으로(진화 판정은 가진 블록 전부) */
+function randomBuild(rng: Rng, held: number, focus: string | null): BuildState {
   const b = newBuild();
-  while (b.slots.length < slots) b.slots.push(null);
-  const n = nextInt(rng, slots + 1);
+  const n = nextInt(rng, held + 1);
   for (let i = 0; i < n; i++) {
     const pool = TRAITS.filter((t) => !t.boss && !t.formOnly && isPlayerTrait(t) && !b.owned.includes(t.id) && (focus === null || nextFloat(rng) < 0.3 || t.element === focus));
     if (pool.length === 0) break;
-    gainTrait(b, pool[nextInt(rng, pool.length)]!.id);
+    gainTrait(b, pool[nextInt(rng, pool.length)]!.id, isFull(b) ? 'owned' : undefined);
   }
   return b;
 }

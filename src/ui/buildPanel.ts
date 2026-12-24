@@ -288,8 +288,8 @@ function openTraitDetail(c: TabCtx, id: string, from: SlotCell | null): void {
   });
 }
 
-/** 장착 칸 한 칸 (GDD 8-3): 끼운 블록 · 흐린 노멀 블록 · 빈 블록 · 착용 불가 · 비어 있음 */
-function cellButton(c: TabCtx, view: BlockCell, flat = false): HTMLElement {
+/** 장착 칸 한 칸 (GDD 8-3): 끼운 블록 · 흐린 노멀 블록 · 빈 블록 · 착용 불가 */
+function cellButton(c: TabCtx, view: BlockCell): HTMLElement {
   const { faction, build, state, tierIndex, formId, onChange } = c;
   const cell: SlotCell = { area: 'body', index: view.index };
   const b = h('button', `bha-sgcell bha-sgcell--${view.kind === 'block' || view.kind === 'main' ? 'filled' : view.kind}`);
@@ -307,14 +307,14 @@ function cellButton(c: TabCtx, view: BlockCell, flat = false): HTMLElement {
   // 등장 확률: 평소 = 이 칸, 놓을 칸을 고르는 중 = 이 칸 지금 → 놓은 뒤
   const share = c.shares?.[view.index];
   const next = held && ok ? sharesIfPlaced(c, view.index, held.id, held.from)?.shares[view.index] : undefined;
-  const shareText = share === undefined || (view.kind === 'empty' && next === undefined) ? '' : next === undefined ? sharePctShort(share) : `${flat && view.id ? '' : sharePctShort(share)}→${sharePctShort(next)}`;
+  const shareText = share === undefined ? '' : next === undefined ? sharePctShort(share) : `${sharePctShort(share)}→${sharePctShort(next)}`;
   b.setAttribute('aria-label', `${faction.slotName} ${view.no} 칸 ${label}${view.kind === 'basic' ? ' (기본)' : ''}${view.kind === 'main' ? ' · 진화체 메인 블록(뺄 수 없음)' : ''}${shareText ? ` · 등장 ${shareText}` : ''}`);
   b.append(h('span', 'bha-sgcell__num', view.kind === 'main' ? '' : view.no.replace('번', '')));
   if (view.id) {
     paintElement(b, getTrait(view.id).element);
-    b.append(elementDot(getTrait(view.id).element, faction.id), traitBlockTile(faction, view.id) ?? icon(traitIconId(faction, view.id)), h('span', 'bha-sgcell__name', label));
-  } else b.append(icon(view.kind === 'locked' ? 'i-lock' : view.kind === 'blank' ? 'i-minus' : 'i-plus'), h('span', 'bha-sgcell__name', ok && view.kind === 'empty' ? '여기에 놓기' : label));
-  const lv = view.id && !(held && ok) && !flat ? `${enhanceLevel(build, getTrait(view.id).element)}강` : '';
+    b.append(elementDot(getTrait(view.id).element, faction.id), traitBlockTile(faction, view.id, view.kind === 'main' ? 'md' : 'sm') ?? icon(traitIconId(faction, view.id)), h('span', 'bha-sgcell__name', label));
+  } else b.append(icon(view.kind === 'locked' ? 'i-lock' : 'i-minus'), h('span', 'bha-sgcell__name', label));
+  const lv = view.id && !(held && ok) ? `${enhanceLevel(build, getTrait(view.id).element)}강` : '';
   const small = [lv, view.kind === 'locked' ? '' : shareText].filter(Boolean).join(' · ');
   if (small) b.append(h('small', 'bha-sgcell__enh bha-num', small));
   if (view.kind === 'block' || view.kind === 'blank') b.dataset.drag = 'cell';
@@ -359,7 +359,7 @@ export function traitsTab(faction: FactionConfig, save: SaveData, state: TraitsT
   if (state.held && (!inHand(state.held.id) || (state.held.from && idAt(build, state.held.from) !== state.held.id))) state.held = null;
   const c: TabCtx = { faction, save, build, state, tierIndex, formId, onChange, shares: cellShares(save) };
   const filled = build.slots.filter(Boolean).length;
-  // 제목 = '블록 장착' (C.648: 사용자 2026-12-05 "슬롯은 뭐야? 특성슬롯임?" — 특성 칸과 다른 블록 칸임을 분명히. 칸 수 = 3 + 진화마다 +1, GDD 8-2)
+  // 제목 = '블록 장착' (C.648: 사용자 2026-12-05 "슬롯은 뭐야? 특성슬롯임?" — 특성 칸과 다른 블록 칸임을 분명히. GDD 8-3)
   const left = panel({ title: '블록 장착', aside: h('span', '', `${faction.slotName} ${cellCountText(build)}`) });
   left.querySelector('.bha-panel__title')?.prepend(icon('i-slot'));
   let title: HTMLElement = h('h3', 'bha-sgrow__title', `${faction.slotName}`);
@@ -369,23 +369,11 @@ export function traitsTab(faction: FactionConfig, save: SaveData, state: TraitsT
     title = bar; // 제목 자리를 그대로 써서 칸이 아래로 밀리지 않게
   }
   // 칸 배치 = B1 (C.803, 레이아웃 L5 — 사용자 2026-12-10 "블록 b안으로 가는데, 그 진화체 메인블록은 못빼게 하자" → "1번으로 하고, 연결되는 저 선은 필요 없음"):
-  // 가운데 큰 메인 칸 + 둘레 서브 칸(1·2 위, 3·4 아래, 5·6 가운데 양옆). 메인 블록이 없는 몸은 가운데가 잠금 칸이고 전부 서브 칸. 잇는 선 없음
+  // 가운데 큰 메인 칸 + 그 아래 서브 칸 셋 한 줄 (GDD 8-3 — 서브 칸은 모든 단계 3개). 메인 블록이 없는 몸은 메인 자리가 잠금 칸. 잇는 선 없음
   const body = h('div', 'bha-sgrow bha-sgring');
   body.dataset.area = 'body';
   const cells = blockCells(build);
-  const subs = cells.filter((x) => x.kind !== 'main');
-  const rows = subs.length > 4 ? 3 : 2;
-  body.dataset.rows = String(rows);
-  const ring: readonly [number, number][] = rows === 3 ? [[1, 1], [1, 3], [3, 1], [3, 3], [2, 1], [2, 3]] : [[1, 1], [1, 3], [2, 1], [2, 3]];
-  const center = cells[0]?.kind === 'main' ? cellButton(c, cells[0]) : mainLockCell(c);
-  center.style.gridArea = `1 / 2 / ${rows + 1} / 3`;
-  body.append(center);
-  subs.forEach((x, i) => {
-    const node = cellButton(c, x, rows === 3); // 납작한 칸은 강화 단계를 빼고 등장 %만
-    const [r, col] = ring[i] ?? [rows + 1, 1 + ((i - ring.length) % 3)]; // 둘레가 모자라면 아래 줄
-    node.style.gridArea = `${r} / ${col}`;
-    body.append(node);
-  });
+  body.append(cells[0]?.kind === 'main' ? cellButton(c, cells[0]) : mainLockCell(c), ...cells.filter((x) => x.kind !== 'main').map((x) => cellButton(c, x)));
   left.append(title, body);
 
   const heldId = state.held?.id ?? null;

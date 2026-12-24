@@ -23,7 +23,7 @@ export const CONFIRMED = {
     /** 강적은 바퀴당 최대 1마리 (GDD 2-1) */
     maxElitesPerLap: 1,
   },
-  /** 흡수 슬롯: 초기 3칸, 진화마다 +1 (GDD 4장 확정. 진화는 provisional.evolution) */
+  /** 서브 블록 칸 수 = 노멀 블록 자리 수, 모든 단계에서 같다 (GDD 8-3, 사용자 2026-12-25). 가운데 메인 칸은 진화체 고유 블록이 있을 때 따로 하나 */
   absorb: { slotCount: 3 },
   /** 속성 상성 (GDD 20-2·v3.5 확정): 강 ×1.2 / 약 ×0.85, 자기 속성(내 속성과 같은 속성 블록) ×1.1. 노멀·특수 속성은 상성 없음(×1) */
   elements: { strong: 1.2, weak: 0.85, stab: 1.1 },

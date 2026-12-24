@@ -177,7 +177,7 @@ export function replayAnim(root: HTMLElement, entry: AnimEntry, onClose: () => v
     case 'evolve': {
       const form = tryGetForm(entry.toFormId);
       if (!form) return close();
-      evolutionView(root, f, entry.fromTier, entry.toTier, form, close, undefined, {
+      evolutionView(root, f, entry.fromTier, entry.toTier, form, close, {
         elements: form.elements ?? [], ability: null, failLine: form.label.kind === 'fail', look: entry.toLook,
         art: artOf(f.id, entry.toTier, entry.toLook), fromArt: artOf(f.id, entry.fromTier, entry.fromLook),
       }, { replay: true });

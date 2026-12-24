@@ -378,7 +378,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     blockCells(b).forEach(({ id, kind, no, text }) => {
       if (!id) {
         const s = el('div', 'bha-slot bha-slot--empty');
-        s.append(el('span', 'bha-slot__num', no), icon(kind === 'locked' ? 'i-lock' : kind === 'blank' ? 'i-minus' : 'i-plus'), text);
+        s.append(el('span', 'bha-slot__num', no), icon(kind === 'locked' ? 'i-lock' : 'i-minus'), text);
         grid.append(s);
         return;
       }

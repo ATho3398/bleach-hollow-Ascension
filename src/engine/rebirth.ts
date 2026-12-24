@@ -124,7 +124,7 @@ export function inheritableTraits(build: Pick<BuildState, 'slots'> & Partial<Pic
 /**
  * 환생 뒤 블록 (GDD 11-4 v6.580, C.866 — 사용자 2026-12-14 "환생할 떄, 가지고 갈 블록 이거 없애. 걍 내가 지금까지 먹은건 다 강화되있는거임"):
  * 흡수한 블록(보유 전부)과 속성 강화 횟수가 전부 이어진다. 진화체 전용·노멀 메인 블록은 빠지고 1번 칸 잠금(main)은 풀린다(1단계엔 진화체가 없다).
- * 칸은 1단계 칸 수(absorb.slotCount)로 돌아가고, 장착하던 블록을 칸 순서대로 앞에서부터 채운다 — 넘치는 블록은 보유 목록에 남는다.
+ * 메인 칸이 빠져 서브 칸(absorb.slotCount)만 남고, 장착하던 블록을 칸 순서대로 앞에서부터 채운다 — 넘치는 블록은 보유 목록에 남는다.
  */
 export function rebirthBuild(build: BuildState): BuildState {
   const n = BALANCE.absorb.slotCount;

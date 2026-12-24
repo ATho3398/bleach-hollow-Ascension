@@ -7,11 +7,11 @@ import type { FactionConfig } from '../engine/faction';
 export interface BlockCell {
   index: number;
   kind: SlotKind;
-  /** '메인' 또는 서브 칸 번호 'n번' (메인 칸이 있어도 노멀 자리는 늘 1~3번) */
+  /** '메인' 또는 서브 칸 번호 'n번' (1~3번 = 노멀 자리) */
   no: string;
   /** 이 칸에서 나오는 블록 id — 흐린 노멀 블록 포함, 안 나오면 null */
   id: string | null;
-  /** 블록이 없는 칸의 짧은 글 */
+  /** 착용 불가·빈 블록 칸의 짧은 글 */
   text: string;
 }
 
@@ -22,7 +22,7 @@ export function blockCells(b: SlotView): BlockCell[] {
     return {
       index, kind, no: kind === 'main' ? '메인' : `${index + shift}번`,
       id: kind === 'main' || kind === 'block' ? slot : kind === 'basic' ? seatTraitId(b, index) : null,
-      text: kind === 'locked' ? '착용 불가' : kind === 'blank' ? BLANK_BLOCK.name : '비어 있음',
+      text: kind === 'locked' ? '착용 불가' : kind === 'blank' ? BLANK_BLOCK.name : '',
     };
   });
 }

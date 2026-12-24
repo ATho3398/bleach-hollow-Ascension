@@ -118,7 +118,7 @@ describe('109장 7 테스트 모드', () => {
     u = countKeyringTap(u.taps, 600);
     expect(countKeyringTap(u.taps, KEYRING_WINDOW_MS + 1).fire).toBe(false);
   });
-  it('진화: 1단계에서 다음 진화를 바로 (슬롯 +1·기록), 마지막 단계면 안 됨', () => {
+  it('진화: 1단계에서 다음 진화를 바로 (칸 수 그대로·기록), 마지막 단계면 안 됨', () => {
     const s = newTestSave('hollow', 1);
     expect(testEvolveNext(s, 2).ok).toBe(false);
     setForm(s, null);
@@ -127,7 +127,7 @@ describe('109장 7 테스트 모드', () => {
     const r = testEvolveNext(s, 3);
     expect(r.ok).toBe(true);
     expect(s.evolution.tierIndex).toBe(1);
-    expect(s.build.slots.length).toBe(slots + 1);
+    expect(s.build.slots.length).toBe(slots);
     expect(s.runLog.tiers.evolutions.length).toBe(evo0 + 1);
   });
   it('아이템 생성: 분류마다 목록이 있고, 장비는 등급·강화, 먹이는 상한까지', () => {

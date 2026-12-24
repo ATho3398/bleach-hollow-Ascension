@@ -327,7 +327,7 @@ describe('노력치 (GDD 20-4)', () => {
 });
 
 describe('진화 확정', () => {
-  it('단계 +1, 슬롯 +1, 단계 기록 리셋(노력치 유지), 새 단계 시드, 런 로그 스냅샷', () => {
+  it('단계 +1, 서브 칸 그대로, 단계 기록 리셋(노력치 유지), 새 단계 시드, 런 로그 스냅샷', () => {
     const e = absorbs(atTier(1), { water: 3, fire: 1 });
     e.releases = 2;
     const seed = e.stageSeed;
@@ -336,7 +336,7 @@ describe('진화 확정', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(e.tierIndex).toBe(2);
-    expect(b.slots).toHaveLength(BALANCE.absorb.slotCount + 1);
+    expect(b.slots).toHaveLength(BALANCE.absorb.slotCount);
     expect([e.steps, e.absorbs, e.releases, e.breakthroughs, e.elitesDefeated, e.alerts]).toEqual([0, 0, 0, 0, 0, 0]);
     expect(e.elementAbsorbs).toEqual({});
     expect(e.stageSeed).not.toBe(seed);

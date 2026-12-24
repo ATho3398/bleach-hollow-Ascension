@@ -2,7 +2,7 @@
 
 import { migrateSaveTrait4 } from '../saveTrait4';
 import { BALANCE } from '../config/balance';
-import { convertRetiredRareTraits, tidySlots, type BuildState } from '../engine/absorb';
+import { convertRetiredRareTraits, fitSlots, tidySlots, type BuildState } from '../engine/absorb';
 import type { EvolutionState } from '../engine/evolution';
 import { kitModesOf } from '../engine/transcendKit';
 import { fitSkinToLock, type SkinLockSave } from '../engine/skinLock';
@@ -558,6 +558,24 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     const exp = isRec(snap) && isRec(snap.exp) ? snap.exp : null;
     const b = exp && isRec(exp.build) ? (exp.build as unknown as BuildState) : null;
     if (exp && b && Array.isArray(b.slots) && Array.isArray(b.owned)) tidySlots(b);
+  }),
+  // 157 → 158 (C.982, GDD 8-3): 서브 칸 = 모든 단계 3개(+ 메인 1). 네 번째부터의 서브에 낀 블록은 빈 서브 칸으로, 없으면 보유로. 전투 기반별 빌드·원정 중간 저장(바퀴 시작 칸 포함)도 같이
+  157: (save) => forEachTrack(save, (t) => {
+    const ok = (b: unknown): b is BuildState => isRec(b) && Array.isArray(b.slots) && Array.isArray(b.owned);
+    if (ok(t.build) && isRec(t.evolution)) syncTrackFormMain(t);
+    const basis = isRec(t.evolution) ? (t.evolution.basis as unknown) : null;
+    if (isRec(basis) && isRec(basis.builds)) for (const v of Object.values(basis.builds)) if (isRec(v) && ok(v.build)) fitSlots(v.build);
+    const snap = t.activeExpedition as unknown;
+    const exp = isRec(snap) && isRec(snap.exp) ? snap.exp : null;
+    if (!exp || !ok(exp.build)) return;
+    if (Array.isArray(exp.lapStartSlots)) { // 지면 돌아갈 칸 — 보유 목록은 건드리지 않는다
+      const start = { ...exp.build, owned: [...exp.build.owned], slots: exp.lapStartSlots as (string | null)[], blank: exp.lapStartBlank as number | undefined };
+      fitSlots(start);
+      exp.lapStartSlots = start.slots;
+      if (start.blank === undefined) delete exp.lapStartBlank;
+      else exp.lapStartBlank = start.blank;
+    }
+    fitSlots(exp.build);
   }),
 };
 

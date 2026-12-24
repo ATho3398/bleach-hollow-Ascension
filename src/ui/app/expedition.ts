@@ -138,7 +138,7 @@ export function installExpedition(ctx: AppCtx): void {
     ctx.open('evolve-cutscene', () => evolutionView(root, faction, fromTier, s.evolution.tierIndex, r.form, () => {
       nav.pop(); // 연출이 끝나 방으로 돌아오면 첫 진화 타일 안내 (GDD 64장)
       onDone();
-    }, s.build.slots.length, extra, {
+    }, extra, {
       onCommit: hooks.onCommit,
       onCancel: hooks.onCancel && (() => {
         hooks.onCancel!();

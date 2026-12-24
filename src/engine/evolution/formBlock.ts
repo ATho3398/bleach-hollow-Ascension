@@ -11,7 +11,7 @@ import { pickFaction, type AttackCategory, type FormDef, type PerFaction } from 
 import { getTrait, isFormOnlyTrait, TRAITS } from '../../data/traits';
 import { kindSlot } from '../../data/evolution';
 import raw from '../../data/evolution/formBlocks.json';
-import { autoPlace, isBasicBlockTrait, tidySlots, type BuildState } from '../absorb/build';
+import { autoPlace, fitSlots, isBasicBlockTrait, type BuildState } from '../absorb/build';
 
 interface FormBlocksFile {
   provisional: boolean;
@@ -119,53 +119,48 @@ export interface FormMainSync {
   main: string | null;
   /** 가지지 않아 1개 지급했나 (C.798 마스터AW 결정 — "모든 진화체가 고유블록이 있다") */
   granted: boolean;
-  /** 메인 칸이 생기며 맨 뒤에서 밀려난 블록을 옮긴 칸 (null = 보유에만 남음 / 옮길 것 없음 = undefined) */
-  movedTo?: number | null;
 }
 
 /**
- * 가운데 메인 칸(slots[0])을 진화체 메인 블록으로 맞춘다 (GDD 8-3·8-7). 진화·환생·불러오기·테스트 진화체 바꾸기 뒤에 부른다 — 여러 번 불러도 같다. 칸 수는 그대로다.
- * - 메인이 새로 생기면: 맨 앞에 메인 칸이 들어오고 서브 칸은 하나씩 밀린다(노멀 자리에 낀 블록은 그 자리 그대로). 밀려난 맨 뒤 칸의 블록은 빈 서브 칸으로, 없으면 보유에만.
- * - 메인이 없어지면: 메인 칸이 빠지고 전부 서브 칸. 옛 메인 블록은 빈 칸으로(노멀·진화체 전용이면 사라짐).
+ * 가운데 메인 칸(slots[0])을 진화체 메인 블록으로 맞춘다 (GDD 8-3·8-7). 진화·환생·불러오기·테스트 진화체 바꾸기 뒤에 부른다 — 여러 번 불러도 같다.
+ * - 메인이 새로 생기면: 맨 앞에 메인 칸이 하나 들어온다. 서브 칸 셋은 그대로다.
+ * - 메인이 없어지면: 메인 칸이 빠진다. 옛 메인 블록은 빈 서브 칸으로, 없으면 보유에만(노멀·진화체 전용이면 사라짐).
  * - 노멀 진화체: 원래 노멀 자리는 착용 불가 — 거기 낀 블록은 보유로 돌려준다.
+ * - 칸 수는 늘 서브 3(+ 메인 1)로 맞춘다(fitSlots).
  */
 export function syncFormMain(b: BuildState, formId: string | null | undefined, factionId: string): FormMainSync {
-  const id = b.slots.length > 0 ? formMainTraitId(formId, factionId) : null;
+  const id = formMainTraitId(formId, factionId);
   // 진화체 전용 블록(C.808)은 그 진화체가 아니면 사라진다 — 칸·가방에서 뺀다
   for (const x of [...b.owned, ...b.slots]) if (x && x !== id && isFormOnlyTrait(x)) { b.owned = b.owned.filter((y) => y !== x); b.slots = b.slots.map((y) => (y === x ? null : y)); }
   const old = b.main;
   const shiftBlank = (d: number): void => {
     if (b.blank === undefined) return;
-    const to = b.blank + d;
-    if (to < 0 || to >= b.slots.length) delete b.blank;
-    else b.blank = to;
+    b.blank += d;
+    if (b.blank < 0) delete b.blank;
   };
+  let freed: string[] = [];
   if (old !== undefined && old !== id) {
     // 옛 메인 칸을 뺀다
-    const was = b.slots[0] ?? null; // 보통 옛 메인 블록
+    freed = [b.slots[0] ?? null, old].filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
     delete b.main;
-    b.slots = [...b.slots.slice(1), null];
+    b.slots = b.slots.slice(1);
     shiftBlank(-1);
-    for (const x of new Set([was, old])) if (x && b.owned.includes(x)) autoPlace(b, x);
   }
-  if (!id) return { main: null, granted: false };
-  const granted = !isBasicBlockTrait(id) && !b.owned.includes(id);
-  if (granted) b.owned.push(id);
-  let movedTo: number | null | undefined;
-  if (b.main !== id) {
-    b.slots = b.slots.map((x) => (x === id ? null : x));
-    const last = b.slots[b.slots.length - 1] ?? null;
-    b.slots = [id, ...b.slots.slice(0, -1)];
-    b.main = id;
-    shiftBlank(1);
-    if (last) movedTo = ((i) => (i >= 0 ? i : null))(autoPlace(b, last));
-  } else if (b.slots[0] !== id) {
-    // 칸을 통째로 비우거나 바꾼 뒤: 메인 칸만 되돌리고 거기 있던 블록은 빈 서브 칸으로
-    const was = b.slots[0] ?? null;
-    b.slots[0] = id;
-    if (was) autoPlace(b, was);
+  const granted = !!id && !isBasicBlockTrait(id) && !b.owned.includes(id);
+  if (id) {
+    if (granted) b.owned.push(id);
+    if (b.main !== id) {
+      b.slots = [id, ...b.slots.map((x) => (x === id ? null : x))];
+      b.main = id;
+      shiftBlank(1);
+    } else if (b.slots[0] !== id) {
+      // 칸을 통째로 비우거나 바꾼 뒤: 메인 칸만 되돌리고 거기 있던 블록은 빈 서브 칸으로
+      if (b.slots[0]) freed.push(b.slots[0]);
+      b.slots = [id, ...b.slots.slice(1)];
+    }
+    b.slots = b.slots.map((x, i) => (i > 0 && x === id ? null : x));
   }
-  b.slots = b.slots.map((x, i) => (i > 0 && x === id ? null : x));
-  tidySlots(b);
-  return { main: id, granted, ...(movedTo !== undefined ? { movedTo } : {}) };
+  fitSlots(b);
+  for (const x of freed) if (b.owned.includes(x)) autoPlace(b, x);
+  return { main: id, granted };
 }

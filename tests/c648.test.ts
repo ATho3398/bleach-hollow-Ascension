@@ -134,9 +134,8 @@ describe('가방 화면 (C.648)', () => {
     expect(actionChipOf({ action: 'use' })).toBeUndefined();
     expect(actionChipOf({ action: 'use', lock: '못 씁니다' })).toBe('못 씀');
   });
-  it("블록 칸 제목 = '블록 장착' (특성 칸과 구분), 칸 수 = 3 + 진화마다 +1", () => {
+  it("블록 칸 제목 = '블록 장착' (특성 칸과 구분)", () => {
     expect(read('src/ui/buildPanel.ts')).toContain("panel({ title: '블록 장착'");
-    expect(BALANCE.absorb.slotCount + BALANCE.provisional.evolution.slotsPerEvolution * 2).toBe(5); // 3단계 = 5칸 (사진 2 '0/5')
   });
   it('캐릭터 변경 카드 그림 = 배율 없이 칸 안 · 머리 줄 오른쪽 비움 = 잰 재화 칩 폭', () => {
     expect(read('src/ui/bha/screens-lcd.css')).toContain('.bha-charpick__card .bha-dexart > :is(img, canvas) { transform: none;');

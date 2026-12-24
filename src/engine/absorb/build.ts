@@ -15,7 +15,7 @@ const AX = BALANCE.provisional.absorb;
 export interface BuildState {
   /** 지금 가진 모든 특성 id (장착 여부 무관, 중복 없음) */
   owned: string[];
-  /** 슬롯(BALANCE.absorb.slotCount 칸). 장착한 특성 id 또는 null */
+  /** 칸: 서브 slotCount 칸(노멀 자리), 메인 블록이 있으면 맨 앞에 메인 칸 하나 더. 장착한 특성 id 또는 null */
   slots: (string | null)[];
   /** 장착한 순서 (C.47, 세이브 형식 14): 마지막이 가장 최근. 진화 속성·분류가 동률이면 최근 장착을 따른다 (GDD 20-5). 옛 세이브는 슬롯 순서로 채운다 */
   equipOrder?: string[];
@@ -147,7 +147,7 @@ export function equipRecency(b: BuildState, traitId: string): number {
 
 export type BuildResult = { ok: true } | { ok: false; reason: string };
 
-// ── 블록 칸 보기 (GDD 8-3): 가운데 메인 칸(진화체 고유 블록이 있을 때 slots[0]) + 서브 칸. 서브 칸 앞 3개 = 노멀 블록 자리 ──
+// ── 블록 칸 보기 (GDD 8-3): 가운데 메인 칸(진화체 고유 블록이 있을 때 slots[0]) + 서브 칸 3개. 서브 칸 = 노멀 블록 자리 ──
 
 /** 칸을 읽는 데 필요한 것만 */
 export type SlotView = Pick<BuildState, 'slots' | 'main' | 'blank'>;
@@ -157,10 +157,10 @@ export const SEAT_TRAIT_IDS: readonly string[] = TRAITS
   .filter((t) => t.kind === 'skill' && t.role === 'attack' && t.element === NORMAL_ELEMENT && !!t.family && !t.boss && !t.formOnly)
   .sort((x, y) => x.family!.localeCompare(y.family!)).map((t) => t.id);
 
-/** 칸 하나에 지금 무엇이 있나: main = 메인 블록 · locked = 착용 불가(노멀 진화체의 원래 자리) · blank = 빈 블록 · block = 끼운 블록 · basic = 비어서 노멀 블록이 나옴 · empty = 아무것도 안 나옴 */
-export type SlotKind = 'main' | 'locked' | 'blank' | 'block' | 'basic' | 'empty';
+/** 칸 하나에 지금 무엇이 있나: main = 메인 블록 · locked = 착용 불가(노멀 진화체의 원래 자리) · blank = 빈 블록 · block = 끼운 블록 · basic = 비어서 노멀 블록이 나옴 */
+export type SlotKind = 'main' | 'locked' | 'blank' | 'block' | 'basic';
 
-/** 이 칸이 노멀 자리면 그 노멀 블록 id (메인 칸·4번째 이후 서브 칸은 null) */
+/** 이 서브 칸의 노멀 블록 id (메인 칸은 null) */
 export function seatTraitId(b: SlotView, slot: number): string | null {
   return SEAT_TRAIT_IDS[slot - (isMainSlot(b, 0) ? 1 : 0)] ?? null;
 }
@@ -171,7 +171,7 @@ export function slotKind(b: SlotView, slot: number): SlotKind {
   if (seat !== null && seat === b.main) return 'locked';
   if (b.slots[slot]) return 'block';
   if (b.blank === slot) return 'blank';
-  return seat ? 'basic' : 'empty';
+  return 'basic';
 }
 
 /** 비어 있는 노멀 자리에서 나오는 노멀 블록의 계열 */
@@ -189,16 +189,29 @@ export function filledSlotCount(b: SlotView): number {
   return b.slots.filter((_, i) => ['main', 'block', 'locked'].includes(slotKind(b, i))).length;
 }
 
+/** 칸 수를 서브 slotCount 칸(+ 메인 칸)으로 맞춘다: 모자라면 빈칸을 더하고, 넘치는 칸의 블록은 빈 서브 칸으로, 없으면 보유로. 넘치는 칸의 빈 블록은 가방으로(노멀 자리에 저절로 끼우면 그 노멀 블록이 꺼진다) */
+export function fitSlots(b: BuildState): void {
+  const n = BALANCE.absorb.slotCount + (isMainSlot(b, 0) ? 1 : 0);
+  const over = b.slots.slice(n);
+  b.slots = Array.from({ length: n }, (_, i) => b.slots[i] ?? null);
+  tidySlots(b);
+  for (const id of over) {
+    if (!id) continue;
+    if (!b.owned.includes(id) && !isBasicBlockTrait(id)) b.owned.push(id);
+    autoPlace(b, id);
+  }
+}
+
 /** 칸 규칙에 어긋난 것을 푼다: 착용 불가 자리의 블록은 칸에서만 빼고(보유에는 남는다), 블록이 있거나 쓸 수 없는 칸의 빈 블록 표시는 지운다 */
 export function tidySlots(b: BuildState): void {
   b.slots = b.slots.map((id, i) => (slotKind(b, i) === 'locked' ? null : id));
   if (b.blank !== undefined && (!Number.isInteger(b.blank) || b.blank < 0 || b.blank >= b.slots.length || slotKind(b, b.blank) !== 'blank')) delete b.blank;
 }
 
-/** 새 블록이 저절로 들어갈 칸: 같은 계열 노멀 자리 → 다른 노멀 자리 → 나머지 빈 칸. 없으면 -1 */
+/** 새 블록이 저절로 들어갈 칸: 같은 계열 노멀 자리 → 다른 노멀 자리. 없으면 -1 */
 export function emptySlot(b: SlotView, traitId?: string): number {
   const family = traitId ? getTrait(traitId).family ?? null : null;
-  const free = b.slots.map((_, i) => ({ i, kind: slotKind(b, i), seat: seatTraitId(b, i) })).filter((c) => c.kind === 'basic' || c.kind === 'empty');
+  const free = b.slots.map((_, i) => ({ i, kind: slotKind(b, i), seat: seatTraitId(b, i) })).filter((c) => c.kind === 'basic');
   const same = family ? free.find((c) => c.seat && getTrait(c.seat).family === family) : undefined;
   return (same ?? free[0])?.i ?? -1;
 }

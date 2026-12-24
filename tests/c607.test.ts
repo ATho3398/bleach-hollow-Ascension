@@ -39,18 +39,17 @@ describe('패널 하나로 합침', () => {
 });
 
 describe('원하는 진화체로 진화', () => {
-  it('3단계 몸 → 고른 4단계 히든 진화체로 진화 (판정 조건 무시) · 슬롯 +1 · 런 로그 test 표시', () => {
+  it('3단계 몸 → 고른 4단계 히든 진화체로 진화 (판정 조건 무시) · 칸 = 서브 3 + 메인 블록이 있으면 1 · 런 로그 test 표시', () => {
     const s = newTestSave('hollow', T0);
     const t3 = formsAt(3).find((f) => !f.hidden)!;
     setForm(s, t3.id, T0);
     const target = formsAt(4).find((f) => f.hidden)!;
     expect(testEvolveMode(s, target.id)).toBe('evolve');
-    const slots = s.build.slots.length;
     const r = testEvolveTo(s, target.id, T0 + 1);
     expect(r.ok).toBe(true);
     expect(s.evolution.formId).toBe(target.id);
     expect(s.evolution.tierIndex).toBe(3);
-    expect(s.build.slots.length).toBe(slots + 1);
+    expect(s.build.slots.length).toBe(3 + (s.build.main ? 1 : 0));
     expect(s.formDex).toContain(target.id);
     const rec = s.runLog.tiers.evolutions.at(-1)!;
     expect(rec).toMatchObject({ toFormId: target.id, fromFormId: t3.id, test: true });

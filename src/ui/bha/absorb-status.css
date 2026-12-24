@@ -41,8 +41,8 @@
 .bha-absorb__slothead { display: flex; align-items: baseline; justify-content: space-between; font-size: var(--bha-fs-xs); }
 .bha-absorb__slothead .bha-num { font-family: var(--bha-font-num); }
 .bha-absorbv2 .bha-absorb__left .bha-slots { grid-template-columns: minmax(0, 1fr); gap: var(--bha-sp-1); }
-.bha-absorbv2 .bha-absorb__left .bha-slot { display: flex; /* 공용 v2 .bha-slot(grid)이 덮어 '비어 있음'이 칸 아래로 밀려 숨었다 (C.300) */ min-height: 0; padding: var(--bha-sp-2) var(--bha-sp-4); flex-direction: row; align-items: center; justify-content: space-between; gap: var(--bha-sp-2); border-radius: var(--bha-r-xs); font-size: var(--bha-fs-xs); }
-.bha-absorbv2 .bha-absorb__left .bha-slot--empty { min-height: 0; height: 24px; flex-wrap: nowrap; background: var(--bha-bg-0); justify-content: flex-start; color: var(--bha-text-3); }
+.bha-absorbv2 .bha-absorb__left .bha-slot { display: flex; /* 공용 v2 .bha-slot(grid)이 덮어 '비어 있음'이 칸 아래로 밀려 숨었다 (C.300) */ min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-4); flex-direction: row; align-items: center; justify-content: space-between; gap: var(--bha-sp-2); border-radius: var(--bha-r-xs); font-size: var(--bha-fs-xs); }
+.bha-absorbv2 .bha-absorb__left .bha-slot--empty { min-height: 0; height: 22px; flex-wrap: nowrap; background: var(--bha-bg-0); justify-content: flex-start; color: var(--bha-text-3); }
 .bha-absorbv2 .bha-absorb__left .bha-slot--empty .bha-slot__num { position: static; }
 .bha-absorbv2 .bha-absorb__left .bha-slot--empty .bha-icon { width: 12px; height: 12px; }
 .bha-absorbv2 .bha-absorb__left .bha-slot__name { font-size: var(--bha-fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
