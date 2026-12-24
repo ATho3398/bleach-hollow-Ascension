@@ -151,7 +151,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     if (chestUi.tab === 'slots') {
       // 초월자 전투 기반 (GDD 12-4 v6.037): 블록 이름·분류는 고른 기반의 종족 설정으로
       const blockFaction = getFaction(combatFactionIdOf(save));
-      const [slotsPanel, ownedPanel] = traitsTab(blockFaction, save.build, chestUi.traits, () => {
+      const [slotsPanel, ownedPanel] = traitsTab(blockFaction, save, chestUi.traits, () => {
         persist();
         fill();
       }, save.evolution.tierIndex, kitActive(save.evolution) ? null : combatEvolutionOf(save.evolution).formId); // 지금 몸의 진화체 고유 블록 이름 (C.532 → C.757) — 초월자 kit 몸은 바뀜 없음(엔진과 같게)

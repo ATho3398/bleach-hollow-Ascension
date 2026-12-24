@@ -64,6 +64,7 @@ export {
   type SynthResult, synthesizeTile, synthRandomPool, type SynthPreview, synthPreview, synthesizeTiles, tileGuideSynthTile, canSynthesize,
   sanitizeDeck,
 } from './game/tiles';
+export { BLANK_BLOCK, checkBlankBlock, hasBlankBlock } from './game/blankBlock';
 export { type RecordExpeditionOptions, spendBranchTiles, grantMazeSupplies, recordExpedition, settleFreeBoss } from './game/expedition';
 export {
   type ActiveExpeditionRead, resumeWindowMs, markBattleEntry, restoreBattleEntry, restartBattleOnResume, readActiveExpedition,

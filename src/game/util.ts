@@ -17,7 +17,7 @@ export function statBonusOf(save: Pick<SaveData, 'transcendentDex'>): ReturnType
 export const jsonClone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 export function cloneBuildOf(b: BuildState): BuildState {
-  return { owned: [...b.owned], slots: [...b.slots], equipOrder: [...(b.equipOrder ?? [])], enhance: { ...(b.enhance ?? {}) }, ...(b.main ? { main: b.main } : {}) };
+  return { owned: [...b.owned], slots: [...b.slots], equipOrder: [...(b.equipOrder ?? [])], enhance: { ...(b.enhance ?? {}) }, ...(b.main ? { main: b.main } : {}), ...(b.blank !== undefined ? { blank: b.blank } : {}) };
 }
 
 /** 지금까지 마친 원정 수 (등급전 재도전 대기 기준, GDD 21-1) */

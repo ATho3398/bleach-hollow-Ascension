@@ -61,7 +61,7 @@ describe('환생 진입 (22-7)', () => {
     expect(s.rebirth.count).toBe(0);
   });
   it('이어지는 블록 = 장착 + 보유 흡수 블록 전부 (C.866)', () => {
-    expect(inheritableTraits(tier5Save().build)).toEqual(traitIds);
+    expect(inheritableTraits(tier5Save().build).sort()).toEqual([...traitIds].sort());
   });
 });
 

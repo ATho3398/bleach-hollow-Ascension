@@ -21,7 +21,7 @@ describe('각인석 6종', () => {
     expect(oldEngraveGrade(engraveId('atk', 'rare'))).toBeNull();
     for (const g of GEAR_GRADES) expect(parseEngraveId(rollEngrave(g, () => 0.99))!.grade).toBe(g);
   });
-  it('합계: 속도·힘·지능 = 능력치 줄 · 블록 = 코등이와 같은 장착 블록 몫 · 속성 = 내 속성 칸 속성 피해 %', () => {
+  it('합계: 속도·힘·지능 = 능력치 줄 · 블록 = 코등이와 같은 메인 블록 몫 · 속성 = 내 속성 칸 속성 피해 %', () => {
     const items = weaponCarryItems({ ...weapon([engraveId('aspd', 'legendary'), engraveId('blockShare', 'epic'), engraveId('element', 'rare')]), parts: { handle: 0, guard: 2, blade: 0 } }, EVO, 'hollow');
     const c = carryOfItems(items);
     expect(c.stats.aspd).toBe(W.engrave.aspd![3]);
@@ -31,7 +31,7 @@ describe('각인석 6종', () => {
     p.playerElements = ['fire'];
     applyGearToParams(p, c);
     expect(p.elementDamage.fire).toBe(W.engrave.element![1]);
-    expect(p.equippedBlockShareBonus).toBeCloseTo(c.blockShare!);
+    expect(p.mainBlockShareBonus).toBeCloseTo(c.blockShare!);
     const n = defaultCombatParams();
     applyGearToParams(n, carryOfItems(weaponCarryItems(weapon([engraveId('element', 'normal')]), EVO, 'hollow')));
     expect(Object.entries(n.elementDamage).filter(([, v]) => v > 0).map(([k]) => k)).toEqual(['normal']); // 속성 없는 몸 = 노멀 칸
@@ -39,7 +39,7 @@ describe('각인석 6종', () => {
   it('이름 = 효과만 한 줄', () => {
     expect(engraveName(engraveId('atk', 'rare'), { id: 'hollow' })).toMatch(/^각인석 · .+ \+5$/);
     expect(engraveName(engraveId('element', 'epic'), { id: 'hollow' })).toBe('각인석 · 속성 피해 +8%');
-    expect(engraveName(engraveId('blockShare', 'legendary'), { id: 'hollow' })).toBe('각인석 · 장착 블록 등장 확률 +5%');
+    expect(engraveName(engraveId('blockShare', 'legendary'), { id: 'hollow' })).toBe('각인석 · 메인 블록 등장 확률 +5%');
   });
 });
 

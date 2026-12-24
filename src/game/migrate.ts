@@ -31,6 +31,7 @@ import { allTracks, forEachTrack, sanitizeDifficulty, trackIdOf, trackRulesOf } 
 import { newTileStock } from './create';
 import { checkUnlocks, syncPetSlots } from './unlocks';
 import { sanitizeIdlePending } from './idle';
+import { hasBlankBlock } from './blankBlock';
 import { syncTrackFormMain } from './kit';
 import { checkTrackOpen } from './hogyoku';
 import { checkTitles } from './records';
@@ -386,6 +387,7 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
     hogyokuDev: Array.isArray(save.slotLog?.hogyokuDev) ? save.slotLog.hogyokuDev : [], hogyokuMaterials: Array.isArray(save.slotLog?.hogyokuMaterials) ? save.slotLog.hogyokuMaterials : [],
   };
   save.shared = sanitizeShared(save.shared);
+  if (!hasBlankBlock(save)) forEachTrack(save, (t) => { delete t.build.blank; }); // 안 가진 빈 블록은 못 낀다
   // 처음 시작한 날이 멀쩡하면 런 로그 전체를 훑는 earliestStamp 를 건너뛴다 (C.72: 1000판 세이브 로드가 CPU 4배 감속에서 수백 ms 걸렸다)
   const mc = (isRec(save.machine) ? save.machine.createdAt : undefined) as unknown;
   save.machine = sanitizeMachine(save.machine, typeof mc === 'number' && Number.isFinite(mc) && mc >= 0 ? mc : earliestStamp(save) ?? Date.now());

@@ -62,7 +62,8 @@ describe('62장 ② 전투 시간 절반 — hpScale', () => {
     expect(ratio).toBeLessThan(0.5);
     expect(CX.tickSeconds).toBe(0.1);
     // 블록 타이머는 ÷1.7 (6.5 → 3.8 · 3.2 → 1.9 · 물공 6 → 3.5 · 혈 3 → 1.8): 체력만 반으로 줄이면 블록·체인이 적어 강적 승률이 무너져서
-    expect(CX.blockSpawnSeconds).toBe(4.6); // C.132: 3.8 → 5.4 → C.133: 4.0 (GDD 80장 v5.166 기본 몫 45·25·15% 와 함께 칸별 블록 총량 맞춤) → C.134: 4.6 (GDD 83장 해방)
+    expect(BP.filledSpawnSeconds[0]).toBe(2.53); // GDD 7-6: 찬 칸 1개 = 옛 4.6 × 55% + 기본 몫과 같은 총 속도
+    // // C.132: 3.8 → 5.4 → C.133: 4.0 (GDD 80장 v5.166 기본 몫 45·25·15% 와 함께 칸별 블록 총량 맞춤) → C.134: 4.6 (GDD 83장 해방)
     expect(BP.basicSpawnSeconds).toBe(3.24); // C.136: 3.24 (막기·회복 고정 몫이 따로 붙어 빈 몸 총량 유지, GDD 84장 7번). C.133: 1.9 → 2.1 (1칸 몸보다 빈 몸이 블록을 더 많이 내지 않게, GDD 80장 v5.166) → C.134: 2.7 (흡수 타이머 4.7 에 맞춤)
     expect(BALANCE.provisional.physBlocks.spawnSeconds).toBe(3.5);
     expect(BALANCE.provisional.physBlocks.spawnSecondsByElement.blood).toBe(1.8);
@@ -177,8 +178,7 @@ describe('66장 2번 완전히 같은 블록끼리만 체인 (보상 수치는 �
 });
 
 describe('66장 3번 방어·회복 블록 출현 약 절반', () => {
-  it('기본 가중 공격 10 × 3 (막기·회복 가중은 C.174 GDD 105장 뒤 쓰지 않음 — 버튼)', () => {
-    expect(BP.basicWeights).toEqual({ attack: 10, guard: 3, heal: 3 });
+  it('노멀 블록 = 공격 3계열뿐 (막기·회복은 C.174 GDD 105장 뒤 버튼)', () => {
     const p = createCombat(1, { enemy: normal }).params;
     const pool = blockPoolOf(p);
     const share = (id: string) => pool.filter((e) => e.source.id === id).reduce((a, e) => a + e.chance, 0);

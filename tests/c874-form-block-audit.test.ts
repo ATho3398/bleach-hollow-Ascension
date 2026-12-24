@@ -32,6 +32,7 @@ describe('진화체 고유 블록 전체 검수', () => {
 describe('노멀 진화체: 그 계열 기본 공격 블록 = 1번 칸 고유 블록 하나 (따로 노는 노멀 블록 없음)', () => {
   const combatOf = (formId: string, factionId: string) => {
     const b = newBuild();
+    b.slots = [null, null, null, null]; // 메인 + 노멀 자리 3
     syncFormMain(b, formId, factionId);
     const t = formBlockTarget(formId, factionId)!;
     return createCombat(1, { enemy: ENEMIES[1]!, params: { ...buildCombatParams(b, factionId), formBlock: { element: t.element, family: t.family } } });
@@ -40,7 +41,7 @@ describe('노멀 진화체: 그 계열 기본 공격 블록 = 1번 칸 고유 �
     const c = combatOf('t4:normal:physical', 'hollow');
     const atk = spawnTableOf(c.params).entries.filter((e) => e.kind === 'skill');
     const main = formMainTraitId('t4:normal:physical', 'hollow')!;
-    expect(atk.filter((e) => e.family === 'family-a').every((e) => e.source!.id === main)).toBe(true);
+    expect(atk.filter((e) => e.family === 'family-a').map((e) => e.source!.id)).toEqual([main]); // 원래 노멀 자리는 착용 불가 — 몫 하나로 합쳐졌다 (GDD 8-3)
     expect(atk.filter((e) => e.family !== 'family-a').every((e) => e.source!.id !== main)).toBe(true);
     expect(atk.filter((e) => e.family !== 'family-a')).toHaveLength(2);
     expect(atk.filter((e) => isFormBlockUse(c.params, e.source!.id, e.family, e.source!.element)).every((e) => e.source!.id === main)).toBe(true);
@@ -48,24 +49,23 @@ describe('노멀 진화체: 그 계열 기본 공격 블록 = 1번 칸 고유 �
     const sum = spawnTableOf(c.params).entries.reduce((a, e) => a + e.chance, 0);
     expect(sum).toBeCloseTo(1, 6);
   });
-  it('바에 나온 조 블록은 어느 쪽 몫이든 같은 블록이라 체인으로 묶인다', () => {
+  it('바에 나온 조 블록끼리 체인으로 묶인다', () => {
     const c = combatOf('t4:normal:physical', 'hollow');
     const main = formMainTraitId('t4:normal:physical', 'hollow')!;
-    // 출현표의 조 칸을 전부 한 번씩 바에 올린다 (1번 칸 몫 + 기본 공격 조 몫)
     const jo = spawnTableOf(c.params).entries.filter((e) => e.kind === 'skill' && e.family === 'family-a');
-    expect(jo.length).toBe(2);
+    expect(jo.length).toBe(1);
     c.tray.length = 0; // 시작 블록은 비우고 본다
-    for (const e of jo) scriptSpawnBlock(c, e.source!.id, e.family);
+    for (const e of [...jo, ...jo]) scriptSpawnBlock(c, e.source!.id, e.family);
     expect(c.tray.map((x) => x.traitId)).toEqual([main, main]);
     expect(chainGroupsOf(c.tray, maxChain(c.params))).toEqual([{ start: 0, length: 2 }]);
     expect(applyInput(c, { type: 'use', cell: 0 })).toBe(true);
     expect(c.tray).toHaveLength(0); // 2체인으로 한 번에 쓰였다
   });
-  it('노멀 블록을 칸에 안 낀 몸(1~3단계·속성 진화체)은 기본 공격 블록 그대로', () => {
+  it('속성 진화체는 비어 있는 노멀 자리마다 기본 공격 블록 (3칸 몸 = 메인 + 서브 2 → 2개)', () => {
     const b = newBuild();
     syncFormMain(b, 't4:fire:physical', 'hollow');
     const c = createCombat(1, { enemy: ENEMIES[1]!, params: buildCombatParams(b, 'hollow') });
     const basic = spawnTableOf(c.params).entries.filter((e) => e.kind === 'skill' && e.source!.element === null);
-    expect(basic).toHaveLength(3);
+    expect(basic).toHaveLength(2);
   });
 });

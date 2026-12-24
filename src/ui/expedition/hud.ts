@@ -1,5 +1,6 @@
 // 위 상태 줄·걷는 그림·앞의 것 (expeditionView.ts 에서 나눔, C.940)
 
+import { blockCells } from '../blockCells';
 import { chapterName, chapterOfStage } from '../../data/adventure';
 import { petBuddy } from '../bha/pet';
 import { petName } from '../../inventory';
@@ -58,15 +59,14 @@ export function setupHud(ctx: ExpeditionCtx): void {
   const makeSlotsLine = (): HTMLElement => {
     const line = el('div', 'bha-exp__slots');
     line.append(icon('i-slot', 'sm'), el('span', '', faction.slotName));
-    let empty = 0;
-    for (const id of exp.build.slots) {
-      if (!id) {
-        empty++;
-        continue;
-      }
-      const m = paintElement(el('span', 'bha-lin'), getTrait(id).element);
-      m.append(elementDot(getTrait(id).element, faction.id), traitName(id, faction.id));
-      line.append(m);
+    const cells = blockCells(exp.build);
+    const empty = cells.filter((c) => c.kind === 'empty').length;
+    for (const c of cells) {
+      if (c.id) {
+        const m = paintElement(el('span', `bha-lin${c.kind === 'basic' ? ' bha-exp__slot--basic' : ''}`), getTrait(c.id).element);
+        m.append(elementDot(getTrait(c.id).element, faction.id), traitName(c.id, faction.id));
+        line.append(m);
+      } else if (c.kind !== 'empty') line.append(el('span', 'bha-faint', c.text));
     }
     if (empty > 0) line.append(el('span', 'bha-faint', `빈칸 ${empty}`));
     return line;
@@ -76,20 +76,26 @@ export function setupHud(ctx: ExpeditionCtx): void {
   // 슬롯 수·이름 길이와 상관없이 두 줄 그대로. 이름은 낭독·마우스 글(aria-label·title), 일시정지 창은 이름 줄 그대로
   const makeSlotsPane = (): HTMLElement => {
     const box = el('div', 'bha-exp__slots bha-exp__slots--pane');
-    const used = exp.build.slots.filter((id): id is string => Boolean(id));
-    const empty = exp.build.slots.length - used.length;
+    const cells = blockCells(exp.build);
+    const empty = cells.filter((c) => c.kind === 'empty').length;
     const head = el('div', 'bha-exp__slotshead');
     head.append(icon('i-slot', 'sm'), el('span', '', faction.slotName));
     if (empty > 0) head.append(el('span', 'bha-faint', `빈칸 ${empty}`));
     const dots = el('div', 'bha-exp__slotdots');
-    for (const id of exp.build.slots) {
-      if (!id) { dots.append(el('i', 'bha-eldot bha-exp__slotdot--empty')); continue; }
-      const d = elementDot(getTrait(id).element, faction.id);
-      d.title = traitName(id, faction.id);
-      dots.append(d);
+    for (const c of cells) {
+      if (c.id) {
+        const d = elementDot(getTrait(c.id).element, faction.id);
+        if (c.kind === 'basic') d.classList.add('bha-exp__slot--basic');
+        d.title = traitName(c.id, faction.id);
+        dots.append(d);
+      } else {
+        const d = c.kind === 'locked' ? icon('i-lock', 'sm') : el('i', 'bha-eldot bha-exp__slotdot--empty');
+        d.setAttribute('aria-label', c.text);
+        dots.append(d);
+      }
     }
     box.append(head, dots);
-    const say = [...used.map((id) => traitName(id, faction.id)), ...(empty > 0 ? [`빈칸 ${empty}`] : [])].join(', ');
+    const say = [...cells.filter((c) => c.kind !== 'empty').map((c) => (c.id ? `${traitName(c.id, faction.id)}${c.kind === 'basic' ? '(기본)' : ''}` : c.text)), ...(empty > 0 ? [`빈칸 ${empty}`] : [])].join(', ');
     box.setAttribute('aria-label', `${faction.slotName}: ${say}`);
     box.title = say;
     return box;

@@ -73,7 +73,7 @@ describe('C.149 블록 이름·아이콘·문구', () => {
   it('끌어놓기는 공용 dragdrop, 장착·해제는 기존 엔진 함수만', () => {
     const src = read('src/ui/buildPanel.ts');
     expect(src).toContain("from './bha/dragdrop'");
-    expect(src).toMatch(/setSlot\(b, to\.index, id\)/);
+    expect(src).toMatch(/putAt\(b, to\.index, id\)/);
     expect(read('src/ui/bha/dragdrop.ts')).toContain('HOLD_MS = 200');
   });
 });

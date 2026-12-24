@@ -36,8 +36,8 @@ export {
   blockElementOf, stanceBasicPowerOf, spawnGaugeOf,
 } from './core/stats';
 export {
-  isFormBlockUse, physBodyOn, basicSources, blockSources, spawnSecondsOf, basicShareOf, basicSpawnSecondsOf, basicTimerPoolOf,
-  physSpawnSecondsOf, normalSlotSkillOf, blockPoolOf, spawnRatesOf, spawnTableOf, hasOwnBlock, kitSkillOf, comboOf, sourceOf, voidChanceOf,
+  isFormBlockUse, physBodyOn, basicSources, blockSources, basicFamiliesOf, filledSpawnSecondsOf, mainShareOf,
+  blockPoolOf, spawnRatesOf, spawnTableOf, hasOwnBlock, kitSkillOf, comboOf, sourceOf, voidChanceOf,
 } from './core/pool';
 export {
   foeHpBandMult, matchupMultiplier, enemyElements, skillMatchup, isEffective, tierEffect, blockEffect, liberationHit, blockDamage,

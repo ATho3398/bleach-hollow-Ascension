@@ -9,7 +9,7 @@ import { fusionPairs } from '../../data/evolution/build';
 import { topStat } from '../../data/evolution/generate';
 import { getTrait } from '../../data/traits';
 import { STAT_IDS, type AttackCategory, type FormDef, type StatId } from '../../data/schema';
-import { enhanceLevel, equipRecency, familyCategory, heldBlockIds, heldCategoryCounts, heldElementCounts, type BuildState } from '../absorb/build';
+import { basicSeatFamilies, enhanceLevel, equipRecency, familyCategory, heldBlockIds, heldCategoryCounts, heldElementCounts, type BuildState } from '../absorb/build';
 import { createRng, nextFloat } from '../rng';
 import type { EvolutionState } from './evolution';
 
@@ -79,11 +79,11 @@ export interface EvolutionSnapshot {
 }
 
 /** 진화 판정용 속성 개수 (GDD 111장 후속 결정 ②, C.184 후속 · C.798 가진 블록 전부 — 사용자 2026-12-10 "내가 안끼우고 가지고만 있어도, 최대치면 그 진화체로" · "가진 블록 전부로 판정"):
- *  가진 블록(칸 + 가방) 개수 + 노멀 강화 1↑이면 빈 본체 칸 하나를 노멀 1개로 센다
+ *  가진 블록(칸 + 가방) 개수 + 노멀 강화 1↑이면 노멀 블록이 나오는 빈 자리 하나를 노멀 1개로 센다
  *  (노멀 skill 특성은 기본 블록이라 칸에 안 든다 — basicPerEmptySlot 과 같은 생각). 빈 칸에는 장착 순서가 없어 동률이면 장착한 특성이 이긴다 */
 export function judgeElementCounts(build: BuildState): Record<string, number> {
   const counts = heldElementCounts(build);
-  const empty = enhanceLevel(build, NORMAL_ELEMENT) > 0 ? build.slots.filter((id) => id === null).length : 0;
+  const empty = enhanceLevel(build, NORMAL_ELEMENT) > 0 ? basicSeatFamilies(build).length : 0;
   if (empty > 0) counts[NORMAL_ELEMENT] = (counts[NORMAL_ELEMENT] ?? 0) + empty;
   return counts;
 }

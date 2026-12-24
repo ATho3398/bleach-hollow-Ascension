@@ -147,10 +147,10 @@ describe('전투 효과', () => {
 describe('끝없는 흐름 — 끝없이 돌지 않는다', () => {
   const every = N.endless!.flow!.every;
   /** 생성 타이머를 끈 바: 특성이 준 블록만 남는다 */
-  const still = (ids: string[]): CombatState => fight(ids, { blockSpawnSeconds: 1e9 });
+  const still = (ids: string[]): CombatState => fight(ids, { blockSpawnMultiplier: 1e-9 });
   /** 고유 블록을 가진 몸 */
   const form = FORM_TABLE.find((f) => f.tier === 4 && !f.retired && hasOwnBlock(ownParamsOf(f)))!;
-  const ownBody = (ids: string[], extra: Partial<CombatParams>): CombatState => fight(ids, { ...ownParamsOf(form), trayCapacity: 9, blockSpawnSeconds: 1e9, enemyPassive: true, enemyImmortal: true, ...extra });
+  const ownBody = (ids: string[], extra: Partial<CombatParams>): CombatState => fight(ids, { ...ownParamsOf(form), trayCapacity: 9, blockSpawnMultiplier: 1e-9, enemyPassive: true, enemyImmortal: true, ...extra });
   const press = (s: CombatState): void => { step(s, { type: 'use', cell: 0 }); s.events.length = 0; };
   it('블록 every개마다 1개, 체인은 쓴 개수만큼 센다', () => {
     const s = still(['endless']); s.spawnTimer = 1e9;

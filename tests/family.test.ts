@@ -7,7 +7,7 @@ import { TRAITS, parseTrait } from '../src/data/traits';
 import { FAMILY_TIERS, parseFactionConfig } from '../src/engine/faction';
 import { BALANCE } from '../src/config/balance';
 import { absorbReasons, buildCombatParams, equippedSkills, gainTrait, newBuild } from '../src/engine/absorb';
-import { applyInput, createCombat, runAt, spawnSecondsOf as spawnSecondsOfTest, BASIC_SKILL_ID, step, ticksOf, type Block, type CombatParams, type CombatState } from '../src/engine/combat';
+import { applyInput, createCombat, runAt, spawnTableOf, BASIC_SKILL_ID, step, ticksOf, type Block, type CombatParams, type CombatState } from '../src/engine/combat';
 /** C.136 블록 플레이 보정(GDD 84장 3번)을 끈다 — 이 파일은 옛 피해 공식(체인·상성·환경 배율)만 본다. 보정 자체는 tests/c136.test.ts */
 const NO_BLOCK_PLAY = { blockPlayDamage: 1, blockPlayCrit: 0 };
 import { chainGroup } from '../src/engine/combat/tray';
@@ -242,19 +242,14 @@ describe('계열 체인 판정 (GDD 17-3 → 66장 C.118: 완전히 같은 블�
     }
   });
 
-  it('같은 계열 특성이 여럿이면 그 계열 블록의 생성 간격이 늘어난다', () => {
-    const one = mk(build('t-thunder-c'));
-    const two = mk(build('t-thunder-c', 't-water-c'));
-    const p = two.params;
-    const [c5, e4] = [p.skills[0]!, p.skills[1]!];
-    // C.98 (GDD 44-2): 2칸부터 칸당 absorbedSlowdownPerSlot 만큼 모든 흡수 타이머가 늘어나고, 같은 계열 겹침은 그 위에 곱한다
-    const slots = (n: number) => CX.blockSpawnSeconds * (1 + BALANCE.provisional.blockPool.absorbedSlowdownPerSlot * (n - 1));
-    expect(spawnSecondsOfTest(one.params, one.params.skills[0]!)).toBe(CX.blockSpawnSeconds);
-    expect(spawnSecondsOfTest(p, c5)).toBeCloseTo(slots(2) * (1 + CX.familySpawnSlowdown));
-    expect(spawnSecondsOfTest(p, e4)).toBeCloseTo(slots(2) * (1 + CX.familySpawnSlowdown));
-    // 계열이 다르거나 계열이 없는 특성끼리는 (칸 수 보정 말고는) 느려지지 않는다
-    const mixed = mk(build('t-thunder-c', 't-fire-a', 't-earth-b')).params;
-    for (const sk of mixed.skills) expect(spawnSecondsOfTest(mixed, sk)).toBeCloseTo(slots(3));
+  it('같은 계열 블록이 여럿이면 그 블록들의 몫과 총 속도가 줄어든다 (familySpawnSlowdown)', () => {
+    const share = (p: CombatParams, id: string) => spawnTableOf(p).entries.filter((e) => e.source?.id === id).reduce((a, e) => a + e.chance, 0);
+    const same = mk(build('t-thunder-c', 't-water-c')).params;
+    const mixed = mk(build('t-thunder-c', 't-water-a')).params;
+    expect(share(same, 't-thunder-c')).toBeCloseTo(share(same, 't-water-c'));
+    expect(share(same, 't-thunder-c')).toBeLessThan(share(mixed, 't-thunder-c'));
+    expect(share(same, 't-thunder-c') * (1 + CX.familySpawnSlowdown)).toBeCloseTo(share(same, 'basic-skill')); // 남은 노멀 자리 하나와 비교
+    expect(spawnTableOf(same).seconds).toBeGreaterThan(spawnTableOf(mixed).seconds);
   });
 });
 
@@ -273,7 +268,8 @@ describe('세이브 마이그레이션 (형식 11 → 12)', () => {
     const m = migrateSave(old)!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
     expect(m.runLog.battles[0]).toMatchObject({ chainsByFamily: {}, combosTriggered: 0, comboBlocksUsed: 0 });
-    expect(m.build.slots[0]).toBe('t-thunder-c');
+    expect(m.build.slots).toEqual(save.build.slots);
+    expect(m.build.slots).toContain('t-thunder-c');
     expect(emptyRunLog().battles).toEqual([]);
   });
 });
@@ -412,7 +408,7 @@ describe('콤보 발동 (GDD 17-3)', () => {
 
 describe('봇은 콤보를 인식한다 (GDD 17-3)', () => {
   // C.98: 같은 계열 2칸의 흡수 타이머가 8초 → 13초로 늘어 콤보가 드물어졌다. 이 테스트는 봇의 콤보 '인식'을 보는 것이라 옛 간격 4초로 고정한다
-  const params = (): Partial<CombatParams> => ({ ...build('t-thunder-c', 't-water-c'), combos: [RULE2], blockSpawnSeconds: 4, hpScale: 1, playerHpScale: 1 }); // C.118: 콤보 인식 시험이라 옛 전투 길이로
+  const params = (): Partial<CombatParams> => ({ ...build('t-thunder-c', 't-water-c'), combos: [RULE2], blockSpawnMultiplier: 1.4, hpScale: 1, playerHpScale: 1 }); // C.118: 콤보 인식 시험이라 옛 전투 길이로
   it('완벽형·사람형 봇이 콤보를 발동하고 콤보 블록을 쓴다', () => {
     let perfect = 0, human = 0;
     for (let seed = 1; seed <= 20; seed++) {

@@ -6,7 +6,7 @@
 import { numText } from '../numText';
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type Stats } from '../data/schema';
-import { baseSpawnSecondsOf, basicShareOf, defaultCombatParams, playerAttackSecondsOf, playerStatsOf, type CombatParams } from './combat';
+import { baseSpawnSecondsOf, defaultCombatParams, playerAttackSecondsOf, playerStatsOf, spawnTableOf, type CombatParams } from './combat';
 import { evadeTotalOf } from './combat/core/counter';
 import { evoMaxHpMultOf } from './combat/evoUnique';
 import { worldRefStat } from './evolution/evolution';
@@ -52,9 +52,12 @@ function critExpectOf(p: CombatParams): number {
   return 1 + chance * Math.max(0, p.critMultiplier - 1);
 }
 
-/** 장착 블록 등장 % (GDD 7-6): 기본 블록 몫이 실제로 준 만큼(하한까지) 장착 블록으로 바뀌어 블록 질이 오른다. 블록 간격은 그대로 */
+/** 메인 블록 등장 % (GDD 7-6): 출현표에서 메인 블록 몫이 실제로 는 만큼(상한까지) 센 블록·체인이 는다. 메인이 없는 몸은 끼운 블록 몫. 블록 간격은 그대로 */
 function blockShareOf(p: CombatParams): number {
-  return p.kit ? 1 : 1 + (basicShareOf({ ...p, equippedBlockShareBonus: 0 }) - basicShareOf(p)) * CP.attack.blockShareWeight;
+  if (p.kit || !p.mainBlockShareBonus) return 1;
+  const hasMain = p.skills.some((x) => x.main);
+  const share = (q: CombatParams): number => spawnTableOf(q).entries.reduce((a, e) => a + (e.source && (hasMain ? e.source.main : p.skills.includes(e.source)) ? e.chance : 0), 0);
+  return 1 + (share(p) - share({ ...p, mainBlockShareBonus: 0 })) * CP.attack.blockShareWeight;
 }
 
 /** 고유 효과(전설·칭호) 어림 몫: 주는 피해 배율 · 받는 피해 배율. 회피·공격속도는 전투 수치에 이미 실려 있다. 지금 리스크처럼 자꾸 바뀌는 값은 안 본다 */

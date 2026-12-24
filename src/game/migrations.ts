@@ -2,7 +2,7 @@
 
 import { migrateSaveTrait4 } from '../saveTrait4';
 import { BALANCE } from '../config/balance';
-import { convertRetiredRareTraits, type BuildState } from '../engine/absorb';
+import { convertRetiredRareTraits, tidySlots, type BuildState } from '../engine/absorb';
 import type { EvolutionState } from '../engine/evolution';
 import { kitModesOf } from '../engine/transcendKit';
 import { fitSkinToLock, type SkinLockSave } from '../engine/skinLock';
@@ -549,6 +549,14 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   153: () => {},
   // 154 → 155 (C.966, GDD 9-1): 종류가 바뀐 전설(향전의 발톱 방어구 → 장신구)
   154: (save) => migrateLegendKinds(save),
+  // 155 → 156 (GDD 8-3): 노멀 진화체의 원래 노멀 자리 = 착용 불가 — 낀 블록은 보유로. 다른 칸은 그대로(칸 순서 = 메인 + 서브라 옮길 것이 없다). 원정 중간 저장도 같이
+  155: (save) => forEachTrack(save, (t) => {
+    if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t);
+    const snap = t.activeExpedition as unknown;
+    const exp = isRec(snap) && isRec(snap.exp) ? snap.exp : null;
+    const b = exp && isRec(exp.build) ? (exp.build as unknown as BuildState) : null;
+    if (exp && b && Array.isArray(b.slots) && Array.isArray(b.owned)) tidySlots(b);
+  }),
 };
 
 /** 형식 54 이상 세이브를 지금 형식까지 한 단계씩 올린다. 빠진 단계가 있으면 false (못 연다) */

@@ -1,0 +1,7 @@
+{
+  "_comment": "'등장 안 함' 블록 (GDD 8-3). 이름·설명·얻는 조건 모두 임시(provisional) — 사용자가 정하면 여기만 바꾼다. condition.kind 는 src/game/blankBlock.ts 의 판정 목록",
+  "provisional": true,
+  "name": "빈 블록",
+  "description": "장착한 칸에서 블록이 나오지 않는다. 그 몫은 나머지 블록이 나눠 갖는다.",
+  "condition": { "kind": "chapterBossNoBlocks", "text": "블록을 한 번도 쓰지 않고 스토리 모험 챕터 보스 처치" }
+}

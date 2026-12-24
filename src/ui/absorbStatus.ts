@@ -10,6 +10,7 @@ import { absorbBlockName, enhanceFraction } from './absorbView';
 import { dominantElement, judgeElementCounts } from '../engine/evolution';
 import type { ExpeditionState } from '../engine/expedition';
 import type { FactionConfig } from '../engine/faction';
+import { blockCells, cellCountText } from './blockCells';
 import { confirmDialog } from './confirmDialog';
 import { el } from './bha/dom';
 import { elementDot, paintElement } from './bha/element';
@@ -51,10 +52,12 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
     return li;
   };
   const slots = el('ul', 'bha-absorbstat__list');
-  b.slots.forEach((id, i) => {
-    if (id) return slots.append(blockRow(`${i + 1}번`, id));
-    slots.append(el('li', 'bha-faint', `${i + 1}번 · 비어 있음`));
-  });
+  for (const c of blockCells(b)) {
+    if (!c.id) { slots.append(el('li', 'bha-faint', `${c.no} · ${c.text}`)); continue; }
+    const li = blockRow(c.no, c.id);
+    if (c.kind === 'basic') li.classList.add('bha-exp__slot--basic');
+    slots.append(li);
+  }
   const spare = b.owned.filter((id) => !b.slots.includes(id));
   const bag = el('ul', 'bha-absorbstat__list');
   bag.dataset.absorbBag = '';
@@ -63,7 +66,7 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
   const enhLine = el('p', 'bha-faint', enh.length ? `속성 강화: ${enh.map((l) => `${elementName(l, faction.id)} ${enhanceFraction(b, l)}`).join(' · ')}` : '속성 강화: 아직 없습니다');
   const left = el('div', 'bha-absorbstat__col');
   left.append(
-    sec(`${faction.slotName} ${b.slots.filter(Boolean).length} / ${b.slots.length}`, slots),
+    sec(`${faction.slotName} ${cellCountText(b)}`, slots),
     sec(`가방 블록 ${spare.length}개`, spare.length ? bag : el('p', 'bha-faint', '없습니다')),
     enhLine,
   );

@@ -2,7 +2,7 @@
 // 세이브 전체를 바꾸는 일(초기화·남김·보상·런 로그)은 game.ts performRebirth 가 이 모듈을 써서 한다. 문구는 종족 설정 rebirth.
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type Stats } from '../data/schema';
-import { isBasicBlockTrait, type BuildState } from './absorb/build';
+import { isBasicBlockTrait, isMainSlot, type BuildState } from './absorb/build';
 import { isFormOnlyTrait } from '../data/traits';
 import { evCapsOf, zeroStats, type EvolutionState } from './evolution';
 
@@ -128,12 +128,16 @@ export function inheritableTraits(build: Pick<BuildState, 'slots'> & Partial<Pic
  */
 export function rebirthBuild(build: BuildState): BuildState {
   const n = BALANCE.absorb.slotCount;
-  const equipped = [...new Set(build.slots.filter((id): id is string => id !== null && inheritable(id)))].slice(0, n);
-  const slots: (string | null)[] = Array.from({ length: n }, (_, i) => equipped[i] ?? null);
+  const subs = isMainSlot(build, 0) ? [...build.slots.slice(1), build.slots[0]!] : build.slots; // 서브 칸 자리 그대로, 메인이던 블록은 맨 뒤
+  const equipped = [...new Set(subs.filter((id): id is string => id !== null && inheritable(id)))].slice(0, n);
+  const slots: (string | null)[] = Array.from({ length: n }, (_, i) => (subs[i] && equipped.includes(subs[i]!) ? subs[i]! : null));
+  for (const id of equipped) if (!slots.includes(id)) slots[slots.indexOf(null)] = id;
+  const blank = build.blank === undefined ? undefined : build.blank - (subs === build.slots ? 0 : 1); // 빈 블록은 환생해도 그 자리 (1단계 칸 안이고 비었을 때)
   return {
     owned: build.owned.filter(inheritable),
     slots,
     equipOrder: (build.equipOrder ?? []).filter((id) => equipped.includes(id)),
     enhance: { ...(build.enhance ?? {}) },
+    ...(blank !== undefined && slots[blank] === null ? { blank } : {}),
   };
 }

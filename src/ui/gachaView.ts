@@ -60,7 +60,7 @@ export function gachaResultItem(faction: FactionConfig, save: SaveData, x: BuyRe
   }
   if (x.engrave) {
     const it = rewardItemOf(faction, save, { kind: 'engrave', id: x.engrave, n: 1 });
-    const label = engraveEffectText(x.engrave, faction.id).replace('장착 블록 등장 확률', '블록 확률'); // 칸에는 짧은 이름, 말풍선은 그대로
+    const label = engraveEffectText(x.engrave, faction.id).replace('메인 블록 등장 확률', '블록 확률'); // 칸에는 짧은 이름, 말풍선은 그대로
     return { ...it, ...own, key: `${it.key}#${i}`, label, grade: parseEngraveId(x.engrave)!.grade };
   }
   if (x.petTrait) {

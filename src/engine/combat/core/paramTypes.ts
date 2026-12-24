@@ -10,18 +10,15 @@ import type { EvoParams } from '../evoUnique';
 
 /** 블록 풀 수치 (GDD 44장, BALANCE.provisional.blockPool) */
 export interface BlockPoolParams {
-  basicWeights: { attack: number; guard: number; heal: number };
   basicGuardRatio: number;
   basicHealRatio: number;
   basicRoleBlocks: { guard: { powerInAttacks: number; chainBonus: ChainBonus }; heal: { powerInAttacks: number; chainBonus: ChainBonus } };
-  /** 기본 블록 타이머 간격(초, 흡수 0칸) */
+  /** 찬 칸 0개(노멀 블록만)일 때 블록 하나가 나오는 간격(초) */
   basicSpawnSeconds: number;
-  /** 장착 칸 수별 기본 블록 몫(초당 생성 기대치 비율), 칸이 더 많으면 마지막 값 (GDD 80장 v5.166, C.133). 기본 타이머 간격 = 흡수 블록 총 간격 × (1 − 몫) / 몫 (GDD 44-3, C.98) */
-  basicShareBySlots: readonly number[];
-  /** 장착 블록 몫 보정으로 줄어드는 기본 몫의 하한 (GDD 7-6 v6.380) */
-  basicShareFloor: number;
-  /** 장착 흡수 칸이 2칸부터 1칸 늘 때마다 흡수 특성 타이머 간격 +비율 (간격 = combat.blockSpawnSeconds × (1 + 이 값 × (칸 − 1))) — 후반(4칸 이상) 블록 총량을 누를 때 쓰는 지렛대 (GDD 44-2) */
-  absorbedSlowdownPerSlot: number;
+  /** 찬 칸(메인·끼운 블록·착용 불가 자리)이 n개일 때 간격(초) = 표[n-1], 표보다 많으면 마지막 값. 칸끼리 몫은 같다 (GDD 7-6) */
+  filledSpawnSeconds: readonly number[];
+  /** 메인 블록 등장 확률 보너스를 다 합친 상한 (견성겸 포함, GDD 7-6) */
+  mainShareMax: number;
   temperament: Record<string, { attack?: number; guard?: number; heal?: number; absorbedSpawn?: number }>;
   /** 출현표의 기본 막기·회복 고정 몫 (GDD 84장 6·7번, C.136): 장착 칸 수와 무관. 성향 보정 = × 막기/회복 배율 ÷ 공격 배율 */
   /** 막기·회복이 블록에서 빠지며(GDD 105장) 공격 블록에 돌려준 몫: 공격 블록 생성 속도 × 1 / (1 − 이 값) */
@@ -54,6 +51,8 @@ export interface CombatSkill {
   foeHpBands?: readonly { above: number; mult: number }[];
   /** 쓰는 순간 속성이 바뀌는 블록 (C.808 히든 완성형 고유 블록): 속성 = 진화체 고유 능력 ability.prism (evoPrismElement) */
   prism?: true;
+  /** 가운데 메인 칸의 블록 (진화체 고유 블록) */
+  main?: true;
 }
 
 /** 허무 적의 처형 수치 (GDD 8-8 v6.160 ④, balance provisional.foeExecute) */
@@ -100,9 +99,7 @@ export interface CombatParams {
   startBlockGapSeconds?: number;
   /** 연속 사용 줄 세우기 (GDD 7절 v6.295, C.603): 블록 시간줄 중에 누른 블록은 줄을 선다. false = 누르면 바로(옛 동작) */
   useQueue: boolean;
-  /** 흡수 특성 블록 생성 간격(초): 특성마다 타이머 (GDD 3-5, 44-1 B안) */
-  blockSpawnSeconds: number;
-  /** 같은 계열 공격 특성이 여럿이면 그 계열 블록 간격을 (같은 계열 수 − 1)당 이 비율만큼 늘린다 (C.34) */
+  /** 같은 계열 공격 블록이 여럿이면 그 계열 블록 몫을 (같은 계열 수 − 1)당 이 비율만큼 늘린다 (C.34) */
   familySpawnSlowdown: number;
   /** 블록 풀 가중 (GDD 44장) */
   blockPool: BlockPoolParams;
@@ -197,6 +194,10 @@ export interface CombatParams {
   masteryStart?: number;
   /** 장착 흡수 skill 특성 블록 생성원(슬롯 순서). 기본 블록 5종은 이것과 상관없이 늘 풀에 있다 (GDD 44장) */
   skills: CombatSkill[];
+  /** 비어 있어 노멀 블록이 나오는 자리의 계열 (GDD 7-6·8-3, 빌드가 정한다). 없으면 종족 계열 전부 */
+  basicFamilies?: readonly string[];
+  /** 찬 칸 수(메인·끼운 블록·착용 불가 자리) = 생성 간격 표의 열. 없으면 skills 수 */
+  filledSlots?: number;
   /** passive: 기본 공격 위력·속도 배율 */
   attackPowerMultiplier: number;
   attackSpeedMultiplier: number;
@@ -206,9 +207,8 @@ export interface CombatParams {
   damageTakenMultiplier: number;
   /** 환경(황무지): 내 공격 위력 전체 배율 */
   playerPowerMultiplier: number;
-  /** 장착 블록 몫 보정 (GDD 7-6·9-1 v6.380, 사용자 2026-12-05 "장착한 블록 확률 증가"): 기본 공격 블록 몫에서 빼서 장착(흡수) 블록 몫으로 옮기는 비율(%p 합).
-   *  원천 합산 — 지금은 고유 무기 코등이, 장비·특성도 같은 칸(applyGearToParams 합계). 장착 0칸이면 효과 없음, 기본 몫 하한 blockPool.basicShareFloor */
-  equippedBlockShareBonus: number;
+  /** 가운데 메인 블록 등장 확률 +n (GDD 7-6 — 코등이·각인석·장신구 합산, %p): 다른 칸 몫에서 비율대로 뗀다. 메인이 없는 몸은 끼운 블록이 나눠 받는다. 상한 blockPool.mainShareMax */
+  mainBlockShareBonus: number;
   /** 블록 관련 피해(블록·체인·필살·저장·콤보·해방 — playerHit 의 block 길) 배율. 실패형 줄기 0.5 (GDD 49-8, C.106), 그 밖 1 */
   blockDamageMultiplier: number;
   /** 기본 막기·회복 블록 위력 배율 (GDD 84장 7·8번, C.136): 속성 강화 단계 합에서 (buildCombatParams). 1 = 없음 */

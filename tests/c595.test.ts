@@ -47,13 +47,13 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
 });
 
 describe('부위 4개 강화 (GDD 9-1 ③)', () => {
-  it('부위마다 효과 (C.649 GDD 9-1 v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 장착 블록 등장 확률(C.653) · 칼날 = 내 피해 % · 각인 = 능력치 없음', () => {
+  it('부위마다 효과 (C.649 GDD 9-1 v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 메인 블록 등장 확률(C.653) · 칼날 = 내 피해 % · 각인 = 능력치 없음', () => {
     const sp = Math.round(refStatOf(3) * W.speedPerLevel * 60); // C.748 100강: 옛 +6 = 새 +60
     expect(weaponPartStats('handle', 60, PHYS, 'hollow')).toEqual({ aspd: sp, bspd: sp });
-    expect(weaponPartStats('guard', 60, PHYS, 'hollow').blockShare).toBeCloseTo(W.blockSharePerLevel * 60); // C.653: 코등이 = 장착 블록 등장 확률
+    expect(weaponPartStats('guard', 60, PHYS, 'hollow').blockShare).toBeCloseTo(W.blockSharePerLevel * 60); // C.653: 코등이 = 메인 블록 등장 확률
     expect(weaponPartStats('blade', 60, PHYS, 'hollow').damage).toBeCloseTo(W.damagePerLevel * 60);
     // +10 = 장비 한 칸 이하: 코등이 치명 = 전설 장신구 치명 줄 · 손잡이 속도 합 ≤ 전설 신발 공속 줄 · 칼날 = 출정품 '용기' 한 칸
-    expect(BALANCE.provisional.blockPool.basicShareBySlots[3]! - W.blockSharePerLevel * W.maxLevel).toBeCloseTo(BALANCE.provisional.blockPool.basicShareFloor); // 코등이 최대(+100, 옛 +10) = 3칸 기본 몫 15% → 하한 5%
+    expect(W.blockSharePerLevel * W.maxLevel).toBeCloseTo(0.1); // 코등이 최대(+100) = 메인 +10%p
     expect(Math.round(refStatOf(3) * W.speedPerLevel * W.maxLevel) * 2).toBeLessThanOrEqual(12);
     expect(W.damagePerLevel * W.maxLevel).toBeCloseTo(BALANCE.provisional.sortie.items['sortie-courage']!.value);
   });
@@ -114,7 +114,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
   });
 
   it('104 → 105: 트랙 무기 변환 · 넘친 각인석은 가방 · 이미 새 모양이면 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(155) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(156) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[104]).toBe('function');
     const a = engraveId('atk', 'rare');
     const b = engraveId('blockShare', 'epic');
@@ -124,7 +124,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
     s.shared.engraves = { [a]: 1 };
     const coins0 = s.shared.tradeCoins as number, stones0 = s.shared.refineStones as number;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(155); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(156); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 80 }, engraves: [a, b, a] }); // 옛 +8 → 105 칼날 8 → 127 ×10 = 80, 각인 10 → 100 → 132 각인 부위 삭제(C.796)
     expect([m.shared.tradeCoins - coins0, m.shared.refineStones - stones0]).toEqual([weaponCostTo(100).gold, weaponCostTo(100).stones]); // 각인 부위 +100 까지 쓴 재화 환급
     expect(m.shared.engraves).toEqual({ [a]: 1, [b]: 1 });

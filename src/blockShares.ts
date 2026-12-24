@@ -1,0 +1,21 @@
+// 블록 칸별 등장 확률 (GDD 7-6·8-3): 원정 전투와 같은 출현표(spawnTableOf)에서 칸 하나하나의 몫을 읽는다. 화면 표시·끼우기 전후 비교용
+import { slotKind, seatTraitId, type BuildState } from './engine/absorb';
+import { spawnTableOf } from './engine/combat';
+import { getTrait } from './data/traits';
+import type { SaveData } from './game';
+import { expeditionParamsOf } from './home';
+
+/** 칸마다 등장 확률(0~1, 폭주 블록을 뺀 블록들 가운데). 전용 블록만 쓰는 초월자 몸은 null — 칸이 전투에 안 쓰인다. build 를 넘기면 그 배치로 */
+export function cellShares(save: SaveData, build: BuildState = save.build): number[] | null {
+  const p = expeditionParamsOf(build === save.build ? save : { ...save, build });
+  if (p.kit) return null;
+  const entries = spawnTableOf(p).entries.filter((e) => e.kind === 'skill');
+  const sum = entries.reduce((a, e) => a + e.chance, 0);
+  const equipped = new Set(p.skills.map((s) => s.id));
+  return build.slots.map((id, i) => {
+    const kind = slotKind(build, i);
+    const hit = kind === 'main' || kind === 'block' ? entries.find((e) => e.source?.id === id)
+      : kind === 'basic' ? entries.find((e) => !equipped.has(e.source?.id ?? '') && e.family === getTrait(seatTraitId(build, i)!).family) : undefined;
+    return hit && sum > 0 ? hit.chance / sum : 0;
+  });
+}

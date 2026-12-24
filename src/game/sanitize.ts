@@ -4,7 +4,7 @@ import { sanitizeDays } from '../engine/dayStamp';
 import { T4_PREFIX, traitPoolDef } from '../engine/evolution/traitPool';
 import { getDetachTrait } from '../engine/traitShop';
 import { BALANCE } from '../config/balance';
-import { dropBasicBlockTraits, newBuild, type BuildState } from '../engine/absorb';
+import { dropBasicBlockTraits, newBuild, tidySlots, type BuildState } from '../engine/absorb';
 import { CARE_ACTIONS, newNest, homeHpOf, type CareAction, type NestState } from '../engine/nest';
 import { zeroStats, TRANSCENDENT_BASIS, type CombatBasisBuild, type EvolutionState } from '../engine/evolution';
 import { tryGetForm } from '../data/evolution';
@@ -103,6 +103,7 @@ export function refundArtlessSkins(save: SaveData, nowMs: number = Date.now(), f
 export function repairBuild(b: BuildState): void {
   if (!Array.isArray(b.equipOrder)) b.equipOrder = [];
   if (typeof b.main !== 'string' || b.slots[0] !== b.main) delete b.main; // 1번 칸 메인 블록 (C.798) — 아래 syncTrackFormMain 이 다시 맞춘다
+  tidySlots(b); // 착용 불가 자리·빈 블록 표시
   // 속성 강화 횟수 (C.136, GDD 84장 8번): 0 이상 정수만 남긴다
   const en = isRec(b.enhance) ? b.enhance as Record<string, unknown> : {};
   b.enhance = Object.fromEntries(Object.entries(en).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0).map(([k, v]) => [k, Math.floor(v as number)]));

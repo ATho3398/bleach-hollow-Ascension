@@ -154,6 +154,6 @@ describe('사람형 봇 목표 곡선(작은 표본): 일반 적은 이기고 �
       for (let seed = 1; seed <= 40; seed++) t += elapsedSeconds(playCombatHuman(createCombat(seed, { enemy: getEnemy(enemyId), params })));
       return t / 40;
     };
-    expect(secs(build('t-thunder-c'), 'fire-sturdy')).toBeLessThan(secs(undefined, 'fire-sturdy'));
+    expect(secs(build('t-thunder-c'), 'fire-sturdy')).toBeLessThan(secs(build(), 'fire-sturdy')); // 비교 = 빈 빌드(노멀 자리 3곳). params 없는 몸은 계열이 없어 늘 체인이 붙는다
   });
 });

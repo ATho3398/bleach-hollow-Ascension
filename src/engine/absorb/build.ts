@@ -24,6 +24,8 @@ export interface BuildState {
   /** 1번 칸 잠금 블록 = 지금 진화체 고유 블록 (C.798, GDD 8-7 v6.522 — 사용자 2026-12-10 "그 진화체 메인블록은 못빼게 하자"). 있으면 slots[0] === main, 빼기·바꾸기 불가.
    *  흡수 블록이면 owned 에도 있다. 노멀 진화체는 그 계열 노멀 블록(t-normal-x — 기본 블록이라 owned 에는 없음)이 여기 들어가 다른 진화체처럼 출현표 몫을 받는다. 없으면 1번 칸 자유 */
   main?: string;
+  /** '빈 블록'(등장 안 함 블록, GDD 8-3)을 끼운 칸 번호. 안 끼웠으면 없음. 가졌는지는 세이브 공유 칸(shared.blankBlock)이 안다 — 보유·블록 수·강화 어디에도 세지 않는다 */
+  blank?: number;
 }
 
 const EH = AX.enhance;
@@ -110,11 +112,10 @@ export function enhanceAttackMultiplier(b: Pick<BuildState, 'enhance'>, element:
   return 1 + enhanceAttackBonus(enhanceLevel(b, element));
 }
 
-/** 기본 공격 블록 위력 배율 (C.147 노멀 강화 + C.184 GDD 111장 3): 노멀 강화 배율 × (1 + basicPerEmptySlot × 빈 본체 칸) — 빈 칸 몫은 노멀 강화 1↑일 때만 */
-export function basicAttackMultiplier(b: Pick<BuildState, 'enhance' | 'slots'>): number {
-  const lv = enhanceLevel(b, NORMAL_ELEMENT);
-  const empty = lv > 0 ? b.slots.filter((id) => id === null).length : 0;
-  return enhanceAttackMultiplier(b, NORMAL_ELEMENT) * (1 + EH.basicPerEmptySlot * empty);
+/** 노멀 블록 위력 배율 (C.147 노멀 강화 + C.184): 노멀 강화 배율 × (1 + basicPerEmptySlot × 노멀 블록이 실제로 나오는 칸 수 — 흐린 자리 + 노멀 메인). 칸 몫은 노멀 강화 1↑일 때만 */
+export function basicAttackMultiplier(b: SlotView & Pick<BuildState, 'enhance'>): number {
+  const n = enhanceLevel(b, NORMAL_ELEMENT) > 0 ? normalCellCount(b) : 0;
+  return enhanceAttackMultiplier(b, NORMAL_ELEMENT) * (1 + EH.basicPerEmptySlot * n);
 }
 
 /** 기본 막기·회복 블록 위력 배율: 1 + min(guardHealMax, guardHealPerLevel × 모든 속성 단계 합) */
@@ -128,7 +129,7 @@ export function newBuild(): BuildState {
 }
 
 export function cloneBuild(b: BuildState): BuildState {
-  return { owned: [...b.owned], slots: [...b.slots], equipOrder: [...(b.equipOrder ?? [])], enhance: { ...(b.enhance ?? {}) }, ...(b.main ? { main: b.main } : {}) };
+  return { owned: [...b.owned], slots: [...b.slots], equipOrder: [...(b.equipOrder ?? [])], enhance: { ...(b.enhance ?? {}) }, ...(b.main ? { main: b.main } : {}), ...(b.blank !== undefined ? { blank: b.blank } : {}) };
 }
 
 /** 장착 순서 기록 갱신: 이 특성을 가장 최근으로 */
@@ -146,11 +147,63 @@ export function equipRecency(b: BuildState, traitId: string): number {
 
 export type BuildResult = { ok: true } | { ok: false; reason: string };
 
-export function emptySlot(b: BuildState): number {
-  return b.slots.indexOf(null);
+// ── 블록 칸 보기 (GDD 8-3): 가운데 메인 칸(진화체 고유 블록이 있을 때 slots[0]) + 서브 칸. 서브 칸 앞 3개 = 노멀 블록 자리 ──
+
+/** 칸을 읽는 데 필요한 것만 */
+export type SlotView = Pick<BuildState, 'slots' | 'main' | 'blank'>;
+
+/** 노멀 자리의 블록 id (서브 칸 순서 — 노멀 공격 블록 데이터의 계열 순서, 종족 이름은 families) */
+export const SEAT_TRAIT_IDS: readonly string[] = TRAITS
+  .filter((t) => t.kind === 'skill' && t.role === 'attack' && t.element === NORMAL_ELEMENT && !!t.family && !t.boss && !t.formOnly)
+  .sort((x, y) => x.family!.localeCompare(y.family!)).map((t) => t.id);
+
+/** 칸 하나에 지금 무엇이 있나: main = 메인 블록 · locked = 착용 불가(노멀 진화체의 원래 자리) · blank = 빈 블록 · block = 끼운 블록 · basic = 비어서 노멀 블록이 나옴 · empty = 아무것도 안 나옴 */
+export type SlotKind = 'main' | 'locked' | 'blank' | 'block' | 'basic' | 'empty';
+
+/** 이 칸이 노멀 자리면 그 노멀 블록 id (메인 칸·4번째 이후 서브 칸은 null) */
+export function seatTraitId(b: SlotView, slot: number): string | null {
+  return SEAT_TRAIT_IDS[slot - (isMainSlot(b, 0) ? 1 : 0)] ?? null;
 }
 
-export function isFull(b: BuildState): boolean {
+export function slotKind(b: SlotView, slot: number): SlotKind {
+  if (isMainSlot(b, slot)) return 'main';
+  const seat = seatTraitId(b, slot);
+  if (seat !== null && seat === b.main) return 'locked';
+  if (b.slots[slot]) return 'block';
+  if (b.blank === slot) return 'blank';
+  return seat ? 'basic' : 'empty';
+}
+
+/** 비어 있는 노멀 자리에서 나오는 노멀 블록의 계열 */
+export function basicSeatFamilies(b: SlotView): string[] {
+  return b.slots.flatMap((_, i) => (slotKind(b, i) === 'basic' ? [getTrait(seatTraitId(b, i)!).family!] : []));
+}
+
+/** 노멀 블록이 실제로 나오는 칸 수 (흐린 자리 + 노멀 진화체 메인) */
+export function normalCellCount(b: SlotView): number {
+  return basicSeatFamilies(b).length + (isMainSlot(b, 0) && isBasicBlockTrait(b.main!) ? 1 : 0);
+}
+
+/** 블록이 빨리 나오게 하는 '찬 칸' 수: 메인 + 끼운 블록 + 착용 불가 자리. 빈 블록은 세지 않는다 — 덮은 노멀 블록의 몫만 나머지에 간다 */
+export function filledSlotCount(b: SlotView): number {
+  return b.slots.filter((_, i) => ['main', 'block', 'locked'].includes(slotKind(b, i))).length;
+}
+
+/** 칸 규칙에 어긋난 것을 푼다: 착용 불가 자리의 블록은 칸에서만 빼고(보유에는 남는다), 블록이 있거나 쓸 수 없는 칸의 빈 블록 표시는 지운다 */
+export function tidySlots(b: BuildState): void {
+  b.slots = b.slots.map((id, i) => (slotKind(b, i) === 'locked' ? null : id));
+  if (b.blank !== undefined && (!Number.isInteger(b.blank) || b.blank < 0 || b.blank >= b.slots.length || slotKind(b, b.blank) !== 'blank')) delete b.blank;
+}
+
+/** 새 블록이 저절로 들어갈 칸: 같은 계열 노멀 자리 → 다른 노멀 자리 → 나머지 빈 칸. 없으면 -1 */
+export function emptySlot(b: SlotView, traitId?: string): number {
+  const family = traitId ? getTrait(traitId).family ?? null : null;
+  const free = b.slots.map((_, i) => ({ i, kind: slotKind(b, i), seat: seatTraitId(b, i) })).filter((c) => c.kind === 'basic' || c.kind === 'empty');
+  const same = family ? free.find((c) => c.seat && getTrait(c.seat).family === family) : undefined;
+  return (same ?? free[0])?.i ?? -1;
+}
+
+export function isFull(b: SlotView): boolean {
   return emptySlot(b) < 0;
 }
 
@@ -191,7 +244,7 @@ export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlac
     b.owned.push(traitId);
     return { ok: true };
   }
-  const free = emptySlot(b);
+  const free = emptySlot(b, traitId);
   if (free >= 0) {
     b.owned.push(traitId);
     b.slots[free] = traitId;
@@ -200,14 +253,27 @@ export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlac
   }
   if (replaceSlot === undefined || replaceSlot === null) return { ok: false, reason: '블록 칸이 가득 찼습니다(교체할 칸을 고르거나 포기합니다)' };
   if (!Number.isInteger(replaceSlot) || replaceSlot < 0 || replaceSlot >= b.slots.length) return { ok: false, reason: '없는 블록 칸입니다' };
+  if (slotKind(b, replaceSlot) === 'locked') return { ok: false, reason: SEAT_LOCKED };
+  if (b.blank === replaceSlot) delete b.blank;
   b.owned.push(traitId);
   b.slots[replaceSlot] = traitId;
   noteEquip(b, traitId);
   return { ok: true };
 }
 
+/** 블록을 저절로 빈 칸에 끼운다 (칸에 있거나 빈 칸이 없으면 그대로 — 보유에는 남는다). 끼운 칸, 없으면 -1 */
+export function autoPlace(b: BuildState, traitId: string): number {
+  if (b.slots.includes(traitId)) return -1;
+  const i = emptySlot(b, traitId);
+  if (i >= 0) b.slots[i] = traitId;
+  return i;
+}
+
 /** 1번 칸 잠금 블록을 빼거나 바꾸려 할 때 (C.798) */
 export const MAIN_LOCKED = '진화체 메인 블록은 뺄 수 없습니다';
+
+/** 노멀 진화체의 원래 노멀 자리(그 블록이 메인으로 옮겨 감)에 끼우려 할 때 */
+export const SEAT_LOCKED = '이 자리의 노멀 블록이 메인으로 옮겨 가 쓸 수 없습니다';
 
 /** 이 칸이 잠긴 메인 칸인가 (C.798) */
 export function isMainSlot(b: Pick<BuildState, 'main' | 'slots'>, slot: number): boolean {
@@ -245,6 +311,8 @@ export function heldCategoryCounts(b: Pick<BuildState, 'owned' | 'slots'>, facti
 export function setSlot(b: BuildState, slot: number, traitId: string | null): BuildResult {
   if (!Number.isInteger(slot) || slot < 0 || slot >= b.slots.length) return { ok: false, reason: '없는 블록 칸입니다' };
   if (b.main && (slot === 0 || traitId === b.main)) return { ok: false, reason: MAIN_LOCKED };
+  if (slotKind(b, slot) === 'locked') return { ok: false, reason: SEAT_LOCKED };
+  if (b.blank === slot) delete b.blank; // 빈 블록 자리에 놓거나 빼면 빈 블록은 가방으로
   if (traitId === null) {
     b.slots[slot] = null;
     return { ok: true };
@@ -255,6 +323,21 @@ export function setSlot(b: BuildState, slot: number, traitId: string | null): Bu
   if (at >= 0) b.slots[at] = null;
   b.slots[slot] = traitId;
   noteEquip(b, traitId);
+  return { ok: true };
+}
+
+/** 빈 블록을 서브 칸에 끼우거나(그 칸의 블록은 보유로) 뺀다(null). 가졌는지는 부르는 쪽이 본다 */
+export function setBlank(b: BuildState, slot: number | null): BuildResult {
+  if (slot === null) {
+    delete b.blank;
+    return { ok: true };
+  }
+  if (!Number.isInteger(slot) || slot < 0 || slot >= b.slots.length) return { ok: false, reason: '없는 블록 칸입니다' };
+  const kind = slotKind(b, slot);
+  if (kind === 'main') return { ok: false, reason: MAIN_LOCKED };
+  if (kind === 'locked') return { ok: false, reason: SEAT_LOCKED };
+  b.slots[slot] = null;
+  b.blank = slot;
   return { ok: true };
 }
 
@@ -277,7 +360,12 @@ export function familyCategory(factionId: string | undefined, family: string | n
 
 /** 장착한 skill 특성 → 블록 생성원 목록 (슬롯 순서). 속성 보너스: 완성된 속성의 블록 위력 +50% (피해·막기 지속·회복량 모두). 분류는 종족 설정 계열에서 */
 export function equippedSkills(b: BuildState, factionId?: string): CombatSkill[] {
-  return skillsOf(b, b.slots, factionId);
+  const skills = skillsOf(b, b.slots, factionId);
+  if (b.main && isMainSlot(b, 0)) for (const s of skills) if (s.id === b.main) {
+    s.main = true;
+    if (isBasicBlockTrait(s.id)) s.powerMultiplier = basicAttackMultiplier(b); // 노멀 메인 = 노멀 블록 (흐린 자리와 같은 배율)
+  }
+  return skills;
 }
 
 function skillsOf(b: BuildState, ids: readonly (string | null)[], factionId?: string): CombatSkill[] {
@@ -352,6 +440,8 @@ export function buildCombatParams(b: BuildState, factionId?: string): Partial<Co
   return {
     ...(factionId ? { families: familyTable(factionId), maxChain: resolveMaxChain(getFaction(factionId)) } : {}),
     skills: equippedSkills(b, factionId),
+    basicFamilies: basicSeatFamilies(b),
+    filledSlots: filledSlotCount(b),
     attackPowerMultiplier: pm.attackPower,
     attackSpeedMultiplier: pm.attackSpeed,
     damageTakenMultiplier: pm.damageTaken,

@@ -7,7 +7,7 @@ import { getEnemy } from '../src/data/enemies';
 import { FORM_TABLE, getForm, validateAbilities } from '../src/data/evolution';
 import { FACTIONS } from '../src/data/factions';
 import {
-  BASIC_SKILL_ID, applyInput, basicSpawnSecondsOf, blockSources, spawnTableOf, buildBattleRecord, createCombat, drainCombatEvents, step, ticksOf,
+  BASIC_SKILL_ID, applyInput, blockSources, spawnTableOf, buildBattleRecord, createCombat, drainCombatEvents, step, ticksOf,
   type Block, type CombatEvent, type CombatParams, type CombatState,
 } from '../src/engine/combat';
 import { abilityEffectsOf, abilityLines, applyEvolutionToParams, formAbilitiesOf, newEvolution, zeroStats } from '../src/engine/evolution';
@@ -86,7 +86,7 @@ describe('C.89 사용자 지정 효과 4종 (39장 2번)', () => {
     expect(p.critChance).toBeCloseTo(BALANCE.provisional.combat.critChance + 0.1); // C.603 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 +0.08
   });
   it('뇌 = 기본 공격이 확률로 한 번 더 (같은 위력, 연타는 다시 연타 안 함)', () => {
-    const s = mk({ doubleHit: 1 }, { enemyAttackSeconds: 999, blockSpawnSeconds: 999, voidChance: 0, timeLimitSeconds: 999 }, getEnemy('test-a'));
+    const s = mk({ doubleHit: 1 }, { enemyAttackSeconds: 999, blockSpawnMultiplier: 1e-6, voidChance: 0, timeLimitSeconds: 999 }, getEnemy('test-a'));
     s.enemy.hp = s.enemy.maxHp = 1e9;
     const evs = run(s, 30);
     const hits = evs.filter((e) => e.kind === 'player-attack') as Extract<CombatEvent, { kind: 'player-attack' }>[];
@@ -95,7 +95,7 @@ describe('C.89 사용자 지정 효과 4종 (39장 2번)', () => {
     expect(hits.length).toBe(procs * 2); // 확률 1 이어도 한 번만 더
     for (let i = 0; i < hits.length; i += 2) expect(hits[i + 1]!.damage).toBe(hits[i]!.damage);
     // 15%: 긴 전투에서 발동 비율이 근처
-    const t = mk({ doubleHit: 0.15 }, { enemyAttackSeconds: 999, blockSpawnSeconds: 999, voidChance: 0, timeLimitSeconds: 9999 });
+    const t = mk({ doubleHit: 0.15 }, { enemyAttackSeconds: 999, blockSpawnMultiplier: 1e-6, voidChance: 0, timeLimitSeconds: 9999 });
     t.enemy.hp = t.enemy.maxHp = 1e9;
     const ev2 = run(t, 600);
     const n = ev2.filter((e) => e.kind === 'player-attack').length;
@@ -104,7 +104,7 @@ describe('C.89 사용자 지정 효과 4종 (39장 2번)', () => {
     expect(k / (n - k)).toBeLessThan(0.2);
   });
   it('허 = 체인이 이어지면 다음 블록이 빨리 생긴다 (체인 단계당)', () => {
-    const base = { blockSpawnSeconds: 10, voidChance: 0, enemyAttackSeconds: 999 };
+    const base = { blockSpawnMultiplier: 0.3, voidChance: 0, enemyAttackSeconds: 999 };
     const a = mk({}, base);
     const b = mk({ chainHaste: 0.15 }, base);
     for (const s of [a, b]) {
@@ -125,7 +125,7 @@ describe('C.89 사용자 지정 효과 4종 (39장 2번)', () => {
     expect(c.spawnTimer).toBe(50);
   });
   it('흙 = 받은 피해를 쌓아 최대 체력 20% 에 닿으면 그 60% 를 되돌린다 (쌓인 값 0)', () => {
-    const s = mk({ thorns: { threshold: 0.2, ret: 0.6 } }, { blockSpawnSeconds: 999, voidChance: 0, playerAttackSeconds: 999, timeLimitSeconds: 999 });
+    const s = mk({ thorns: { threshold: 0.2, ret: 0.6 } }, { blockSpawnMultiplier: 1e-6, voidChance: 0, playerAttackSeconds: 999, timeLimitSeconds: 999 });
     s.enemy.hp = s.enemy.maxHp = 1e9;
     let taken = 0;
     const evs: CombatEvent[] = [];
@@ -145,7 +145,7 @@ describe('C.89 사용자 지정 효과 4종 (39장 2번)', () => {
 
 describe('C.89 그 밖 효과·기록', () => {
   it('환생 = 전투마다 1번 쓰러질 때 체력 30% 로 버틴다', () => {
-    const s = mk({ lastStand: 0.3 }, { blockSpawnSeconds: 999, voidChance: 0, playerAttackSeconds: 999, timeLimitSeconds: 999 });
+    const s = mk({ lastStand: 0.3 }, { blockSpawnMultiplier: 1e-6, voidChance: 0, playerAttackSeconds: 999, timeLimitSeconds: 999 });
     s.enemy.hp = s.enemy.maxHp = 1e9;
     s.player.hp = 1;
     run(s, 999);
@@ -153,7 +153,7 @@ describe('C.89 그 밖 효과·기록', () => {
     expect(s.status).toBe('lost');
   });
   it('사냥꾼 = 강적에게만 피해 ↑ · 균형 = 블록만 · 런 로그에 발동 횟수', () => {
-    const q = { blockSpawnSeconds: 999, voidChance: 0, enemyAttackSeconds: 999 };
+    const q = { blockSpawnMultiplier: 1e-6, voidChance: 0, enemyAttackSeconds: 999 };
     const dmg = (fxv: CombatParams['abilityEffects'], enemy = normal) => {
       const s = mk(fxv, q, enemy);
       s.enemy.hp = s.enemy.maxHp = 1e9;

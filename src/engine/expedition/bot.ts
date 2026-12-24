@@ -1,6 +1,6 @@
 // 원정 자동 플레이어: 밸런스 점검·테스트용. 손에 든 타일을 앞쪽 빈 슬롯에 놓고, 정해진 바퀴에서 귀환한다.
 import { getTrait } from '../../data/traits';
-import { elementCounts, isMainSlot, statAbsorbOnly, type BuildState } from '../absorb';
+import { elementCounts, isFull, slotKind, statAbsorbOnly, type BuildState } from '../absorb';
 import { playCombatBot } from '../combat';
 import {
   advance, branchChoices, branchMapOf, chooseAbsorb, chooseContinue, chooseDraft, chooseRelease, chooseReturn, enterBranchNode, finishBattle, finishRest, pickBranchTiles,
@@ -58,12 +58,12 @@ export function botPickTrait(exp: ExpeditionState): { traitId: string | null; re
   const offer = exp.absorbOffer;
   if (!offer || offer.candidates.length === 0) return { traitId: null, replaceSlot: null };
   const best = [...offer.candidates].sort((a, b) => traitScore(exp.build, b) - traitScore(exp.build, a))[0]!;
-  if (exp.build.slots.includes(null)) return { traitId: best, replaceSlot: null };
+  if (!isFull(exp.build)) return { traitId: best, replaceSlot: null };
   // 가득 참: 가장 점수 낮은 슬롯을 비교 (새 특성의 속성 개수는 교체될 슬롯이 빠진 뒤로 계산)
   let worst = 0;
   let worstScore = Infinity;
   exp.build.slots.forEach((id, i) => {
-    if (isMainSlot(exp.build, i)) return; // 진화체 메인 블록(1번 칸 잠금, C.798)은 바꾸지 않는다
+    if (slotKind(exp.build, i) !== 'block') return; // 메인·착용 불가·빈 블록 칸은 바꾸지 않는다
     const t = getTrait(id!);
     const sc = (elementCounts(exp.build)[t.element] ?? 0) * 10 + KIND_SCORE[t.kind];
     if (sc < worstScore) {

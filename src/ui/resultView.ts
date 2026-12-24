@@ -28,6 +28,7 @@ import { evChipRow, evGains } from './bha/evChips';
 import { wandererResultLine } from './bha/wandererChip';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { ENDLESS_NAME } from './chapterMapView';
+import { BLANK_BLOCK } from '../game';
 
 /** 시간 초과 실패 결과 제목 (C.767, GDD 6-18 — 두 종족 같음) */
 export const TIME_OVER_TITLE = '시간 초과 — 모험 실패';
@@ -37,6 +38,7 @@ export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): 
   // 스테이지 클리어 (C.680): '3-5 클리어!' · 첫 클리어 · 새로 열린 스테이지 (영옥은 바둑판 칸)
   const ss = exp.stageSettled;
   const stageLines = ss ? [`${ss.stage} 클리어!${ss.firstClear ? ' 첫 클리어' : ''}`, ...(ss.opened ? [`${ss.opened} 열림`] : [])] : [];
+  if (exp.blankBlockGot) stageLines.push(`${BLANK_BLOCK.name} 획득`);
   // 무한 모험: 열림 줄 없음 (C.751 난이도 잠금 삭제 — 최고 기록은 바퀴 줄 끝 한 단어, 영옥은 바둑판 칸)
   return exp.stage ? stageLines : [...stageLines, ...storyResultLinesBase(exp, faction)]; // 스테이지 모험 = 설명 줄 없이 클리어·열림만 (C.702)
 }

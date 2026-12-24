@@ -109,6 +109,7 @@ export function sanitizeShared(raw: unknown): SharedState {
     sortie: sanitizeSortie(r.sortie),
     unlocks: sanitizeUnlocks(r.unlocks),
     ...sanitizeRetro(r.retroPaid, r.gearOwed),
+    ...(typeof r.blankBlock === 'number' && Number.isFinite(r.blankBlock) && r.blankBlock >= 0 ? { blankBlock: r.blankBlock } : {}),
     specialLooks: Array.isArray(r.specialLooks) ? [...new Set(r.specialLooks.filter((x): x is string => typeof x === 'string'))] : [],
     special: sanitizeSpecial(r.special),
   };

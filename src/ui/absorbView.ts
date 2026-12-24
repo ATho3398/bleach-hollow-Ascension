@@ -22,6 +22,7 @@ import { absorbCardDetail, traitBlockTile } from './buildPanel';
 import { playCosmeticFx } from './bha/cosmeticFx';
 import { elementColor, elementDot, elementMark, paintElement } from './bha/element';
 import { shownName } from './displayName';
+import { blockCells, cellCountText } from './blockCells';
 import { confirmDialog } from './confirmDialog';
 import { openAbsorbStatus } from './absorbStatus';
 import { traitDiffLine } from './traitDiff';
@@ -371,20 +372,20 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const b = exp.build;
     const box = el('div', 'bha-stack bha-absorb__slotbox');
     const head = el('div', 'bha-absorb__slothead');
-    head.append(el('span', 'bha-dim', faction.slotName), el('b', 'bha-num', `${b.slots.filter(Boolean).length} / ${b.slots.length}`));
+    head.append(el('span', 'bha-dim', faction.slotName), el('b', 'bha-num', cellCountText(b)));
     box.append(head);
     const grid = el('div', 'bha-slots');
-    b.slots.forEach((id, i) => {
+    blockCells(b).forEach(({ id, kind, no, text }) => {
       if (!id) {
         const s = el('div', 'bha-slot bha-slot--empty');
-        s.append(el('span', 'bha-slot__num', `${i + 1}번`), icon('i-plus'), '비어 있음');
+        s.append(el('span', 'bha-slot__num', no), icon(kind === 'locked' ? 'i-lock' : kind === 'blank' ? 'i-minus' : 'i-plus'), text);
         grid.append(s);
         return;
       }
       // GDD 158장 4: 첫 줄 "1번 물 권", 아래 줄 속성 강화 "n/100" — 위력 등 수치는 가방 블록 상세에서
       const t = getTrait(id);
-      const s = paintElement(el('div', 'bha-slot bha-slot--filled'), t.element);
-      s.append(el('span', 'bha-slot__name', `${i + 1}번 ${absorbBlockName(faction, id, formNow)}`), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(b, t.element)}`));
+      const s = paintElement(el('div', `bha-slot ${kind === 'basic' ? 'bha-slot--empty bha-exp__slot--basic' : 'bha-slot--filled'}`), t.element);
+      s.append(el('span', 'bha-slot__name', `${no} ${absorbBlockName(faction, id, formNow)}`), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(b, t.element)}`));
       grid.append(s);
     });
     box.append(grid);
@@ -563,12 +564,20 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       };
       row.append(...btns);
       // 넣을 곳: 칸마다 지금 블록 + 그 블록의 차이 한 줄(193장 5 — 바꾸는 쪽도 비교) → [이것과 바꾸기]
-      exp.build.slots.forEach((id, i) => {
-        if (isMainSlot(exp.build, i)) return; // 진화체 메인 블록(1번 칸 잠금, C.798)은 바꿀 수 없다
-        const t = getTrait(id!);
+      blockCells(exp.build).forEach(({ id, kind, no, text, index: i }) => {
+        if (kind === 'main' || kind === 'locked') return; // 메인 칸·착용 불가 칸은 바꿀 수 없다
+        if (!id) { // 빈 블록이 낀 칸: 바꾸면 빈 블록은 가방으로
+          const b = el('button', 'bha-slot bha-slot--filled');
+          b.type = 'button';
+          b.append(el('span', 'bha-slot__name', `${no} ${text}`), el('span', 'bha-slot__enh', '이것과 바꾸기'));
+          b.onclick = () => finish(chooseAbsorb(exp, picked, i, mode), true);
+          dests.append(b);
+          return;
+        }
+        const t = getTrait(id);
         const b = paintElement(el('button', 'bha-slot bha-slot--filled'), t.element);
         b.type = 'button';
-        b.append(el('span', 'bha-slot__name', `${i + 1}번 ${absorbBlockName(faction, id!, formNow)}`), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(exp.build, t.element)} · 이것과 바꾸기`), ...((info) => (info ? [el('span', 'bha-slot__diff', info)] : []))(absorbInfoLine(faction, id!))); // 설명 줄 삭제 (C.699)
+        b.append(el('span', 'bha-slot__name', `${no} ${absorbBlockName(faction, id, formNow)}`), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(exp.build, t.element)} · 이것과 바꾸기`), ...((info) => (info ? [el('span', 'bha-slot__diff', info)] : []))(absorbInfoLine(faction, id!))); // 설명 줄 삭제 (C.699)
         b.onclick = () => finish(chooseAbsorb(exp, picked, i, mode), true);
         dests.append(b);
       });

@@ -204,7 +204,7 @@ describe('슬롯 장착·교체·가득 참', () => {
     expect(b.slots).toHaveLength(BALANCE.absorb.slotCount);
     expect(gainTrait(b, A[0]!).ok).toBe(true);
     expect(gainTrait(b, A[1]!).ok).toBe(true);
-    expect(b.slots).toEqual([A[0], A[1], null]);
+    expect(b.slots).toEqual([A[0], null, A[1]]); // 같은 계열 노멀 자리부터 (GDD 8-3)
     expect(gainTrait(b, A[0]!).ok).toBe(false);
   });
 
@@ -214,8 +214,8 @@ describe('슬롯 장착·교체·가득 참', () => {
     expect(gainTrait(b, B[0]!).ok).toBe(false);
     expect(b.owned).not.toContain(B[0]);
     expect(gainTrait(b, B[0]!, 1).ok).toBe(true);
-    expect(b.slots).toEqual([A[0], B[0], A[2]]);
-    expect(b.owned).toContain(A[1]);
+    expect(b.slots).toEqual([A[0], B[0], A[1]]);
+    expect(b.owned).toContain(A[2]);
   });
 
   it('둥지 슬롯 정리: 보유 특성만 장착, 이미 장착한 것은 옮겨진다', () => {
@@ -225,7 +225,7 @@ describe('슬롯 장착·교체·가득 참', () => {
     expect(setSlot(b, 0, 'trait-zzz').ok).toBe(false);
     expect(setSlot(b, 0, A[0]!).ok).toBe(true);
     expect(setSlot(b, 2, A[0]!).ok).toBe(true);
-    expect(b.slots).toEqual([null, A[1], A[0]]);
+    expect(b.slots).toEqual([null, A[2], A[0]]);
     expect(setSlot(b, 9, null).ok).toBe(false);
     expect(setSlot(b, 1, null).ok).toBe(true);
   });
@@ -282,7 +282,7 @@ describe('속성 보너스와 특성 효과', () => {
 
   it('블록 생성원은 특성의 속성과, 종족 설정 계열의 공격 분류를 가진다 (종족을 모르면 혼합)', () => {
     const b = build(['t-fire-a', 't-fire-c', 't-fire-b']);
-    expect(equippedSkills(b, 'hollow').map((x) => [x.element, x.category])).toEqual([['fire', 'physical'], ['fire', 'special'], ['fire', 'mixed']]);
+    expect(equippedSkills(b, 'hollow').map((x) => [x.element, x.category])).toEqual([['fire', 'physical'], ['fire', 'mixed'], ['fire', 'special']]); // 칸 순서 = 계열 자리 순
     expect(equippedSkills(b).every((x) => x.category === 'mixed')).toBe(true);
   });
 
@@ -323,7 +323,7 @@ describe('skill 특성이 스킬 블록이 된다 (GDD 3-5)', () => {
     const b = newBuild();
     for (const id of skills) gainTrait(b, id);
     const params = buildCombatParams(b);
-    expect(params.skills!.map((x) => x.id)).toEqual(skills.filter((id) => b.slots.includes(id)));
+    expect(params.skills!.map((x) => x.id)).toEqual(b.slots.filter(Boolean));
     expect(params.skills!.every((x) => ['attack', 'guard', 'heal'].includes(x.role) && (x.role === 'attack' ? x.chainBonus === null : (x.chainBonus?.value ?? 0) > 0))).toBe(true); // C.703: 공격 블록 3단계 = 위력 배율만
     const { s, damage } = fire(params, skills[0]!);
     expect(s.skillsUsed).toEqual([skills[0]]);
@@ -581,6 +581,8 @@ describe('한계 돌파', () => {
   });
 });
 
+const seatOf = (id: string): number => ['family-a', 'family-b', 'family-c'].indexOf(getTrait(id).family!);
+
 describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
   /** 1바퀴에서 A1, 2바퀴에서 A2 를 흡수하고 2바퀴에서 진다 */
   function twoLapRun(endWith: 'return' | 'lose') {
@@ -624,7 +626,8 @@ describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
     const { save, exp, first, second } = twoLapRun('lose');
     expect(exp.outcome).toBe('defeated');
     expect(save.build.owned).toEqual([first]);
-    expect(save.build.slots).toEqual([first, null, null]);
+    expect(save.build.slots.filter(Boolean)).toEqual([first]);
+    expect(save.build.slots[seatOf(first)]).toBe(first); // 같은 계열 노멀 자리 그대로
     expect(summarize(exp).lostTraits).toEqual([second]);
     expect(summarize(exp).keptTraits).toEqual([first]);
     expect(save.runLog.runs[0]).toMatchObject({ gainedTraits: [first], lostTraits: [second] });
@@ -635,7 +638,7 @@ describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
   it('귀환하면 얻은 특성이 모두 보존되어 세이브 빌드가 된다', () => {
     const { save, first, second } = twoLapRun('return');
     expect(save.build.owned).toEqual([first, second]);
-    expect(save.build.slots.filter(Boolean)).toEqual([first, second]);
+    expect(save.build.slots.filter(Boolean).sort()).toEqual([first, second].sort());
     expect(save.runLog.runs[0]!.lostTraits).toEqual([]);
   });
 

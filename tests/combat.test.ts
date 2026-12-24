@@ -165,7 +165,7 @@ describe('블록 생성과 블록 바 (일자 8칸)', () => {
     // 쓴 칸 오른쪽은 한 칸씩 당겨졌다 (같은 특성이 붙어 체인이 됐다면 그 개수만큼)
     const gone = 8 - used;
     expect(s.tray.map((b) => b.uid)).toEqual([...ids.slice(0, 2), ...ids.slice(2 + gone)]);
-    wait(s, CX.blockSpawnSeconds);
+    wait(s, 4.6);
     expect(s.tray.length).toBeGreaterThan(used);
     expect(s.tray.slice(0, used).map((b) => b.uid)).toEqual([...ids.slice(0, 2), ...ids.slice(2 + gone)]);
   });

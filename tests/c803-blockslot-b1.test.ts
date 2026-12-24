@@ -8,11 +8,11 @@ import { syncFormMain } from '../src/engine/evolution';
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('B1 배치 · 메인 칸 강조', () => {
-  it('가운데 큰 1번(행 전부) + 둘레 칸 grid-area, 칸 6↑이면 3줄', () => {
+  it('가운데 큰 1번(행 전부) + 둘레 칸 grid-area, 둘레 5↑이면 3줄', () => {
     const src = read('src/ui/buildPanel.ts');
     expect(src).toContain("const body = h('div', 'bha-sgrow bha-sgring');");
-    expect(src).toContain('const rows = build.slots.length > 5 ? 3 : 2;');
-    expect(src).toContain('c.style.gridArea = `1 / 2 / ${rows + 1} / 3`;');
+    expect(src).toContain('const rows = subs.length > 4 ? 3 : 2;');
+    expect(src).toContain('center.style.gridArea = `1 / 2 / ${rows + 1} / 3`;');
     expect(src).toContain("b.append(h('span', 'bha-sgcell__band', '메인'), lock);");
     const css = read('src/ui/bha/screens-lcd.css');
     expect(css).toMatch(/\.bha-sgcell--main\.is-locked \{ border: 5px double var\(--bha-text-1\); \}/);
@@ -26,7 +26,7 @@ describe('B1 배치 · 메인 칸 강조', () => {
     expect(canPlace(b, { area: 'body', index: 0 })).toBe(false);
     expect(canPlace(b, { area: 'body', index: 1 })).toBe(true);
     const free = newBuild();
-    expect(canPlace(free, { area: 'body', index: 0 })).toBe(true); // 메인 블록 없는 몸 = 1번 칸 자유
+    expect(canPlace(free, { area: 'body', index: 0 })).toBe(true); // 메인 블록 없는 몸 = 전부 서브 칸 (가운데 잠금 칸은 칸 수에 없다)
   });
   it('traitsTab 은 종족 분기 없이 메인 칸 표시를 빌드에서만 읽는다', () => {
     const src = read('src/ui/buildPanel.ts');

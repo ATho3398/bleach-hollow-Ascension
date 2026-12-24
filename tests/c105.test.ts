@@ -6,8 +6,8 @@ import { getEnemy } from '../src/data/enemies';
 import { getForm } from '../src/data/evolution';
 import { buildCombatParams, gainTrait, newBuild } from '../src/engine/absorb';
 import {
-  BASIC_GUARD_ID, BASIC_HEAL_ID, BASIC_SKILL_ID, applyInput, basicPowerOf, basicSpawnSecondsOf, basicTimerPoolOf, blockPoolOf, createCombat, drainCombatEvents, elapsedSeconds,
-  physSpawnSecondsOf, playCombatHuman, spawnRatesOf, spawnTableOf, step, ticksOf, type Block, type CombatEvent, type CombatParams, type CombatState, type PhysBlock,
+  BASIC_GUARD_ID, BASIC_HEAL_ID, BASIC_SKILL_ID, applyInput, basicPowerOf, createCombat, drainCombatEvents, elapsedSeconds,
+  playCombatHuman, spawnRatesOf, spawnTableOf, step, ticksOf, type Block, type CombatEvent, type CombatParams, type CombatState, type PhysBlock,
 } from '../src/engine/combat';
 import { abilityEffectsOf, formAbilitiesOf, physBlockOf, zeroStats } from '../src/engine/evolution';
 
@@ -64,21 +64,19 @@ describe('C.105 물공 블록 생성원 타이머 (GDD 49-11)', () => {
     const a = earthBody();
     const b = plainBody();
     expect(spawnTableOf(a.params).entries.filter((e) => e.phys)).toHaveLength(0);
-    expect(physSpawnSecondsOf(a.params)).toBeNull();
     expect(spawnRatesOf(a.params).phys).toBe(0);
-    expect(basicTimerPoolOf(a.params)).toEqual(blockPoolOf(a.params));
     expect(spawnTableOf(a.params).entries.map((e) => e.chance)).toEqual(spawnTableOf(b.params).entries.map((e) => e.chance));
   });
 
-  it('막기·회복은 버튼(C.174) — 물공 몸도 블록으로는 안 나오고, 기본 공격 3계열·흡수 블록이 평소대로 나온다', () => {
+  it('막기·회복은 버튼(C.174) — 물공 몸도 블록으로는 안 나오고, 끼운 블록만 나온다(노멀 자리를 다 덮은 몸)', () => {
     const out = spawnedIn(earthBody(), 600);
     expect(out.filter((x) => x.traitId === BASIC_GUARD_ID || x.traitId === BASIC_HEAL_ID)).toHaveLength(0);
-    expect(new Set(out.filter((x) => x.traitId === BASIC_SKILL_ID).map((x) => x.family))).toEqual(new Set(['family-a', 'family-b', 'family-c']));
+    expect(out.some((x) => x.traitId === BASIC_SKILL_ID)).toBe(false); // GDD 7-6: 끼우면 그 노멀 블록은 안 나온다
     expect(out.some((x) => x.traitId && !x.traitId.startsWith('basic-'))).toBe(true);
   });
 
-  it('보통 몸은 옛 규칙 그대로: 기본 타이머에서 공격 3계열·막기·회복이 다 나온다', () => {
-    const out = spawnedIn(plainBody(), 300);
+  it('빈 몸은 노멀 자리 3곳에서 공격 3계열이 다 나온다', () => {
+    const out = spawnedIn(mk({ ...buildCombatParams(newBuild(), 'hollow'), timeLimitSeconds: 1e9 }, 3), 300);
     expect(out.some((x) => x.traitId === BASIC_SKILL_ID)).toBe(true);
     expect(new Set(out.filter((x) => x.traitId === BASIC_SKILL_ID).map((x) => x.family))).toEqual(new Set(['family-a', 'family-b', 'family-c']));
   });

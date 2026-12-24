@@ -6,7 +6,7 @@ import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { FACTIONS } from '../src/data/factions';
 import { buildCombatParams, gainTrait, newBuild } from '../src/engine/absorb';
-import { basicShareOf, createCombat, spawnRatesOf, type CombatParams } from '../src/engine/combat';
+import { createCombat, spawnRatesOf, type CombatParams } from '../src/engine/combat';
 import { currentStats } from '../src/engine/evolution';
 import { abortExpedition, advance, canAbort, createExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
 import { applyStartLook, migrateSave, newSaveData, recordExpedition } from '../src/game';
@@ -46,29 +46,25 @@ describe('78장 시작 외형 = 그림만, 능력치 편향 없음', () => {
   });
 });
 
-// C.133 (GDD 80장 v5.166 수정): 0.75^칸(75·56·42%)은 옛 몫보다 올라 "줄여"와 반대 → 옛 몫 60·45·35% × 0.75^칸 = 45·25·15%
-describe('80장 기본 블록 몫 — 옛 몫 × 0.75^칸 (v5.166)', () => {
+// GDD 7-6 (사용자 2026-12-24 "블록 서브 슬롯에 뭐 끼우면, 그 블록으로 대체되는거로"): 옛 기본 몫 표 45·25·15% 대신 보이는 칸이 똑같이 나눈다
+describe('노멀 블록 몫 = 비어 있는 노멀 자리 수', () => {
   const IDS = ['t-poison-c', 't-earth-a', 't-thunder-b']; // C.136: 막기·회복 속성 특성 삭제
   const paramsOf = (n: number): CombatParams => {
     const b = newBuild();
     for (const id of IDS.slice(0, n)) gainTrait(b, id);
     return createCombat(1, { enemy: getEnemy('test-a'), params: buildCombatParams(b, 'hollow') }).params;
   };
-  it('0칸 100% · 1칸 45% · 2칸 25% · 3칸 15% (초당 생성 기대치)', () => {
-    const want = [1, 0.45, 0.25, 0.15];
+  it('0칸 100% · 1칸 2/3 · 2칸 1/3 · 3칸 0% (초당 생성 기대치)', () => {
+    const want = [1, 2 / 3, 1 / 3, 0];
     for (let n = 0; n <= 3; n++) {
       const p = paramsOf(n);
       expect(p.skills).toHaveLength(n);
-      expect(basicShareOf(p)).toBeCloseTo(want[n]!);
       expect(1 - spawnRatesOf(p).absorbedShare).toBeCloseTo(want[n]!, 2);
     }
   });
-  it('줄어든 몫은 장착 특성 블록 쪽으로 (특성 몫 = 1 − 기본 몫)', () => {
-    for (let n = 1; n <= 3; n++) expect(spawnRatesOf(paramsOf(n)).absorbedShare).toBeCloseTo(1 - [1, 0.45, 0.25, 0.15][n]!, 2);
-  });
   it('체인 보상 수치는 그대로 (66장)', () => {
     expect(BALANCE.provisional.combat.basicBlockChainBonus).toBeDefined();
-    expect(readSplit('src/config/balance.ts')).toContain('basicShareBySlots: [1, 0.45, 0.25, 0.15]');
+    expect(readSplit('src/config/balance.ts')).not.toContain('basicShareBySlots'); // 옛 기본 몫 표는 없다 (GDD 7-6)
   });
 });
 

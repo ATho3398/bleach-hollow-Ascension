@@ -32,7 +32,7 @@ export function defaultCombatParams(): CombatParams {
     attackSpeedMultiplier: 1,
     damageTakenMultiplier: 1,
     playerPowerMultiplier: 1,
-    equippedBlockShareBonus: 0,
+    mainBlockShareBonus: 0,
     blockDamageMultiplier: 1,
     guardHealEnhance: 1,
     battleItem: null,

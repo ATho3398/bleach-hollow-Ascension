@@ -6,7 +6,7 @@ import { BALANCE } from '../src/config/balance';
 import { FACTIONS } from '../src/data/factions';
 import { GEAR_SPECIALS, getGearLegend } from '../src/data/gear';
 import { buildCombatParams } from '../src/engine/absorb';
-import { basicShareOf, defaultCombatParams } from '../src/engine/combat';
+import { defaultCombatParams } from '../src/engine/combat';
 import { applyEvolutionToParams } from '../src/engine/evolution';
 import { ACC_OPTIONS, accLines, applyGearToParams, carryOfItems, emptyCarry, GEAR_ELEMENT_IDS, sellGold } from '../src/engine/gear';
 import { migrateGearRework, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, type SaveData } from '../src/game';
@@ -51,16 +51,12 @@ describe('전투 효과', () => {
     expect(p.elementDamage!.fire).toBeCloseTo(10);
     expect(p.elementDamage!.water).toBeCloseTo(3);
   });
-  it('장착한 블록 등장 확률 = C.653 장착 블록 몫 보정 칸(equippedBlockShareBonus)에 더함 — 무기 코등이와 합산 · 하한 basicShareFloor', () => {
-    const p = defaultCombatParams();
-    const t = p.blockPool.basicShareBySlots;
-    expect(basicShareOf({ ...p, equippedBlockShareBonus: 0.03 }, 3)).toBeCloseTo(t[3]! - 0.03);
-    expect(basicShareOf({ ...p, equippedBlockShareBonus: 0.5 }, 3)).toBeCloseTo(p.blockPool.basicShareFloor);
+  it('메인 블록 등장 확률 = 메인 블록 몫 보정 칸(mainBlockShareBonus)에 더함 — 무기 코등이와 합산', () => {
     const c = carryOfItems([{ stats: { block: 0.04 }, plus: 0 }, { stats: {}, plus: 0, blockShare: 0.03 }]); // 장신구 + 코등이
     expect(c.blockShare).toBeCloseTo(0.07);
-    const q: Partial<typeof p> = {};
+    const q: Partial<ReturnType<typeof defaultCombatParams>> = {};
     applyGearToParams(q, c);
-    expect(q.equippedBlockShareBonus).toBeCloseTo(0.07);
+    expect(q.mainBlockShareBonus).toBeCloseTo(0.07);
   });
 });
 
@@ -84,7 +80,7 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
     return s as unknown as SaveData;
   };
   it('형식 113, 변환 단계가 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(155) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113 — 이 변환 112 → 113 은 그대로)
+    expect(SAVE_FORMAT_VERSION).toBe(156) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113 — 이 변환 112 → 113 은 그대로)
     expect(typeof SAVE_MIGRATIONS[112]).toBe('function');
   });
   it('신발 = 판매가 골드(+ 강화 골드)로 지움 · 노말~영웅 강화 환급·단계 0·줄 다시 · 전설 유지·강화 유지 · 옛 전설 신발 → 회피형 방어구 · 비염각 = 판매가', () => {
@@ -117,7 +113,7 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
   it('migrateSave 로 열면 변환되고 같은 세이브는 같은 결과', () => {
     const m1 = migrateSave(JSON.parse(JSON.stringify(old())))!;
     const m2 = migrateSave(JSON.parse(JSON.stringify(old())))!;
-    expect(m1.meta.format).toBe(155); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113)
+    expect(m1.meta.format).toBe(156); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113)
     expect(m1.shared.gear.items).toEqual(m2.shared.gear.items);
     expect(m1.shared.gear.items.every((i) => i.kind === 'armor' || i.kind === 'accessory')).toBe(true);
     expect(m1.shared.gear.items.filter((i) => i.grade !== 'legendary').every((i) => i.plus === 0)).toBe(true);

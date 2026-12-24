@@ -1,4 +1,5 @@
 // C.95 QA 2차 후속 (GDD 42장): 스토리 흡수 목표 화의 흡수 화면 · 테스트 모드 기본 특성 · 컨디션 바퀴당 하한 · 넘친 먹이 → 골드
+import { slotKind } from '../src/engine/absorb';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getTrait } from '../src/data/traits';
@@ -57,9 +58,9 @@ describe('C.95 ② 테스트 모드 기본 특성 (GDD 42장 2번)', () => {
       save.evolution.formId = fire.id;
       fillDefaultTraits(save);
       const roles = save.build.slots.filter((x): x is string => x !== null).map((id) => getTrait(id).role);
-      expect(save.build.slots.every((x) => x !== null)).toBe(true);
+      expect(save.build.slots.every((x, i) => (slotKind(save.build, i) === 'locked') === (x === null))).toBe(true); // 착용 불가 칸만 빈다 (GDD 8-3)
       expect(roles.every((r) => r === 'attack')).toBe(true);
-      for (const id of save.build.slots) expect(save.build.owned).toContain(id);
+      for (const id of save.build.slots) if (id && id !== save.build.main) expect(save.build.owned).toContain(id);
     });
   }
   it('이미 장착한 특성이 있으면 건드리지 않는다', () => {

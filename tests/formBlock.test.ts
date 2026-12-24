@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { FORM_TABLE } from '../src/data/evolution';
 import { buildCombatParams, gainTrait, newBuild, ownsTraitBlock } from '../src/engine/absorb';
 import { applyEvolutionToParams, formBlockOfTrait, formBlockTarget, formBlockText, isFormBlock, newEvolution } from '../src/engine/evolution';
-import { isFormBlockUse, physBodyOn, physSpawnSecondsOf, spawnTableOf, basicTimerPoolOf, blockPoolOf, createCombat, type CombatParams } from '../src/engine/combat';
+import { isFormBlockUse, physBodyOn, spawnTableOf, blockPoolOf, createCombat, type CombatParams } from '../src/engine/combat';
 import { getEnemy } from '../src/data/enemies';
 
 const paramsOf = (formId: string, factionId: string, traits: string[] = []): CombatParams => {
@@ -79,12 +79,10 @@ describe('표시: 원래 블록 id 그대로, 지금 진화체에서 이름만 �
 });
 
 describe('전투: 바뀐 블록은 원래 블록의 칸·출현표 몫 그대로 (자기 타이머·고정 칸 없음)', () => {
-  it('물공 몸: 기본 타이머 풀 그대로 · 물공 타이머 없음 · 출현표에 물공 몫 없음', () => {
+  it('물공 몸: 출현표에 물공 몫 없음 · 메인 블록이 자기 칸 몫으로 나온다', () => {
     const p = paramsOf('t4:fire:physical', 'hollow', ['t-fire-a', 't-water-a']);
     expect(p.physBlock).not.toBeNull();
     expect(p.formBlock).toMatchObject({ element: 'fire', family: 'family-a', name: '잔불 할퀴기' });
-    expect(physSpawnSecondsOf(p)).toBeNull();
-    expect(basicTimerPoolOf(p)).toEqual(blockPoolOf(p));
     expect(spawnTableOf(p).entries.some((e) => e.phys)).toBe(false);
     expect(spawnTableOf(p).entries.some((e) => e.source?.id === 't-fire-a')).toBe(true);
   });

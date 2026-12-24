@@ -21,6 +21,7 @@ import { MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty } from '../engine/diff
 import { statSum } from '../engine/rebirth';
 import { newTickets } from '../engine/specialDungeon';
 import { sanitizeAutoAbsorbOptions } from '../engine/absorb/auto';
+import { autoPlace } from '../engine/absorb/build';
 import { newWeaponState } from '../engine/weapon';
 import type { SaveData, TrackData, TrackKey } from './types';
 import { cloneBuildOf, jsonClone } from './util';
@@ -178,9 +179,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     for (const id of t.build.owned) if (!build.owned.includes(id) && !isFormOnlyTrait(id)) build.owned.push(id);
     for (const id of t.build.slots) {
       if (id === null || build.slots.includes(id) || !build.owned.includes(id)) continue;
-      const i = build.slots.indexOf(null);
-      if (i < 0) break;
-      build.slots[i] = id;
+      if (autoPlace(build, id) < 0) break;
       (build.equipOrder ??= []).push(id);
     }
     for (const [el, n] of Object.entries(t.build.enhance ?? {})) (build.enhance ??= {})[el] = Math.max(build.enhance[el] ?? 0, n);

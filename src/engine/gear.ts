@@ -576,7 +576,7 @@ export function carryOfItems(items: readonly CarrySource[]): GearCarry {
       }
       else if (k === 'crit') c.crit += v;
       else if (k === 'dodge') c.dodge += v;
-      else if (k === 'block') c.blockShare = (c.blockShare ?? 0) + v; // 장신구 '장착한 블록 등장 확률' = 코등이와 같은 칸
+      else if (k === 'block') c.blockShare = (c.blockShare ?? 0) + v; // 장신구 '메인 블록 등장 확률' = 코등이와 같은 칸
       else if (k === 'taken') c.taken += v;
       else if (k === 'allElem') for (const e of GEAR_ELEMENT_IDS) c.elem[e] = (c.elem[e] ?? 0) + v;
       else if (k.startsWith('el:')) c.elem[k.slice(3)] = (c.elem[k.slice(3)] ?? 0) + v;
@@ -630,7 +630,7 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
   }
   if (carry.critDamage > 0) params.critMultiplier = (params.critMultiplier ?? CX.critMultiplier) + carry.critDamage;
   if (carry.shield > 0) params.startShieldFraction = (params.startShieldFraction ?? 0) + carry.shield;
-  if ((carry.blockShare ?? 0) > 0) params.equippedBlockShareBonus = (params.equippedBlockShareBonus ?? 0) + carry.blockShare!; // 장착 블록 몫 보정 (GDD 7-6 v6.384 — 코등이·장신구 합산 한 지점)
+  if ((carry.blockShare ?? 0) > 0) params.mainBlockShareBonus = (params.mainBlockShareBonus ?? 0) + carry.blockShare!; // 메인 블록 등장 확률 (GDD 7-6 — 코등이·각인석·장신구 합산 한 지점)
   if ((carry.damage ?? 0) > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + carry.damage!); // 무기 칼날 = 내 피해 + (물리·특수, GDD 9-1 v6.376)
   if (strong && carry.elite > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + carry.elite);
   if (params.families) {

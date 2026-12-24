@@ -37,6 +37,7 @@ import { consumableName, gearGradeName, gearKindName, gearName } from '../invent
 import { categoryName, cosmeticName, getCosmetic, getWandererItem, COSMETIC_ITEMS, WANDERER_GRADE_NAMES } from '../data/shop';
 import { CARE_ACTIONS, homeHpOf, type CareAction } from '../engine/nest';
 import { mutationName, tileName } from '../data/tiles';
+import { blockCells } from './blockCells';
 import { confirmDialog } from './confirmDialog';
 import { getSkin } from '../data/skins';
 import { MODEL_LOOK_GROUP_NAMES } from '../data/skins/lookOptions';
@@ -341,7 +342,8 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       const t = getTrait(id);
       return { value: id, label: t.boss ? traitName(id, fid) : traitNameWithElement(id, fid), group: t.boss ? '보스 블록' : `${elementName(t.element, fid)} 속성` };
     })];
-    const sels = save.build.slots.map((id, i) => select(opts, id ?? '', `블록 칸 ${i + 1}`));
+    const cells = blockCells(save.build);
+    const sels = save.build.slots.map((id, i) => select(cells[i]!.kind === 'main' ? [{ value: id!, label: `${traitName(id!, fid)} (메인 잠금)` }] : cells[i]!.kind === 'locked' ? [{ value: '', label: '착용 불가' }] : opts, id ?? '', `블록 칸 ${cells[i]!.no}`));
     const abil = select([{ value: '', label: '없음' }, ...STAT_IDS.map((s) => ({ value: s, label: abilityName(s, fid) }))], save.evolution.ability ?? '', '고유 특성');
     const apply = button({ label: '적용', icon: 'i-check', variant: 'primary', onClick: () => {
       setTraitSlots(save, sels.map((s) => s.value || null));

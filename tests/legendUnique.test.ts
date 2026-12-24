@@ -324,14 +324,14 @@ describe('칭호 효과 · 전투력', () => {
     expect(cloak(0)).toBe(cloak(80));
     expect(cloak(80)).toBeGreaterThan(base);
   });
-  it('장착 블록 등장 %: 장착 칸이 있으면 오르고, 기본 몫 하한을 넘은 몫은 그대로 · 0칸이면 그대로 (C.968)', () => {
+  it('메인 블록 등장 %: 끼운 블록이 있으면 오르고, 메인 몫 상한을 넘은 몫은 그대로 · 0칸이면 그대로 (GDD 7-6)', () => {
     const sk = (id: string): CombatParams['skills'][number] => ({ id, element: 'fire', category: 'mixed', role: 'attack', family: id, powerInAttacks: 2, chainBonus: null, powerMultiplier: 1 });
-    const p = { ...defaultCombatParams(), skills: [sk('a'), sk('b'), sk('c')] };
-    const at = (v: number) => combatPower({ ...p, equippedBlockShareBonus: v });
+    const p = { ...defaultCombatParams(), skills: [{ ...sk('a'), main: true as const }, sk('b'), sk('c')] };
+    const at = (v: number) => combatPower({ ...p, mainBlockShareBonus: v });
     expect(at(0.05)).toBeGreaterThan(at(0));
     expect(at(0.1)).toBeGreaterThan(at(0.05));
-    expect(at(0.3)).toBe(at(0.1)); // 15% → 하한 5%
-    expect(combatPower({ ...defaultCombatParams(), equippedBlockShareBonus: 0.1 })).toBe(combatPower(defaultCombatParams()));
+    expect(at(0.9)).toBe(at(0.7)); // 상한 mainShareMax
+    expect(combatPower({ ...defaultCombatParams(), mainBlockShareBonus: 0.1 })).toBe(combatPower(defaultCombatParams()));
   });
   it('같은 시드 전투는 결정적이고 끝까지 돈다 (전설마다)', () => {
     for (const l of GEAR_LEGENDS) {

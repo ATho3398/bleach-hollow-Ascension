@@ -34,23 +34,23 @@ describe('메인 블록 = 진화체 고유 블록 (formMainTraitId)', () => {
 });
 
 describe('1번 칸 잠금 (syncFormMain)', () => {
-  it('가진 블록을 1번 칸으로 옮기고, 1번 칸에 있던 블록은 빈 칸으로', () => {
+  it('가진 블록을 메인 칸으로 옮기고, 서브 칸 블록은 자기 자리 그대로', () => {
     const b = newBuild();
     gainTrait(b, 't-water-a');
     gainTrait(b, 't-fire-a', 'owned');
     const r = syncFormMain(b, 't4:fire:physical', 'hollow');
-    expect(r).toEqual({ main: 't-fire-a', granted: false, movedTo: 1 });
+    expect(r).toEqual({ main: 't-fire-a', granted: false }); // 메인 칸이 앞에 들어오고 서브 칸은 자기 자리 그대로 (GDD 8-3)
     expect(b.slots).toEqual(['t-fire-a', 't-water-a', null]);
     expect(isMainSlot(b, 0)).toBe(true);
     expect(syncFormMain(b, 't4:fire:physical', 'hollow')).toEqual({ main: 't-fire-a', granted: false }); // 여러 번 불러도 같다
   });
-  it('안 가졌으면 1개 지급 · 빈 칸이 없으면 1번 칸 블록은 가방에', () => {
+  it('안 가졌으면 1개 지급 · 칸이 모자라면 맨 뒤 블록은 가방에', () => {
     const b = newBuild();
     for (const id of ['t-water-a', 't-water-b', 't-water-c']) gainTrait(b, id);
     const r = syncFormMain(b, 't4:thunder:special', 'hollow');
     expect(r).toEqual({ main: 't-thunder-c', granted: true, movedTo: null });
-    expect(b.slots).toEqual(['t-thunder-c', 't-water-b', 't-water-c']);
-    expect(b.owned).toContain('t-water-a'); // 가방에 남는다
+    expect(b.slots).toEqual(['t-thunder-c', 't-water-a', 't-water-b']);
+    expect(b.owned).toContain('t-water-c'); // 가방에 남는다
   });
   it('빼기·바꾸기·흡수 교체 불가, 다른 칸은 그대로', () => {
     const b = newBuild();
@@ -102,7 +102,7 @@ describe('진화·세이브', () => {
     expect(s.build.slots[0]).toBe('t-fire-c');
   });
   it('형식 134: 133 → 134 = 1번 칸에 메인 블록, 있던 블록은 빈 칸으로 (옛 블록 그대로 남음)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(155) // C.919 형식 142 (옛 141) // C.915 형식 141;
+    expect(SAVE_FORMAT_VERSION).toBe(156) // C.919 형식 142 (옛 141) // C.915 형식 141;
     const s = newSaveData('hollow', 0);
     s.evolution.tierIndex = 3;
     s.evolution.formId = 't4:water:mixed';

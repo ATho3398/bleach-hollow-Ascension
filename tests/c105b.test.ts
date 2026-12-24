@@ -4,7 +4,7 @@ import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { PHYS_ELEMENT_IDS } from '../src/data/evolution';
 import { buildCombatParams, gainTrait, newBuild } from '../src/engine/absorb';
-import { BASIC_SKILL_ID, blockSpeedFactorOf, createCombat, physSpawnSecondsOf, spawnSecondsNow, spawnTableOf, step, ticksOf, type CombatParams } from '../src/engine/combat';
+import { BASIC_SKILL_ID, blockSpeedFactorOf, createCombat, spawnRatesOf, spawnSecondsNow, spawnTableOf, step, ticksOf, type CombatParams } from '../src/engine/combat';
 import { applyEvolutionToParams, newEvolution, physSpawnSecondsFor } from '../src/engine/evolution';
 
 const PB = BALANCE.provisional.physBlocks;
@@ -29,9 +29,9 @@ describe('C.105b 속성별 물공 생성원 간격', () => {
   });
 
   // C.757 (GDD 8-7 v6.487 진화체 고유 블록): 물공 블록 자기 타이머 폐지 — 간격 값(physBlockSpawnSeconds)은 남아도 출현표에 쓰이지 않는다(물공 몫 없음)
-  it('간격 값은 채워지지만 물공 타이머는 없다 (physSpawnSecondsOf = null · 출현표 물공 몫 0)', () => {
+  it('간격 값은 채워지지만 물공 타이머는 없다 (출현표 물공 몫 0)', () => {
     expect(bodyOf('t4:blood:physical').physBlockSpawnSeconds).toBe(1.8);
-    expect(physSpawnSecondsOf(bodyOf('t4:blood:physical'))).toBeNull();
+    expect(spawnRatesOf(bodyOf('t4:blood:physical')).phys).toBe(0);
     expect(spawnTableOf(bodyOf('t4:earth:physical')).entries.some((e) => e.phys)).toBe(false);
     expect(BASIC_SKILL_ID).toBe('basic-skill');
   });

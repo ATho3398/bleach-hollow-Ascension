@@ -69,10 +69,11 @@ describe('193장 13: 슬롯 가득 — 보유에만 넣기 (엔진)', () => {
   it("gainTrait(…, 'owned') = 보유 목록에만, 슬롯은 그대로 (빈 칸이 있어도 안 낀다)", () => {
     const b = newBuild();
     for (const id of A.slice(0, 3)) gainTrait(b, id);
-    expect(b.slots).toEqual(A.slice(0, 3));
+    const before = [...b.slots];
+    expect(before.every(Boolean)).toBe(true);
     expect(gainTrait(b, 't-water-a', 'owned')).toEqual({ ok: true });
     expect(b.owned).toContain('t-water-a');
-    expect(b.slots).toEqual(A.slice(0, 3));
+    expect(b.slots).toEqual(before);
     expect(gainTrait(b, 't-water-a', 'owned').ok).toBe(false); // 이미 가진 특성
     const c = newBuild();
     expect(gainTrait(c, 't-water-b', 'owned')).toEqual({ ok: true });

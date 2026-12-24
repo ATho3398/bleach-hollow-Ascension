@@ -41,7 +41,7 @@ import { lookCells, lookDexKey, recordLookDex } from './evolution/lookDex';
 import { clampDifficulty, clampExpeditionDifficulty, clampStreak, enemyAtDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, streakEnemyFactor } from './difficulty';
 import { baseStatsOf, currentStats, elementDamageOf, extraDamageOf, STAT_MAX, zeroStats } from './evolution';
 import { ELEMENT_DAMAGE_IDS } from './combat/combat';
-import { dropBasicBlockTraits, isBasicBlockTrait, isSlotBlockTrait } from './absorb/build';
+import { autoPlace, dropBasicBlockTraits, isBasicBlockTrait, isMainSlot, isSlotBlockTrait, type BuildState } from './absorb/build';
 import { FOOD_IDS, type FoodId } from './faction';
 import { materialHave, spendMaterial } from './hogyokuMaterials';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from './transcend';
@@ -227,6 +227,7 @@ export function fillAllUnlocked(save: SaveData, nowMs: number = Date.now()): Sav
   for (const t of HOGYOKU_TRACK_IDS) spendMaterial(save, t, -(TEST_WEALTH - materialHave(save, t)));
   sh.transcendShards = Math.max(sh.transcendShards ?? 0, TEST_WEALTH);
   for (const id of FOOD_IDS) sh.food[id] = Math.max(sh.food[id], 9); // 먹이는 보관 상한이 없다(GDD v6.005) — 테스트 채우기는 옛 상한 9개씩
+  sh.blankBlock ??= nowMs; // 빈 블록 (GDD 8-3)
   sh.deckSlots = BALANCE.shop.deckSlotPrices.length;
   sh.cosmetics = [...new Set([...sh.cosmetics, ...COSMETIC_ITEMS.map((c) => c.id)])];
   fillAllPets(save, nowMs);
@@ -246,6 +247,7 @@ export function fillAllPets(save: SaveData, nowMs: number = Date.now()): number 
  *  이미 하나라도 장착했으면 그대로 둔다. 채운 칸 수를 돌려준다 */
 export function fillDefaultTraits(save: SaveData): number {
   const b = save.build;
+  syncTrackFormMain(save); // 메인 칸·착용 불가 칸을 지금 진화체에 맞춘 뒤 채운다
   if (b.slots.some((id, i) => id !== null && !(i === 0 && id === b.main))) return 0; // 1번 칸 메인 블록(C.798)만 있으면 빈 것으로 본다
   const TM = BALANCE.provisional.testMode;
   const form = save.evolution.formId ? tryGetForm(save.evolution.formId) : null;
@@ -264,8 +266,11 @@ export function fillDefaultTraits(save: SaveData): number {
     take('attack');
     if (picks.length === before) break;
   }
-  setTraitSlots(save, picks.slice(0, b.slots.length));
-  return Math.min(picks.length, b.slots.length);
+  // 메인 칸은 건너뛰고, 같은 계열 노멀 자리부터 (게임의 자동 배치와 같은 순서)
+  const trial: BuildState = { ...b, slots: b.slots.map((id, i) => (isMainSlot(b, i) ? id : null)) };
+  const placed = picks.filter((id) => autoPlace(trial, id) >= 0).length;
+  setTraitSlots(save, trial.slots);
+  return placed;
 }
 
 /** 탑 최고 층 자리(GDD 36-9 `tower { best }`)가 세이브에 있으면 마지막 층 바로 아래까지 (모든 층 도전 가능) */
@@ -462,15 +467,16 @@ export function setTraitSlots(save: SaveData, ids: readonly (string | null)[]): 
   const b = save.build;
   const known = new Set(testBlockIds()); // 얻을 수 있는 블록만 (C.755 — 패시브·파츠 없음, 적 전용 속성 없음 C.516)
   const used = new Set<string>();
+  const main = isMainSlot(b, 0) ? b.main! : null; // 메인 칸은 그대로 두고 서브 칸만 바꾼다
   b.slots = b.slots.map((_, i) => {
-    const id = ids[i] ?? null;
+    if (main && i === 0) return main;
+    const id = ids[i] === main ? null : ids[i] ?? null;
     if (id === null || !known.has(id) || used.has(id) || isBasicBlockTrait(id)) return null;
     used.add(id);
     return id;
   });
   b.owned = [...new Set([...b.owned, ...used])];
   b.equipOrder = b.slots.filter((x): x is string => x !== null);
-  delete b.main;
   dropBasicBlockTraits(b);
   syncTrackFormMain(save); // 1번 칸 = 진화체 메인 블록 (C.798): 고른 칸 위에 다시 잠근다
   return b.slots;
@@ -493,6 +499,7 @@ export function ownAllTestBlocks(save: SaveData): number {
 
 /** 테스트 [칸 모두 비우기] (C.755): 블록 칸을 다 비운다(보유는 그대로) */
 export function clearTestSlots(save: SaveData): void {
+  delete save.build.blank;
   save.build.slots = save.build.slots.map((id, i) => (i === 0 && id === save.build.main ? id : null)); // 메인 블록(1번 칸 잠금, C.798)은 남긴다
 }
 

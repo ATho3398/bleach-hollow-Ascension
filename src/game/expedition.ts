@@ -30,6 +30,7 @@ import type { SaveData } from './types';
 import { cloneBuildOf } from './util';
 import { rememberMaze } from './account';
 import { settleStreak } from './tracks';
+import { checkBlankBlock } from './blankBlock';
 import { logVital } from './runLogs';
 import { isTutorialAbort, tutorialInProgress } from './tutorial';
 import { gearUnlocked, weaponUnlocked } from './unlocks';
@@ -203,6 +204,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   }
   // 모험 보스 (GDD 37장 → C.734 스토리 모험 끝방 보스): 도감 처치 수·런 로그·첫 처치 영옥 (골드·잔치는 원정 전리품으로 이미 들어왔다)
   settleFreeBoss(save, exp, nowMs);
+  if (!forfeit) checkBlankBlock(save, exp, nowMs);
   checkTitles(save, 'expedition', nowMs);
   if (!canEvolve(save.evolution) || firstEvolutionGated(save)) return null;
   // 진화 연출 취소·배제 (GDD 8-5 v6.254, C.568): 마지막 취소 뒤 둥지로 돌아온 원정 수(패배 포함, 튜토리얼 제외 — 특수던전은 이 정산을 거치지 않는다).

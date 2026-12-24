@@ -278,6 +278,8 @@ export interface SharedState {
   retroPaid?: { gear?: boolean; weapon?: boolean };
   /** 가방이 차서 남긴 소급 장비 (형식 154) — 대기 보상 [받기] 때 준다 */
   gearOwed?: OwedGear[];
+  /** '등장 안 함' 블록(빈 블록, GDD 8-3)을 얻은 시각. 없으면 아직 못 얻음 — 하나뿐, 환생해도 유지. 낀 칸은 트랙의 build.blank */
+  blankBlock?: number;
   /** 특수던전 주간던전·보스전 (GDD 6-16 v6.017, C.427, 형식 81): 이번 주 시작·쓴 입장 수·이긴 최고 ★·이긴 수. 슬롯 공유(재료·골드가 슬롯 공유라 한 주 한도도 슬롯 하나) */
   special: SpecialDungeonState;
 }
