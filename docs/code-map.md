@@ -161,9 +161,9 @@
 | 입력 처리 중 틱 보정(타격·몸동작 시각을 한 틱 뒤로) — step 이 켜고 끈다 | `tickLead.ts` | inputTickLead · setInputTickLead |
 | 블록·막기·아이템·장비 사용과 몸동작 예약, 입력 처리 | `useBlock.ts` | advanceBlockMotion · blockMotionBusy · chargeButtons · applyInput |
 
-## 패치 툴 — `src/tools/` · `src/config/patch/` (GDD 17-5)
+## 패치 툴 — `src/tools/` · `src/studio/` · `src/config/patch/` (GDD 17-5)
 
-사용자가 툴로 고친 값 = `src/config/patch/patch.json`(같은 항목이면 코드 기본값을 이긴다). 파일 안내·탭 더하는 법은 `docs/tools/patch-tool.md`.
+사용자가 툴로 고친 값 = `src/config/patch/patch.json`(같은 항목이면 코드 기본값을 이긴다), 배치 = `src/config/patch/layout.json`(같은 자리면 종족 json 을 이긴다, 얹는 곳 `src/ui/bha/layoutBoot.ts`). 파일 안내·탭 더하는 법은 `docs/tools/patch-tool.md`.
 
 ## 밸런스 수치 — `src/config/balance/` (입구 `src/config/balance.ts`)
 
@@ -209,7 +209,7 @@
 
 스토리 난이도를 다시 맞출 때(GDD 6-8·7-16): `scripts/story-sweep.ts`(bodies = 봇 키우기, sweep = 승률 표) → `scripts/story-fit.ts`(A 맞춤) → `scripts/power-truth.ts`(전투력 식이 실제 세기와 맞나 — 식을 고치면 권장 표도 다시) → `scripts/story-rec.ts`(권장 전투력 표) → `scripts/content-sweep.ts`(다른 콘텐츠 표·맞춤) → `scripts/combo-sweep.ts`(전설·칭호·특성 하나씩, `--only=set` = 전설 4칸을 다 갖춘 조합). 몸 가정은 `scripts/lib/storyBodies.ts`·`storyChain.ts` PROGRESS, 다른 콘텐츠 몸은 `scripts/lib/contentChain.ts`. 진화체끼리 비교는 `scripts/form-sweep.ts`(같은 몸에 진화체만 바꿔 끼움 — `scripts/lib/formSwap.ts`).
 
-## 블록 칸 (C.978, GDD 7-6·8-3)
+## 블록 칸 (C.979, GDD 7-6·8-3)
 
 | 고칠 것 | 파일 |
 |---|---|

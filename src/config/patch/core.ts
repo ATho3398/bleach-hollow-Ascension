@@ -103,8 +103,10 @@ export function printPatch(doc: PatchDoc): string {
 }
 
 /** 패치 내용 표지: 배포된 게임이 어떤 패치를 담았는지 견준다 (비밀 아님, 내용이 같으면 같다) */
-export function patchHash(doc: PatchDoc): string {
-  const s = printPatch(doc);
+export const patchHash = (doc: PatchDoc): string => textHash(printPatch(doc));
+
+/** 글의 표지 */
+export function textHash(s: string): string {
   let a = 0x811c9dc5;
   let b = 0x1000193;
   for (let i = 0; i < s.length; i++) {

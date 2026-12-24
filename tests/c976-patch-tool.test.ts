@@ -12,6 +12,7 @@ import { watchDeploy, type LiveState } from '../src/tools/shared/live';
 import { buildCatalog, fieldsOf, matches, searchText, type Catalog } from '../src/tools/values/catalog';
 import { autoLines } from '../src/tools/values/auto';
 import { Draft, DRAFT_KEY, type Store } from '../src/tools/values/draft';
+import { fakeGitHub } from './helpers/fakeGitHub';
 import { loadAllTrees } from '../src/tools/values/leaves';
 import { checkDoc, checkValue, resale } from '../src/tools/values/rules';
 
@@ -212,58 +213,44 @@ describe('값 검사', () => {
 
 // ── GitHub (가짜 응답) ──
 const KEY = 'github_pat_TESTONLY1234567890';
-type Call = { method: string; url: string; auth?: string; body?: string };
-function fake(files: { text: string; sha: string }, opt: { clash?: () => void; status?: number } = {}): { f: Fetch; calls: Call[] } {
-  const calls: Call[] = [];
-  const b64 = (s: string): string => Buffer.from(s, 'utf8').toString('base64');
-  let clash = opt.clash;
-  const f: Fetch = async (url, init = {}) => {
-    calls.push({ method: init.method ?? 'GET', url, auth: init.headers?.Authorization, body: init.body });
-    const ok = (j: unknown) => ({ ok: true, status: 200, json: async () => j });
-    if (opt.status) return { ok: false, status: opt.status, json: async () => ({ message: `bad ${KEY}` }) };
-    if (init.method === 'PUT') {
-      if (clash) { clash(); clash = undefined; return { ok: false, status: 409, json: async () => ({}) }; }
-      const b = JSON.parse(init.body!) as { content: string; sha: string };
-      if (b.sha !== files.sha) return { ok: false, status: 409, json: async () => ({}) };
-      files.text = Buffer.from(b.content, 'base64').toString('utf8');
-      return ok({ commit: { sha: 'c1', html_url: 'https://github.com/x' } });
-    }
-    return ok({ content: b64(files.text), sha: files.sha });
-  };
-  return { f, calls };
-}
 
 describe('GitHub 반영 (가짜 응답 — 실제 커밋 없음)', () => {
-  it('패치 파일 하나만, api.github.com 으로만 보내고, 열쇠는 머리글에만 있다', async () => {
-    const files = { text: printPatch(emptyPatch()), sha: 's1' };
-    const { f, calls } = fake(files);
+  it('api.github.com 으로만 보내고, 열쇠는 머리글에만 있다 (주소·본문·커밋 글에 안 남는다)', async () => {
+    const g = fakeGitHub({ [PATCH_PATH]: printPatch(emptyPatch()) });
     const mine = doc({ [SNACK]: { v: 100, base: 500 } });
-    await new Repo(KEY, f).put(PATCH_PATH, `patch(툴): 건빵 1개 조정 ${KEY}`, () => printPatch(mine));
-    expect(parsePatch(files.text)).toEqual(mine);
-    for (const c of calls) {
+    const r = await new Repo(KEY, g.f).commit(async () => ({ message: `patch(툴): 건빵 1개 조정 ${KEY}`, changes: [{ path: PATCH_PATH, text: printPatch(mine) }] }));
+    expect(parsePatch(g.text(PATCH_PATH)!)).toEqual(mine);
+    expect(g.messages[r!.sha]).toBe('patch(툴): 건빵 1개 조정 •••');
+    for (const c of g.calls) {
       expect(new URL(c.url).host).toBe('api.github.com');
-      expect(c.url).toContain(`/contents/${PATCH_PATH}`);
       expect(c.auth).toBe(`Bearer ${KEY}`);
-      expect(c.url + (c.body ?? '') + Buffer.from((c.body && (JSON.parse(c.body) as { content: string }).content) || '', 'base64').toString()).not.toContain('github_pat_');
+      const sent = c.body && (JSON.parse(c.body) as { content?: string }).content;
+      expect(c.url + (c.body ?? '') + Buffer.from(sent || '', 'base64').toString()).not.toContain('github_pat_');
     }
   });
   it('열쇠가 없으면 인증 머리글을 안 보낸다', async () => {
-    const { f, calls } = fake({ text: '{}', sha: 's' });
-    await new Repo('', f).file(PATCH_PATH);
-    expect(calls[0]!.auth).toBeUndefined();
+    const g = fakeGitHub({ [PATCH_PATH]: '{}' });
+    await new Repo('', g.f).file(PATCH_PATH);
+    expect(g.calls[0]!.auth).toBeUndefined();
   });
   it('그 사이 바뀌었으면 덮어쓰지 않고 새 내용으로 다시 만든다 · 만들지 않겠다면 멈춘다', async () => {
-    const files = { text: 'A', sha: 's1' };
-    const { f } = fake(files, { clash: () => { files.text = 'B'; files.sha = 's2'; } });
+    const g = fakeGitHub({ x: 'A' }, { onPush: () => ({ x: 'B' }) });
+    const repo = new Repo(KEY, g.f);
     const seen: string[] = [];
-    await new Repo(KEY, f).put('x', 'm', (now) => { seen.push(now); return `${now}+내것`; });
+    await repo.commit(async (head) => {
+      const now = (await repo.file('x', head)).text;
+      seen.push(now);
+      return { message: 'm', changes: [{ path: 'x', text: `${now}+내것` }] };
+    });
     expect(seen).toEqual(['A', 'B']);
-    expect(files.text).toBe('B+내것');
-    expect(await new Repo(KEY, f).put('x', 'm', () => null)).toBeNull();
+    expect(g.text('x')).toBe('B+내것');
+    const head = g.head();
+    expect(await repo.commit(async () => null)).toBeNull();
+    expect(g.head()).toBe(head);
   });
   it('오류 글에 열쇠가 안 나온다', async () => {
     for (const status of [401, 403, 404, 409, 500]) {
-      const e = await new Repo(KEY, fake({ text: '', sha: '' }, { status }).f).file('x').catch((x: unknown) => x);
+      const e = await new Repo(KEY, fakeGitHub({}, { status, bad: { message: `bad ${KEY}` } }).f).file('x').catch((x: unknown) => x);
       expect(e).toBeInstanceOf(RepoError);
       expect(`${repoErrorText(e, KEY)}${(e as Error).message}${(e as Error).stack}`).not.toContain(KEY);
     }
@@ -271,16 +258,18 @@ describe('GitHub 반영 (가짜 응답 — 실제 커밋 없음)', () => {
     expect(hideKey('ghp_abcDEF123 뒤')).toBe('••• 뒤');
   });
   it('툴 화면은 자기 자리와 GitHub API 만 부르고, 바깥 스크립트가 없다', () => {
-    const html = readFileSync('tools/patch/index.html', 'utf8');
-    expect(html).toContain("script-src 'self'");
-    expect(html).toContain("connect-src 'self' https://api.github.com;");
-    expect(html).not.toMatch(/<script[^>]+src="https?:/);
+    for (const [f, connect] of [['index', "connect-src 'self' https://api.github.com;"], ['layout', "connect-src 'self';"], ['check', "connect-src 'self';"]] as const) {
+      const html = readFileSync(`tools/${f}.html`, 'utf8');
+      expect(html).toContain("script-src 'self';");
+      expect(html).toContain(connect);
+      expect(html).not.toMatch(/<script[^>]+src="https?:/);
+    }
   });
   it('배포 지켜보기: 게임의 패치 표지가 같아질 때만 완료, 실패는 까닭까지', async () => {
     const run = async (o: { live: (string | null)[]; conclusion: string | null }): Promise<LiveState[]> => {
       const out: LiveState[] = [];
       const f: Fetch = async (url) => ({ ok: true, status: 200, json: async () => (url.includes('/jobs') ? { jobs: [{ conclusion: 'failure', steps: [{ name: 'Run npm run patch:check', conclusion: 'failure' }] }] } : { workflow_runs: [{ id: 1, status: o.conclusion ? 'completed' : 'in_progress', conclusion: o.conclusion, html_url: 'u', event: 'push' }] }) });
-      await new Promise<void>((done) => watchDeploy({ sha: 's', hash: 'H', repo: new Repo('', f), live: async () => o.live.shift() ?? null, everyMs: 1, runEvery: 1, max: 5, onState: (s) => { out.push(s); if (s.tone !== 'wait') done(); } }));
+      await new Promise<void>((done) => watchDeploy({ sha: 's', repo: new Repo('', f), live: async () => o.live.shift() === 'H', everyMs: 1, runEvery: 1, max: 5, onState: (s) => { out.push(s); if (s.tone !== 'wait') done(); } }));
       return out;
     };
     const ok = await run({ live: ['옛것', '옛것', 'H'], conclusion: null });

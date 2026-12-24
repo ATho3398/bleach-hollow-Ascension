@@ -15,7 +15,7 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 311; // C.978 (GDD 7-6·8-2·8-3·6-8 v6.692 — provisional): blockPool.basicShareBySlots·basicShareFloor 삭제 → filledSpawnSeconds·mainShareMax · enhance.basicPerEmptySlot 0.25 → 0.1 · combatPower.attack.blockShareWeight 1.2 → 0.55 · 스토리 적 공격 A(일반 35·어려움 36곳) · recPower
+export const BALANCE_VERSION = 311; // C.979 (GDD 7-6·8-2·8-3·6-8 v6.693 — provisional): blockPool.basicShareBySlots·basicShareFloor 삭제 → filledSpawnSeconds·mainShareMax · enhance.basicPerEmptySlot 0.25 → 0.1 · combatPower.attack.blockShareWeight 1.2 → 0.55 · 스토리 적 공격 A(일반 35·어려움 36곳) · recPower
 // 이전: BALANCE_VERSION = 310; // C.977 (GDD 7-2·9-1 v6.691, 사용자 2026-12-24 "장신구중에 모션 시간 감소 옵션도 추가하자" — provisional): gear.accLines.motion · legendOpts.accessory.motion · gear.motionCap · combatPower.attack.motionWeight 신설 · 우라하라 표에 모션 장신구·설계도 · sell.confirmAt 1000 → 1001(노말 장비 1개는 바로 팔림). 옵션을 안 낀 몸의 전투 수치 그대로
 // 이전: BALANCE_VERSION = 309; // C.972 (GDD 5-4·5-5·5-7 v6.686, 사용자 2026-12-24 "상점 노말장비 5천원 … 보급 음식 500원 … 우라하라 상점에서 파는거 금액을 늘려야지"): gear.shopPrice 30000 → 5000 · food-scrap 300 → 500 · 우라하라 값 인상(wanderer.items 와 같은 물건 표, provisional) · 모험 상인 음식 값 · gear.sellLegendary 105000. 전투·골드 수입 그대로
 // 이전: BALANCE_VERSION = 308; // C.971 (GDD 6-8·7-16·9-1 v6.685 — provisional): 측정 봇 = 게임 [자동 착용] — adventure.stages A 27곳 · hardStages A 24곳 · recPower · tower.attackByFloor 30~45층 · daily.levelAttack 6단계 · bossRushAttack·raidAttack · rank.rankAttack 10번 7.8 → 7.3 · combatPower.unique.critSpawn 0.04 → 0.03. 향전의 발톱 간격 2 → 4초(gear.json)

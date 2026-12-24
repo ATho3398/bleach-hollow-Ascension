@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { defineConfig, type UserConfig } from 'vite';
 import { splitIsListsPlugin } from './scripts/css/splitIsLists';
 import { patchDataPlugin } from './scripts/patch/vitePlugin';
-import { parsePatch, patchHash } from './src/config/patch/core';
+import { parsePatch, patchHash, textHash } from './src/config/patch/core';
 
 // 버전 표시: 빌드 시점의 git 짧은 커밋 해시와 빌드 날짜(UTC). git 이 없으면 dev
 function gitCommit(): string {
@@ -76,10 +76,12 @@ function walkDist(dir: string, base = ''): string[] {
   }
   return out.sort();
 }
+/** JSON 파일 내용 표지 (빈칸·줄바꿈 무시) */
+const jsonHash = (path: string): string => textHash(JSON.stringify(JSON.parse(readFileSync(path, 'utf8'))));
 /** Firebase SDK 를 한 덩어리로 (C.323): 미리 캐시 목록에서 빼고(아래), 로그인할 때만 받는다 */
 const isFirebaseChunk = (f: string) => /^assets\/firebase-[^/]*\.js$/.test(f);
-/** 그림 바꾸기 도구 페이지 (C.828, GDD 17절): art-studio/ 아래 html·js·css — 게임 미리 캐시·서비스 워커에 섞지 않는다 */
-const isStudioFile = (f: string) => f.startsWith('art-studio/');
+/** 패치 툴과 옛 도구 주소 — 게임 미리 캐시·서비스 워커에 섞지 않는다 */
+const isToolFile = (f: string) => f.startsWith('art-studio/') || f.startsWith('tools/');
 function pwaPlugin() {
   let outDir = 'dist';
   return {
@@ -108,7 +110,7 @@ function pwaPlugin() {
       const media: Record<string, [string, number]> = {};
       for (const f of files) if (isMedia(f)) media[f] = [createHash('sha1').update(readFileSync(`${dir}/${f}`)).digest('hex').slice(0, 12), f.startsWith('fx/') ? 1 : 0];
       // C.323 (GDD 196장): Firebase SDK 덩어리(assets/firebase-*.js)는 미리 받지 않는다 — 로그인 버튼을 누르거나 이미 로그인된 기기에서 동적 import 로 받고, 그 뒤엔 워커가 평소대로 캐시한다
-      const precache = ['./', ...files.filter((f) => f !== 'index.html' && !f.startsWith('audio/playlist/') && !isVideo(f) && !isMedia(f) && !isFirebaseChunk(f) && !isStudioFile(f))];
+      const precache = ['./', ...files.filter((f) => f !== 'index.html' && !f.startsWith('audio/playlist/') && !isVideo(f) && !isMedia(f) && !isFirebaseChunk(f) && !isToolFile(f))];
       const version = hash.digest('hex').slice(0, 12);
       const src = readFileSync('scripts/sw-template.js', 'utf8')
         .replace('__VERSION__', version)
@@ -116,8 +118,8 @@ function pwaPlugin() {
         .replace('/*__MEDIA__*/ {}', JSON.stringify(media));
       writeFileSync(`${dir}/sw.js`, src);
       writeFileSync(`${dir}/pwa-info.json`, JSON.stringify({ version, build: BUILD_ID, files: precache.length + Object.keys(media).length, bytes }) + '\n');
-      // C.283: 작은 버전 파일(미리 캐시 목록 밖 — 워커가 손대지 않는다). 앱이 켜자마자 no-store 로 본다. patch = 담긴 패치 표지(C.976 — 패치 툴이 반영 완료를 확인)
-      writeFileSync(`${dir}/version.json`, JSON.stringify({ build: BUILD_ID, patch: patchHash(parsePatch(readFileSync('src/config/patch/patch.json', 'utf8'))) }) + '\n');
+      // C.283: 작은 버전 파일(미리 캐시 목록 밖 — 워커가 손대지 않는다). 앱이 켜자마자 no-store 로 본다. patch·layout·place = 담긴 패치·배치·그림 배치 표지(C.976 · C.978 — 패치 툴이 반영 완료를 확인)
+      writeFileSync(`${dir}/version.json`, JSON.stringify({ build: BUILD_ID, patch: patchHash(parsePatch(readFileSync('src/config/patch/patch.json', 'utf8'))), layout: jsonHash('src/config/patch/layout.json'), place: jsonHash('src/data/art/artPlace.json') }) + '\n');
     },
   };
 }
@@ -131,30 +133,31 @@ const DEFINE = {
   __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
 };
 
-// 그림 바꾸기 도구 (C.828, GDD 17절): `vite build --mode studio` 로 게임 빌드 뒤에 따로 — art-studio/index.html → dist/art-studio/.
+// 패치 툴 (C.976 · C.978, GDD 17-5): `vite build --mode tools` 로 게임 빌드 뒤에 따로 — tools/index.html → dist/tools/.
 // 게임 덩어리(나눔·CSS 순서)와 서비스 워커 미리 캐시(게임 빌드 closeBundle 이 먼저 쓴다)에 섞이지 않는다
-const STUDIO_CONFIG = {
+/** 툴은 한 칸 아래(tools/)에 있어 게임 그림 주소(BASE_URL + 'art/…')의 앞을 '../' 로 바꾼다 */
+const toolBasePlugin = {
+  name: 'bha-tool-base',
+  enforce: 'pre' as const,
+  transform: (code: string, id: string) => (/\/src\/.*\.ts$/.test(id) && code.includes('BASE_URL') ? code.replace(/\(import\.meta as [^)]*\)\.env\?\.BASE_URL \?\? '\/'/g, "'../'") : null),
+};
+const TOOLS_CONFIG = {
   base: './',
-  plugins: [patchDataPlugin()],
+  plugins: [toolBasePlugin, patchDataPlugin()],
+  // 배치 탭이 게임 화면을 그대로 그린다 — 게임 빌드와 같은 선택자 변환
+  css: { postcss: { plugins: [splitIsListsPlugin()] } },
   define: DEFINE,
   build: {
     outDir: 'dist',
     emptyOutDir: false,
     copyPublicDir: false,
-    assetsDir: 'art-studio',
-    rollupOptions: { input: { studio: 'art-studio/index.html' } },
+    assetsDir: 'tools/assets',
+    rollupOptions: { input: { tool: 'tools/index.html', layout: 'tools/layout.html', check: 'tools/check.html' } },
   },
 };
 
-// 패치 툴 (C.976, GDD 17-5): `vite build --mode tools` — tools/patch/index.html → dist/tools/patch/. 그림 바꾸기 도구와 같은 방식(게임 덩어리·미리 캐시에 안 섞임)
-const TOOLS_CONFIG = {
-  ...STUDIO_CONFIG,
-  plugins: [patchDataPlugin()],
-  build: { ...STUDIO_CONFIG.build, assetsDir: 'tools/assets', rollupOptions: { input: { patch: 'tools/patch/index.html', check: 'tools/patch/check.html' } } },
-};
-
 // 상대 경로로 빌드해 GitHub Pages(/bleach-hollow-ascension/) 등 어느 경로에 올려도 동작하게 한다
-export default defineConfig(({ mode }) => (mode === 'studio' ? STUDIO_CONFIG : mode === 'tools' ? TOOLS_CONFIG : ({
+export default defineConfig(({ mode }) => (mode === 'tools' ? TOOLS_CONFIG : ({
   base: './',
   plugins: [patchDataPlugin(), pwaPlugin()],
   // 선택자 변환 (C.881, GDD 17절): 맨 끝이 여러 갈래 :is()/:where() 뿐인 규칙을 갈래마다 나눠 브라우저가 '모든 요소'에 대 보지 않게 — 뜻·우선순위 그대로 (scripts/css/splitIsLists.ts)

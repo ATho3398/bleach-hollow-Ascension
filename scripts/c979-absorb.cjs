@@ -1,9 +1,9 @@
-// C.978 proof (GDD 8-3): 진짜 모험에서 첫 흡수 — 흐린 노멀 자리가 덮이는지 · 모험 중 블록 칸. 1단계 새 몸(호로) / 4단계 노멀 + 빈 블록(사신). 실행: node scripts/c978-absorb.cjs
+// C.979 proof (GDD 8-3): 진짜 모험에서 첫 흡수 — 흐린 노멀 자리가 덮이는지 · 모험 중 블록 칸. 1단계 새 몸(호로) / 4단계 노멀 + 빈 블록(사신). 실행: node scripts/c979-absorb.cjs
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(__dirname, '../docs/captures/c978');
+const OUT = path.resolve(__dirname, '../docs/captures/c979');
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const CASES = [{ key: 't1', fid: 'hollow', form: null, tier: 0 }, { key: 't4n', fid: 'shinigami', form: 't4:normal:physical', tier: 3 }];

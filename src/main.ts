@@ -34,7 +34,6 @@ import './ui/bha/birth.css';
 import './ui/bha/warning.css';
 import './ui/bha/guide.css';
 import './ui/bha/pixel-fx.css'; // pixelfx 시트 재생 (C.249)
-import './ui/bha/layout-tool.css'; // UI 배치 도구 · 미리보기 표시 (GDD 175장)
 import './ui/bha/battle-c281.css'; // 전투 = C.281 모양: 옛 공용 토큰·부품을 전투 루트 안에만 (C.302, GDD 190장 2 — scripts/c302-gen-battle-c281.py 생성)
 import './ui/bha/v2/bha.css'; // LCD 인게임 UI v2 (C.151): .bha-root 안에서만 적용
 import './ui/bha/block-tile-masks.css'; // 블록 칸 모양 마스크 (C.658 — scripts/block-icons/bake.cjs)
@@ -53,8 +52,7 @@ import { captureInstallPrompt } from './pwaInstall';
 import { maybeShowInstall } from './ui/installView';
 import { mountUpdateBanner } from './ui/updateBanner';
 import { installLandscapeKeyboard } from './ui/bha/orientation';
-import { applyDraft, draftHasEdits, loadDraft } from './ui/bha/layoutDraft';
-import { FACTIONS } from './data/factions';
+import { startLayout } from './ui/bha/layoutBoot';
 import { installNameGlitch } from './ui/bha/glitchName';
 import { installMosaic } from './ui/bha/glitchMosaic';
 import { loadRigMotions } from './data/art/rig/pose';
@@ -70,17 +68,11 @@ installMosaic(document.body); // Unknown;03398 조각 모델 (C.431, GDD 12-4 v6
 const app = document.querySelector<HTMLDivElement>('#app');
 // 종이인형 동작 데이터(약 750KB)는 메인 번들에서 떼어 첫 화면 전에 같이 받는다 (C.509, 점검B 5). 못 받으면 경고만 남기고 시작한다(인형은 멈춘 자세)
 const rigMotions = loadRigMotions().catch((e: unknown) => console.warn('[종이인형] 동작 데이터를 못 받았다 — 멈춘 자세로 그린다', e));
-// UI 배치 도구 미리보기 (GDD 175장 4): 도구에서 [미리보기 켜기]면 같은 브라우저로 연 게임에 편집본을 먼저 적용한다(종족 설정·실행 중 그림만, 세이브 무관)
-if (!new URLSearchParams(location.search).has('layout')) {
-  const draft = loadDraft();
-  if (draft.preview && draftHasEdits(draft)) {
-    applyDraft(draft, FACTIONS);
-    const badge = document.createElement('div');
-    badge.className = 'bha-ltool-badge';
-    badge.textContent = '배치 미리보기';
-    document.body.append(badge);
-  }
-}
+// 옛 배치 도구 주소 (C.978): 패치 툴의 [UI 배치] 탭으로 — 게임은 켜지 않는다
+const toLayoutTool = new URLSearchParams(location.search).has('layout');
+if (toLayoutTool) location.replace('./tools/#layout');
+// 패치 툴에서 고친 배치 (C.978, GDD 17-5): 배포된 배치 파일, 해보기 탭이면 이 브라우저의 편집본과 바꿀 그림
+const layoutReady = toLayoutTool ? Promise.resolve() : startLayout();
 // C.139: 한 번에 한 창만 플레이 — 다른 창이 쥐고 있으면 세이브를 열지 않고 안내만
 // 개발 전용: v2 컴포넌트 갤러리 (`?v2gallery=<종족 theme 값>`). 배포 빌드에서는 이 분기가 통째로 빠진다
 if (app && import.meta.env.DEV && new URLSearchParams(location.search).has('v2gallery')) {
@@ -88,13 +80,10 @@ if (app && import.meta.env.DEV && new URLSearchParams(location.search).has('v2ga
 } else if (app && import.meta.env.DEV && new URLSearchParams(location.search).has('fxlab')) {
   // 개발 전용: pixelfx 이펙트 실험실 (`?fxlab`, C.249) — `npm run fx` 로 가져온 시트를 게임 그림 위에 재생해 본다
   void rigMotions.then(() => import('./ui/bha/fxLab')).then((m) => m.mountFxLab(app));
-} else if (app && new URLSearchParams(location.search).has('layout')) {
-  // 개발 전용: UI 배치 도구 (`?layout`, GDD 175장) — 배포 빌드에도 들어간다(사용자는 폰 크롬으로 쓴다). 게임 메뉴엔 없음. 세이브는 건드리지 않는다
-  void rigMotions.then(() => import('./ui/bha/layoutTool')).then((m) => m.mountLayoutTool(app));
-} else if (app) void Promise.all([acquirePlayLock(), rigMotions]).then(([ok]) => (ok ? startApp(app) : tabBlockedView(app, () => location.reload())));
+} else if (app && !toLayoutTool) void Promise.all([acquirePlayLock(), rigMotions, layoutReady]).then(([ok]) => (ok ? startApp(app) : tabBlockedView(app, () => location.reload())));
 registerServiceWorker();
 scheduleSwWarm(); // 이펙트 그림은 켜고 한가할 때 천천히 (GDD 186장 1)
-if (!new URLSearchParams(location.search).has('layout')) {
+if (!toLayoutTool) {
   mountUpdateBanner();
   maybeShowInstall();
 }

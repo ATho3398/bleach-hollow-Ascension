@@ -1,9 +1,9 @@
-// C.978 proof (GDD 8-3): 가방 [블록] 탭 — 흐린 노멀 자리 · 덮어씀 · 착용 불가 · 메인 잠금 칸 · 빈 블록 · 등장 확률 전→후. 실제로 눌러 끼우고 뺀다. 실행: node scripts/c978-proof.cjs
+// C.979 proof (GDD 8-3): 가방 [블록] 탭 — 흐린 노멀 자리 · 덮어씀 · 착용 불가 · 메인 잠금 칸 · 빈 블록 · 등장 확률 전→후. 실제로 눌러 끼우고 뺀다. 실행: node scripts/c979-proof.cjs
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(__dirname, '../docs/captures/c978');
+const OUT = path.resolve(__dirname, '../docs/captures/c979');
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const CASES = [

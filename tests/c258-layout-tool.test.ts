@@ -6,8 +6,9 @@ import { artUrls, clearRuntimeArt } from '../src/data/art/manifest';
 import { FACTIONS } from '../src/data/factions';
 import { extrasErrors, marketOf, parseFactionConfig, roomOf, sceneViewOk, worldMapOf, type FactionConfig } from '../src/engine/faction';
 import {
-  addExtra, applyDraft, applyLooks, applySceneEdit, draftHasEdits, hasFileArt, pruneLooks, runtimeUrl, editItem, emptyDraft, exportFile, extraArtKey, layoutScenes, loadDraft, normalizeDraft, removeExtra, resolveScene, saveDraft, LAYOUT_KINDS, LAYOUT_STORE_KEY,
+  addExtra, applyDraft, applyLooks, applySceneEdit, draftHasEdits, hasFileArt, pruneLooks, runtimeUrl, editItem, emptyDraft, extraArtKey, layoutScenes, loadDraft, normalizeDraft, removeExtra, resolveScene, LAYOUT_KINDS, LAYOUT_STORE_KEY,
 } from '../src/ui/bha/layoutDraft';
+import { exportFile } from '../src/ui/bha/layoutFile';
 
 const clone = (): FactionConfig[] => FACTIONS.map((f) => structuredClone(f) as FactionConfig);
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -104,15 +105,13 @@ describe('되돌리기·지우기·저장', () => {
   });
   it('저장 → 읽기 그대로, 깨진 값은 빈 초안', () => {
     const mem = new Map<string, string>();
-    const store = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+    const store = { getItem: (k: string) => mem.get(k) ?? null };
     const d = emptyDraft();
-    d.preview = true;
     editItem(d, 'room.hollow', 'book', { x: 10 });
-    expect(saveDraft(d, store)).toBe(true);
+    mem.set(LAYOUT_STORE_KEY, JSON.stringify({ ...d, preview: true })); // 옛 도구가 적던 칸(preview)이 있어도 읽는다
     expect(loadDraft(store)).toEqual(d);
     mem.set(LAYOUT_STORE_KEY, '{깨짐');
     expect(loadDraft(store)).toEqual(emptyDraft());
-    expect(saveDraft(d, { setItem: () => { throw new Error('quota'); } })).toBe(false);
   });
 });
 
@@ -163,10 +162,11 @@ describe('게임 화면 연결', () => {
     expect(read('src/ui/worldMapView.ts')).toContain('extraPropButtons(scene, wm.extras, floor)');
     expect(read('src/ui/bha/room.ts')).toContain("showToast({ eyebrow: x.name, title: '준비 중' }");
   });
-  it('?layout 은 배포 빌드에도 들어가고(DEV 가드 없음) 미리보기는 게임 시작 전에 적용', () => {
+  it('?layout 은 패치 툴의 배치 탭으로 잇고(게임은 안 켠다), 배치 파일은 게임 시작 전에 얹는다 (C.978)', () => {
     const main = read('src/main.ts');
-    expect(main).toContain("app && new URLSearchParams(location.search).has('layout')");
-    expect(main.indexOf('applyDraft(draft, FACTIONS)')).toBeLessThan(main.indexOf('startApp(app)'));
+    expect(main).toContain("location.replace('./tools/#layout')");
+    expect(main).toContain('app && !toLayoutTool');
+    expect(main).toMatch(/Promise\.all\(\[acquirePlayLock\(\), rigMotions, layoutReady\]\)/);
   });
   it('도구 CSS 는 토큰만 (새 색 없음)', () => {
     expect(read('src/ui/bha/layout-tool.css')).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(/i);
@@ -378,12 +378,9 @@ describe('C.419 배치 도구 = 최신 게임', () => {
     expect(items('room')).not.toContain('rank');
     expect(items('worldmap')).toContain('rank');
   });
-  it('도구 방 화면은 붕옥을 그린다(onHogyoku) · 새 버전 버튼', () => {
+  it('도구 방 화면은 붕옥을 그린다(onHogyoku)', () => {
     const tool = read('src/ui/bha/layoutTool.ts');
     expect(tool).toContain('onSwitchTrack: null, onHogyoku: noop,');
-    expect(tool).toContain('onUpdateReady(() => {');
-    expect(tool).toContain("label: '새 버전 — 다시 열기'");
-    expect(tool.indexOf('const say = ')).toBeLessThan(tool.indexOf('onUpdateReady(() => {')); // 바로 불려도 상태 줄이 있다
   });
 });
 

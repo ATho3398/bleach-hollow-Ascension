@@ -1,6 +1,7 @@
 // 탑 화면 그림 찾기 (GDD 6-16·15): 층 그림 50장과 구간·층마다의 움직이는 배경(BGA). 파일을 넣기만 하면 나온다 — 규칙은 tower.json 의 about. 순수 함수
 import { ART_ANIMS, ART_FILES, artStem, findArtFile } from './files';
 import { resolveAnims, type AnimClip, type AnimOverrides } from './anim';
+import { runtimeArt } from './manifest';
 import raw from './tower.json';
 
 export interface TowerZone { from: number; to: number; /** 임시 배경 = 사냥터 장면의 하늘 층 */ sky: string }
@@ -21,6 +22,8 @@ const join = (base: string, p: string): string => `${base.replace(/\/$/, '')}/${
 
 /** 층 그림 주소 (없으면 null) */
 export function towerFloorArt(floor: number, base = '/', files: readonly string[] = ART_FILES): string | null {
+  const trying = runtimeArt(towerFloorKey(floor)); // 패치 툴 해보기 (C.978)
+  if (trying !== undefined) return trying;
   const f = findArtFile(towerFloorKey(floor), files);
   return f ? join(base, f) : null;
 }

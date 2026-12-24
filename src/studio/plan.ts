@@ -1,6 +1,7 @@
 // 그림 바꾸기 도구 — 커밋 내용 짜기 (C.828, GDD 17절). 순수 함수: 저장소의 지금 상태 + 올린 그림 → 한 커밋에 들어갈 파일 바뀜 목록·커밋 메시지
-// 한 커밋 = 그림 public/art/<stem>.png + (장비) iconImages.json 항목 + 원본 보관 docs/design/user-art/studio/<stem>-<날짜>.png
+// 패치 툴 [게임에 반영]이 수치·배치와 함께 한 커밋으로 올린다 (C.978). 한 커밋 = 그림 public/art/<stem>.png + (장비) iconImages.json 항목 + 원본 보관 docs/design/user-art/studio/<stem>-<날짜>.png
 // 그림 맞춤(여백·보이는 상자)은 게임이 그림을 읽을 때 계산한다(itemUi pixelFit·fitArt) — 따로 데이터 파일을 쓰지 않는다
+import type { PlaceValue } from '../config/patch/tryArt';
 import type { StudioItem } from './catalog';
 
 export const ART_DIR = 'public/art';
@@ -8,13 +9,14 @@ export const ARCHIVE_DIR = 'docs/design/user-art/studio';
 export const ICON_IMAGES_PATH = 'src/data/art/iconImages.json';
 export const ART_PLACE_PATH = 'src/data/art/artPlace.json';
 
-/** 배치값 (게임 src/ui/bha/artPlace.ts ArtPlace 와 같은 모양) */
-export interface PlaceValue { scale: number; rot: number; x: number; y: number; snap?: boolean }
-
 export interface Upload {
   item: Pick<StudioItem, 'id' | 'name' | 'stem' | 'artKey' | 'fallbackIcon' | 'iconId'>;
-  /** PNG 바이트 (받은 그대로). 없으면 그림은 그대로 두고 배치만 바꾼다 */
+  /** 그림 바이트 (받은 그대로). 없으면 그림은 그대로 두고 배치만 바꾼다 */
   bytes?: Uint8Array;
+  /** 그림 종류 (기본 png — UI 배치의 큰 배경만 webp) */
+  ext?: 'png' | 'webp';
+  /** 그림을 지워 기본 아이콘으로 */
+  remove?: boolean;
   width: number;
   height: number;
   /** 배치값: 없으면(undefined) 안 건드림, null = 기본(자동 맞춤)으로 — 항목 지움 */
@@ -98,28 +100,30 @@ function commitTitle(names: string[], verb: string): string {
   return `art(studio): ${names[0]}${names.length > 1 ? ` 외 ${names.length - 1}개` : ''} 그림 ${verb}`;
 }
 
-/** 그림 올리기 커밋 (여러 장이면 한 커밋) */
-export function planUpload(uploads: readonly Upload[], state: RepoState, stamp: string): CommitPlan {
-  if (uploads.length === 0) throw new Error('올릴 그림이 없다');
+/** 그림·배치로 바뀌는 파일들 (바뀐 것이 없으면 빈 것) */
+export function uploadChanges(uploads: readonly Upload[], state: RepoState, stamp: string): TreeChange[] {
   const changes: TreeChange[] = [];
   let icons = state.iconImages;
   let places = state.artPlace;
   for (const u of uploads) {
     const { stem } = u.item;
+    const ext = u.ext ?? 'png';
+    const other = ext === 'png' ? 'webp' : 'png';
+    if (u.remove && (state.art[`${stem}.png`] || state.art[`${stem}.webp`])) changes.push(...planRemove(u.item, state).changes);
     if (u.place !== undefined) {
       if (places === undefined) throw new Error('artPlace.json 을 못 읽었다');
       places = withPlace(places, stem, u.place);
     }
     if (!u.bytes) continue; // 배치만
-    changes.push({ path: `${ART_DIR}/${stem}.png`, bytes: u.bytes });
-    // 같은 이름 webp 가 있으면 게임이 webp 를 먼저 쓰므로 지운다
-    if (state.art[`${stem}.webp`]) changes.push({ path: `${ART_DIR}/${stem}.webp`, sha: null });
+    changes.push({ path: `${ART_DIR}/${stem}.${ext}`, bytes: u.bytes });
+    // 같은 이름의 다른 종류가 있으면 지운다 (게임은 webp 를 먼저 쓴다)
+    if (state.art[`${stem}.${other}`]) changes.push({ path: `${ART_DIR}/${stem}.${other}`, sha: null });
     // 도구로 처음 바꾸는 그림이면 지금 그림을 'orig' 로 보관 (되돌리기용 — 이미 있는 blob 을 그대로 가리킨다)
     if (historyOf(stem, state.archive).length === 0) {
       const old = state.art[`${stem}.webp`] ? `${stem}.webp` : state.art[`${stem}.png`] ? `${stem}.png` : null;
       if (old) changes.push({ path: `${ARCHIVE_DIR}/${stem}-orig.${old.split('.').pop()}`, sha: state.art[old]! });
     }
-    changes.push({ path: `${ARCHIVE_DIR}/${stem}-${stamp}.png`, bytes: u.bytes });
+    changes.push({ path: `${ARCHIVE_DIR}/${stem}-${stamp}.${ext}`, bytes: u.bytes });
     if (u.item.iconId) {
       if (icons === undefined) throw new Error('iconImages.json 을 못 읽었다');
       icons = withIconEntry(icons, u.item.iconId, u.item.artKey, Math.max(u.width, u.height), u.item.fallbackIcon);
@@ -127,28 +131,21 @@ export function planUpload(uploads: readonly Upload[], state: RepoState, stamp: 
   }
   if (icons !== undefined && icons !== state.iconImages) changes.push({ path: ICON_IMAGES_PATH, text: icons });
   if (places !== undefined && places !== state.artPlace) changes.push({ path: ART_PLACE_PATH, text: places });
+  return changes;
+}
+
+/** 그림 올리기 커밋 (여러 장이면 한 커밋) */
+export function planUpload(uploads: readonly Upload[], state: RepoState, stamp: string): CommitPlan {
+  if (uploads.length === 0) throw new Error('올릴 그림이 없다');
+  const changes = uploadChanges(uploads, state, stamp);
   if (changes.length === 0) throw new Error('바뀐 것이 없다');
   const placeOnly = uploads.every((u) => !u.bytes);
   return { message: commitTitle(uploads.map((u) => u.item.name), placeOnly ? '배치 조정' : uploads.some((u) => u.place !== undefined) ? '교체·배치 조정' : '교체'), changes };
 }
 
-/** 되돌리기 커밋: 보관한 그림(entry)을 지금 그림으로. size = 그 그림 한 변(장비 아이콘 항목용) */
-export function planRevert(item: Upload['item'], entry: Pick<HistoryEntry, 'name' | 'sha'>, state: RepoState, size: number): CommitPlan {
-  const ext = entry.name.split('.').pop() === 'webp' ? 'webp' : 'png';
-  const other = ext === 'png' ? 'webp' : 'png';
-  const changes: TreeChange[] = [{ path: `${ART_DIR}/${item.stem}.${ext}`, sha: entry.sha }];
-  if (state.art[`${item.stem}.${other}`]) changes.push({ path: `${ART_DIR}/${item.stem}.${other}`, sha: null });
-  if (item.iconId) {
-    if (state.iconImages === undefined) throw new Error('iconImages.json 을 못 읽었다');
-    const icons = withIconEntry(state.iconImages, item.iconId, item.artKey, size, item.fallbackIcon);
-    if (icons !== state.iconImages) changes.push({ path: ICON_IMAGES_PATH, text: icons });
-  }
-  return { message: commitTitle([item.name], '되돌리기'), changes };
-}
-
 /** 그림 지우기 커밋 (기본 아이콘으로): 도구 전에 그림이 없던 물건만 (원래 있던 그림은 'orig' 로 되돌린다). 장비 아이콘 항목은 남긴다 — 파일이 없으면 게임이 대신 아이콘을 쓴다 */
 export function planRemove(item: Upload['item'], state: RepoState): CommitPlan {
-  if (historyOf(item.stem, state.archive).some((h) => h.stamp === 'orig')) throw new Error('원래 그림이 있던 물건 — 지우지 말고 처음 그림으로 되돌린다');
+  if (historyOf(item.stem, state.archive).some((h) => h.stamp === 'orig')) throw new Error('처음부터 그림이 있던 물건은 지울 수 없습니다. 예전 그림에서 처음 그림을 골라 주세요');
   const changes: TreeChange[] = (['png', 'webp'] as const).filter((e) => state.art[`${item.stem}.${e}`]).map((e) => ({ path: `${ART_DIR}/${item.stem}.${e}`, sha: null }));
   if (changes.length === 0) throw new Error('지울 그림이 없다');
   return { message: commitTitle([item.name], '지우기 (기본 아이콘)'), changes };
