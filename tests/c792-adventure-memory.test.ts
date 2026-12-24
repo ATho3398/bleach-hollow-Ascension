@@ -42,7 +42,7 @@ describe('C.792 모험 기억', () => {
     const app = uiSource('app');
     expect(app).toContain("rememberDepart(s.adventure, { mode: exp.stage?.mode === 'endless' ? 'endless' : 'story'");
     expect(app).toContain('rememberedTiles(s.adventure.memory.tiles, exp.deck).filter(pickableTile)');
-    expect(app).toContain("chapterMapScreen(faction, s.adventure.memory.mode === 'endless' && endlessUnlocked(s.rebirth.count));"); // C.845 무한 모험 창을 바로
+    expect(app).toContain('adventureHubScreen(faction);'); // 사용자 2026-12-24: 늘 카드 2장이 먼저 — 마지막 쪽이 골라진 채 (adventure-hub.test.ts)
     expect(app).toContain('level: s.adventure.memory.level ?? rec,');
   });
 });

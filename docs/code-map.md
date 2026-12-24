@@ -13,7 +13,7 @@
 | 처음 화면·세이브 슬롯·종족·이름·설정 열기 | `title.ts` |
 | 방·온천·시장·월드맵 | `home.ts` |
 | 붕옥·융합·수련·환생·출발 전 확인 | `growth.ts` |
-| 챕터 맵·모험 배치·무한 모험 | `adventure.ts` |
+| 모험 카드 2장·챕터 맵·모험 배치·무한 모험 | `adventure.ts` (화면 = `src/ui/adventureHubView.ts` 카드 · `chapterMapView.ts` 챕터 맵 · `departWindow.ts` 출발 창 틀·무한 모험 창 · 카드 부품 `src/ui/bha/hubCard.ts`) |
 | 탑·요일던전·보스전·레이드 | `special.ts` |
 | 첫 모험·이어 하기·모험 중 전투 열기 | `battle.ts` |
 | 모험 걷기 열기·진화 연출·결산 | `expedition.ts` |

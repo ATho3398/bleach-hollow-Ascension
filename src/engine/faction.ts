@@ -410,6 +410,8 @@ export interface WorldMapConfig {
   adventureName: string;
   /** 온천 장소 이름 (GDD 153장 1: 시장 안 칸 → 월드맵 장소) */
   spaName: string;
+  /** 모험 첫 화면 [무한 모험] 카드 장면 그림 키 (GDD 6-2) */
+  endlessArt: string;
 }
 
 export const DEFAULT_WORLDMAP: WorldMapConfig = {
@@ -428,6 +430,7 @@ export const DEFAULT_WORLDMAP: WorldMapConfig = {
   characterFoot: { x: 32, y: 90 },
   adventureName: '모험',
   spaName: '온천',
+  endlessArt: 'dangai',
 };
 
 /** 종족 설정의 worldmap 에 빠진 값을 기본값으로 + 장소 이름 (홈 = nestName, 시장 = 시장 이름, 번호 쟁탈전·진급 시험 = room.props.rank(rankBattleName), 모험 = worldmap.adventureName, 탑 자리 = 특수던전 이름 specialDungeonLabels(GDD 6-16 v6.017), 온천 = worldmap.spaName) */
@@ -949,7 +952,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
     const wm = r.worldmap as Record<string, unknown>;
     if (!isRec(wm)) errors.push('worldmap: 객체여야 한다');
     else {
-      for (const k of ['name', 'shape', 'sceneArt', 'adventureName', 'spaName']) if (wm[k] !== undefined && !isString(wm[k])) errors.push(`worldmap.${k}: 비어 있지 않은 문자열이어야 한다`);
+      for (const k of ['name', 'shape', 'sceneArt', 'adventureName', 'spaName', 'endlessArt']) if (wm[k] !== undefined && !isString(wm[k])) errors.push(`worldmap.${k}: 비어 있지 않은 문자열이어야 한다`);
       const okPct = (v: unknown) => isRec(v) && typeof v.x === 'number' && typeof v.y === 'number' && v.x >= 0 && v.x <= 100 && v.y >= 0 && v.y <= 100;
       for (const [k, v] of Object.entries((wm.layout ?? {}) as Record<string, unknown>)) if (!(WORLD_PLACES as readonly string[]).includes(k) || !okPct(v)) errors.push(`worldmap.layout.${k}: 알 수 없는 장소이거나 { x, y } 장면 % 가 아니다`);
       if (wm.characterFoot !== undefined && !okPct(wm.characterFoot)) errors.push('worldmap.characterFoot: { x, y } 장면 % (0~100) 이어야 한다');

@@ -38,6 +38,7 @@ import { showToast } from './bha/nest';
 import { enableDragScrollY } from './bha/dragScroll';
 import { lcdPage, selectLast } from './bha/lcdpage';
 import { sceneBgEl } from './bha/sceneBg';
+import { hubCardRow } from './bha/hubCard';
 import { shownName } from './displayName';
 import { elapsedSeconds, type CombatState } from '../engine/combat';
 import type { SpecialOutcome } from '../game';
@@ -347,27 +348,8 @@ export function specialHubCards(faction: FactionConfig, save: SaveData, nowMs: n
 
 export function specialHubView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: { onPick: (tab: SpecialTab) => void; onHelp: () => void }, nowMs: number = Date.now()): void {
   const L = specialDungeonLabels(faction);
-  const row = el('div', 'bha-thall__cards');
-  row.setAttribute('role', 'list');
-  row.setAttribute('aria-label', L.name);
+  const row = hubCardRow(L.name, specialHubCards(faction, save, nowMs).map((c) => ({ ...c, id: c.tab })), (c) => h.onPick(c.id as SpecialTab));
   row.dataset.sdgHub = '';
-  for (const c of specialHubCards(faction, save, nowMs)) {
-    const b = el('button', 'bha-thall__card');
-    b.type = 'button';
-    b.setAttribute('role', 'listitem');
-    b.dataset.hub = c.tab;
-    const art = el('span', 'bha-thall__art');
-    art.dataset.art = c.art ?? '';
-    const bg = sceneBg(c.art, ART_BASE);
-    if (bg) art.append(sceneBgEl(bg, false));
-    const mark = icon(c.icon);
-    mark.classList.add('bha-thall__icon');
-    art.append(mark);
-    b.append(art, el('b', 'bha-thall__name', c.name), el('small', 'bha-thall__sub bha-faint', c.sub));
-    b.setAttribute('aria-label', `${c.name}. ${c.sub}`);
-    b.onclick = () => h.onPick(c.tab);
-    row.append(b);
-  }
   const head = el('header', 'bha-exp__head bha-depart-head bha-sdg__head');
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
   head.append(el('h2', 'bha-plan__title', L.name), selectLast(help));

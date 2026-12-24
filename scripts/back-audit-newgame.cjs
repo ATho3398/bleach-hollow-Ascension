@@ -7,6 +7,7 @@ const { startServer } = require('./c276-proof.cjs');
 
 const MODE = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'both';
 const TOUCH = process.argv.includes('--touch');
+const SPECIES = Number(process.env.SPECIES ?? 0); // 종족 카드 차례 (0 = 첫 종족)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const KEYS = ['back', 'esc', 'bksp', 'pop'];
 const OPEN = {
@@ -53,7 +54,7 @@ async function run(browser, url, mode) {
   await page.locator('.bha-slot').first().click();
   await page.getByRole('button', { name: '확인' }).click();
   await wait(300);
-  await page.locator('.bha-species__card').nth(0).click();
+  await page.locator('.bha-species__card').nth(SPECIES).click();
   await wait(300);
   const yes = page.getByRole('button', { name: '네', exact: true });
   if (await yes.count()) await yes.first().click(); else await page.getByRole('button', { name: '시작', exact: true }).click();
@@ -113,6 +114,16 @@ async function run(browser, url, mode) {
     rows.push({ mode, name, how, opened: a.nav, after: z.nav, ok: z.nav === want && z.layers === 0 && a.nav !== 'room' });
     if (process.env.V) console.log(JSON.stringify(rows[rows.length - 1]));
   }
+  // 튜토리얼 뒤 첫 자유 모험: 월드맵 [모험] → 카드 2장(스토리가 골라져 있음) → 기기 ✓ → 챕터 맵 → 1-1 창 → [출발] (GDD 6-2)
+  for (let k = 0; k < 4 && (await page.evaluate(state)).nav !== 'room'; k++) { await page.keyboard.press('Escape'); await wait(700); }
+  await tapSel('[data-prop=outside]'); await wait(900);
+  await tapSel('[data-place=adventure]'); await wait(2300);
+  const hub = await page.evaluate(() => ({ nav: document.documentElement.dataset.bhaNav, cards: [...document.querySelectorAll('.bha-adv-hub [data-hub]')].map((b) => `${b.classList.contains('bha-sel') ? '▶' : ''}${b.innerText.replace(/\s+/g, ' ')}`) }));
+  await page.keyboard.press('Enter'); await wait(900);
+  await tapSel('.bha-chmap__node.is-cur'); await wait(700);
+  await tapSel('.bha-chmap__dialog [data-sc="go"]'); await wait(1800);
+  const departed = (await page.evaluate(state)).nav;
+  rows.push({ mode, name: `첫 출발 [${hub.cards.join(' | ')}]`, how: '✓', opened: hub.nav, after: departed, ok: /adventure-hub$/.test(hub.nav) && /expedition!$/.test(departed) });
   await ctx.close();
   return { after, rows, errors };
 }

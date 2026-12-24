@@ -6,7 +6,7 @@ import { petName } from '../../inventory';
 import { charArt } from '../../data/art/manifest';
 import { synergyName } from '../../data/tiles';
 import { getTrait, traitName } from '../../data/traits';
-import { ENDLESS_NAME } from '../chapterMapView';
+import { ENDLESS_NAME } from '../departWindow';
 import { groundName, roomOf } from '../../engine/faction';
 import { GROUNDS } from '../../data/grounds';
 import { button, chip, el, icon } from '../bha/dom';

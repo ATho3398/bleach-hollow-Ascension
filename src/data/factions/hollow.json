@@ -350,7 +350,7 @@
     "exit": { "x": 10.6, "y": 72.3, "scale": 0.64 }
   },
   "worldmap": {
-    "name": "웨코문도", "adventureName": "모험", "spaName": "온천",
+    "name": "웨코문도", "adventureName": "모험", "spaName": "온천", "endlessArt": "dangai",
     "sceneArt": "scene.worldmap.hollow",
     "floor": { "aspect": 2, "poly": [[0, 0.16], [1, 0.16], [1, 1], [0, 1]], "view": { "zoom": 1.48, "x": 53.1, "y": 12.2 } }
   },

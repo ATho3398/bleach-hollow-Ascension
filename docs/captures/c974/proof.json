@@ -1,0 +1,223 @@
+{
+ "errors": [],
+ "runs": {
+  "shinigami-locked": {
+   "hub": {
+    "nav": "room>worldmap>adventure-hub",
+    "cards": [
+     {
+      "id": "story",
+      "text": "스토리 모험 2-1 · 진앙영술원",
+      "sel": true,
+      "locked": false,
+      "rect": [
+       108,
+       72,
+       311,
+       296
+      ]
+     },
+     {
+      "id": "endless",
+      "text": "환생 1회 후 해금 무한 모험 잠김",
+      "sel": false,
+      "locked": true,
+      "rect": [
+       425,
+       72,
+       311,
+       296
+      ]
+     }
+    ],
+    "overflow": false
+   },
+   "endlessWindow": 0,
+   "behindEndless": "adventure-hub",
+   "toast": "무한 모험 환생 1회 후 해금",
+   "story": "room>worldmap>adventure-hub>chapter-map",
+   "oldEndlessButton": "월드맵으로\n챕터 선택",
+   "storyBack": "room>worldmap>adventure-hub",
+   "worldButton": "room>worldmap",
+   "hubBack": "room>worldmap",
+   "keys": [
+    "story",
+    "endless",
+    "도움말",
+    "story"
+   ],
+   "keyEnter": {
+    "nav": "room>worldmap>adventure-hub>chapter-map",
+    "windows": 0
+   }
+  },
+  "hollow-locked-portrait": {
+   "hub": {
+    "nav": "room>worldmap>adventure-hub",
+    "cards": [
+     {
+      "id": "story",
+      "text": "스토리 모험 2-1 · 가시무덤",
+      "sel": true,
+      "locked": false,
+      "rect": [
+       22,
+       108,
+       296,
+       311
+      ]
+     },
+     {
+      "id": "endless",
+      "text": "환생 1회 후 해금 무한 모험 잠김",
+      "sel": false,
+      "locked": true,
+      "rect": [
+       22,
+       425,
+       296,
+       311
+      ]
+     }
+    ],
+    "overflow": false
+   },
+   "endlessWindow": 0,
+   "behindEndless": "adventure-hub",
+   "toast": "무한 모험 환생 1회 후 해금",
+   "story": "room>worldmap>adventure-hub>chapter-map",
+   "oldEndlessButton": "월드맵으로\n챕터 선택",
+   "storyBack": "room>worldmap>adventure-hub",
+   "worldButton": "room>worldmap",
+   "hubBack": "room>worldmap",
+   "keys": [
+    "story",
+    "endless",
+    "도움말",
+    "story"
+   ],
+   "keyEnter": {
+    "nav": "room>worldmap>adventure-hub>chapter-map",
+    "windows": 0
+   }
+  },
+  "shinigami-open-portrait": {
+   "hub": {
+    "nav": "room>worldmap>adventure-hub",
+    "cards": [
+     {
+      "id": "story",
+      "text": "스토리 모험 2-1 · 진앙영술원",
+      "sel": true,
+      "locked": false,
+      "rect": [
+       22,
+       108,
+       296,
+       311
+      ]
+     },
+     {
+      "id": "endless",
+      "text": "무한 모험 추천 난이도 3",
+      "sel": false,
+      "locked": false,
+      "rect": [
+       22,
+       425,
+       296,
+       311
+      ]
+     }
+    ],
+    "overflow": false
+   },
+   "endlessWindow": 1,
+   "behindEndless": "adventure-hub",
+   "toast": null,
+   "level": "3",
+   "afterEndlessBack": {
+    "nav": "room>worldmap>adventure-hub",
+    "windows": 0
+   },
+   "story": "room>worldmap>adventure-hub>chapter-map",
+   "oldEndlessButton": "월드맵으로\n챕터 선택",
+   "storyBack": "room>worldmap>adventure-hub",
+   "worldButton": "room>worldmap",
+   "hubBack": "room>worldmap",
+   "keys": [
+    "story",
+    "endless",
+    "도움말",
+    "story"
+   ],
+   "keyEnter": {
+    "nav": "room>worldmap>adventure-hub",
+    "windows": 1
+   },
+   "afterGo": "room>worldmap>adventure-hub>expedition!",
+   "memory": null,
+   "resumeNav": "expedition!",
+   "resumeButtons": []
+  },
+  "hollow-open": {
+   "hub": {
+    "nav": "room>worldmap>adventure-hub",
+    "cards": [
+     {
+      "id": "story",
+      "text": "스토리 모험 2-1 · 가시무덤",
+      "sel": false,
+      "locked": false,
+      "rect": [
+       108,
+       72,
+       311,
+       296
+      ]
+     },
+     {
+      "id": "endless",
+      "text": "무한 모험 추천 난이도 3",
+      "sel": true,
+      "locked": false,
+      "rect": [
+       425,
+       72,
+       311,
+       296
+      ]
+     }
+    ],
+    "overflow": false
+   },
+   "endlessWindow": 1,
+   "behindEndless": "adventure-hub",
+   "toast": null,
+   "level": "6",
+   "afterEndlessBack": {
+    "nav": "room>worldmap>adventure-hub",
+    "windows": 0
+   },
+   "story": "room>worldmap>adventure-hub>chapter-map",
+   "oldEndlessButton": "월드맵으로\n챕터 선택",
+   "storyBack": "room>worldmap>adventure-hub",
+   "worldButton": "room>worldmap",
+   "hubBack": "room>worldmap",
+   "keys": [
+    "endless",
+    "도움말",
+    "story",
+    "endless"
+   ],
+   "keyEnter": {
+    "nav": "room>worldmap>adventure-hub",
+    "windows": 1
+   },
+   "afterGo": "room>worldmap>adventure-hub>expedition!",
+   "memory": null,
+   "resumeNav": "expedition!",
+   "resumeButtons": []
+  }
+ }
+}

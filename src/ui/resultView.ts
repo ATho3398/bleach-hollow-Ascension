@@ -27,7 +27,7 @@ import { asBack } from './bha/screenBack';
 import { evChipRow, evGains } from './bha/evChips';
 import { wandererResultLine } from './bha/wandererChip';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
-import { ENDLESS_NAME } from './chapterMapView';
+import { ENDLESS_NAME } from './departWindow';
 
 /** 시간 초과 실패 결과 제목 (C.767, GDD 6-18 — 두 종족 같음) */
 export const TIME_OVER_TITLE = '시간 초과 — 모험 실패';
