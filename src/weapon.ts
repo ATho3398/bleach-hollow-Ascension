@@ -224,13 +224,13 @@ export function gainRefine(save: Pick<SaveData, 'shared' | 'runLog' | 'factionId
 
 // ── 문구 ──
 
-/** 각인석 효과 한 줄 (C.661, GDD 9-1 v6.388 — 효과만): "공격속도 +7" · "힘 +5" · "속성 피해 +5%" · "메인 블록 등장 확률 +2%" */
+/** 각인석 효과 한 줄 (C.661, GDD 9-1 v6.388 — 효과만): "공격속도 +7" · "힘 +5" · "속성 피해 +5%" · "메인 블록 확률 +2%" */
 export function engraveEffectText(stone: string, factionId: string): string {
   const p = parseEngraveId(stone);
   if (!p) return '';
   const v = engraveValue(stone);
   if (p.effect === 'element') return `속성 피해 +${v}%`;
-  if (p.effect === 'blockShare') return `메인 블록 등장 확률 +${Math.round(v * 10000) / 100}%`;
+  if (p.effect === 'blockShare') return `메인 블록 확률 +${Math.round(v * 10000) / 100}%p`;
   return `${statName(p.effect, factionId)} +${v}`;
 }
 
@@ -258,15 +258,15 @@ export function engraveFillText(w: Pick<SaveData['weapon'], 'engraves'>): string
   return `${w.engraves.filter((s) => s !== null).length}/${ENGRAVE_SLOTS}`;
 }
 
-/** 부위 효과 줄 문구 (GDD 9-1 v6.376): 손잡이 "공격속도 +3 · 블록속도 +3" · 코등이 "메인 블록 등장 확률 +3%" · 칼날 "피해 +3%" (level = 미리보기 단계). 0 단계 = '없음' */
+/** 부위 효과 줄 문구 (GDD 9-1 v6.376): 손잡이 "공격속도 +3 · 블록속도 +3" · 코등이 "메인 블록 확률 +3%" · 칼날 "피해 +3%" (level = 미리보기 단계). 0 단계 = '없음' */
 export function weaponPartText(save: Pick<SaveData, 'weapon' | 'evolution' | 'factionId'>, part: WeaponPart, statName: (k: 'aspd' | 'bspd') => string, level: number = save.weapon.parts[part]): string {
   return weaponStatLineText(weaponPartStats(part, level, save.evolution, save.factionId), statName);
 }
 
 const pct = (v: number) => `${Math.round(v * 10000) / 100}%`;
-/** 능력치 줄 문구 (장착 블록 확률·피해는 %) */
+/** 능력치 줄 문구 (메인 블록 확률은 %p, 피해는 %) */
 export function weaponStatLineText(st: WeaponStatLine, statName: (k: 'aspd' | 'bspd') => string): string {
-  const parts = (['aspd', 'bspd', 'blockShare', 'damage'] as const).filter((k) => st[k]).map((k) => (k === 'blockShare' ? `메인 블록 등장 확률 +${pct(st[k]!)}` : k === 'damage' ? `피해 +${pct(st[k]!)}` : `${statName(k)} +${st[k]}`));
+  const parts = (['aspd', 'bspd', 'blockShare', 'damage'] as const).filter((k) => st[k]).map((k) => (k === 'blockShare' ? `메인 블록 확률 +${pct(st[k]!)}p` : k === 'damage' ? `피해 +${pct(st[k]!)}` : `${statName(k)} +${st[k]}`));
   return parts.length ? parts.join(' · ') : '없음';
 }
 

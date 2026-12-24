@@ -164,15 +164,10 @@ function setShare(entries: SpawnEntry[], picked: (e: SpawnEntry) => boolean, sha
 }
 const setMainShare = (entries: SpawnEntry[], share: number): SpawnEntry[] => setShare(entries, (e) => !!e.source?.main, share);
 
-/** 메인 블록 등장 확률 +bonus (GDD 7-6 — 코등이·각인석·장신구): 다른 칸 몫에서 비율대로 뗀다. 메인이 없는 몸은 끼운 블록 전부가 나눠 받는다(노멀 자리 몫에서) */
+/** 메인 블록 확률 +bonus (GDD 7-6 — 코등이·각인석·장신구): 다른 칸 몫에서 비율대로 떼어 메인 블록에만 준다, 상한까지. 메인이 없으면 효과 없음 (사용자 2026-12-24 "장착블록이 아니라 메인 블록 확률을 유도한거였어 난.") */
 function moveToMain(entries: SpawnEntry[], bonus: number, max: number): SpawnEntry[] {
-  if (bonus <= 0) return entries;
-  const hasMain = entries.some((e) => e.source?.main);
-  const picked = (e: SpawnEntry): boolean => (hasMain ? !!e.source?.main : !isBasicBlockId(e.source?.id));
-  const blocks = entries.filter((e) => e.kind === 'skill');
-  const now = blocks.reduce((a, e) => a + (picked(e) ? e.chance : 0), 0) / Math.max(1e-6, blocks.reduce((a, e) => a + e.chance, 0));
-  // 메인은 상한까지, 메인 없는 몸은 노멀 몫의 절반까지만 — 다른 블록이 사라지지 않는다
-  return setShare(entries, picked, Math.min(hasMain ? Math.max(now, max) : (1 + now) / 2, now + bonus));
+  const now = mainShareOf(entries);
+  return bonus > 0 && now > 0 ? setMainShare(entries, Math.min(Math.max(now, max), now + bonus)) : entries;
 }
 
 /** 출현표 칸이 진화체 고유 블록인가 */

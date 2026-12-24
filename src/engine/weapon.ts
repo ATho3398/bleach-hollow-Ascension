@@ -10,7 +10,7 @@ import type { CarrySource } from './gear';
 const W = BALANCE.provisional.weapon;
 
 /** 무기 부위 4개 (GDD 9-1 v6.297, C.595 — 사용자 2026-12-01 "손잡이, 코등이, 칼날, 각인 이렇게 4개로 나누고"): 화면 순서 = 손잡이·코등이·칼날·각인.
- *  키는 엔진 공통, 표시 이름은 종족 설정 weaponParts. 효과(provisional, v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 장착 블록 등장 확률 · 칼날 = 내 피해 % · 각인 = 각인석 칸 */
+ *  키는 엔진 공통, 표시 이름은 종족 설정 weaponParts. 효과(provisional, v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 메인 블록 확률 · 칼날 = 내 피해 % · 각인 = 각인석 칸 */
 //  C.796 (GDD 9-1 — 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 강화 부위 = 손잡이·코등이·칼날 3개. 각인 = 강화 없는 칸 3개(처음부터 열림).
 export const WEAPON_PARTS = ['handle', 'guard', 'blade'] as const;
 export type WeaponPart = (typeof WEAPON_PARTS)[number];
@@ -36,7 +36,7 @@ export function newWeaponState(): WeaponState {
 }
 
 /** 각인석 효과 6종 (C.661, GDD 9-1 v6.388 — 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어."):
- *  공격속도 · 블록속도 · 힘 · 지능(고정값, 노력치 밖 몫 — 속도는 C.646 끝 0.3초·1초) · 속성(지금 진화체 속성의 속성 피해 %) · 블록(장착 블록 등장 확률 %p, 코등이와 같은 보정 칸). 값 = balance weapon.engrave[효과][등급] */
+ *  공격속도 · 블록속도 · 힘 · 지능(고정값, 노력치 밖 몫 — 속도는 C.646 끝 0.3초·1초) · 속성(지금 진화체 속성의 속성 피해 %) · 블록(메인 블록 확률 %p, 코등이와 같은 보정 칸). 값 = balance weapon.engrave[효과][등급] */
 export const ENGRAVE_EFFECTS = ['aspd', 'bspd', 'atk', 'int', 'element', 'blockShare'] as const;
 export type EngraveEffect = (typeof ENGRAVE_EFFECTS)[number];
 const isEngraveEffect = (v: unknown): v is EngraveEffect => typeof v === 'string' && (ENGRAVE_EFFECTS as readonly string[]).includes(v);
@@ -193,7 +193,7 @@ type EvoRef = { tierIndex: number; formId: string | null };
 
 /** 부위 하나의 효과 줄 (level = 미리보기 단계, GDD 9-1 v6.376 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ"):
  *  손잡이 = 공격속도·블록속도 각각 round(기준 능력치 × speedPerLevel × 단계) — 노력치 밖 몫(장비와 같이 gearSpeedStats, GDD 7절 v6.373 0.3초·1초 끝) ·
- *  코등이 = 장착 블록 등장 확률 +blockSharePerLevel × 단계(다른 칸 몫 → 메인 블록 몫, 장비·특성과 같은 합계 칸 — GDD 7-6 v6.380 사용자 "장착한 블록 확률 증가 … 코등이도 효과 이거로 바꾸고") ·
+ *  코등이 = 메인 블록 확률 +blockSharePerLevel × 단계(다른 칸 몫 → 메인 블록 몫, 장비·특성과 같은 합계 칸 — GDD 7-6 v6.380 사용자 "장착한 블록 확률 증가 … 코등이도 효과 이거로 바꾸고") ·
  *  칼날 = 내 피해 +damagePerLevel × 단계(물리·특수 피해 모두 — 내 공격 피해 배율) */
 export function weaponPartStats(part: WeaponPart, level: number, evo: EvoRef, factionId: string): WeaponStatLine {
   void factionId;

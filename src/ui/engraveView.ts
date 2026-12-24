@@ -1,6 +1,7 @@
 // 각인 강화 · 각인 합성 창 (C.796, GDD 9-1 — 사용자 2026-12-10 "소모품에 각인탭 만들어놓고, 각인 강화는 거기서 하는거로. 각인탭에서 각인 강화 버튼 만들어서 누르면 별도창에서 강화할 수 있게"
 //  · "합성도 가능하고 합성한걸 강화도 할거임. 아래등급 각인석 3개 합성하면 확률로 윗등급 각인석 뜸. 각인석 강화는 단순히 수치 증가고 +3강까지 가능").
 // 공용 상세 창 틀(itemDialog) 안에 목록·지금 → 다음·비용·버튼을 그리고, 누를 때마다 창 안만 다시 그린다. 종족 무관 — 이름은 종족 설정, 계산은 engine/weapon.ts, 기록은 src/weapon.ts.
+import { mainShareNote } from '../blockShares';
 import { GEAR_GRADE_NAMES } from '../data/gear';
 import { getFaction } from '../data/factions';
 import type { FactionConfig } from '../engine/faction';
@@ -54,6 +55,7 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
     a.append(h('small', '', `지금 +${p.plus}`), h('b', '', engraveEffectText(id, faction.id)));
     b.append(h('small', '', next ? `다음 +${p.plus + 1}` : '다음'), h('b', '', next ? engraveEffectText(next, faction.id) : '최대 강화'));
     step.append(a, icon('i-chevron-right'), b);
+    const note = p.effect === 'blockShare' ? mainShareNote(save) : null;
     const locked = cur.from === 'slot' && save.activeExpedition != null;
     const shortGold = !!cost && save.shared.tradeCoins < cost.gold;
     const shortStone = !!cost && save.shared.refineStones < cost.stones;
@@ -83,7 +85,7 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
       row.dataset.engraveTarget = keyOf(t);
       list.append(row);
     }
-    body.replaceChildren(col(h('small', 'bha-faint', '강화할 각인석'), list), col(step, chips, ...(why && cost ? [h('p', 'bha-eqnote', why)] : []), btn));
+    body.replaceChildren(col(h('small', 'bha-faint', '강화할 각인석'), list), col(step, ...(note ? [h('p', 'bha-hgcap', note)] : []), chips, ...(why && cost ? [h('p', 'bha-eqnote', why)] : []), btn));
   };
   draw();
   return itemDialog({ heading: '각인', id: 'engrave-enhance', name: '각인 강화', desc: '', art: iconArt('i-rare'), content: [body], cls: 'bha-engravemodal', actions: [] });

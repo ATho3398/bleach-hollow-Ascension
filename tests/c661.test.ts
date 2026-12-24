@@ -39,7 +39,7 @@ describe('각인석 6종', () => {
   it('이름 = 효과만 한 줄', () => {
     expect(engraveName(engraveId('atk', 'rare'), { id: 'hollow' })).toMatch(/^각인석 · .+ \+5$/);
     expect(engraveName(engraveId('element', 'epic'), { id: 'hollow' })).toBe('각인석 · 속성 피해 +8%');
-    expect(engraveName(engraveId('blockShare', 'legendary'), { id: 'hollow' })).toBe('각인석 · 메인 블록 등장 확률 +5%');
+    expect(engraveName(engraveId('blockShare', 'legendary'), { id: 'hollow' })).toBe('각인석 · 메인 블록 확률 +5%p');
   });
 });
 

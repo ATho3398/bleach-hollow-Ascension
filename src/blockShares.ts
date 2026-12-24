@@ -19,3 +19,6 @@ export function cellShares(save: SaveData, build: BuildState = save.build): numb
     return hit && sum > 0 ? hit.chance / sum : 0;
   });
 }
+
+/** 메인 블록 확률 옵션이 지금 몸에 안 듣는다는 안내 (메인 블록이 없는 몸 — GDD 7-6). 듣는 몸이면 null */
+export const mainShareNote = (save: Pick<SaveData, 'build'>): string | null => (save.build.main ? null : '메인 블록이 없어 메인 블록 확률은 효과 없음');

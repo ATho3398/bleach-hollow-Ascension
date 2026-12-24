@@ -3,6 +3,7 @@
 // 오른쪽 = 탭(전체·방어구·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용] — 판매는 상점 [판매] 탭에만).
 // 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·비교), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
 // 종족 무관 — 칸·화면 이름은 종족 설정 gearSlotNames·gearScreen, 판정·기록은 inventory.ts·engine/gear.ts.
+import { mainShareNote } from '../blockShares';
 import { numText } from '../numText';
 import { BALANCE } from '../config/balance';
 import { GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_KIND_ICONS, GEAR_KINDS, gearNamedByName, GEAR_SLOT_KIND, GEAR_SLOTS, slotsForKind, type GearKind, type GearSlot } from '../data/gear';
@@ -225,6 +226,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   const lines = [
     `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
+    ...((gearStatsOf(it).block ?? 0) > 0 && mainShareNote(save) ? [mainShareNote(save)!] : []),
     `능력치: ${gearStatText(it, faction, undefined, currentStats(save.evolution, save.factionId, statBonusOf(save).total))}`,
     ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`]),
   ];

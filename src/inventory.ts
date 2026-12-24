@@ -792,13 +792,13 @@ export function gearName(it: Pick<GearItem, 'grade' | 'kind'> & { plus?: number;
   return `${lg?.name ?? it.name ?? own ?? `${grade}${opt}${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
 }
 
-/** 줄 하나 문구 (능력치 = 내 능력치의 %, base 를 주면 실제 오르는 값도): "힘 +12% (+30)" · "치명 +1.5%" · "회피 +2%" · "메인 블록 등장 +3%p" · "받는 피해 −3%" · "불 피해 +7%" · "모든 속성 피해 +3%" */
+/** 줄 하나 문구 (능력치 = 내 능력치의 %, base 를 주면 실제 오르는 값도): "힘 +12% (+30)" · "치명 +1.5%" · "회피 +2%" · "메인 블록 확률 +3%p" · "받는 피해 −3%" · "불 피해 +7%" · "모든 속성 피해 +3%" */
 export function gearLineLabel(k: GearStat, v: number, factionId: string, base?: Stats): string {
   if (isIntStat(k)) return `${statName(k, factionId)} +${pct(v)}${base ? ` (+${Math.round(base[k] * v)})` : ''}`;
   switch (k) {
     case 'crit': return `치명 +${pct(v)}`;
     case 'dodge': return `회피 +${pct(v)}`;
-    case 'block': return `메인 블록 등장 +${pct(v)}p`;
+    case 'block': return `메인 블록 확률 +${pct(v)}p`;
     case 'motion': return `모션 시간 −${pct(v)}`;
     case 'taken': return `받는 피해 −${pct(v)}`;
     case 'allElem': return `모든 속성 피해 +${pct(v)}`;

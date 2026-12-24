@@ -223,7 +223,7 @@ export function buildCatalog(): Catalog {
 
 function engraveLabel(e: string): string {
   const stone = engraveId(e as Parameters<typeof engraveId>[0], 'rare');
-  return `각인석 · ${names((fc) => engraveEffectText(stone, fc.id).replace(/\s*[+−-][\d.]+%?$/, ''))}`;
+  return `각인석 · ${names((fc) => engraveEffectText(stone, fc.id).replace(/\s*[+−-][\d.]+(%p?)?$/, ''))}`;
 }
 
 /** 파일 하나의 부르는 이름 */

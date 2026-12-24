@@ -15,6 +15,7 @@ import {
   findGear, legendOptGrade, legendOptGradeRanges, legendOptLines, legendOptMaxUp, legendOptPool, legendOptRange, type GearItem, type GearStat,
 } from '../engine/gear';
 import { statBonusOf, type SaveData } from '../game';
+import { mainShareNote } from '../blockShares';
 import { gearLineLabel, gearName } from '../inventory';
 import { costBlock, legendOptAction, optActionCost, type OptAction } from '../smith';
 import { costCards, goldCard, materialCards } from './bha/costCards';
@@ -72,6 +73,8 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   const g = legendOptGrade(o.q);
   const right = h('div', 'bha-lgright');
   right.append(h('b', 'bha-lgright__title', `공통 효과 ${sel + 1}`), h('b', `bha-lgright__val ${gradeCls(g)}`, `${optLabel(it.kind, o.key, faction.id)} ${valueText(legendOptLines(it.kind, o), faction.id, currentStats(save.evolution, save.factionId, statBonusOf(save).total))}`)); // 등급명 없이 효과 이름 + 수치 — 등급은 색으로만 (사용자 2026-12-14 "영웅+17 이딴식 … 그냥 효과만 쓰면 되잖아")
+  const note = 'block' in legendOptLines(it.kind, o) ? mainShareNote(save) : null;
+  if (note) right.append(h('p', 'bha-hgcap', note));
   const acts = h('div', 'bha-lgacts');
   for (const act of ['convert', 'refine', 'optUp'] as OptAction[]) {
     const b = button({ label: ACT_NAMES[act], variant: act === 'optUp' ? 'primary' : undefined, onClick: () => {

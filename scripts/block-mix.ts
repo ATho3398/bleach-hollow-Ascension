@@ -1,14 +1,17 @@
-// 블록 칸 구성 비교 (GDD 7-6·8-3, C.978): 같은 몸·같은 스테이지에서 칸 구성만 바꿔 승률·전투 시간·메인 등장 % 를 잰다 — 한 계열로만 채운 몸이 뚜렷한 정답인지, 노멀 진화체 메인이 더 자주 나오는지.
+// 블록 칸 구성 비교 (GDD 7-6·8-3, C.978): 같은 몸·같은 스테이지에서 칸 구성만 바꿔 승률·전투 시간·메인 등장 % 를 잰다 — 나오는 블록 종류가 가장 적은 조합(노멀 진화체 + 빈 블록 + 메인 블록 확률)이 얼마나 센지.
 // 실행: npx vite-node scripts/block-mix.ts -- --dir=<story-sweep bodies 폴더> [--stages=8-3,8-6,8-9 --k=2 --diff=hard --seat=0.1 --fam=0.3 (노멀 칸 배율·계열 겹침을 측정에만 덮어씀)]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BALANCE } from '../src/config/balance';
-import { cellShares } from '../src/blockShares';
 import { getTrait, TRAITS } from '../src/data/traits';
-import { gainTrait, newBuild } from '../src/engine/absorb';
+import { gainTrait, newBuild, setBlank, slotKind } from '../src/engine/absorb';
+import { mainShareOf, spawnTableOf } from '../src/engine/combat';
+import { emptyCarry } from '../src/engine/gear';
 import { setForm } from '../src/engine/testMode';
 import { syncTrackFormMain, type SaveData } from '../src/game';
+import { bodyParamsOf, withCarry } from '../src/home';
+import { loadoutCarry } from '../src/weapon';
 import { bodyFor, type PlayerFile } from './lib/storyBodies';
 import { cleared, runStage } from './lib/storyChain';
 
@@ -19,19 +22,21 @@ const FORMS = arg('forms', 't4:fire:physical,t4:water:special,t4:thunder:mixed,t
 const diff = arg('diff', 'normal') as 'normal' | 'hard';
 if (arg('seat')) (BALANCE.provisional.absorb.enhance as { basicPerEmptySlot: number }).basicPerEmptySlot = Number(arg('seat'));
 if (arg('fam')) (BALANCE.provisional.combat as { familySpawnSlowdown: number }).familySpawnSlowdown = Number(arg('fam'));
+const BONUS = Number(arg('bonus', '0.2')); // 코등이 +100 = 10%p + 장신구·각인석
 const ELS = ['fire', 'water', 'thunder', 'earth'];
 const FAM = [...new Set(TRAITS.map((t) => t.family).filter((f): f is string => !!f))].sort();
 const blockOf = (el: string, fam: string): string => TRAITS.find((t) => t.kind === 'skill' && !t.boss && t.role === 'attack' && t.element === el && t.family === fam)!.id;
 
-/** 칸 구성: 메인 계열 m · 메인 속성 el → 끼울 블록 */
-function mixes(el: string, m: string): Record<string, string[]> {
+/** 칸 구성: 메인 계열 m · 메인 속성 el → 끼울 블록 (같은 블록은 한 칸에만). '종류 최소' = 노멀 자리 하나를 빈 블록으로 막고 나머지를 비움 + 메인 블록 확률 +BONUS */
+function mixes(el: string, m: string): Record<string, { ids: string[]; blank?: boolean; bonus?: number }> {
   const others = FAM.filter((f) => f !== m), rest = ELS.filter((e) => e !== el), own = el === 'normal' ? 'fire' : el;
   return {
-    '안 끼움': [],
-    '한 계열 3': rest.slice(0, 3).map((e) => blockOf(e, m)), // 노멀 자리 셋을 모두 덮으면 메인과 같은 계열만 나온다
-    '섞음 3(같은 속성들)': rest.slice(0, 3).map((e, i) => blockOf(e, FAM[i]!)),
-    '섞음 3(내 속성 2 + 1)': [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, m)],
-    '섞음 5': [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, others[0]!), blockOf(rest[1]!, others[1]!), blockOf(rest[2] ?? rest[0]!, m)],
+    '안 끼움': { ids: [] },
+    '섞음 3': { ids: [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, m)] },
+    '섞음 5': { ids: [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, others[0]!), blockOf(rest[1]!, others[1]!), blockOf(rest[2] ?? rest[0]!, m)] },
+    '빈 블록': { ids: [], blank: true },
+    '빈 블록 + 메인 확률': { ids: [], blank: true, bonus: BONUS },
+    '섞음 3 + 메인 확률': { ids: [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, m)], bonus: BONUS },
   };
 }
 
@@ -42,10 +47,10 @@ if (!arg('shard')) {
     c.stdout.on('data', (d: Buffer) => { o += d.toString(); });
     c.on('close', (code) => (code === 0 ? ok(o) : no(new Error(`워커 ${i} 실패 ${code}`))));
   })));
-  const rows = outs.flatMap((o) => o.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as { form: string; mix: string; win: number; n: number; secs: number; fights: number; main: number | null }));
+  const rows = outs.flatMap((o) => o.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as { form: string; mix: string; win: number; n: number; secs: number; fights: number; main: number }));
   for (const form of FORMS) for (const mix of new Set(rows.map((r) => r.mix))) {
     const r = rows.filter((x) => x.form === form && x.mix === mix), s = (f: (x: (typeof r)[0]) => number) => r.reduce((a, x) => a + f(x), 0);
-    console.log(`${form.padEnd(20)} ${mix.padEnd(16)} 승률 ${((s((x) => x.win) / s((x) => x.n)) * 100).toFixed(0).padStart(3)}% (${s((x) => x.n)}판) · 전투 ${(s((x) => x.secs) / s((x) => x.fights)).toFixed(1)}초 · 메인 ${((s((x) => x.main ?? 0) / r.length) * 100).toFixed(1)}%`);
+    console.log(`${form.padEnd(20)} ${mix.padEnd(16)} 승률 ${((s((x) => x.win) / s((x) => x.n)) * 100).toFixed(0).padStart(3)}% (${s((x) => x.n)}판) · 전투 ${(s((x) => x.secs) / s((x) => x.fights)).toFixed(1)}초 · 메인 ${((s((x) => x.main) / r.length) * 100).toFixed(1)}%`);
   }
 } else {
   const me = Number(arg('shard'));
@@ -59,16 +64,19 @@ if (!arg('shard')) {
       const top = Math.max(0, ...Object.values(enhance));
       const el = form.split(':')[1]!, main = s.build.main;
       if (!main) throw new Error(`메인 없음 ${form}`);
-      for (const [mix, ids] of Object.entries(mixes(el, getTrait(main).family!))) {
+      for (const [mix, { ids, blank, bonus }] of Object.entries(mixes(el, getTrait(main).family!))) {
         const t = structuredClone(s);
         t.build = newBuild();
         t.build.slots = Array.from({ length: 6 }, () => null);
         for (const e of [...ELS, 'normal']) (t.build.enhance ??= {})[e] = Math.round(top / 2); // 속성 강화 차이를 없애 구성만 비교
         syncTrackFormMain(t);
         for (const id of ids) gainTrait(t.build, id);
-        const row = { form, mix, win: 0, n: 0, secs: 0, fights: 0, main: cellShares(t)?.[0] ?? null };
+        if (blank) setBlank(t.build, t.build.slots.findIndex((_, i) => slotKind(t.build, i) === 'basic'));
+        const gear = { ...emptyCarry(), ...structuredClone(loadoutCarry(t) ?? {}) };
+        gear.blockShare = (gear.blockShare ?? 0) + (bonus ?? 0);
+        const row = { form, mix, win: 0, n: 0, secs: 0, fights: 0, main: mainShareOf(spawnTableOf(withCarry(bodyParamsOf(t), gear)).entries) };
         for (const st of STAGES) for (let k = 0; k < K; k++) {
-          const e = runStage(t, st, 900000 + d.player * 1009 + k * 7919, diff, {}, false);
+          const e = runStage(t, st, 900000 + d.player * 1009 + k * 7919, diff, {}, false, gear);
           row.n++; if (cleared(e)) row.win++;
           for (const b of e.battles) if (b.won) { row.secs += b.durationSeconds ?? 0; row.fights++; }
         }

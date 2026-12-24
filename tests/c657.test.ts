@@ -51,7 +51,7 @@ describe('전투 효과', () => {
     expect(p.elementDamage!.fire).toBeCloseTo(10);
     expect(p.elementDamage!.water).toBeCloseTo(3);
   });
-  it('메인 블록 등장 확률 = 메인 블록 몫 보정 칸(mainBlockShareBonus)에 더함 — 무기 코등이와 합산', () => {
+  it('메인 블록 확률 = 메인 블록 몫 보정 칸(mainBlockShareBonus)에 더함 — 무기 코등이와 합산', () => {
     const c = carryOfItems([{ stats: { block: 0.04 }, plus: 0 }, { stats: {}, plus: 0, blockShare: 0.03 }]); // 장신구 + 코등이
     expect(c.blockShare).toBeCloseTo(0.07);
     const q: Partial<ReturnType<typeof defaultCombatParams>> = {};

@@ -4,6 +4,7 @@
 // 맨 아래 무기 능력 칸(늘 보임, C.648) / 카드·칼 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대, 오른쪽 = 단계 칸·지금→다음·비용·[강화], 각인은 각인석 칸 3개).
 // 종족 무관 — 무기·부위·재화 이름은 종족 설정 weaponName·weaponParts·refineStoneName, 계산은 engine/weapon.ts, 기록은 src/weapon.ts.
 // 무기 그림 = 임시 실루엣(SVG, 토큰 색) — 정식 그림은 사용자·픽셀FX 대기.
+import { mainShareNote } from '../blockShares';
 import { numText } from '../numText';
 import { moreHint } from './bha/itemUi';
 import { BALANCE } from '../config/balance';
@@ -380,7 +381,7 @@ function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance
   const lv = save.weapon.parts[p];
   const cost = weaponEnhanceCost(lv);
   // 능력치 환산 (C.655, GDD 7-2): 이 부위가 공격속도를 주고 이 몸이 일반 공격 없는 몸이면 한 줄
-  const conv = (weaponPartStats(p, Math.max(1, lv), save.evolution, save.factionId) as { aspd?: number }).aspd ? statConvertNote(save) : null;
+  const conv = (weaponPartStats(p, Math.max(1, lv), save.evolution, save.factionId) as { aspd?: number }).aspd ? statConvertNote(save) : p === 'guard' ? mainShareNote(save) : null;
   const locked = save.activeExpedition != null;
   const shortGold = !!cost && save.shared.tradeCoins < cost.gold;
   const shortStone = !!cost && save.shared.refineStones < cost.stones;

@@ -207,7 +207,7 @@ export interface CombatParams {
   damageTakenMultiplier: number;
   /** 환경(황무지): 내 공격 위력 전체 배율 */
   playerPowerMultiplier: number;
-  /** 가운데 메인 블록 등장 확률 +n (GDD 7-6 — 코등이·각인석·장신구 합산, %p): 다른 칸 몫에서 비율대로 뗀다. 메인이 없는 몸은 끼운 블록이 나눠 받는다. 상한 blockPool.mainShareMax */
+  /** 가운데 메인 블록 등장 확률 +n (GDD 7-6 — 코등이·각인석·장신구 합산, %p): 다른 칸 몫에서 비율대로 뗀다. 메인이 없으면 효과 없음. 상한 blockPool.mainShareMax */
   mainBlockShareBonus: number;
   /** 블록 관련 피해(블록·체인·필살·저장·콤보·해방 — playerHit 의 block 길) 배율. 실패형 줄기 0.5 (GDD 49-8, C.106), 그 밖 1 */
   blockDamageMultiplier: number;

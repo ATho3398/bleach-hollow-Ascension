@@ -1,7 +1,8 @@
-// 메인 블록 등장 확률 (GDD 7-6): 블록이 나오는 총 속도는 그대로, 다른 칸 몫에서 비율대로 떼어 메인 블록으로 · 견성겸 −35% 는 고유 블록으로
+// 메인 블록 확률 (GDD 7-6): 블록이 나오는 총 속도는 그대로, 다른 칸 몫에서 비율대로 떼어 메인 블록으로 · 견성겸 −35% 는 고유 블록으로
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { baseSpawnSecondsOf, defaultCombatParams, spawnRatesOf, spawnTableOf, type CombatParams } from '../src/engine/combat';
+import { combatPower } from '../src/engine/combatPower';
 import { applyGearToParams, carryOfItems } from '../src/engine/gear';
 import { isOwnEntry, mainShareOf } from '../src/engine/combat/core/pool';
 import { engraveId, weaponCarryItems } from '../src/engine/weapon';
@@ -40,10 +41,12 @@ describe('메인 블록 등장 확률 = 몫만 옮긴다', () => {
     expect(main(q)).toBeCloseTo(BP.mainShareMax, 9);
     expect(chanceOf(q, (e) => e.kind === 'void')).toBeCloseTo(chanceOf(p, (e) => e.kind === 'void'), 9);
   });
-  it('메인 없는 몸: 끼운 블록이 나눠 받는다 · 끼운 블록이 없으면 그대로', () => {
-    const p = body(2, false), a = spawnRatesOf(p), b = spawnRatesOf({ ...p, mainBlockShareBonus: 0.06 });
-    expect(b.absorbedShare).toBeCloseTo(a.absorbedShare + 0.06, 9);
-    expect(spawnTableOf({ ...body(0, false), mainBlockShareBonus: 0.5 })).toEqual(spawnTableOf(body(0, false)));
+  it('메인 없는 몸 = 효과 없음 (출현표도 전투력도 그대로)', () => {
+    for (const n of [0, 2]) {
+      const p = body(n, false), q = { ...p, mainBlockShareBonus: 0.5 };
+      expect(spawnTableOf(q)).toEqual(spawnTableOf(p));
+      expect(combatPower(q)).toBe(combatPower(p));
+    }
   });
   it('코등이 · 장신구 옵션 · 각인석이 같은 셈을 쓴다', () => {
     const W = BALANCE.provisional.weapon, base = body(3);

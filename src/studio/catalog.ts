@@ -77,7 +77,7 @@ export function studioCatalog(): StudioItem[] {
   for (const id of SORTIE_IDS) out.push(make(id, consumableName(id), 'sortie', itemArtKey(id), sortieIcon(id)));
   for (const e of ENGRAVE_EFFECTS) {
     const stone = engraveId(e, 'rare');
-    const label = allNames((fc) => engraveEffectText(stone, fc.id).replace(/\s*[+−-][\d.]+%?$/, ''));
+    const label = allNames((fc) => engraveEffectText(stone, fc.id).replace(/\s*[+−-][\d.]+(%p?)?$/, ''));
     out.push(make(`engrave-${e}`, `각인석 · ${label}`, 'engrave', itemArtKey(stone), bagIconId(stone, 'etc'), { note: '모든 등급·강화가 같은 그림 (등급은 색)' }));
   }
   for (const id of EV_ITEM_IDS) out.push(make(id, allNames((fc) => evItemName(id, fc)), 'etc', itemArtKey(id), etcIcon(id)));

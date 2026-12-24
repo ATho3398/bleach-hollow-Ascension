@@ -47,10 +47,10 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
 });
 
 describe('부위 4개 강화 (GDD 9-1 ③)', () => {
-  it('부위마다 효과 (C.649 GDD 9-1 v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 메인 블록 등장 확률(C.653) · 칼날 = 내 피해 % · 각인 = 능력치 없음', () => {
+  it('부위마다 효과 (C.649 GDD 9-1 v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 메인 블록 확률(C.653) · 칼날 = 내 피해 % · 각인 = 능력치 없음', () => {
     const sp = Math.round(refStatOf(3) * W.speedPerLevel * 60); // C.748 100강: 옛 +6 = 새 +60
     expect(weaponPartStats('handle', 60, PHYS, 'hollow')).toEqual({ aspd: sp, bspd: sp });
-    expect(weaponPartStats('guard', 60, PHYS, 'hollow').blockShare).toBeCloseTo(W.blockSharePerLevel * 60); // C.653: 코등이 = 메인 블록 등장 확률
+    expect(weaponPartStats('guard', 60, PHYS, 'hollow').blockShare).toBeCloseTo(W.blockSharePerLevel * 60); // C.653: 코등이 = 메인 블록 확률
     expect(weaponPartStats('blade', 60, PHYS, 'hollow').damage).toBeCloseTo(W.damagePerLevel * 60);
     // +10 = 장비 한 칸 이하: 코등이 치명 = 전설 장신구 치명 줄 · 손잡이 속도 합 ≤ 전설 신발 공속 줄 · 칼날 = 출정품 '용기' 한 칸
     expect(W.blockSharePerLevel * W.maxLevel).toBeCloseTo(0.1); // 코등이 최대(+100) = 메인 +10%p
