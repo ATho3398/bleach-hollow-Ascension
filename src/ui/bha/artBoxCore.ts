@@ -24,24 +24,40 @@ export function footCenterOf(d: ArrayLike<number>, nw: number, nh: number): numb
   return n > 0 ? sx / n + 0.5 : null;
 }
 
-/** 저장해 두는 모양 (localStorage): build = 빌드 표지(배포가 바뀌면 통째로 버림 — 같은 이름의 그림이 바뀌었을 수 있다), o = 주소별 상자 [x,y,w,h], f = 주소별 발 중심(없으면 null) */
-export interface ArtBoxStore { build: string; o: Record<string, [number, number, number, number]>; f: Record<string, number | null> }
+/** 그림 한 장에서 잰 것: w·h = 잰 그림의 원본 크기 — 화면 그림의 크기와 다르면 다른 그림이라 쓰지 않는다 (C.981), box = 보이는 상자, foot = 발 중심 x */
+export interface ArtMeasure { w: number; h: number; box: ArtBox | null; foot: number | null }
 
-/** 저장된 글을 읽는다: 빌드 표지가 다르거나 모양이 틀리면 빈 것 */
-export function parseArtBoxStore(raw: string | null, build: string): ArtBoxStore {
-  const empty: ArtBoxStore = { build, o: {}, f: {} };
-  if (!raw) return empty;
+/** 저장해 두는 모양 (localStorage, C.981): 주소별 [표지, 원본 폭, 높이, 상자 x, y, w, h, 발 중심(없으면 null)] */
+export type ArtBoxRow = [string, number, number, number, number, number, number, number | null];
+/** 기억하는 값 + 저장 표지 */
+export type MarkedMeasure = ArtMeasure & { mark: string };
+export type ArtBoxStore = Record<string, ArtBoxRow>;
+
+/** 저장된 글을 읽는다: 표지가 지금 빌드의 것이 아니거나(isNow) 모양이 틀리거나 상자가 그림 밖이면 버린다 */
+export function parseArtBoxStore(raw: string | null, isNow: (key: string, mark: string) => boolean): Map<string, MarkedMeasure> {
+  const out = new Map<string, MarkedMeasure>();
+  if (!raw) return out;
   try {
-    const v = JSON.parse(raw) as Partial<ArtBoxStore>;
-    if (v.build !== build || typeof v.o !== 'object' || v.o === null || typeof v.f !== 'object' || v.f === null) return empty;
-    const o: ArtBoxStore['o'] = {};
-    for (const [k, b] of Object.entries(v.o)) if (!volatileArtUrl(k) && Array.isArray(b) && b.length === 4 && b.every((n) => Number.isFinite(n)) && b[2] > 0 && b[3] > 0) o[k] = b as [number, number, number, number];
-    const f: ArtBoxStore['f'] = {};
-    for (const [k, n] of Object.entries(v.f)) if (!volatileArtUrl(k) && (n === null || Number.isFinite(n))) f[k] = n;
-    return { build, o, f };
-  } catch {
-    return empty;
-  }
+    for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, unknown>)) {
+      if (volatileArtUrl(k) || !Array.isArray(v) || v.length !== 8 || typeof v[0] !== 'string' || !isNow(k, v[0])) continue;
+      const n = v.slice(1, 7) as number[], foot = v[7] as unknown;
+      if (!n.every((x) => typeof x === 'number' && Number.isFinite(x))) continue;
+      const [w, h, bx, by, bw, bh] = n as [number, number, number, number, number, number];
+      if (bx < 0 || by < 0 || !(bw > 0) || !(bh > 0) || bx + bw > w || by + bh > h) continue;
+      out.set(k, { mark: v[0], w, h, box: { x: bx, y: by, w: bw, h: bh }, foot: typeof foot === 'number' && Number.isFinite(foot) ? foot : null });
+    }
+  } catch { /* 깨진 글 = 빈 것 */ }
+  return out;
+}
+
+/** 내용 확인 결과: true = 이 빌드의 그림, false = 다른(옛) 그림, null = 확인할 수 없음(표지 없는 그림·암호 기능 없는 환경) */
+export async function checkArtBytes(buf: ArrayBuffer, sha1: string | null): Promise<boolean | null> {
+  const sub = globalThis.crypto?.subtle;
+  if (!sha1 || !sub) return null;
+  try {
+    const d = new Uint8Array(await sub.digest('SHA-1', buf));
+    return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('').startsWith(sha1);
+  } catch { return null; }
 }
 
 /** 저장하지 않는 주소 (C.887): data:·blob: = 그때그때 만든 그림(조각 모델은 0.15~0.4초마다 새 주소, data: 는 한 개 10KB 넘음) — 저장소가 차서 다른 값까지 못 남기던 것 */

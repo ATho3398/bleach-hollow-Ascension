@@ -3,8 +3,8 @@
 // 판정·구매·사용은 src/shop.ts·src/inventory.ts, 이 파일은 그리기만 한다. 종족 무관 — 이름·설명은 호출하는 화면이 데이터에서 넘긴다.
 import { fixParticles } from '../../engine/josa';
 import { numText } from '../../numText';
-import { knownArtBox, knownFoot, rememberArtBox, rememberFoot } from './artBox';
-import { footCenterOf, opaqueBoxOfPixels } from './artBoxCore';
+import { knownArt, rememberArt } from './artBox';
+import { footCenterOf, opaqueBoxOfPixels, type ArtBox, type ArtMeasure } from './artBoxCore';
 import { applyPlaced, placedBox, readPlace, tagPlace } from './artPlace';
 import { button, el, emptyState, icon } from './dom';
 import { trapModalFocus } from './modalFocus';
@@ -85,50 +85,40 @@ export function itemCard(s: ItemCardSpec): HTMLElement {
   return card;
 }
 
-/** 그림의 보이는 부분(투명 아닌 픽셀) 테두리 — 그림 파일은 큰 투명 여백이 있어서(608×608 등) 그대로 맞추면 작게 보인다. 주소별로 한 번만 센다 */
-function opaqueBox(img: HTMLImageElement): { x: number; y: number; w: number; h: number } | null {
+/** 보이는 상자와 발 중심 — 지금 화면의 그림과 원본 크기가 같은 기억만 쓰고(C.981), 없으면 화면 스레드에서 잰다 */
+function measureArt(img: HTMLImageElement): ArtMeasure {
   const key = img.currentSrc || img.src;
-  // 조각 모델(C.431)은 칸마다 바탕까지 채운 꽉 찬 네모 — 훑지 않고 그림 전체 (C.887: 옛 = 새 주소마다 화면 스레드에서 훑고 10KB 넘는 data: 주소로 저장)
-  if (img.classList.contains('bha-mosaic')) return img.naturalWidth > 1 ? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight } : null;
-  const known = knownArtBox(key); // 저장해 둔 값·Worker 가 미리 잰 값 (C.886)
-  if (known !== undefined) return known;
-  let box: { x: number; y: number; w: number; h: number } | null = null;
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const known = knownArt(key, w, h); // 저장해 둔 값·Worker 가 미리 잰 값 (C.886)
+  if (known) return known;
+  const m: ArtMeasure = { w, h, box: null, foot: null };
   try {
-    const nw = img.naturalWidth, nh = img.naturalHeight;
     const cv = document.createElement('canvas');
-    cv.width = nw; cv.height = nh;
+    cv.width = w; cv.height = h;
     const cx = cv.getContext('2d', { willReadFrequently: true });
     if (cx) {
       cx.drawImage(img, 0, 0);
-      const d = cx.getImageData(0, 0, nw, nh).data;
-      box = opaqueBoxOfPixels(d, nw, nh);
-      if (knownFoot(key) === undefined) rememberFoot(key, footCenterOf(d, nw, nh)); // 같은 픽셀로 발 중심도 (다시 풀지 않게)
+      const d = cx.getImageData(0, 0, w, h).data;
+      m.box = opaqueBoxOfPixels(d, w, h);
+      m.foot = footCenterOf(d, w, h);
     }
-  } catch { box = null; }
-  rememberArtBox(key, box);
-  return box;
+  } catch { /* 못 읽는 그림 = 그림 전체 */ }
+  rememberArt(key, m);
+  return m;
+}
+
+/** 그림의 보이는 부분(투명 아닌 픽셀) 테두리 — 그림 파일은 큰 투명 여백이 있어서(608×608 등) 그대로 맞추면 작게 보인다. 주소별로 한 번만 센다 */
+function opaqueBox(img: HTMLImageElement): ArtBox | null {
+  // 조각 모델(C.431)은 칸마다 바탕까지 채운 꽉 찬 네모 — 훑지 않고 그림 전체 (C.887: 옛 = 새 주소마다 화면 스레드에서 훑고 10KB 넘는 data: 주소로 저장)
+  if (img.classList.contains('bha-mosaic')) return img.naturalWidth > 1 ? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight } : null;
+  return measureArt(img).box;
 }
 
 /** 발 중심 x (C.795 GDD 9-3 — 사용자 2026-12-10 "이거 칼 포함된 전체 말고 캐릭터 발 사이를 중앙으로 해서 다시 배치해"): 그림에서 구한다(외형마다 다름, 종족 분기 없음).
  *  몸 기둥 = 세로로 보이는 칸이 가장 긴 기둥의 30% 이상인 열(대각선 칼·이펙트처럼 얇게 뻗은 부분은 빠짐) · 그 열들 중 보이는 부분 맨 아래 12% 줄의 점 평균.
  *  몸 기둥을 못 찾으면 null(→ 보이는 상자 가운데). 그림 원래 칸 단위, 주소별 캐시(artBox.ts — 기기에 저장) */
 export function footCenterX(img: HTMLImageElement): number | null {
-  const key = img.currentSrc || img.src;
-  const known = knownFoot(key);
-  if (known !== undefined) return known;
-  let fx: number | null = null;
-  try {
-    const nw = img.naturalWidth, nh = img.naturalHeight;
-    const cv = document.createElement('canvas');
-    cv.width = nw; cv.height = nh;
-    const cx = cv.getContext('2d', { willReadFrequently: true });
-    if (cx) {
-      cx.drawImage(img, 0, 0);
-      fx = footCenterOf(cx.getImageData(0, 0, nw, nh).data, nw, nh);
-    }
-  } catch { fx = null; }
-  rememberFoot(key, fx);
-  return fx;
+  return measureArt(img).foot;
 }
 export { footCenterOf };
 

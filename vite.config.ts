@@ -37,6 +37,11 @@ function artFiles(): string[] {
   }
 }
 
+// 그림 내용 표지 (C.981, GDD 17절 '카드 그림 맞춤'): artFiles() 와 같은 순서로 파일마다 SHA-1 앞 6자리를 이어 붙인 한 줄 — 기기에 저장한 그림 상자가 지금 그림의 것인지 본다
+function artMarks(files: string[]): string {
+  return files.map((f) => createHash('sha1').update(readFileSync(`public/art/${f}`)).digest('hex').slice(0, 6)).join('');
+}
+
 // 프레임 애니 폴더의 선택 파일 anim.json (GDD 26-4): 폴더 이름 → 내용. 깨진 파일은 무시한다
 function artAnims(): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -125,10 +130,12 @@ function pwaPlugin() {
   };
 }
 
+const ART_LIST = artFiles();
 const DEFINE = {
   __BUILD_COMMIT__: JSON.stringify(gitCommit()),
   __BUILD_ID__: JSON.stringify(BUILD_ID),
-  __ART_FILES__: JSON.stringify(artFiles()),
+  __ART_FILES__: JSON.stringify(ART_LIST),
+  __ART_MARKS__: JSON.stringify(artMarks(ART_LIST)),
   __ART_ANIMS__: JSON.stringify(artAnims()),
   __BGM_FILES__: JSON.stringify(bgmFiles()),
   __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),

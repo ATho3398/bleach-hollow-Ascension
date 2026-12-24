@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ART_THUMBS, thumbOf } from '../src/data/art/thumbs';
 import { parseArtBoxStore, volatileArtUrl } from '../src/ui/bha/artBoxCore';
-import { ART_BOX_STORAGE_KEY, knownArtBox, knownFoot, rememberArtBox, rememberFoot, resetArtBoxesForTest } from '../src/ui/bha/artBox';
+import { ART_BOX_STORAGE_KEY, knownArt, rememberArt, resetArtBoxesForTest } from '../src/ui/bha/artBox';
 import { bakedTileSolid, mosaicSourceFiles, mosaicTileSolid } from '../src/ui/bha/glitchMosaic';
 import SOLID from '../src/data/art/mosaicSolid.json';
 
@@ -63,18 +63,16 @@ describe('조각 모델 카드 (Unknown;03398 — 의도된 글리치 모델, �
     expect(volatileArtUrl('data:image/png;base64,AAAA')).toBe(true);
     expect(volatileArtUrl('blob:http://x/1')).toBe(true);
     expect(volatileArtUrl('/art/a.png')).toBe(false);
-    rememberArtBox('data:image/png;base64,AAAA', { x: 0, y: 0, w: 4, h: 4 });
-    rememberFoot('data:image/png;base64,AAAA', 2);
-    rememberArtBox('/art/a.png', { x: 1, y: 1, w: 2, h: 2 });
-    expect(knownArtBox('data:image/png;base64,AAAA')).toBeUndefined();
-    expect(knownFoot('data:image/png;base64,AAAA')).toBeUndefined();
+    rememberArt('data:image/png;base64,AAAA', { w: 4, h: 4, box: { x: 0, y: 0, w: 4, h: 4 }, foot: 2 });
+    rememberArt('/art/a.png', { w: 4, h: 4, box: { x: 1, y: 1, w: 2, h: 2 }, foot: 2 });
+    expect(knownArt('data:image/png;base64,AAAA', 4, 4)).toBeUndefined();
     vi.advanceTimersByTime(2100);
     const saved = JSON.parse(mem.get(ART_BOX_STORAGE_KEY)!);
-    expect(Object.keys(saved.o)).toEqual(['/art/a.png']);
+    expect(Object.keys(saved)).toEqual(['/art/a.png']);
   });
   it('옛 저장소에 남은 data: 열쇠는 읽을 때 버린다', () => {
-    const raw = JSON.stringify({ build: 'b', o: { 'data:image/png;base64,QQ': [0, 0, 4, 4], '/a.png': [0, 0, 2, 2] }, f: { 'data:image/png;base64,QQ': 1, '/a.png': 1 } });
-    expect(parseArtBoxStore(raw, 'b')).toEqual({ build: 'b', o: { '/a.png': [0, 0, 2, 2] }, f: { '/a.png': 1 } });
+    const raw = JSON.stringify({ 'data:image/png;base64,QQ': ['b', 4, 4, 0, 0, 4, 4, 1], '/a.png': ['b', 4, 4, 0, 0, 2, 2, 1] });
+    expect([...parseArtBoxStore(raw, (_k, m) => m === 'b').keys()]).toEqual(['/a.png']);
   });
   it('카드 맞춤은 조각 모델 그림을 훑지 않고 전체 상자 (칸마다 바탕까지 채운 꽉 찬 네모)', () => {
     const ui = read('src/ui/bha/itemUi.ts');

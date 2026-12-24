@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { artBoxKey, footCenterOf, opaqueBoxOfPixels, parseArtBoxStore } from '../src/ui/bha/artBoxCore';
-import { ART_BOX_STORAGE_KEY, knownArtBox, knownFoot, precomputeArtBoxes, rememberArtBox, rememberFoot, resetArtBoxesForTest } from '../src/ui/bha/artBox';
+import { ART_BOX_STORAGE_KEY, knownArt, precomputeArtBoxes, rememberArt, resetArtBoxesForTest } from '../src/ui/bha/artBox';
 import { footCenterOf as footFromItemUi } from '../src/ui/bha/itemUi';
 import { BUILD_COMMIT } from '../src/version';
 import { uiSource } from './helpers/uiSource';
@@ -33,12 +33,12 @@ describe('순수 셈 (화면 스레드·Worker 공용)', () => {
     expect(artBoxKey('/game/art/char-a.png')).toBe('/game/art/char-a.png');
     expect(artBoxKey('art/char-a.png#x')).toBe('art/char-a.png');
   });
-  it('parseArtBoxStore: 빌드 표지가 다르면 통째로 버린다(같은 이름의 그림이 바뀌었을 수 있다) · 틀린 값은 거른다', () => {
-    const raw = JSON.stringify({ build: 'b1', o: { '/a.png': [1, 2, 3, 4], '/bad.png': [1, 2, 0, 4], '/bad2.png': 'x' }, f: { '/a.png': 5.5, '/n.png': null, '/bad.png': 'x' } });
-    expect(parseArtBoxStore(raw, 'b1')).toEqual({ build: 'b1', o: { '/a.png': [1, 2, 3, 4] }, f: { '/a.png': 5.5, '/n.png': null } });
-    expect(parseArtBoxStore(raw, 'b2')).toEqual({ build: 'b2', o: {}, f: {} });
-    expect(parseArtBoxStore('{깨짐', 'b1')).toEqual({ build: 'b1', o: {}, f: {} });
-    expect(parseArtBoxStore(null, 'b1')).toEqual({ build: 'b1', o: {}, f: {} });
+  it('parseArtBoxStore: 표지가 다르면 버린다(같은 이름의 그림이 바뀌었을 수 있다) · 틀린 값·그림 밖 상자는 거른다', () => {
+    const raw = JSON.stringify({ '/a.png': ['m1', 9, 9, 1, 2, 3, 4, 5.5], '/n.png': ['m1', 9, 9, 0, 0, 9, 9, null], '/old.png': ['m0', 9, 9, 1, 2, 3, 4, 5], '/bad.png': ['m1', 9, 9, 1, 2, 0, 4, 1], '/bad2.png': 'x', '/out.png': ['m1', 9, 9, 6, 0, 4, 4, 1] });
+    const ok = (_k: string, m: string) => m === 'm1';
+    expect([...parseArtBoxStore(raw, ok)]).toEqual([['/a.png', { mark: 'm1', w: 9, h: 9, box: { x: 1, y: 2, w: 3, h: 4 }, foot: 5.5 }], ['/n.png', { mark: 'm1', w: 9, h: 9, box: { x: 0, y: 0, w: 9, h: 9 }, foot: null }]]);
+    expect(parseArtBoxStore('{깨짐', ok).size).toBe(0);
+    expect(parseArtBoxStore(null, ok).size).toBe(0);
   });
 });
 
@@ -53,32 +53,31 @@ describe('기억·저장 artBox', () => {
   it('잰 값은 잠시 뒤 기기에 저장되고, 다시 켜면(기억을 비워도) 그 값을 바로 쓴다', () => {
     const st = fakeStorage();
     vi.stubGlobal('localStorage', st);
-    expect(knownArtBox('http://h/art/a.png')).toBeUndefined();
-    rememberArtBox('http://h/art/a.png', { x: 1, y: 2, w: 3, h: 4 });
-    rememberFoot('http://h/art/a.png', 7.5);
+    const m = { w: 10, h: 12, box: { x: 1, y: 2, w: 3, h: 4 }, foot: 7.5 };
+    expect(knownArt('http://h/art/a.png', 10, 12)).toBeUndefined();
+    rememberArt('http://h/art/a.png', m);
     expect(st.m.has(ART_BOX_STORAGE_KEY)).toBe(false);
     vi.advanceTimersByTime(2100);
-    expect(JSON.parse(st.m.get(ART_BOX_STORAGE_KEY)!)).toEqual({ build: BUILD_COMMIT, o: { '/art/a.png': [1, 2, 3, 4] }, f: { '/art/a.png': 7.5 } });
+    expect(JSON.parse(st.m.get(ART_BOX_STORAGE_KEY)!)).toEqual({ '/art/a.png': [`b:${BUILD_COMMIT}`, 10, 12, 1, 2, 3, 4, 7.5] });
     resetArtBoxesForTest(); // 앱을 다시 켬
-    expect(knownArtBox('/art/a.png')).toEqual({ x: 1, y: 2, w: 3, h: 4 });
-    expect(knownFoot('/art/a.png?x=1')).toBe(7.5);
+    expect(knownArt('/art/a.png?x=1', 10, 12)).toMatchObject(m);
   });
-  it("'보이는 픽셀 없음'(null)은 기억만 하고 저장하지 않는다 · 다른 빌드의 저장분은 쓰지 않는다", () => {
+  it("'보이는 픽셀 없음'(box null)은 기억만 하고 저장하지 않는다 · 다른 빌드의 저장분은 쓰지 않는다", () => {
     const st = fakeStorage();
     vi.stubGlobal('localStorage', st);
-    rememberArtBox('/art/blank.png', null);
-    expect(knownArtBox('/art/blank.png')).toBeNull();
+    rememberArt('/art/blank.png', { w: 9, h: 9, box: null, foot: null });
+    expect(knownArt('/art/blank.png', 9, 9)?.box).toBeNull();
     vi.advanceTimersByTime(2100);
     expect(st.m.has(ART_BOX_STORAGE_KEY)).toBe(false);
-    st.m.set(ART_BOX_STORAGE_KEY, JSON.stringify({ build: 'old-build', o: { '/art/b.png': [0, 0, 9, 9] }, f: {} }));
+    st.m.set(ART_BOX_STORAGE_KEY, JSON.stringify({ '/art/b.png': ['b:old', 9, 9, 0, 0, 9, 9, null] }));
     resetArtBoxesForTest();
-    expect(knownArtBox('/art/b.png')).toBeUndefined();
+    expect(knownArt('/art/b.png', 9, 9)).toBeUndefined();
   });
   it('저장소를 못 써도(없음·예외) 기억으로 동작한다 · Worker 가 없으면 미리 재기는 아무 일도 안 한다', () => {
-    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('막힘'); }, setItem: () => { throw new Error('가득'); } });
-    rememberArtBox('/art/c.png', { x: 0, y: 0, w: 1, h: 1 });
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('막힘'); }, setItem: () => { throw new Error('가득'); }, removeItem: () => { throw new Error('막힘'); } });
+    rememberArt('/art/c.png', { w: 1, h: 1, box: { x: 0, y: 0, w: 1, h: 1 }, foot: null });
     expect(() => vi.advanceTimersByTime(2100)).not.toThrow();
-    expect(knownArtBox('/art/c.png')).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+    expect(knownArt('/art/c.png', 1, 1)?.box).toEqual({ x: 0, y: 0, w: 1, h: 1 });
     expect(precomputeArtBoxes(['/art/d.png', null])).toBe(0);
   });
 });
@@ -86,17 +85,18 @@ describe('기억·저장 artBox', () => {
 describe('연결', () => {
   it('pixelFit 의 상자·발 중심 = 기억한 값 먼저, 없으면 옛 방식으로 재서 기억(발 중심도 같은 픽셀로)', () => {
     const s = read('src/ui/bha/itemUi.ts');
-    const body = s.slice(s.indexOf('function opaqueBox(img'), s.indexOf('export const ITEM_ART_HI'));
-    expect(body).toMatch(/const known = knownArtBox\(key\);[^\n]*\n\s+if \(known !== undefined\) return known;/);
-    expect(body).toContain('box = opaqueBoxOfPixels(d, nw, nh);');
-    expect(body).toContain('if (knownFoot(key) === undefined) rememberFoot(key, footCenterOf(d, nw, nh));');
-    expect(body).toMatch(/const known = knownFoot\(key\);\s+if \(known !== undefined\) return known;/);
+    const body = s.slice(s.indexOf('function measureArt(img'), s.indexOf('export const ITEM_ART_HI'));
+    expect(body).toMatch(/const known = knownArt\(key, w, h\);[^\n]*\n\s+if \(known\) return known;/);
+    expect(body).toContain('m.box = opaqueBoxOfPixels(d, w, h);');
+    expect(body).toContain('m.foot = footCenterOf(d, w, h);');
+    expect(body).toContain('return measureArt(img).box;');
+    expect(body).toContain('return measureArt(img).foot;');
   });
   it("Worker: 받아서 풀고 훑기까지 화면 밖 · '없음' 답은 믿지 않는다(빈 그림을 돌려주는 기기, C.847)", () => {
     const w = read('src/ui/bha/artBox.worker.ts');
-    expect(w).toContain("createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })");
-    expect(w).toContain('box: opaqueBoxOfPixels(d, w, h), foot: footCenterOf(d, w, h), ok: true');
-    expect(read('src/ui/bha/artBox.ts')).toContain('if (r.ok && r.box && knownArtBox(r.url) === undefined) {');
+    expect(w).toContain("createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })");
+    expect(w).toContain('box: opaqueBoxOfPixels(d, w, h), foot: footCenterOf(d, w, h)');
+    expect(read('src/ui/bha/artBox.ts')).toContain('const got = m?.box ? m : seen.get(k);');
   });
   it('방이 한가할 때: 도감·스킨 카드·캐릭터 스킨 미리보기 전부·기기 그림의 상자를 미리 잰다', () => {
     const app = uiSource('app');

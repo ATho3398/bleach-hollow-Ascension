@@ -345,6 +345,7 @@
    아이콘(그림 없는 물건)도 같은 칸 크기. 설명 줄은 상세 창에만(이름 · 배지 · 값만). 스킨 상자·장비 격자는 아래 따로 */
 .bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard):not(.bha-itemgrid--equip .bha-itemcard) > .bha-itemcard__art { position: relative; width: 100%; height: auto; min-height: calc(var(--bha-sp-10) * 2); flex: 1 1 auto; background: none; box-shadow: none; } /* 96 이상, 줄이 늘어난 카드(우라하라 큰 카드 등)는 남는 높이까지 */
 .bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard) > .bha-itemcard__detail { display: none; }
+.bha-itemcard__art:has(> img.is-pixelfit) { clip-path: inset(calc(var(--bha-px, 1px) * -1)); } /* C.981: 맞춤 셈이 틀려도 그림이 칸을 나와 이름·가격을 덮지 않게. 도트 1칸 여유 = 반올림으로 반 칸 걸친 정상 그림은 안 잘림 */
 .bha-itemcard__art > img.is-pixelfit { position: absolute; max-width: none; max-height: none; object-fit: fill; image-rendering: pixelated; }
 .bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard) > .bha-itemcard__art .bha-icon { width: calc(var(--bha-sp-10) + var(--bha-sp-6)); height: calc(var(--bha-sp-10) + var(--bha-sp-6)); }
 .bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard) > .bha-itemcard__art > .bha-itemart:not(img):not(.bha-itemart--swatch) { width: 100%; height: 100%; display: grid; place-items: center; background: none; box-shadow: none; }
