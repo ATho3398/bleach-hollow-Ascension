@@ -103,13 +103,15 @@ describe('236장 4·5: 팔기 · 런 로그', () => {
     expect(s.shared.gear.items.some((g) => g.uid === it.uid)).toBe(false);
     expect(s.runLog.sales[0]!.itemId).toBe(`gear:rare:${it.kind}`);
   });
-  it('확인 창: 합계 1,000 이상 · 특식 · 희귀 이상 장비', () => {
+  it('확인 창: 합계 1,001 이상(노말 장비 1개 = 1,000 은 바로, C.977) · 특식 · 희귀 이상 장비', () => {
     const e = (key: string, unit: number, group = 'food', grade?: string) => ({ key, unit, group, grade, name: '', count: 9, lock: null }) as never;
     expect(sellNeedsConfirm(e('food-basic', 125), 1)).toBe(false);
-    expect(sellNeedsConfirm(e('food-basic', 125), 8)).toBe(true);
+    expect(sellNeedsConfirm(e('food-basic', 125), 8)).toBe(false);
+    expect(sellNeedsConfirm(e('food-basic', 125), 9)).toBe(true);
     expect(sellNeedsConfirm(e('food-tonic', 50), 1)).toBe(true);
     expect(sellNeedsConfirm(e('gear:x', 200, 'equipment', 'rare'), 1)).toBe(true);
-    expect(sellNeedsConfirm(e('gear:x', 75, 'equipment', 'normal'), 1)).toBe(false);
+    expect(sellNeedsConfirm(e('gear:x', sellGold({ grade: 'normal' }), 'equipment', 'normal'), 1)).toBe(false);
+    expect(sellNeedsConfirm(e('gear:x', sellGold({ grade: 'normal' }), 'equipment', 'normal'), 2)).toBe(true);
   });
   it('판 뒤 알림 없음(233장) · 모든 상점·우라하라 탭 끝에 [팔기]', () => {
     const v = read('src/ui/shopView.ts');
