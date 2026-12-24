@@ -36,7 +36,7 @@ describe('C.678 연속 난이도 R·A', () => {
     const counts = [1, 2, 3, 4, 5, 6, 7, 8].map((c) => st.filter((s) => s.id.startsWith(`${c}-`)).length);
     expect(counts).toEqual([4, 7, 10, 7, 6, 5, 5, 12]);
     for (let i = 1; i < st.length; i++) expect(st[i]!.R).toBeGreaterThan(st[i - 1]!.R);
-    expect(stageBalance('8-12')).toMatchObject({ R: 404, A: 3.92, kind: 'boss' }); // C.971 다시 맞춤 (옛 R 600·A 47 = 승률 0%)
+    expect(stageBalance('8-12')).toMatchObject({ R: 404, A: 4.04, kind: 'boss' }); // C.979 다시 맞춤 (옛 R 600·A 47 = 승률 0%)
   });
   it('일반 < 어려움 (C.695 — 어려움 = 따로 표, C.960 다시 잼: 모든 스테이지에서 체력·공격 둘 다 일반보다 세다)', () => {
     for (const { id } of BALANCE.provisional.adventure.stages) {
@@ -45,7 +45,7 @@ describe('C.678 연속 난이도 R·A', () => {
       expect(n.attack).toBeLessThan(h.attack);
     }
     expect(stageRA('1-1', 'hard').R).toBeCloseTo(97.5, 0);
-    expect(stageRA('8-12', 'hard')).toMatchObject({ R: 520, A: 3.95 });
+    expect(stageRA('8-12', 'hard')).toMatchObject({ R: 520, A: 4.2 });
     const H = BALANCE.provisional.adventure.hardStages;
     expect(H.map((x) => x.id)).toEqual(BALANCE.provisional.adventure.stages.map((x) => x.id));
     for (let i = 1; i < H.length; i++) expect(H[i]!.R).toBeGreaterThan(H[i - 1]!.R);
