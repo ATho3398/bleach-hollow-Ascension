@@ -1,5 +1,6 @@
 // 바뀐 것 목록 (C.976 · C.978): 아직 게임에 없는 수치·배치·그림을 한 줄씩. 누르면 그 탭으로 가고, 줄마다 버릴 수 있다.
 import type { PatchEntry } from '../../config/patch/core';
+import { isTextPath } from '../../config/patch/uiTextCore';
 import { FACTIONS } from '../../data/factions';
 import { button, el } from '../../ui/bha/dom';
 import { layoutErrors } from '../../ui/bha/layoutFile';
@@ -35,15 +36,17 @@ export function drawChanges(changes: HTMLElement, ctx: ToolCtx, draw: () => void
   for (const d of diff) {
     if (seen.has(d.path)) continue;
     const at = whereIs(ctx, d.path);
-    for (const p of at?.field.paths ?? [d.path]) seen.add(p);
+    // 화면 글을 '모두 바꾸기'로 고친 것은 한 줄로
+    const paths = at?.item.screens ? diff.filter((x) => at.item.leaves.some((l) => l.path === x.path) && x.to?.v === d.to?.v && x.from?.v === d.from?.v).map((x) => x.path) : at?.field.paths ?? [d.path];
+    for (const p of paths) seen.add(p);
     const base = at?.field.leaf.base ?? d.to?.base ?? d.from?.base;
     const li = el('li', 'bha-pt-change');
-    const name = at ? `${at.item.name} — ${[at.field.head, at.field.name].filter(Boolean).join(' · ')}` : '게임에서 없어진 칸';
+    const name = at ? `${at.item.name} — ${at.item.screens ? `화면 글${paths.length > 1 ? ` ${paths.length}곳` : ''}` : [at.field.head, at.field.name].filter(Boolean).join(' · ')}` : isTextPath(d.path) ? `코드에서 없어진 글 '${say(d.to?.base ?? d.from?.base)}'` : '게임에서 없어진 칸';
     const a = button({ label: name, variant: 'ghost', size: 'small', onClick: () => at && ctx.go('values', at.item.id) });
     li.append(a, el('span', 'bha-pt-vals', `${say(d.from?.v ?? base)} → ${say(d.to?.v ?? base)}${d.to ? '' : ' (기본값)'}`));
     if (at) {
       // 게임에 지금 들어가 있는 값으로 (툴로 예전에 고친 값이면 그 값)
-      li.append(button({ label: '버리기', size: 'small', onClick: () => { if (d.from) draft.set(at.field.paths, d.from.v); else draft.revert(at.field.paths); draw(); } }));
+      li.append(button({ label: '버리기', size: 'small', onClick: () => { if (d.from) draft.set(paths, d.from.v); else draft.revert(paths); draw(); } }));
     } else li.append(button({ label: '줄 지우기', size: 'small', onClick: () => { draft.revert([d.path]); draw(); } }));
     list.append(li);
   }

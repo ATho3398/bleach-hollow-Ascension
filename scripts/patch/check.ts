@@ -5,7 +5,9 @@ import { PATCH_TREES } from '../../src/config/patch/runtime';
 import { FACTIONS } from '../../src/data/factions';
 import { LAYOUT_PATH, layoutErrors, parseLayout } from '../../src/ui/bha/layoutFile';
 import { collectLeaves, loadAllTrees } from '../../src/tools/values/leaves';
-import { checkDoc } from '../../src/tools/values/rules';
+import { checkDoc, setReserved } from '../../src/tools/values/rules';
+import { isTextPath } from '../../src/config/patch/uiTextCore';
+import { scanRepo } from './uiText/scan';
 
 let doc: PatchDoc;
 try {
@@ -16,6 +18,12 @@ try {
 }
 await loadAllTrees();
 const leaves = collectLeaves();
+// 화면 글 (C.979): 고친 글이 있을 때만 코드를 훑는다
+if (Object.keys(doc.values).some(isTextPath)) {
+  const s = scanRepo();
+  setReserved(s.reserved);
+  for (const u of s.units) leaves.push({ path: u.path, tree: `text/${u.file}`, segs: u.nth > 1 ? [u.base, String(u.nth)] : [u.base], key: 'text', base: u.base });
+}
 const byPath = new Map(leaves.map((l) => [l.path, l]));
 const moved = Object.entries(doc.values).filter(([p, e]) => byPath.has(p) && byPath.get(p)!.base !== e.base);
 for (const [id, tree] of PATCH_TREES) applyTo(id, tree, doc.values);

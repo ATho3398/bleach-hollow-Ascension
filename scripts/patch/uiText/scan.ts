@@ -1,4 +1,4 @@
-// 화면 글 찾기 (C.981, GDD 17-5): src 의 한글 글(문자열·섞인 글)을 전부 모으고, flow.ts 로 따라가 '화면에만 쓰이는 글'만 고칠 수 있게 고른다.
+// 화면 글 찾기 (C.979, GDD 17-5): src 의 한글 글(문자열·섞인 글)을 전부 모으고, flow.ts 로 따라가 '화면에만 쓰이는 글'만 고칠 수 있게 고른다.
 // 손으로 적은 목록은 없다 — 새 코드의 글도 저절로 들어온다. 결과는 node_modules/.cache 에 두고 소스가 그대로면 다시 안 센다.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ export interface Scan {
 }
 
 /** 사람이 볼 화면이 아닌 파일: 툴·테스트 패널·패치 엔진 자체 */
-const NOT_SCREEN = /^(tools\/|studio\/|config\/patch\/|config\/balance\/|cloudFake|version$|engine\/(testMode|weaponLook|practiceArena)$|ui\/(testMode|weaponLookDialog|app\/testArena)|ui\/bha\/(layout(Tool|File|Draft)|v2\/gallery|fxLab))/;
+const NOT_SCREEN = /^(tools\/|studio\/|config\/patch\/|config\/balance\/|cloudFake|version$|engine\/(testMode|weaponLook|practiceArena)$|ui\/(testMode|textPick|weaponLookDialog|app\/testArena)|ui\/bha\/(layout(Tool|File|Draft)|v2\/gallery|fxLab))/;
 /** 게임에 안 들어가는 화면 — 여기서 어떻게 쓰든 상관없다 */
 const NOT_GAME = /^(tools\/|studio\/|ui\/bha\/layoutTool)/;
 const SAVE_ROOTS = ['SaveData', 'SharedState', 'SaveMeta'];

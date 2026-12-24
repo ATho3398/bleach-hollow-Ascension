@@ -1,4 +1,4 @@
-// '화면 글' 분류 (C.981, GDD 17-5): 코드에 적힌 화면 글(버튼·안내·알림)을 물건 목록에 넣는다. 목록은 빌드가 코드에서 찾아 준다(scripts/patch/uiText).
+// '화면 글' 분류 (C.979, GDD 17-5): 코드에 적힌 화면 글(버튼·안내·알림)을 물건 목록에 넣는다. 목록은 빌드가 코드에서 찾아 준다(scripts/patch/uiText).
 // 똑같은 글은 한 물건 — 카드에서 '모두 바꾸기'와 '한 곳만'을 고른다.
 import { textPath } from '../../config/patch/uiTextCore';
 import type { Catalog, Item } from './catalog';

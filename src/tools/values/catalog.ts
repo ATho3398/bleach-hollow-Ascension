@@ -51,6 +51,8 @@ export interface Item {
   name: string;
   art: ArtRef;
   leaves: Leaf[];
+  /** 화면 글(uiTexts.ts): 이 글이 나오는 화면들 */
+  screens?: string[];
   /** 저절로 계산되는 결과 (auto.ts 가 id·종류로 만든다) */
   auto?: { kind: 'item' | 'gearGrade' | 'engrave' | 'legend' | 'form' | 'trait' | 'pool' | 'pet' | 'wanderer'; ref: string };
 }
@@ -253,6 +255,8 @@ function sizeOf(path: string): { size: number; pair: boolean } {
 
 /** 물건 카드의 칸들: 물건 이름 뒤쪽 경로로 이름을 짓고, 같은 이름·같은 글(또는 같은 가격)은 한 칸으로 합친다 */
 export function fieldsOf(it: Item): Field[] {
+  // 화면 글은 자리마다 한 칸 — 카드(uiCard.ts)가 '모두 바꾸기'로 묶는다
+  if (it.screens) return it.leaves.map((leaf) => ({ name: '글', head: '', leaf, paths: [leaf.path], advanced: false }));
   const ref = it.id.slice(it.id.indexOf(':') + 1).replace(/^(phys|u|p|fam)-/, '');
   const ids = new Set([ref, ref.replace(/^food-/, ''), it.auto?.ref ?? ref]);
   const out: Field[] = [];
@@ -294,6 +298,6 @@ export function fieldsOf(it: Item): Field[] {
 const fold = (s: string): string => s.replace(/\s+/g, '').toLowerCase();
 /** 검색: 이름 · 묶음 · 칸 이름 · 지금 글 */
 export function searchText(it: Item): string {
-  return fold([it.name, it.group, ...it.leaves.filter((l) => typeof l.base === 'string').map((l) => l.base as string)].join(' '));
+  return fold([it.name, it.group, ...(it.screens ?? []), ...it.leaves.filter((l) => typeof l.base === 'string').map((l) => l.base as string)].join(' '));
 }
 export const matches = (hay: string, q: string): boolean => q.trim().split(/\s+/).every((w) => hay.includes(fold(w)));

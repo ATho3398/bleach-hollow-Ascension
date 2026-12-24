@@ -8,6 +8,11 @@ export const TRY_DOC_KEY = 'bha-patch-try';
 /** 이 탭이 해보기인가 (sessionStorage) */
 export const TRY_TAB_KEY = 'bha-patch-try-tab';
 export const TRY_PARAM = 'patchtry';
+/** 해보기용 게임 화면 (C.979): 화면 글까지 편집본으로 보인다. 이 화면은 언제 어떻게 열어도 해보기다 */
+export const TRY_PAGE = 'try.html';
+/** '글 고치기'로 고친 글 — 툴이 받아 편집본에 넣고 지운다 */
+export const TRY_INBOX_KEY = 'bha-patch-inbox';
+const onTryPage = (): boolean => (location.pathname ?? '').endsWith(`/${TRY_PAGE}`);
 
 /** 해보기에 걸린 배치·그림 수 (띠 숫자) */
 export const tryExtra = { n: 0 };
@@ -19,6 +24,7 @@ export function patchTryOn(): boolean {
   on = false;
   try {
     if (typeof location === 'undefined' || typeof sessionStorage === 'undefined') return on;
+    if (onTryPage()) return (on = true);
     const p = new URLSearchParams(location.search).get(TRY_PARAM);
     if (p === '1') sessionStorage.setItem(TRY_TAB_KEY, '1');
     if (p === '0') sessionStorage.removeItem(TRY_TAB_KEY);
@@ -47,5 +53,6 @@ export function endPatchTry(): void {
   }
   const url = new URL(location.href);
   url.searchParams.delete(TRY_PARAM);
+  if (onTryPage()) url.pathname = url.pathname.slice(0, -TRY_PAGE.length);
   location.replace(url.toString());
 }

@@ -163,7 +163,7 @@
 
 ## 패치 툴 — `src/tools/` · `src/studio/` · `src/config/patch/` (GDD 17-5)
 
-사용자가 툴로 고친 값 = `src/config/patch/patch.json`(같은 항목이면 코드 기본값을 이긴다), 배치 = `src/config/patch/layout.json`(같은 자리면 종족 json 을 이긴다, 얹는 곳 `src/ui/bha/layoutBoot.ts`). 파일 안내·탭 더하는 법은 `docs/tools/patch-tool.md`.
+사용자가 툴로 고친 값 = `src/config/patch/patch.json`(같은 항목이면 코드 기본값을 이긴다), 배치 = `src/config/patch/layout.json`(같은 자리면 종족 json 을 이긴다, 얹는 곳 `src/ui/bha/layoutBoot.ts`). 파일 안내·탭 더하는 법은 `docs/tools/patch-tool.md`. 코드에 적힌 화면 글도 툴에서 고친다 — 찾는 곳 `scripts/patch/uiText/`, 화면 글을 바꿀 때는 `patch.json` 의 `text/<파일>#<옛 글>` 줄을 먼저 본다.
 
 ## 밸런스 수치 — `src/config/balance/` (입구 `src/config/balance.ts`)
 

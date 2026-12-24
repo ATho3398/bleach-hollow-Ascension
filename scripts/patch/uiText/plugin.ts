@@ -1,4 +1,4 @@
-// 화면 글을 패치에 태우는 빌드 플러그인 (C.981, GDD 17-5). 코드 파일은 손대지 않고, 빌드할 때 글이 적힌 자리만 바꾼다.
+// 화면 글을 패치에 태우는 빌드 플러그인 (C.979, GDD 17-5). 코드 파일은 손대지 않고, 빌드할 때 글이 적힌 자리만 바꾼다.
 //   bake  게임 빌드: patch.json 에 고친 글이 있는 자리만 새 글로 굽는다. 고친 글이 없으면 스캔도 변환도 없다 — 결과물이 지금과 글자 하나까지 같다
 //   live  해보기용 게임(try.html): 모든 글 자리를 bt(이름표, 자리표, 값) 으로 감싸 이 브라우저의 편집본을 읽는다 — '글 고치기'도 이것으로 원래 글을 찾는다
 //   list  툴: 고칠 수 있는 글 목록(virtual:bha-ui-texts)만
@@ -11,6 +11,7 @@ import { scanRepo, type Scan, type Unit } from './scan';
 export type Mode = 'bake' | 'live' | 'list' | 'mark';
 const LIST = 'virtual:bha-ui-texts';
 const RUNTIME = '/src/config/patch/uiText.ts';
+const PICK = '/src/ui/textPick.ts';
 
 const inTemplate = (s: string): string => s.replace(/[\\`]|\$\{/g, '\\$&').replace(/\r/g, '\\r');
 
@@ -73,9 +74,11 @@ export function uiTextPlugin(mode: Mode | null): Plugin {
     },
     transform(code, id) {
       if (!units || !mode || mode === 'list' || !id.startsWith(`${root}/src/`) || !id.endsWith('.ts')) return undefined;
-      const list = units.get(id.slice(root.length + 5, -3));
-      if (!list) return undefined;
-      const out = rewrite(code, list, mode, values);
+      const file = id.slice(root.length + 5, -3);
+      const list = units.get(file);
+      const pick = mode === 'live' && file === 'main' ? `\nimport '${PICK}';\n` : ''; // 해보기 게임에만 '글 고치기'
+      if (!list && !pick) return undefined;
+      const out = (list ? rewrite(code, list, mode, values) : code) + pick;
       return out === code ? undefined : { code: out, map: null };
     },
   };
