@@ -34,7 +34,7 @@ export const EVOLUTION = {
      *  앞 earlyLevels 단계는 earlyPerLevel(단계당 +5%, 10단계 +50% = 옛 속성 보너스만큼), 그 뒤는 attackPerLevel(+0.4%) — 100 = +86%. 노멀 강화는 기본 공격 블록에 (물공 블록 제외) */
     enhance: { max: 100, earlyLevels: 10, earlyPerLevel: 0.05, attackPerLevel: 0.004, guardHealPerLevel: 0.0005, guardHealMax: 0.3,
       /** C.184 (GDD 111장 3): 노멀 skill 특성(노멀 조·탄·교)은 기본 블록이 그 역할이라 칸에 들지 않는다 — 노멀 강화 1↑이면 빈 본체 칸마다 기본 공격 블록 위력 +이 값(옛 '빈 칸에 노멀 블록'을 대신) */
-      basicPerEmptySlot: 0.25 },
+      basicPerEmptySlot: 0.1 }, // C.978: 0.25 → 0.1 (노멀 블록이 칸 몫만큼 자주 나와, 옛 값이면 아무것도 안 끼운 속성 진화체가 채운 몸보다 셌다 — scripts/block-mix.ts)
   },
   risk: {
     /** 한계값: 이상이 되면 돌파 (GDD 4-1) */
