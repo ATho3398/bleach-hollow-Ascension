@@ -1,6 +1,6 @@
 // 다른 콘텐츠 난이도 측정·맞춤 (GDD 6-16·6-18·11-2, C.960): scripts/lib/contentChain.ts 의 칸들을 이어 깨기 봇 몸(scripts/story-sweep.ts bodies)으로.
 // 실행: npx vite-node scripts/content-sweep.ts -- --dir=<폴더> [--only=tower,daily,boss,raid,rank,endless --k=2]        승률 표
-//       npx vite-node scripts/content-sweep.ts -- --dir=<폴더> --fit [--only=tower,daily,boss,raid,rank --k=1]          칸마다 배율을 이분 탐색해 목표 승률에 맞춘 값
+//       npx vite-node scripts/content-sweep.ts -- --dir=<폴더> --fit [--only=tower,daily,boss,raid,rank --cells=tower:30,daily:6 --keep-hp --k=1]          칸마다 배율을 이분 탐색해 목표 승률에 맞춘 값
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,7 +57,7 @@ if (!arg('shard')) {
   const seedOf = (c: ContentCell, p: number, k: number): number => 300000 + p * 1009 + k * 7919 + c.order * 31;
   if (FIT) { // 칸을 워커에 나눠 이분 탐색
     const players = files.map(load);
-    const cells = contentCells().filter((c) => want(c.group) && knobs(c));
+    const cells = contentCells().filter((c) => want(c.group) && (!arg('cells') || arg('cells').split(',').includes(`${c.group}:${c.id}`)) && knobs(c));
     for (const c of cells.filter((_, i) => i % WORKERS === me)) {
       const k = knobs(c)!, t = targetOf(c), bodies = players.map((d) => ({ p: d.player, s: c.body(d) })), n = bodies.length * K;
       const run = (every = 1): { w: number; secs: number } => { let w = 0, s = 0, g = 0; bodies.forEach((b, bi) => { if (bi % every) return; for (let i = 0; i < K; i++) { const r = c.play(b.s, seedOf(c, b.p, i)); g++; s += r.secs; if (r.win) w++; } }); return { w: w / g, secs: s / g }; };
@@ -85,7 +85,7 @@ if (!arg('shard')) {
   } else for (const f of files.filter((_, i) => i % WORKERS === me)) {
     const d = load(f);
     for (const c of contentCells()) {
-      if (!want(c.group)) continue;
+      if (!want(c.group) || (arg('cells') && !arg('cells').split(',').includes(`${c.group}:${c.id}`))) continue;
       const s = c.body(d);
       let w = 0;
       for (let k = 0; k < K; k++) if (c.play(s, seedOf(c, d.player, k)).win) w++;

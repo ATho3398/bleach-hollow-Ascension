@@ -180,7 +180,7 @@ describe('향전의 발톱 · 견성겸 (고유 블록)', () => {
     applyEvolutionToParams(p, e, 'hollow');
     return p;
   };
-  it('발톱: 치명이 터지면 고유 블록 1개, 2초에 1번 — 치명이 늘 터져도 무한히 돌지 않는다', () => {
+  it('발톱: 치명이 터지면 고유 블록 1개, 4초에 1번 — 치명이 늘 터져도 무한히 돌지 않는다', () => {
     expect(form).toBeTruthy();
     const run = (crit: number) => {
       const s = createCombat(3, { enemy: foe(), params: { ...body(), ...STILL, trayCapacity: 9, critChance: crit, critChanceMax: 1, blockCritChance: crit, blockCritChanceMax: 1, unique: uq(fxOf('lg-sonido-claws')) } });
@@ -190,8 +190,8 @@ describe('향전의 발톱 · 견성겸 (고유 블록)', () => {
     };
     expect(run(0)).toBe(0);
     const n = run(1);
-    expect(n).toBeGreaterThan(3);
-    expect(n).toBeLessThanOrEqual(11);
+    expect(n).toBeGreaterThanOrEqual(3);
+    expect(n).toBeLessThanOrEqual(6);
   });
   it('발톱: 바가 가득이면 안 생기고, 고유 블록이 없는 몸이면 쉰다', () => {
     const s = createCombat(3, { enemy: foe(), params: { ...STILL, trayCapacity: 9, critChance: 1, critChanceMax: 1, unique: uq(fxOf('lg-sonido-claws')) } });

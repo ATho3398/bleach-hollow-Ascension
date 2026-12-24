@@ -184,7 +184,7 @@ describe('끝없는 흐름 — 끝없이 돌지 않는다', () => {
       expect(presses).toBeLessThan(2000);
     }
   });
-  it('실제 전설(향전의 발톱 · 견성겸 · 은백풍화사)과 겹쳐도 멈춘다: 블록은 발톱의 2초 1번 몫 안에서만 생긴다', () => {
+  it('실제 전설(향전의 발톱 · 견성겸 · 은백풍화사)과 겹쳐도 멈춘다: 블록은 발톱의 4초 1번 몫 안에서만 생긴다', () => {
     const fx = ['lg-sonido-claws', 'lg-kenseikan', 'lg-ginpaku'].flatMap((id) => [...getGearLegend(id)!.unique]);
     const s = ownBody(['endless'], { critChance: 1, critChanceMax: 1, blockCritChance: 1, blockCritChanceMax: 1, unique: compileUnique(fx, { factionId: 'hollow', risk: 0 }) });
     expect(hasOwnBlock(s.params)).toBe(true);
@@ -197,7 +197,7 @@ describe('끝없는 흐름 — 끝없이 돌지 않는다', () => {
     }
     const claws = s.ufx!.procs.spawn;
     expect(claws).toBeGreaterThan(5);
-    expect(claws).toBeLessThanOrEqual(seconds / 2 + 1);
+    expect(claws).toBeLessThanOrEqual(seconds / 4 + 1);
     expect(s.detach!.procs.flow).toBeGreaterThan(0);
     expect(s.detach!.procs.flow).toBeLessThanOrEqual(Math.floor((6 + claws) / every));
     expect(used).toBeLessThanOrEqual(6 + claws + s.detach!.procs.flow);

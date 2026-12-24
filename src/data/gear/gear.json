@@ -48,7 +48,7 @@
     { "id": "lg-hair-bells", "name": "머리 방울", "kind": "accessory", "base": "atk", "materials": ["mat-metal-soft", "mat-gold-shard", "mat-lubricant"], "unique": [{"kind": "stat", "stat": "atk", "pct": 10}, {"kind": "lowHp", "pct": 30}], "factions": [] },
     { "id": "lg-soul-king-body", "name": "영왕의 신체", "kind": "accessory", "base": "allStat", "materials": ["mat-obsidian", "mat-amber", "mat-gem-shiny"], "unique": [{"kind": "statAll", "pct": 5}], "factions": [] },
     { "id": "lg-chinei-yaku", "name": "침영약", "kind": "accessory", "base": "hp", "materials": ["mat-amber", "mat-glue", "mat-dye"], "unique": [{"kind": "raceDealt", "race": "quincy", "pct": 40}, {"kind": "voidMult", "mult": 2}], "factions": [] },
-    { "id": "lg-sonido-claws", "name": "향전의 발톱", "kind": "accessory", "base": "atk", "materials": ["mat-hollow-fang", "mat-mask-shard", "mat-metal-supple"], "unique": [{"kind": "attackSpeed", "pct": 20}, {"kind": "critSpawn", "seconds": 2}], "factions": [] },
+    { "id": "lg-sonido-claws", "name": "향전의 발톱", "kind": "accessory", "base": "atk", "materials": ["mat-hollow-fang", "mat-mask-shard", "mat-metal-supple"], "unique": [{"kind": "attackSpeed", "pct": 20}, {"kind": "critSpawn", "seconds": 4}], "factions": [] },
     { "id": "lg-super-armband", "name": "슈퍼 부대장 완장", "kind": "accessory", "base": "atk", "materials": ["mat-cloth-scrap", "mat-gold-shard", "mat-thread-tough"], "unique": [{"kind": "stat", "stat": "atk", "pct": 25}], "factions": [] }
   ],
   "removedLegends": ["lg-hirenkyaku-boots"],

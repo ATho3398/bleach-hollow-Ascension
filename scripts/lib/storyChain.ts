@@ -11,7 +11,6 @@ import { playCombatHuman, type CombatState } from '../../src/engine/combat';
 import type { StageDiff } from '../../src/engine/difficulty';
 import { DIFF_BIT } from '../../src/engine/adventure';
 import { equipGear, grantGear, rollGear, type GearCarry } from '../../src/engine/gear';
-import { botEquipPlan } from './botEquip';
 import { GEAR_LEGENDS } from '../../src/data/gear';
 import { createExpedition, playExpedition, type ExpeditionState } from '../../src/engine/expedition';
 import { createRng, nextFloat } from '../../src/engine/rng';
@@ -23,6 +22,7 @@ import { equipDetach, getDetachTrait, ownedTraits, syncDetachPlus, unequipDetach
 import { newSaveData, nextRunId, recordExpedition, statBonusOf, type SaveData } from '../../src/game';
 import { checkUnlocks, gearUnlocked, tilesUnlocked, weaponUnlocked } from '../../src/game/unlocks';
 import { hogyokuDamageOfSave } from '../../src/game/hogyoku';
+import { autoEquipPlan } from '../../src/autoEquip';
 import { combatPowerOfSave } from '../../src/home';
 import { buyShopItem } from '../../src/shop';
 import { enhanceWeapon, loadoutCarry } from '../../src/weapon';
@@ -62,11 +62,14 @@ export const PROGRESS = {
 };
 export const cleared = (e: ExpeditionState): boolean => e.endReason === 'map-clear';
 
-/** 돌아온 뒤 손질: 더 센 장비 끼기(botEquip — 게임 [자동 착용]보다 약하다) · 무기 세 부위 고르게 강화 · 골드가 되면 특성 뽑기(높은 티어부터 빈 칸에) */
+/** 봇마다 마지막으로 [자동 착용]을 누른 가방 (새 장비가 없고 몸도 그대로면 다시 안 누른다 — 점검 시간 절약) */
+const lastBag = new WeakMap<SaveData, string>();
+/** 돌아온 뒤 손질: 게임 [자동 착용](src/autoEquip.ts) 그대로 · 무기 세 부위 고르게 강화 · 골드가 되면 특성 뽑기(높은 티어부터 빈 칸에) */
 function tidy(s: SaveData, seed: number, chapter: number): void {
   const rng = createRng(seed >>> 0);
   const rand = () => nextFloat(rng);
-  if (gearUnlocked(s)) for (const [slot, uid] of botEquipPlan(s.shared.gear)) equipGear(s.shared.gear, uid, slot);
+  const g = s.shared.gear, bag = `${g.items.length}:${g.items.at(-1)?.uid}:${s.evolution.formId}`;
+  if (gearUnlocked(s) && lastBag.get(s) !== bag) { for (const [slot, uid] of autoEquipPlan(s)) equipGear(g, uid, slot); lastBag.set(s, bag); }
   if (weaponUnlocked(s)) {
     for (let g = 0; g < 300; g++) {
       const part = (['blade', 'handle', 'guard'] as const).reduce((m, p) => (s.weapon.parts[p] < s.weapon.parts[m] ? p : m));

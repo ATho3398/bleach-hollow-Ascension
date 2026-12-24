@@ -102,8 +102,8 @@ export const EVOLUTION = {
     health: { hp: 0.45, def: 0.17, spr: 0.38 },
     speed: { aspd: 0.33, bspd: 0.67 },
     /** 고유 효과(전설·칭호)를 늘 도는 몫으로 어림 (GDD 8-1, provisional): 종족 효과 = 그 종족을 만나는 몫(스토리 2~8챕터는 호로뿐), 나머지 = 봇이 실제로 얻은 이득.
-     *  riskLow = 지금 리스크와 상관없는 정해진 몫 · voidMult 는 빼는 몫(폭주 블록 2배 = 봇 승률 −4%p) */
-    unique: { raceShare: { hollow: 0.8, shinigami: 0.07, quincy: 0.07, human: 0.06 } as Record<string, number>, lowHp: 0.29, hurt: 0.42, chainNext: 0.02, evadeNext: 0.05, repeat: 0.54, ownShare: 0.3, critSpawn: 0.04, matchup: 0.04, releaseSecond: 0.0035, voidMult: 0.13, heavy: 0.11, survive: 0.06, riskLow: 0.67 },
+     *  riskLow = 지금 리스크와 상관없는 정해진 몫 · voidMult 는 빼는 몫(폭주 블록 2배 = 봇 승률 −4%p) · critSpawn = 4초 간격 기준(C.971, 2초일 때 0.04) */
+    unique: { raceShare: { hollow: 0.8, shinigami: 0.07, quincy: 0.07, human: 0.06 } as Record<string, number>, lowHp: 0.29, hurt: 0.42, chainNext: 0.02, evadeNext: 0.05, repeat: 0.54, ownShare: 0.3, critSpawn: 0.03, matchup: 0.04, releaseSecond: 0.0035, voidMult: 0.13, heavy: 0.11, survive: 0.06, riskLow: 0.67 },
     /** 권장 전투력 비교 색 (GDD 14절): 내 전투력 ÷ 권장 ≥ 1 초록 · ≥ warnAt 노랑 · 그 아래 빨강 */
     warnAt: 0.8,
     /** 전투력이 바뀌면 +/− 숫자가 떠 있는 시간(ms) */
