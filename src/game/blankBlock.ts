@@ -9,9 +9,9 @@ type BattleOf = ExpeditionState['battles'][number];
 
 /** 얻는 조건 판정 목록 — 데이터 condition.kind 로 고른다 */
 const CONDITIONS: Record<string, (exp: ExpeditionState) => boolean> = {
-  // 스토리 모험 챕터 마지막(보스) 스테이지의 보스전을 블록 사용 0번으로 이김 (막기·회복·해방은 블록이 아니다)
+  // 데이터 condition.stage 의 챕터 보스전을 블록 사용 0번으로 이김 — 앞 전투의 블록은 안 센다 (막기·회복·해방은 블록이 아니다)
   chapterBossNoBlocks: (exp) => {
-    if (exp.tutorial || !exp.stage || stageModeOf(exp) !== 'stage' || getStage(exp.stage.id)?.kind !== 'boss') return false;
+    if (exp.tutorial || !exp.stage || stageModeOf(exp) !== 'stage' || exp.stage.id !== raw.condition.stage || getStage(exp.stage.id)?.kind !== 'boss') return false;
     const foe = stageBossFoeOf(exp);
     const isBoss = (b: BattleOf): boolean => b.enemyClass === 'boss' || (foe !== null && b.enemyId === foe);
     return exp.battles.some((b) => b.won && isBoss(b) && blocksUsedIn(b) === 0);

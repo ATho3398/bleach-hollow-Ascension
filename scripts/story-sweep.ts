@@ -71,7 +71,7 @@ if (!shard) {
         const b = bodyFor(d, st.id, diff);
         const row: Row = { stage: b.stage, player: b.player, faction: b.factionId, cat: b.category, power: b.power, wins: 0, games: 0, fights: 0, secs: 0, nSecs: 0, nN: 0, eSecs: 0, eN: 0, died: {} };
         for (let k = 0; k < K; k++) {
-          const e = runStage(b.save, b.stage, SEED + b.player * 1009 + k * 7919, diff, aid);
+          const e = runStage(b.save, b.stage, SEED + STAGES.indexOf(st) * 100003 + b.player * 1009 + k * 7919, diff, aid);
           row.games++;
           if (cleared(e)) row.wins++;
           else { const x = e.battles[e.battles.length - 1]; const w = `${x?.enemyClass ?? '?'}`; row.died[w] = (row.died[w] ?? 0) + 1; }

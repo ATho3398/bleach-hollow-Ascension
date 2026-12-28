@@ -29,8 +29,8 @@ describe('메인 블록 등장 확률 = 몫만 옮긴다', () => {
     const p = body(n), q = { ...p, mainBlockShareBonus: 0.07 };
     expect(spawnTableOf(q).seconds).toBeCloseTo(spawnTableOf(p).seconds, 9);
     expect(baseSpawnSecondsOf(q)).toBeCloseTo(baseSpawnSecondsOf(p), 9);
-    expect(main(p)).toBeCloseTo(1 / 4, 9);
-    expect(main(q)).toBeCloseTo(1 / 4 + 0.07, 9);
+    expect(main(p)).toBeCloseTo(BP.mainShare, 9);
+    expect(main(q)).toBeCloseTo(BP.mainShare + 0.07, 9);
     const rest = (x: CombatParams) => spawnTableOf(x).entries.filter((e) => e.kind === 'skill' && !e.source!.main).map((e) => e.chance);
     const k = rest(q)[0]! / rest(p)[0]!;
     expect(k).toBeLessThan(1);
@@ -76,7 +76,7 @@ describe('견성겸: 고유 블록이 아닌 블록 −35%', () => {
     expect(own(p)).toBeGreaterThan(0);
     expect(other(q)).toBeCloseTo(other(p) * 0.65, 9);
     expect(own(q) - own(p)).toBeCloseTo(other(p) * 0.35, 9);
-    expect(main({ ...q, mainBlockShareBonus: 0.5 })).toBeCloseTo(BP.mainShareMax, 9); // 겹쳐도 상한
+    expect(main({ ...q, mainBlockShareBonus: 0.6 })).toBeCloseTo(BP.mainShareMax, 9); // 겹쳐도 상한
     expect(rage(q)).toBeCloseTo(rage(p), 9);
     expect(spawnTableOf(q).seconds).toBeCloseTo(spawnTableOf(p).seconds, 9);
   });

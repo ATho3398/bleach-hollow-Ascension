@@ -20,9 +20,9 @@ describe('메인 블록 몫 보정', () => {
     syncFormMain(b, 't4:fire:physical', 'hollow');
     const p = { ...defaultCombatParams(), ...buildCombatParams(b, 'hollow') };
     const share = (bonus: number) => mainShareOf(spawnTableOf({ ...p, mainBlockShareBonus: bonus }).entries);
-    expect(share(0)).toBeCloseTo(1 / 4); // 메인 + 흐린 노멀 3
-    expect(share(0.1)).toBeCloseTo(1 / 4 + 0.1);
-    expect(share(0.5)).toBeCloseTo(BP.mainShareMax);
+    expect(share(0)).toBeCloseTo(BP.mainShare); // 메인 + 흐린 노멀 3
+    expect(share(0.1)).toBeCloseTo(BP.mainShare + 0.1);
+    expect(share(0.7)).toBeCloseTo(BP.mainShareMax);
     const none = { ...defaultCombatParams(), ...buildCombatParams(newBuild(), 'hollow') };
     expect(spawnTableOf({ ...none, mainBlockShareBonus: 0.5 })).toEqual(spawnTableOf(none));
   });

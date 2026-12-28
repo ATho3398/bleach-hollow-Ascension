@@ -242,14 +242,14 @@ describe('계열 체인 판정 (GDD 17-3 → 66장 C.118: 완전히 같은 블�
     }
   });
 
-  it('같은 계열 블록이 여럿이면 그 블록들의 몫과 총 속도가 줄어든다 (familySpawnSlowdown)', () => {
+  it('같은 계열 서브 블록이 여럿이면 그 블록들의 몫만 준다 — 총 속도 그대로 (familySpawnSlowdown, GDD 7-6)', () => {
     const share = (p: CombatParams, id: string) => spawnTableOf(p).entries.filter((e) => e.source?.id === id).reduce((a, e) => a + e.chance, 0);
     const same = mk(build('t-thunder-c', 't-water-c')).params;
     const mixed = mk(build('t-thunder-c', 't-water-a')).params;
     expect(share(same, 't-thunder-c')).toBeCloseTo(share(same, 't-water-c'));
     expect(share(same, 't-thunder-c')).toBeLessThan(share(mixed, 't-thunder-c'));
     expect(share(same, 't-thunder-c') * (1 + CX.familySpawnSlowdown)).toBeCloseTo(share(same, 'basic-skill')); // 남은 노멀 자리 하나와 비교
-    expect(spawnTableOf(same).seconds).toBeGreaterThan(spawnTableOf(mixed).seconds);
+    expect(spawnTableOf(same).seconds).toBeCloseTo(spawnTableOf(mixed).seconds);
   });
 });
 

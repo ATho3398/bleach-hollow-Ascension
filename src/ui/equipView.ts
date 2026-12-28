@@ -226,7 +226,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   const lines = [
     `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
-    ...((gearStatsOf(it).block ?? 0) > 0 && mainShareNote(save) ? [mainShareNote(save)!] : []),
+    ...((gearStatsOf(it).block ?? 0) > 0 ? [mainShareNote(save)] : []),
     `능력치: ${gearStatText(it, faction, undefined, currentStats(save.evolution, save.factionId, statBonusOf(save).total))}`,
     ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`]),
   ];

@@ -28,7 +28,7 @@ const FAM = [...new Set(TRAITS.map((t) => t.family).filter((f): f is string => !
 const blockOf = (el: string, fam: string): string => TRAITS.find((t) => t.kind === 'skill' && !t.boss && t.role === 'attack' && t.element === el && t.family === fam)!.id;
 
 /** 칸 구성: 메인 계열 m · 메인 속성 el → 끼울 블록 (같은 블록은 한 칸에만). '종류 최소' = 노멀 자리 하나를 빈 블록으로 막고 나머지를 비움 + 메인 블록 확률 +BONUS */
-function mixes(el: string, m: string): Record<string, { ids: string[]; blank?: boolean; bonus?: number }> {
+function mixes(el: string, m: string): Record<string, { ids: string[]; blank?: boolean; bonus?: number; main?: number }> {
   const others = FAM.filter((f) => f !== m), rest = ELS.filter((e) => e !== el), own = el === 'normal' ? 'fire' : el;
   // 채우는 순서 = 자기 속성 다른 계열 둘 → 다른 속성 메인 계열 (노멀 진화체는 착용 불가 자리가 있어 2칸이 끝)
   const three = [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, m)];
@@ -40,6 +40,7 @@ function mixes(el: string, m: string): Record<string, { ids: string[]; blank?: b
     '빈 블록': { ids: [], blank: true },
     '빈 블록 + 메인 확률': { ids: [], blank: true, bonus: BONUS },
     '3칸 + 메인 확률': { ids: three, bonus: BONUS },
+    ...Object.fromEntries([40, 50, 60, 75, 80, 100].map((n) => [`메인 ${n}%`, { ids: [], blank: n >= 60, main: n / 100 }])), // 서브는 노멀 그대로, 60% 부터 빈 블록 + 옵션으로 맞춤
   };
 }
 
@@ -50,10 +51,10 @@ if (!arg('shard')) {
     c.stdout.on('data', (d: Buffer) => { o += d.toString(); });
     c.on('close', (code) => (code === 0 ? ok(o) : no(new Error(`워커 ${i} 실패 ${code}`))));
   })));
-  const rows = outs.flatMap((o) => o.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as { form: string; mix: string; win: number; n: number; secs: number; fights: number; main: number }));
+  const rows = outs.flatMap((o) => o.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as { form: string; mix: string; win: number; n: number; secs: number; fights: number; uses: number; chain3: number; main: number }));
   for (const form of FORMS) for (const mix of new Set(rows.map((r) => r.mix))) {
     const r = rows.filter((x) => x.form === form && x.mix === mix), s = (f: (x: (typeof r)[0]) => number) => r.reduce((a, x) => a + f(x), 0);
-    console.log(`${form.padEnd(20)} ${mix.padEnd(16)} 승률 ${((s((x) => x.win) / s((x) => x.n)) * 100).toFixed(0).padStart(3)}% (${s((x) => x.n)}판) · 전투 ${(s((x) => x.secs) / s((x) => x.fights)).toFixed(1)}초 · 메인 ${((s((x) => x.main) / r.length) * 100).toFixed(1)}%`);
+    console.log(`${form.padEnd(20)} ${mix.padEnd(16)} 승률 ${((s((x) => x.win) / s((x) => x.n)) * 100).toFixed(0).padStart(3)}% (${s((x) => x.n)}판) · 전투 ${(s((x) => x.secs) / s((x) => x.fights)).toFixed(1)}초 · 3체인 ${((s((x) => x.chain3) / Math.max(1, s((x) => x.uses))) * 100).toFixed(0)}% · 메인 ${((s((x) => x.main) / r.length) * 100).toFixed(1)}%`);
   }
 } else {
   const me = Number(arg('shard'));
@@ -67,7 +68,7 @@ if (!arg('shard')) {
       const top = Math.max(0, ...Object.values(enhance));
       const el = form.split(':')[1]!, main = s.build.main;
       if (!main) throw new Error(`메인 없음 ${form}`);
-      for (const [mix, { ids, blank, bonus }] of Object.entries(mixes(el, getTrait(main).family!)).filter(([k]) => !arg('mixes') || arg('mixes').split(',').includes(k))) {
+      for (const [mix, { ids, blank, bonus, main: want }] of Object.entries(mixes(el, getTrait(main).family!)).filter(([k]) => !arg('mixes') || arg('mixes').split(',').includes(k))) {
         const t = structuredClone(s);
         t.build = newBuild();
         for (const e of [...ELS, 'normal']) (t.build.enhance ??= {})[e] = Math.round(top / 2); // 속성 강화 차이를 없애 구성만 비교
@@ -75,11 +76,14 @@ if (!arg('shard')) {
         for (const id of ids) gainTrait(t.build, id);
         if (blank) setBlank(t.build, t.build.slots.findIndex((_, i) => slotKind(t.build, i) === 'basic'));
         const gear = { ...emptyCarry(), ...structuredClone(loadoutCarry(t) ?? {}) };
+        const shareNow = (): number => mainShareOf(spawnTableOf(withCarry(bodyParamsOf(t), gear)).entries);
         gear.blockShare = (gear.blockShare ?? 0) + (bonus ?? 0);
-        const row = { form, mix, win: 0, n: 0, secs: 0, fights: 0, main: mainShareOf(spawnTableOf(withCarry(bodyParamsOf(t), gear)).entries) };
+        if (want !== undefined) { gear.blockShare = 0; const base = shareNow(); if (base > want + 0.001) continue; gear.blockShare = want - base; }
+        const row = { form, mix, win: 0, n: 0, secs: 0, fights: 0, uses: 0, chain3: 0, main: shareNow() };
         for (const st of STAGES) for (let k = 0; k < K; k++) {
           const e = runStage(t, st, 900000 + d.player * 1009 + k * 7919, diff, {}, false, gear);
           row.n++; if (cleared(e)) row.win++;
+          for (const b of e.battles) { row.uses += b.blocksByChain.reduce((a, n) => a + n, 0); row.chain3 += b.blocksByChain[2] ?? 0; }
           for (const b of e.battles) if (b.won) { row.secs += b.durationSeconds ?? 0; row.fights++; }
         }
         console.log(JSON.stringify(row));

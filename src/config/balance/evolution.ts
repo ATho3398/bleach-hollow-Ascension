@@ -106,7 +106,7 @@ export const EVOLUTION = {
     speed: { aspd: 0.33, bspd: 0.67 },
     /** 고유 효과(전설·칭호)를 늘 도는 몫으로 어림 (GDD 8-1, provisional): 종족 효과 = 그 종족을 만나는 몫(스토리 2~8챕터는 호로뿐), 나머지 = 봇이 실제로 얻은 이득.
      *  riskLow = 지금 리스크와 상관없는 정해진 몫 · voidMult 는 빼는 몫(폭주 블록 2배 = 봇 승률 −4%p) · critSpawn = 4초 간격 기준(C.971, 2초일 때 0.04) */
-    unique: { raceShare: { hollow: 0.8, shinigami: 0.07, quincy: 0.07, human: 0.06 } as Record<string, number>, lowHp: 0.29, hurt: 0.42, chainNext: 0.02, evadeNext: 0.05, repeat: 0.54, ownShare: 0.3, critSpawn: 0.03, matchup: 0.04, releaseSecond: 0.0035, voidMult: 0.13, heavy: 0.11, survive: 0.06, riskLow: 0.67 },
+    unique: { raceShare: { hollow: 0.8, shinigami: 0.07, quincy: 0.07, human: 0.06 } as Record<string, number>, lowHp: 0.29, hurt: 0.42, chainNext: 0.02, evadeNext: 0.05, repeat: 0.54, critSpawn: 0.03, matchup: 0.04, releaseSecond: 0.0035, voidMult: 0.13, heavy: 0.11, survive: 0.06, riskLow: 0.67 },
     /** 권장 전투력 비교 색 (GDD 14절): 내 전투력 ÷ 권장 ≥ 1 초록 · ≥ warnAt 노랑 · 그 아래 빨강 */
     warnAt: 0.8,
     /** 전투력이 바뀌면 +/− 숫자가 떠 있는 시간(ms) */
@@ -232,7 +232,7 @@ export const EVOLUTION = {
       normal: { blockPower: 0.06 },
       water: { critChance: 0.1 }, // C.603 (GDD 7절 v6.295 줄 세우기로 깎인 물·불·뇌 몰아치기 몫을 되돌림 — 흙 C.590 보스 시간당 클리어 ±10%): 0.08 → 0.1
       fire: { ignoreDefense: 0.1 }, // C.603: 0.08 → 0.1 (물·뇌와 같이) // C.97 (GDD 45장 3번): 화상 → '작열' 방어·정신력 8% 무시 (블록·평타)
-      earth: { thornsReturn: 1.9, thornsThreshold: 0.035, thornsThresholdTier3: 0.01, thornsReturnTier3: 1.25 }, // C.705: thornsReturnTier3 2.08 → 1.8 (체인3 적 행동 지연 삭제 뒤 3단계 강적 흙 시간당 클리어 +14.5% → +10.2%, 가드 ±11%) · // C.636 PRD(GDD 7-4 v6.360) 뒤 3단계 일반 시간당 클리어 −9.8% → −10.7% — 3단계만 되갚기 1.9 → 2.08·문턱 0.015 → 0.01 (2.1 이면 강적 +10.1%) · // C.615 3단계 문턱 0.035 → 0.015 (3단계 일반 시간당 클리어 −10.2% → 범위 안 — 짧은 일반 판 끝에 남아 버려지던 몫. 4단계는 0.035 그대로) · 되갚기: C.603(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.9 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
+      earth: { thornsReturn: 1.9, thornsThreshold: 0.035, thornsThresholdTier3: 0.01, thornsReturnTier3: 1.12 }, // C.983: 1.25 → 1.12 (★3 강적 체력 1.15 뒤 흙 시간당 클리어 +11.9%) // C.705: thornsReturnTier3 2.08 → 1.8 (체인3 적 행동 지연 삭제 뒤 3단계 강적 흙 시간당 클리어 +14.5% → +10.2%, 가드 ±11%) · // C.636 PRD(GDD 7-4 v6.360) 뒤 3단계 일반 시간당 클리어 −9.8% → −10.7% — 3단계만 되갚기 1.9 → 2.08·문턱 0.015 → 0.01 (2.1 이면 강적 +10.1%) · // C.615 3단계 문턱 0.035 → 0.015 (3단계 일반 시간당 클리어 −10.2% → 범위 안 — 짧은 일반 판 끝에 남아 버려지던 몫. 4단계는 0.035 그대로) · 되갚기: C.603(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.9 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
       thunder: { doubleHitChance: 0.06, doubleHitBasicPct: 0.08 }, // 코딩381 (GDD 8-6 사용자 12-04 '연격은 3단계 뇌 연타 하나만'): 연격 15% → 연격 6% + 평타 피해 +8% (봇 trait-sim-1204 세기 같음). 옛 C.603: 0.12 → 0.15
       blood: { bloodlustMax: 0.2, bloodlustFullAt: 0.3 },
       poison: { corrodePer: 0.02, corrodeEverySeconds: 10, corrodeMax: 0.1 },

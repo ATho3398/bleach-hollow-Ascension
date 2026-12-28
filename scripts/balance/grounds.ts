@@ -124,7 +124,7 @@ export function runBranch(): void {
 /** 사냥터 */
 export function runGrounds(): void {
   if (want('grounds')) {
-    const GR = 3;
+    const GR = 9; // C.983: 3 → 9 — 단계마다 60판이라 패배율이 ±6%p 흔들려 canyon 이 헛걸렸다(3판 65% vs 47%, 18판 51% vs 51%). 가드 폭은 그대로
     console.log(`\n사냥터 (사람형 봇, 그 단계에 갓 닿은 세이브 × ${GR}원정, 권장 ★, 4바퀴 귀환·흡수) — 강도는 ×1(난이도로 일원화), 먹이만 다르다`);
     for (const tier of [...new Set(GROUNDS.map((g) => g.unlockTierIndex))].filter((t) => t > 0)) {
       const bodies = guardBodies(tier);

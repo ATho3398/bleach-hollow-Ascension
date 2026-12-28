@@ -38,7 +38,7 @@ export const HEAL_ITEM = { id: 'w-battle-potion', effect: 'heal' as const, fract
 export const AID_PET = { id: PETS[0]!.id, level: 10 };
 
 /** 스테이지 하나를 처음부터 끝까지 (게임의 모험 만들기와 같은 재료 — src/ui/app/adventure.ts buildAdventure). 체력 가득 출발, 흡수함 */
-export function runStage(s: SaveData, id: string, seed: number, diff: StageDiff = 'normal', aid: Aid = {}, absorb = true, gear: GearCarry | null = loadoutCarry(s)): ExpeditionState {
+export function runStage(s: SaveData, id: string, seed: number, diff: StageDiff = 'normal', aid: Aid = {}, absorb = true, gear: GearCarry | null = loadoutCarry(s), play: (c: CombatState, exp: ExpeditionState) => unknown = (c) => playCombatHuman(c)): ExpeditionState {
   const exp = createExpedition({
     factionId: s.factionId, seed, runId: nextRunId(s), hunger: 0, condition: 100, bond: s.nest.bond, rebirths: s.rebirth.count, deck: [],
     build: s.build, evolution: s.evolution, stage: { id, diff }, statBonus: statBonusOf(s).total, hogyokuDamage: hogyokuDamageOfSave(s),
@@ -47,7 +47,7 @@ export function runStage(s: SaveData, id: string, seed: number, diff: StageDiff 
   });
   const playBattle = (c: CombatState): void => {
     if (aid.item && exp.branch && exp.branch.itemCharges > 0) c.params.battleItem = { ...HEAL_ITEM };
-    playCombatHuman(c);
+    play(c, exp);
     if (c.itemUsed && exp.branch) exp.branch.itemCharges--;
   };
   return playExpedition(exp, { returnAfterLap: 1, absorb: absorb ? 'absorb' : 'release', playBattle } as Parameters<typeof playExpedition>[1]);

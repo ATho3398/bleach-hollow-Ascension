@@ -73,13 +73,13 @@ export function filledSpawnSecondsOf(p: CombatParams): number {
 
 /**
  * 기본 블록 풀 (GDD 44장): 충전(뇌 특성)처럼 '노멀 블록 하나'를 뽑을 때 쓴다 (합 1). 지금 나오는 노멀 블록 — 흐린 자리마다 하나 + 노멀 진화체 메인 — 이 고르게.
- * 노멀 블록을 모두 덮은 몸은 빈 목록
+ * 노멀 블록을 모두 덮은 몸·메인 100% 인 몸은 빈 목록(노멀 메인은 남는다)
  */
 export function blockPoolOf(p: CombatParams): PoolEntry[] {
   const atk = basicSources(p)[0]!;
   const list: { source: CombatSkill; family: string | null }[] = [
     ...p.skills.filter((x) => x.role === 'attack' && x.element === NORMAL_ELEMENT).map((x) => ({ source: x, family: x.family ?? null })),
-    ...basicFamiliesOf(p).map((family) => ({ source: atk, family })),
+    ...(mainShareOf(spawnTableOf(p).entries) >= 1 - 1e-9 ? [] : basicFamiliesOf(p)).map((family) => ({ source: atk, family })), // 메인 100% 면 서브는 충전으로도 안 나온다
   ];
   return list.map((x) => ({ ...x, chance: 1 / list.length }));
 }
@@ -118,8 +118,8 @@ export function drawBasic(s: CombatState, pool: PoolEntry[] = blockPoolOf(s.para
 }
 
 /**
- * 블록 출현표 (GDD 7-6): **타이머 하나 + 확률표 한 장**. 지금 보이는 칸(메인 + 끼운 블록 + 비어서 노멀이 나오는 자리)이 몫을 똑같이 나눠 갖는다.
- * 그 위에 같은 계열 겹침(familySpawnSlowdown)·성향(absorbedSpawn) 보정 → 메인 블록 등장 확률 보너스 → 견성겸 순서로 손본다. 착용 불가·빈 블록·빈 칸은 몫이 없다.
+ * 블록 출현표 (GDD 7-6): **타이머 하나 + 확률표 한 장**. 메인이 있는 몸은 메인 몫을 먼저 떼고(mainBaseShareOf) 나머지를 지금 보이는 서브 칸이, 메인이 없는 몸은 보이는 칸끼리 나눈다.
+ * 같은 계열 겹침(familySpawnSlowdown)·성향(absorbedSpawn)은 서브끼리의 몫에만 쓴다 — 메인은 무엇을 끼워도 줄지 않는다. 그 위에 메인 블록 확률 보너스 → 견성겸. 착용 불가·빈 블록 칸은 몫이 없다.
  * 공허 블록 (GDD 101장): 블록 하나가 생길 때 그 자리가 voidChanceOf 확률로 공허가 된다(나머지 칸은 × (1 − 공허 확률)) — 간격은 그대로, 쓸 블록만 준다.
  * 해방 중에도 이 표 그대로, 간격만 해방 생성 배율로 줄인다.
  * 돌려주는 seconds = 블록 하나가 나오는 평균 간격(초)
@@ -128,23 +128,39 @@ export function spawnTableOf(p: CombatParams, releasing = false, kitRisk: number
   if (p.kit) return kitSpawnTableOf(p, p.kit, releasing, kitRisk, stanceBlock);
   const atk = basicSources(p)[0]!;
   const absorbed = temperamentOf(p).absorbedSpawn;
-  const cells: { source: CombatSkill; family: string | null; weight: number }[] = [
-    ...p.skills.map((src) => {
-      const same = src.family ? p.skills.filter((x) => x.family === src.family).length : 1;
-      return { source: src, family: src.family ?? null, weight: absorbed / (1 + p.familySpawnSlowdown * (same - 1)) };
-    }),
-    ...basicFamiliesOf(p).map((family) => ({ source: atk, family, weight: 1 })),
+  const cells: { source: CombatSkill; family: string | null; speed: number }[] = [
+    ...p.skills.map((source) => ({ source, family: source.family ?? null, speed: absorbed })),
+    ...basicFamiliesOf(p).map((family) => ({ source: atk, family, speed: 1 })),
   ];
-  const sum = Math.max(1e-6, cells.reduce((a, c) => a + c.weight, 0));
-  // 겹침·성향은 몫뿐 아니라 총 속도도 바꾼다: 칸 평균 가중만큼
-  const rate = (sum / Math.max(1, cells.length)) * p.blockSpawnMultiplier / (filledSpawnSecondsOf(p) * Math.max(0.1, 1 - (p.blockPool.freedRoleShare ?? 0))); // 막기·회복이 블록에서 빠진 몫을 돌려준다 (GDD 105장)
+  const subs = p.skills.filter((x) => !x.main);
+  const weightOf = (c: (typeof cells)[number]): number => {
+    const same = c.source !== atk && c.family ? subs.filter((x) => x.family === c.family).length : 1;
+    return c.speed / (1 + p.familySpawnSlowdown * (same - 1));
+  };
+  const subSum = Math.max(1e-6, cells.reduce((a, c) => a + (c.source.main ? 0 : weightOf(c)), 0));
+  const base = mainBaseShareOf(p, cells.length);
+  const shareOf = (c: (typeof cells)[number]): number => (c.source.main ? base : ((1 - base) * weightOf(c)) / subSum);
+  // 성향은 몫뿐 아니라 총 속도도 바꾼다: 칸 평균만큼 (계열 겹침은 속도에 안 쓴다)
+  const speed = cells.reduce((a, c) => a + c.speed, 0) / Math.max(1, cells.length);
+  const rate = speed * p.blockSpawnMultiplier / (filledSpawnSecondsOf(p) * Math.max(0.1, 1 - (p.blockPool.freedRoleShare ?? 0))); // 막기·회복이 블록에서 빠진 몫을 돌려준다 (GDD 105장)
   const v = Math.max(0, voidChanceOf(p));
-  const entries: SpawnEntry[] = cells.map((c) => ({ kind: 'skill', source: c.source, family: c.family, chance: (c.weight / sum) * (1 - v) }));
+  const entries: SpawnEntry[] = cells.map((c) => ({ kind: 'skill', source: c.source, family: c.family, chance: shareOf(c) * (1 - v) }));
   if (v > 0) entries.push({ kind: 'void', source: null, family: null, chance: v });
   const natural = mainShareOf(entries);
   const cap = Math.max(natural, p.blockPool.mainShareMax);
   const boosted = uniqueSpawnEntries(p, moveToMain(entries, p.mainBlockShareBonus ?? 0, p.blockPool.mainShareMax), (e) => isOwnEntry(p, e)); // 고유 블록 몫 (전설 견성겸)
   return { seconds: 1 / rate, entries: mainShareOf(boosted) > cap ? setMainShare(boosted, cap) : boosted };
+}
+
+/** 옵션을 더하기 전 메인 블록 몫 (GDD 7-6): 서브 한 칸 몫 = (1 − 메인 몫) ÷ 끼울 수 있는 서브 칸 수. 빈 블록으로 막은 칸의 몫은 모두 메인으로 간다. 메인이 없으면 0.
+ *  노멀 진화체(메인 = 노멀 블록)는 메인 몫이 따로다. 빌드를 거치지 않은 전투(subSeats 없음)는 보이는 서브 칸 수를 쓴다 */
+function mainBaseShareOf(p: CombatParams, cells: number): number {
+  const main = p.skills.find((x) => x.main);
+  if (!main) return 0;
+  const visible = cells - 1;
+  if (visible <= 0) return 1;
+  const own = main.element === NORMAL_ELEMENT ? p.blockPool.mainShareNormal : p.blockPool.mainShare;
+  return 1 - ((1 - own) * visible) / Math.max(visible, p.subSeats ?? visible);
 }
 
 /** 폭주를 뺀 블록 가운데 메인 블록 몫 (메인이 없으면 0) */
@@ -228,7 +244,7 @@ export function drawSpawn(s: CombatState, entries: readonly SpawnEntry[]): Spawn
     if (r < e.chance) return e;
     r -= e.chance;
   }
-  return entries[entries.length - 1] ?? null;
+  return entries.filter((e) => e.chance > 0).at(-1) ?? null; // 반올림으로 끝까지 온 때 — 0% 블록(메인 100% 의 서브)은 고르지 않는다
 }
 
 /** 출현표 항목의 블록 속성: 물공 = 내 속성, 생성원 = 그 속성(기본 블록은 내 속성) */

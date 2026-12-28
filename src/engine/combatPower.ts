@@ -52,10 +52,10 @@ function critExpectOf(p: CombatParams): number {
   return 1 + chance * Math.max(0, p.critMultiplier - 1);
 }
 
-/** 메인 블록 확률 (GDD 7-6): 출현표에서 메인 블록 몫이 실제로 는 만큼(상한까지) 센 블록·체인이 는다. 메인이 없는 몸은 효과가 없어 안 센다. 블록 간격은 그대로 */
+/** 메인 블록 확률 옵션 + 견성겸 (GDD 7-6): 출현표에서 메인 블록 몫이 실제로 는 만큼(100%까지) 센 블록·체인이 는다 — 이미 100%면 더 껴도 안 오른다. 메인이 없는 몸은 효과가 없어 안 센다. 블록 간격은 그대로 */
 function blockShareOf(p: CombatParams): number {
-  if (p.kit || !p.mainBlockShareBonus) return 1;
-  return 1 + (mainShareOf(spawnTableOf(p).entries) - mainShareOf(spawnTableOf({ ...p, mainBlockShareBonus: 0 }).entries)) * CP.attack.blockShareWeight;
+  if (p.kit || (!p.mainBlockShareBonus && !p.unique?.ownShare)) return 1;
+  return 1 + (mainShareOf(spawnTableOf(p).entries) - mainShareOf(spawnTableOf({ ...p, mainBlockShareBonus: 0, unique: null }).entries)) * CP.attack.blockShareWeight;
 }
 
 /** 고유 효과(전설·칭호) 어림 몫: 주는 피해 배율 · 받는 피해 배율. 회피·공격속도는 전투 수치에 이미 실려 있다. 지금 리스크처럼 자꾸 바뀌는 값은 안 본다 */
@@ -66,7 +66,7 @@ function uniqueRatios(p: CombatParams): { dealt: number; taken: number } {
   const race = (m: Record<string, number>) => Object.entries(m).reduce((a, [k, v]) => a + v * (U.raceShare[k] ?? 0), 0);
   const match = u.matchup ? Math.max(0, u.matchup.strong - p.strongMultiplier) + Math.max(0, u.matchup.weak - p.weakMultiplier) : 0;
   const dealt = 1 + u.dealt + race(u.raceDealt) + race(u.raceExtra) + u.lowHp * U.lowHp + (u.hurt ? u.hurt.per * u.hurt.max * U.hurt : 0) + (u.riskLow?.dealt ?? 0) * U.riskLow
-    + (u.chainNext?.dealt ?? 0) * U.chainNext + u.evadeNext * U.evadeNext + u.repeat * U.repeat + u.ownShare * U.ownShare + (u.critSpawnSeconds ? U.critSpawn : 0) + match * U.matchup
+    + (u.chainNext?.dealt ?? 0) * U.chainNext + u.evadeNext * U.evadeNext + u.repeat * U.repeat + (u.critSpawnSeconds ? U.critSpawn : 0) + match * U.matchup
     + u.releaseSeconds * U.releaseSecond - Math.max(0, u.voidMult - 1) * U.voidMult;
   const taken = Math.max(0.05, 1 - race(u.raceTaken) - u.heavyTaken * U.heavy - (u.survive ? U.survive : 0));
   return { dealt: Math.max(MIN_RATIO, dealt), taken };
