@@ -61,31 +61,30 @@ describe('노멀 진화체', () => {
       expect(table(b, f).filter((e) => e.family === getTrait(b.main!).family && e.source!.id === 'basic-skill')).toHaveLength(0);
     }
   });
-  it('메인 등장 % 가 같은 조건의 속성 진화체보다 높다 (빈 몸·가득 모두 1/3 vs 1/4)', () => {
+  it('메인 등장 % 가 같은 조건의 속성 진화체보다 높다 (빈 몸·가득 모두 50% vs 40%)', () => {
     const share = (form: string, fill: string[]) => {
       const b = newBuild();
       syncFormMain(b, form, 'hollow');
       for (const id of fill) gainTrait(b, id);
-      const list = params(b);
-      return mainShareOf(spawnTableOf({ ...list, familySpawnSlowdown: 0 }).entries);
+      return mainShareOf(spawnTableOf(params(b)).entries);
     };
-    expect(share('t4:normal:physical', [])).toBeCloseTo(1 / 3);
-    expect(share('t4:fire:physical', [])).toBeCloseTo(1 / 4);
+    expect(share('t4:normal:physical', [])).toBeCloseTo(0.5);
+    expect(share('t4:fire:physical', [])).toBeCloseTo(0.4);
     const full = ['t-water-b', 't-water-c', 't-earth-a'];
-    expect(share('t4:normal:physical', full)).toBeCloseTo(1 / 3);
-    expect(share('t4:fire:physical', full)).toBeCloseTo(1 / 4);
+    expect(share('t4:normal:physical', full)).toBeCloseTo(0.5);
+    expect(share('t4:fire:physical', full)).toBeCloseTo(0.4);
   });
 });
 
 describe('빈 블록', () => {
-  it('끼운 칸 0%, 그 몫은 나머지가 · 메인 칸 불가 · 옮기기·빼기·덮기', () => {
+  it('끼운 칸 0%, 그 몫은 메인이 · 메인 칸 불가 · 옮기기·빼기·덮기', () => {
     const b = newBuild();
     syncFormMain(b, 't4:fire:physical', 'hollow');
     expect(setBlank(b, 0)).toEqual({ ok: false, reason: MAIN_LOCKED });
     expect(placeTrait(b, { area: 'body', index: 1 }, BLANK_ID)).toEqual({ ok: true });
     expect(kinds(b)).toEqual(['main', 'blank', 'basic', 'basic']);
     expect(table(b)).toHaveLength(3);
-    table(b).forEach((e) => expect(e.chance).toBeCloseTo(1 / 3));
+    expect(table(b).map((e) => Math.round(e.chance * 100))).toEqual([60, 20, 20]);
     gainTrait(b, 't-water-b');
     expect(kinds(b)).toEqual(['main', 'blank', 'block', 'basic']); // 저절로 덮지 않는다
     placeTrait(b, { area: 'body', index: 2 }, BLANK_ID, { area: 'body', index: 1 }); // 자리 바꾸기
@@ -102,13 +101,15 @@ describe('빈 블록', () => {
     expect(b.owned).toEqual([]);
     expect(buildOffer.length).toBeGreaterThan(0);
   });
-  const boss = STAGES.find((s) => s.kind === 'boss')!, normal = STAGES.find((s) => s.kind !== 'boss')!;
+  const boss = STAGES.at(-1)!, early = STAGES.find((s) => s.kind === 'boss')!, normal = STAGES.find((s) => s.kind !== 'boss')!;
   const run = (stage: string, extra: object = {}, battle: object = {}) => ({
     stage: { id: stage }, battles: [{ won: true, enemyClass: 'boss', enemyId: 'x', skillsUsed: [], blocksByChain: [0, 0, 0], voidUsed: 0, comboBlocksUsed: 0, ...battle }], ...extra,
   }) as unknown as ExpeditionState;
-  it('조건: 챕터 보스를 블록 0번으로 이김 — 일반 스테이지·튜토리얼·블록 사용·패배는 아니다, 한 번만', () => {
+  it('조건: 8챕터 마지막 보스(8-12)를 블록 0번으로 이김 — 앞 챕터 보스·일반 스테이지·튜토리얼·블록 사용·패배는 아니다, 한 번만', () => {
     const s = newSaveData('hollow', 0);
     expect(checkBlankBlock(s, run(normal.id), 5)).toBe(false);
+    expect(boss.id).toBe('8-12');
+    expect(checkBlankBlock(s, run(early.id), 5)).toBe(false);
     expect(checkBlankBlock(s, run(boss.id, { tutorial: true }), 5)).toBe(false);
     expect(checkBlankBlock(s, run(boss.id, {}, { blocksByChain: [1, 0, 0] }), 5)).toBe(false);
     expect(checkBlankBlock(s, run(boss.id, {}, { won: false }), 5)).toBe(false);
@@ -130,8 +131,8 @@ describe('빈 블록', () => {
   });
 });
 
-describe('늘 두 종류 이상 나온다', () => {
-  it('모든 진화체 × 채움 × 빈 블록: 종류 ≥ 2, 합 1, 메인 ≤ 상한 (장비 확률 최대 + 견성겸까지)', () => {
+describe('옵션이 없으면 늘 두 종류 이상 나온다', () => {
+  it('모든 진화체 × 채움 × 빈 블록: 옵션 없이 종류 ≥ 2 · 장비 확률 최대 + 견성겸까지 합 1, 메인 ≤ 상한', () => {
     const fill = ['t-fire-a', 't-water-b', 't-earth-c', 't-thunder-a', 't-poison-c', 't-blood'].filter((id) => TRAITS.some((t) => t.id === id));
     for (const f of FACTIONS) for (const form of [null, ...FORM_TABLE.map((x) => x.id)]) for (const k of [0, 1, fill.length]) for (const blank of [false, true]) {
       const b = newBuild();
@@ -139,11 +140,11 @@ describe('늘 두 종류 이상 나온다', () => {
       expect(b.slots).toHaveLength(b.main ? 4 : 3);
       for (const id of fill.slice(0, k)) gainTrait(b, id);
       if (blank) setBlank(b, b.slots.findIndex((_, i) => ['basic', 'block'].includes(slotKind(b, i))));
+      const at = `${f.id} ${form} ${k}개 빈블록${blank}`;
+      expect(new Set(table(b, f.id).map((x) => `${x.source!.id}/${x.family}`)).size, at).toBeGreaterThanOrEqual(2);
       const p = params(b, f.id);
       applyGearToParams(p, carryOfItems([{ stats: { block: 0.3 }, plus: 0, legend: 'lg-kenseikan' }]));
       const e = spawnTableOf(p).entries.filter((x) => x.kind === 'skill' && x.chance > 0.01);
-      const at = `${f.id} ${form} ${k}개 빈블록${blank}`;
-      expect(new Set(e.map((x) => `${x.source!.id}/${x.family}`)).size, at).toBeGreaterThanOrEqual(2);
       expect(e.reduce((a, x) => a + x.chance, 0), at).toBeCloseTo(1, 6);
       if (b.main) expect(mainShareOf(e), at).toBeLessThanOrEqual(BALANCE.provisional.blockPool.mainShareMax + 1e-9);
     }
