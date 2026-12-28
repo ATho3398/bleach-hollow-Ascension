@@ -22,7 +22,7 @@ export {
   drainCombatEvents,
 } from './core/base';
 export { defaultCombatParams } from './core/params';
-export { blockMotionTarget, blockMotionOf, fitMotion, motionSpecOf, hitDelayTicks, blockHitDelayOf, blockHitKey } from './core/motion';
+export { blockMotionTarget, blockMotionOf, blockPaceOf, fitMotion, motionSpecOf, hitDelayTicks, blockHitDelayOf, blockHitKey } from './core/motion';
 export {
   kitEvadeBuffOn, kitEvadeBuffSecondsLeft, kitBare, kitRiskOf, kitMasteryOn, kitSecondOn, kitNextReleaseIsSecond, maxChain, chainCapOf,
   kitSpawnCutOf, kitCounterOpen, liberationActive, canLiberate, liberationUsedAt, withNormalHeavy, blockSealed, canGuard, canUseItem,

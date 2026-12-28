@@ -6,6 +6,7 @@ import type { AttackFxLevel } from '../attackFxConfig';
 import type { AttackFxOptions, PendingBody, AttackActor } from './types';
 import type { FxMode } from './plan';
 import type { Side, AttackCue } from './cue';
+import type { FxFit } from './contact';
 
 /** 전투 한 판에 하나 */
 export interface AttackCtx {
@@ -30,7 +31,7 @@ export interface AttackCtx {
   readonly mark: (layer: HTMLElement, kind: AttackFxKind, fam: string | undefined, at: { x: number; y: number; h: number; }, scale: number, delay: number, dir: 1 | -1, ms: number, i: number) => void;
   readonly missile: (layer: HTMLElement, kind: AttackFxKind, fam: string | undefined, from: { x: number; y: number; h: number; }, to: { x: number; y: number; h: number; }, delay: number, travel: number, scale: number) => void;
   readonly showName: (layer: HTMLElement, cue: AttackCue) => void;
-  readonly pixelInst: (layer: HTMLElement, element: string, inst: PixelInst, from: AttackActor, to: AttackActor, base: number) => number;
+  readonly pixelInst: (layer: HTMLElement, element: string, inst: PixelInst, from: AttackActor, to: AttackActor, fit: FxFit) => number;
   readonly playChain: (anim: AnimPlayer, body: NonNullable<PixelPlan['body']>, swingProbe?: { side: Side; tier: string; }, fromStart?: boolean, onFinalHit?: () => void, onFirstHit?: () => void, motion?: { id: number; boost: number; skipMs: number; hitInMs?: number; holdMs?: number; }) => void;
   readonly defersBody: (cue: AttackCue) => boolean;
 

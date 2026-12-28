@@ -51,6 +51,7 @@
 | 타격 시각·동작 길이 | `timing.ts` |
 | 돌진·맞음 계획 / 공격 줄 세우기 | `plan.ts` / `queue.ts` |
 | 이펙트 하나 띄우기 / 공격 한 번 재생 | `spawn.ts` / `run.ts` |
+| 이펙트가 '닿는 순간' 표·타격에 맞춰 미리 시작하기 (새 이펙트를 넣으면 여기 시각도) | `contact.ts` |
 | 전투 화면이 부르는 조작 / 타입·도형 | `driver.ts` / `types.ts` |
 
 ### 모험 걷기 — `src/ui/expedition/` (진입점 `expeditionView.ts`)

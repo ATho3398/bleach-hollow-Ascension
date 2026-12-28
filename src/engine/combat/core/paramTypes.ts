@@ -450,6 +450,10 @@ export interface MotionParams {
   ascended?: boolean;
   /** 짧은 블록 동작의 준비 동작(타격 앞) 최대 늘임 배 (GDD 7절 v6.320, C.610): 남는 시간은 타격 자세 멈춤. 없으면 2 */
   windupStretchMax?: number;
+  /** 블록 타격 시각 = 총 길이 × 이 값, 모든 계열·체인·몸 같음 (GDD 7절 v6.699, C.985). 없으면 그림마다의 타격 시각(옛 동작) */
+  blockHitRatio?: number;
+  /** 실제 길이가 이 초 이상인 동작 = 긴 연출(무월 등) — 타격 시각을 맞추지 않는다 */
+  cineMinSeconds?: number;
 }
 
 /** 간격에 맞춘 몸동작 (GDD 7-2 '빠른 간격의 모션'): rate 재생 배율 · trim 앞에서 자른 길이(1배 초) · length 실제 재생 길이(초) · hitIn 시작부터 타격까지(초) */

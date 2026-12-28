@@ -59,7 +59,7 @@ describe('pixelPlan: 배율은 몸동작에만, 이펙트 시간줄은 1배', ()
 describe('엔진: 블록 타격 지연 = 몸 몫 ÷ max(1, 배율)만 (C.551 — 옛 C.512 \'+ 1배 이펙트 몫\' 폐기)', () => {
   const params = (total: number, delay: number) => {
     const p = defaultCombatParams();
-    p.motion = { ...p.motion!, blockBy: { 'family-a:1': { total, hit: total / 2 } } };
+    p.motion = { ...p.motion!, blockHitRatio: undefined, blockBy: { 'family-a:1': { total, hit: total / 2 } } }; // C.985: 옛 식(타격 비율 없는 params·긴 연출)만 본다 — 모든 계열 같은 타격 시각은 tests/c985-family-timing
     p.hitDelay = { ...p.hitDelay, blockBy: { 'family-a:1': delay } };
     return p;
   };
@@ -105,9 +105,9 @@ describe('화면 → 엔진 표: hitDelaysOf = 몸동작 타격 프레임 (C.551
       expect(t.blockBy![key]).toBeCloseTo(Math.round(r.hitMs) / 1000, 9);
       const p = defaultCombatParams();
       p.hitDelay = t;
-      p.motion = { ...p.motion!, blockBy: { [key]: { total: 0.3, hit: 0.1 } } }; // 짧은 몸 → 1배 + 준비 동작 늘임(타격 0.1 → 2배 = +0.1, C.610)
+      p.motion = { ...p.motion!, blockHitRatio: undefined, blockBy: { [key]: { total: 0.3, hit: 0.1 } } }; // 짧은 몸 → 1배 + 준비 동작 늘임(타격 0.1 → 2배 = +0.1, C.610)
       expect(blockHitDelayOf(p, key, c)).toBeCloseTo(t.blockBy![key]! + 0.1, 9);
-      p.motion = { ...p.motion!, blockBy: { [key]: { total: 3, hit: 1 } } }; // 긴 몸 → 배율 > 1 → ÷ 배율
+      p.motion = { ...p.motion!, blockHitRatio: undefined, blockBy: { [key]: { total: 3, hit: 1 } } }; // 긴 몸 → 배율 > 1 → ÷ 배율
       expect(blockHitDelayOf(p, key, c)).toBeCloseTo(t.blockBy![key]! / blockMotionOf(p, key, c)!.rate, 9);
     }
   });

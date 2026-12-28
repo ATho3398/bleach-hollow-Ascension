@@ -45,7 +45,7 @@ describe('재생 배율: 긴 동작만 빠르게, 짧은 동작은 1배 (bodyPac
 
 describe('엔진 블록 시간줄 (blockMotionOf): 짧은 동작 = 준비 동작 늘임(최대 2배) + 타격 멈춤, 긴 동작 = 배율', () => {
   const p = defaultCombatParams();
-  const withSpec = (total: number, hit: number) => ({ ...p, motion: { ...p.motion!, blockBy: { 'family-a:1': { total, hit } } } });
+  const withSpec = (total: number, hit: number) => ({ ...p, motion: { ...p.motion!, blockHitRatio: undefined, blockBy: { 'family-a:1': { total, hit } } } }); // C.985: 옛 식(타격 비율 없는 params·긴 연출)만 본다 — 모든 계열 같은 타격 시각은 tests/c985-family-timing
   it('0.4초(타격 0.2) → 1.2초: 준비 0.2 → 0.4(2배) · 타격 0.4 · 멈춤 0.6 · 돌아옴 0.2(원래)', () => {
     const m = blockMotionOf(withSpec(0.4, 0.2), 'family-a:1', 1)!;
     expect(m).toMatchObject({ total: 1.2, rate: 1 });
@@ -107,7 +107,7 @@ describe('재생기 준비 동작 길이(windupMs)·타격 멈춤(afterHitHoldMs
 
 describe('실제 종족 데이터 전 외형(종이인형 × 호로·사신 × 계열 × 1~3체인): 준비 → 타격 → 돌아옴, 몸 타격 = 엔진 타격', () => {
   for (const look of ALL_LOOKS) {
-    it(`${look}: 몸동작 = 기준 길이 · 몸 타격 = 엔진 타격 · 준비 동작 늘임 ≤ 2배`, () => {
+    it(`${look}: 몸동작 = 기준 길이 · 몸 타격 = 엔진 타격 · 타격 = 총 길이 ÷ 3 (C.985)`, () => {
       for (const fac of FACS) {
         const b = bodyRig(look, fac);
         const p = defaultCombatParams();
@@ -121,11 +121,10 @@ describe('실제 종족 데이터 전 외형(종이인형 × 호로·사신 × �
             const n = p.motion.blockBy![key]!;
             const tag = `${fac} ${fam} ${c}체인 ${r.kind} ${r.ms}ms`;
             expect(m.total).toBeCloseTo(LEN[c - 1]!, 9);
-            if (m.rate > 1) expect(m.hit, tag).toBeCloseTo(n.hit / m.rate, 9);
-            else {
-              expect(m.extra! + 1e-9, tag).toBeGreaterThanOrEqual(0);
-              expect(m.extra!, tag).toBeLessThanOrEqual(n.hit * (STRETCH - 1) + 1e-9); // 준비 동작 늘임 ≤ 2배
-              expect(m.hit + m.hold! + (n.total - n.hit), tag).toBeCloseTo(m.total, 6); // 준비 + 멈춤 + 돌아옴(원래 빠르기) = 기준 길이
+            // C.985 (GDD 7절 v6.699): 모든 계열·몸의 타격 = 총 길이 ÷ 3, 돌아오는 동작 = 남은 시간(길면 빠르게, 짧으면 느리게) — 옛: 준비 동작 늘임 ≤ 2배(계열마다 타격이 달랐다)
+            if (n.total < 3) {
+              expect(m.hit, tag).toBeCloseTo(m.total / 3, 9);
+              expect(m.hit + m.hold! + (n.total - n.hit) / m.rate, tag).toBeCloseTo(m.total, 6); // 준비 + 멈춤 + 돌아옴(원래 빠르기) = 기준 길이
             }
             expect(Math.abs(blockHitDelayOf(p, key, c) - m.hit), tag).toBeLessThanOrEqual(0.003); // 엔진 피해 = 몸 타격
             const cue = attackCueOf(blockEvent(fam, c), 3, b.familyFx) as AttackCue;

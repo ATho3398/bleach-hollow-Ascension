@@ -32,7 +32,7 @@ export function makeDriver(ctx: AttackCtx): AttackFxDriver {
       if (cue.side === 'player' && cue.chain !== undefined && opts.blockLength) {
         const target = opts.blockLength(cue.chain);
         const nat = target ? blockBodyMs(cue, opts.player.anim ?? null, opts.bodySlot?.() ?? 'male') : null;
-        if (target && nat && nat.totalMs > 0) cue.pace = nat.totalMs / (target * 1000);
+        if (target && nat && nat.totalMs > 0) cue.pace = opts.blockPace?.({ total: nat.totalMs / 1000, hit: nat.hitMs / 1000 }, cue.chain) ?? nat.totalMs / (target * 1000);
       }
       // 블록 이펙트는 대기열 없이 바로 (GDD 7-2 '모션과 이펙트는 따로 계산', C.448): 몰아 써도 이펙트는 전부 보이고 겹쳐도 된다. 몸동작은 엔진 block-motion 때
       if (defersBody(cue)) {

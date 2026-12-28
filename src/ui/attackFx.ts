@@ -10,6 +10,7 @@ import type { AttackFxDriver, AttackFxOptions } from './attack/types';
 
 export { type Side, type AttackCue, type FamilyFxSpec, tierRank, chainTier, attackCueOf, heavyCue, familyStage, type FamilyHit, familyHits, landAtMs, familyShakes, familyMotion } from './attack/cue';
 export { castPlan, fxRate, type FxMode, fxModeOf, type LungePlan, alignPlan, lungePlan, reachOf, leftInCommon, type HitPlan, hitPlan, ghostOpacity, scaled, bodyPace, paced } from './attack/plan';
+export { FX_CONTACT_MS, instContactMs, planContactMs, fitFxToHit, fxTime, type FxFit } from './attack/contact';
 export { AttackQueue } from './attack/queue';
 export { type AnimTiming, bodySwingMs, bodyLastHitMs, bodyLeadMs, cueHitMs, cueHitParts, blockReactTimes, chainBodyHitMs, hitDelaysOf, blockBodyMs, motionsOf } from './attack/timing';
 export { type AttackActor, canPlayHitAnim, animActionOf, type AttackFxDriver, type AttackFxOptions, offsetOrigin } from './attack/types';

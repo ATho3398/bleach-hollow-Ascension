@@ -6,6 +6,7 @@ import { type AttackCue, familyMotion, familyShakes, familyHits, landAtMs } from
 import { canAnimate, animActionOf } from './types';
 import { bodyPace, paced, scaled, type LungePlan, alignPlan, castPlan, lungePlan, reachOf, ghostOpacity, FINAL_HIT_SAFETY_MS } from './plan';
 import { bodySwingMs, chainBodyHitMs, blockReactTimes, bodyLastHitMs } from './timing';
+import { fitFxToHit, planContactMs } from './contact';
 import type { AttackCtx } from './ctx';
 
 /** 공격 한 번 재생 */
@@ -123,7 +124,9 @@ export function setupRun(ctx: AttackCtx): void {
       const stage = cue.stage ?? 1;
       ctx.spawnSide = cue.side;
       let fxEnd = 0;
-      for (const inst of pplan.insts) fxEnd = Math.max(fxEnd, pixelInst(layer, px.element, inst, from, to, hitAt));
+      // 이펙트는 몸 타격 순간에 닿는다 (GDD 7절 v6.699, C.985 — 옛: 타격 순간에 시작해 탄은 피해보다 늦게 닿았다). 적 공격·각본 마무리는 옛 식
+      const fit = bodyTimed && want !== undefined ? fitFxToHit(planContactMs(pplan), want) : { base: hitAt, lead: 0, k: 1 };
+      for (const inst of pplan.insts) fxEnd = Math.max(fxEnd, pixelInst(layer, px.element, inst, from, to, fit));
       // 연결 동작을 처음부터 보이면(GDD 224장 2) 첫 맞음 반응은 몸의 첫 타격 자세가 실제로 올라온 순간(재생기 onHit) — 타이머와 재생기 시계가 1~2 프레임 어긋난다(C.367 실측)
       const firstFromBody = !!chainBody && bodySwing > 0;
       // 맞음 반응 시각 (C.551): 몸 타격 기준이면 첫 반응 = 몸 타격(hitAt + bodyHitIn), 나머지는 이펙트 반응 간격 그대로 / 옛 식이면 이펙트 반응(투사체 도착) 시각

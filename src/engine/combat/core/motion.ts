@@ -32,6 +32,8 @@ function chainOfKey(key: string | null): number {
  *  몸동작은 느리게 재생하지 않는다(배율 하한 1배, GDD 7절 v6.167, C.519): 기준보다 짧은 동작은 1배 그대로(타격 = 원래 시각), 남는 시간은 화면이 기본 대기 동작으로 채운다 — 줄 길이는 그대로 기준 길이.
  *  몸동작이 없으면(실제 길이 0 — 그림 없는 몸) null = 줄에 안 섬. 기준 길이 표가 없으면 실제 길이 그대로(rate 1) */
 export function blockMotionOf(p: Pick<CombatParams, 'motion'>, key: string | null, chain = chainOfKey(key)): BlockMotion | null {
+  const u = unifiedMotion(p, key, chain);
+  if (u) return u;
   const b = fullMotionOf(p, key, chain);
   const f = cutRate(p.motion);
   if (!b || f === 1) return b;
@@ -41,7 +43,29 @@ export function blockMotionOf(p: Pick<CombatParams, 'motion'>, key: string | nul
   return { total, hit, rate, hold: b.hold === undefined ? 0 : total - hit - Math.max(0, n.total - n.hit) / rate };
 }
 
-type BlockMotion = MotionSpec & { rate: number; /** 짧은 동작의 타격 뒤 남는 시간(초, C.610 — 돌아오는 동작을 그만큼 느리게, 음수면 빠르게) */ hold?: number; /** 짧은 동작의 준비 동작에 더한 시간(초, C.610) */ extra?: number };
+/** 같은 단계 = 같은 타격 시각 (GDD 7절 v6.699, C.985): 총 길이 × blockHitRatio 에 타격 — 준비 동작은 거기까지 늘이거나 빠르게, 돌아오는 동작은 남은 시간에(길면 빠르게 = rate, 짧으면 hold 만큼 느리게).
+ *  긴 연출(cineMinSeconds 이상 — 무월 등)과 비율·기준 길이가 없는 params 는 null = 옛 식 */
+function unifiedMotion(p: Pick<CombatParams, 'motion'>, key: string | null, chain: number): BlockMotion | null {
+  const n = motionSpecOf(p, key);
+  const total = blockMotionTarget(p.motion, chain);
+  if (!n || !(n.total > 0) || total === null || !unifies(p.motion, n)) return null;
+  const hit = total * p.motion!.blockHitRatio!;
+  const post = Math.max(0, n.total - n.hit);
+  const rate = Math.max(1, post / (total - hit));
+  return { total, hit, rate, hold: total - hit - post / rate, extra: hit - n.hit };
+}
+
+const unifies = (m: Pick<MotionParams, 'blockHitRatio' | 'cineMinSeconds'> | undefined, n: MotionSpec): boolean =>
+  !!m?.blockHitRatio && n.total < (m.cineMinSeconds ?? Infinity);
+
+/** 화면 재생 배율 (엔진 rate 와 같은 식, 하한 없음 — 1 미만은 화면이 1배로 보고 hold 로 채운다): 타격 시각을 맞춘 블록 = 타격 뒤 길이 ÷ 남은 시간, 그 밖 = 실제 길이 ÷ 기준 길이. 기준 길이가 없으면 null */
+export function blockPaceOf(m: MotionParams | undefined, n: MotionSpec, chain: number): number | null {
+  const total = blockMotionTarget(m, chain);
+  if (total === null || !(n.total > 0)) return null;
+  return unifies(m, n) ? Math.max(1e-3, (n.total - n.hit) / (total * (1 - m!.blockHitRatio!))) : n.total / total;
+}
+
+type BlockMotion = MotionSpec & { rate: number; /** 짧은 동작의 타격 뒤 남는 시간(초, C.610 — 돌아오는 동작을 그만큼 느리게, 음수면 빠르게) */ hold?: number; /** 준비 동작에 더한 시간(초, C.610 — C.985 부터 음수 = 빠르게) */ extra?: number };
 
 /** 장비 몫을 빼기 전 블록 몸동작 */
 function fullMotionOf(p: Pick<CombatParams, 'motion'>, key: string | null, chain: number): BlockMotion | null {
@@ -94,9 +118,11 @@ export function hitDelayTicks(p: Pick<CombatParams, 'tickSeconds'>, seconds: num
 export function blockHitDelayOf(p: Pick<CombatParams, 'hitDelay' | 'motion'>, key: string | null, chain = chainOfKey(key)): number {
   const m = fullMotionOf(p, key, chain);
   const f = cutRate(p.motion);
-  // 블록 피해 = 몸 타격 순간 (GDD 7절 v6.225·v6.320, C.610 — 옛 C.603 '타격 지연 표 ÷ 배율(늘임 포함)')
+  // 블록 피해 = 몸 타격 순간 (GDD 7절 v6.225·v6.320, C.610 — 옛 C.603 '타격 지연 표 ÷ 배율(늘임 포함)') · 모든 계열 같은 타격 시각 (v6.699, C.985)
   const d = (key ? p.hitDelay.blockBy?.[key] : undefined) ?? p.hitDelay.block;
   if (!m) return d; // 몸동작 없는 몸
+  const u = d > 0 ? unifiedMotion(p, key, chain) : null; // 표가 0 = 바로
+  if (u) return u.hit;
   if (!(m.rate > 0) || fullTarget(p.motion, chain) === null) return d * f; // 기준 길이가 없으면 타격 지연 표 그대로(옛 동작)
   // 긴 동작 = ÷ 배율 · 짧은 동작 = 원래 타격 + 준비 동작에 더한 시간 (= 몸동작 표 타격과 같은 값 — 타격 지연 표도 처음부터 휘두르는 몸으로 잰다)
   return (d / Math.max(1, m.rate) + (m.extra ?? 0)) * f;

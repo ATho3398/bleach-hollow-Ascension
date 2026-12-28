@@ -1,7 +1,7 @@
 // 숫자 띄우기·번쩍임·공격 연출 준비 (battleView.ts 에서 나눔, C.940)
 
 import { comboName } from '../../data/evolution';
-import { type CombatEvent, blockMotionTarget } from '../../engine/combat';
+import { type CombatEvent, blockMotionTarget, blockPaceOf } from '../../engine/combat';
 import { FAMILY_TIERS, familyOf, type FamilyConfig } from '../../engine/faction';
 import { floatPool, floatSpot, petFloatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, HURT_SPOTS, logLineEl, replayOnce, secondsText, damageTier, BATTLE_LOG_MAX, type FloatKind, type FloatOpts } from '../bha/battle';
 import { ELEMENT_IDS } from '../../data/elements';
@@ -187,6 +187,7 @@ export function setupFloats(ctx: BattleCtx): void {
     onSwingFrame: probe ? (side, tier) => note('swing-frame', { side, tier }) : undefined,
     // 블록 모션 기준 길이 (GDD 7절 v6.106, C.476): 엔진과 같은 표 — 화면은 블록마다 실제 동작 길이 ÷ 이 값으로 재생
     blockLength: (chain) => blockMotionTarget(s.params.motion, chain),
+    blockPace: (nat, chain) => blockPaceOf(s.params.motion, nat, chain),
   });
   if (testSpeedMul() !== 1) attack.setSpeed(testSpeedMul());
   const n0 = (v: number) => String(Math.round(v));

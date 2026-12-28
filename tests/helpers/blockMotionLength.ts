@@ -8,7 +8,7 @@ import { BALANCE } from '../../src/config/balance';
 import { getFaction } from '../../src/data/factions';
 import { isFemaleRigLook } from '../../src/data/art/manifest';
 import { resolveMotions, rigPackOfLook } from '../../src/data/art/rig/pose';
-import { blockHitKey, blockMotionOf, blockMotionTarget, defaultCombatParams, type CombatEvent } from '../../src/engine/combat';
+import { blockHitKey, blockMotionOf, blockMotionTarget, blockPaceOf, defaultCombatParams, type CombatEvent } from '../../src/engine/combat';
 import { createRigPlayer, type RigPlayer } from '../../src/ui/bha/rigAnim';
 import { animActionOf, attackCueOf, blockBodyMs, bodyPace, motionsOf, paced, type AttackCue, type FamilyFxSpec } from '../../src/ui/attackFx';
 import { ATTACK_FX } from '../../src/ui/attackFxConfig';
@@ -69,7 +69,7 @@ export function measureBlockMs(b: BodyRig, family: string | null, chain: number,
   const cue = attackCueOf(blockEvent(family, chain), 3, b.familyFx) as AttackCue;
   const target = normalized ? blockMotionTarget(BALANCE.provisional.combat.motion, chain) : null;
   const nat = blockBodyMs(cue, b.player, b.slot);
-  const pace = target && nat && nat.totalMs > 0 ? nat.totalMs / (target * 1000) : 1;
+  const pace = target && nat && nat.totalMs > 0 ? blockPaceOf(BALANCE.provisional.combat.motion, { total: nat.totalMs / 1000, hit: nat.hitMs / 1000 }, chain)! : 1; // C.985: 화면 driver 와 같은 식
   const play = bodyPace(pace); // 화면 run() 과 같은 실제 재생 배율 (C.610: 긴 동작만 빠르게, 짧은 동작은 1)
   const fit = pace !== 1 || !!target;
   // 엔진 block-motion 의 hit·hold (화면이 몸 타격을 여기에 맞춘다)
@@ -92,8 +92,8 @@ export function measureBlockMs(b: BodyRig, family: string | null, chain: number,
       const fromHit = i === 0 && body.bodyFromHit;
       const first = i === 0 && spec;
       const h = { at: -1 };
-      const o = first ? { rigMotion: st.id, windupMs: spec!.hit * 1000 * stepRate, ...(spec!.hold > 0 ? { afterHitHoldMs: spec!.hold * 1000 * stepRate } : {}) } : { rigMotion: st.id, fromHit };
-      const ms = playOut(b.player, 'skill', { ...o, ...(len ? { lengthMs: len } : {}) }, stepRate, h);
+      const o = first ? { rigMotion: st.id, windupMs: spec!.hit * 1000 * stepRate } : { rigMotion: st.id, fromHit };
+      const ms = playOut(b.player, 'skill', { ...o, ...(i === body.chain.length - 1 && spec && spec.hold > 0 ? { afterHitHoldMs: spec.hold * 1000 * stepRate } : {}), ...(len ? { lengthMs: len } : {}) }, stepRate, h);
       if (i === 0 && h.at >= 0) hit.at = t + h.at;
       t += ms;
     });

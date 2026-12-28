@@ -59,7 +59,7 @@ describe('수치 (provisional)', () => {
 describe('엔진: 몸동작 줄·평타 멈춤·타격 틱이 기준 길이', () => {
   it('실제 길이가 몸마다 달라도 블록 몸동작 = 0.8/1.0/1.2초, 타격 시각·타격 지연은 같은 배율', () => {
     const p = defaultCombatParams();
-    p.motion = { ...p.motion!, blockBy: { 'family-a:1': { total: 0.4, hit: 0.2 }, 'family-a:2': { total: 1.9, hit: 0.95 }, 'family-a:3': { total: 0.6, hit: 0.15 } } };
+    p.motion = { ...p.motion!, blockHitRatio: undefined, blockBy: { 'family-a:1': { total: 0.4, hit: 0.2 }, 'family-a:2': { total: 1.9, hit: 0.95 }, 'family-a:3': { total: 0.6, hit: 0.15 } } };
     p.hitDelay = { ...p.hitDelay, blockBy: { 'family-a:1': 0.2, 'family-a:2': 0.95, 'family-a:3': 0.15 } };
     for (const c of [1, 2, 3]) {
       const m = blockMotionOf(p, `family-a:${c}`, c)!;

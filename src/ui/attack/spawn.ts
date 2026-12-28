@@ -10,6 +10,7 @@ import { type PendingBody, type AttackActor, canPlayHitAnim, canAnimate, offsetO
 import { leftInCommon, hitPlan, scaled } from './plan';
 import type { Side, AttackCue } from './cue';
 import { peekStep } from './timing';
+import { fxTime, type FxFit } from './contact';
 import type { AttackCtx } from './ctx';
 
 /** 이펙트 하나씩 띄우기 (타격 자국·날아가는 것·이름·도트) */
@@ -228,7 +229,7 @@ export function setupSpawn(ctx: AttackCtx): void {
   };
 
   /** 도트 이펙트 한 조각 (GDD 이펙트 장): 바깥 상자가 자리·뒤집기·각도(날아가면 길을 따라), 안쪽이 시트 장면. 도구와 같은 식. 끝나는 시각(ms) */
-  const pixelInst = (layer: HTMLElement, element: string, inst: PixelInst, from: AttackActor, to: AttackActor, base: number): number => {
+  const pixelInst = (layer: HTMLElement, element: string, inst: PixelInst, from: AttackActor, to: AttackActor, fit: FxFit): number => {
     const L = inst.L;
     const s = opts.pixelSheet?.(fxSheetName(L.fx, L.color === 'element' ? element : null));
     if (!s) return 0;
@@ -244,7 +245,10 @@ export function setupSpawn(ctx: AttackCtx): void {
     const el = mountPixelFx(wrap, s, { cx: w / 2, cy: h / 2, scale: sc });
     layer.append(wrap);
     const sheetMs = sheetDurationMs(s) / inst.rate;
-    const delay = base + inst.start;
+    // 닿기 전 구간을 빨리 감을 수 있다 (C.985): 장면 시각을 하나씩 시간줄에 옮긴다. 넉넉하면(k = 1) 원래 간격 그대로
+    const delay = fxTime(fit, inst.start);
+    const span = (ms: number): number => fxTime(fit, inst.start + ms) - delay;
+    const warp = (frames: Keyframe[], ms: number): Keyframe[] => (fit.k === 1 ? frames : frames.map((f) => ({ ...f, offset: Math.min(1, span((f.offset as number) * ms) / Math.max(1e-6, span(ms))) })));
     const flipY = L.altFlip && inst.hit % 2 === 1;
     const tgt = boxIn(layer, to.body);
     const src = boxIn(layer, from.body);
@@ -254,7 +258,8 @@ export function setupSpawn(ctx: AttackCtx): void {
     if (inst.flightMs === null) {
       const a = L.anchor === 'attacker' ? src : tgt;
       wrap.style.transform = `translate(${(a.x + L.dx * mx - w / 2).toFixed(1)}px, ${(a.y + L.dy - h / 2).toFixed(1)}px) ${pixelFxTransform(from.dir < 0, flipY, L.angle)}`;
-      track(el.animate(pixelFxKeyframes(s, sc), { duration: sheetMs, delay, fill: 'forwards' }));
+      total = span(sheetMs);
+      track(el.animate(warp(pixelFxKeyframes(s, sc), sheetMs), { duration: total, delay, fill: 'forwards' }));
     } else {
       // 날아감: 치는 쪽(+dx,dy) → 도착(맞는 쪽 +tx,ty, 곡선 arc) → 사라지는 곳(도착 +ex,ey), 나는 동안 시트 반복
       const A = { x: src.x + L.dx * mx, y: src.y + L.dy };
@@ -273,7 +278,9 @@ export function setupSpawn(ctx: AttackCtx): void {
         frames.push({ offset: k / N, transform: `translate(${(q.x - w / 2).toFixed(1)}px, ${(q.y - h / 2).toFixed(1)}px) ${pixelFxTransform(left, flipY, rot)}` });
       }
       wrap.style.transform = String(frames[0]!.transform);
-      track(wrap.animate(frames, { duration: total, delay, fill: 'forwards', easing: 'linear' }));
+      const flight = total;
+      total = span(flight);
+      track(wrap.animate(warp(frames, flight), { duration: total, delay, fill: 'forwards', easing: 'linear' }));
       track(el.animate(pixelFxKeyframes(s, sc), { duration: sheetMs, delay, iterations: Math.max(1, Math.ceil(total / sheetMs)), fill: 'forwards' }));
     }
     const life = track(wrap.animate([{}, {}], { duration: Math.max(1, delay + total) }));
@@ -320,7 +327,7 @@ export function setupSpawn(ctx: AttackCtx): void {
       const fitLen = body.fit ? peekStep(anim, st.id)?.durationMs : undefined;
       // 블록 시간줄 (GDD 7절 v6.320 '바라처럼 준비 → 타격 → 돌아옴', C.610): 첫 동작은 처음부터 — 준비 동작(타격 앞)을 엔진 타격 순간까지 늘이고, 타격 뒤 돌아오는 동작은 원래 빠르기
       const aimHit = first && motion?.hitInMs !== undefined ? Math.max(0, motion.hitInMs) * stepRate : null;
-      const o = { ...(aimHit !== null ? { windupMs: aimHit, ...(motion?.holdMs ? { afterHitHoldMs: motion.holdMs * stepRate } : {}), onEnd: next, onHit } : peekHit !== null ? { hitInMs: Math.max(0, (fromHit ? 0 : peekHit) - skip), onEnd: next, onHit } : { fromHit, onEnd: next, onHit }), ...(fitLen ? { lengthMs: fitLen } : {}) };
+      const o = { ...(aimHit !== null ? { windupMs: aimHit, onEnd: next, onHit } : peekHit !== null ? { hitInMs: Math.max(0, (fromHit ? 0 : peekHit) - skip), onEnd: next, onHit } : { fromHit, onEnd: next, onHit }), ...(fitLen ? { lengthMs: fitLen } : {}), ...(last && motion?.holdMs ? { afterHitHoldMs: motion.holdMs * stepRate } : {}) }; // 남는 시간은 마지막 동작의 돌아오는 구간에 (C.985 — 옛: 첫 동작 뒤라 둘째 타격이 이펙트보다 한참 늦었다)
       const r = isRig ? anim.play('skill', { ...o, rigMotion: st.id }) : anim.play(st.id as AnimAction, o);
       if (!r) {
         if (first) onFirstHit?.();

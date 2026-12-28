@@ -81,6 +81,8 @@ export interface AttackFxOptions {
   onSwingFrame?: (side: Side, tier: string) => void;
   /** 블록 모션 기준 길이(초) (GDD 7절 v6.106, C.476 — 엔진 blockMotionTarget): 체인 수 → 초. 없거나 null 이면 실제 동작 길이 그대로 */
   blockLength?: (chain: number) => number | null;
+  /** 블록 몸동작 재생 배율 (엔진 blockPaceOf — C.985): 실제 길이·타격(초), 체인 → 배율. 없으면 실제 길이 ÷ blockLength */
+  blockPace?: (nat: { total: number; hit: number }, chain: number) => number | null;
 }
 
 const SVG_OPEN = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">';

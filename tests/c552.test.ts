@@ -74,7 +74,7 @@ describe('C.552 블록 모션 기준 길이 = 진화 단계별 (GDD 7절 v6.226)
 
   it('나머지 규칙: 빠른 몸 = 타격 비율 그대로 줄임 · 느린 몸 = 준비 동작만 늘임(C.610 — 옛 C.603 전체 늘임, 옛 C.519 1배), 피해 = 몸 타격', () => {
     for (const [tier, ascended, len] of TABLE) {
-      const motion: MotionParams = { ...M, tier, ascended, blockBy: { 'f:1': { total: 1.8, hit: 0.6 }, 'f:2': { total: 0.5, hit: 0.2 } } };
+      const motion: MotionParams = { ...M, blockHitRatio: undefined, tier, ascended, blockBy: { 'f:1': { total: 1.8, hit: 0.6 }, 'f:2': { total: 0.5, hit: 0.2 } } };
       const p = { motion, hitDelay: { basic: 0.3, block: 0.3, enemy: 0.3, heavy: 0.3, counter: 0.3, blockBy: { 'f:1': 0.6, 'f:2': 0.2 } } };
       const fast = blockMotionOf(p, 'f:1', 1)!;
       expect(fast.total).toBeCloseTo(len, 9);
