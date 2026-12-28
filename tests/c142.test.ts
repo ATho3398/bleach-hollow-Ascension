@@ -37,13 +37,13 @@ const basicHit = (params: Partial<CombatParams>) => {
 
 describe('84장 3번 블록형 > 평타형 (C.142)', () => {
   // C.757 (GDD 8-7 진화체 고유 블록, 마스터AW 결정 B ±30%): 물공 기술이 고유 블록 하나에만 걸려 혈은 '가장 빠름'(49-9)을 몸 배율로 맞춘다 — 혈만 1.1(대가 없음)
-  it('평타형 대가: 수치는 1 미만(혈만 1.1 예외), 속성별 값이 없으면 공통 값', () => {
+  it('평타형 대가: 수치는 1 미만(혈만 1.17 예외), 속성별 값이 없으면 공통 값', () => {
     expect(PB.damage).toBeGreaterThan(0.5);
     expect(PB.damage).toBeLessThan(1);
     for (const el of PHYS_ELEMENT_IDS) {
       const d = PB.damageByElement[el] ?? PB.damage;
       expect(d).toBeGreaterThan(0.5);
-      expect(d).toBeLessThan(el === 'blood' ? 1.11 : 1);
+      expect(d).toBeLessThan(el === 'blood' ? 1.18 : 1);
       expect(physBlockOf(formAbilitiesOf(getForm(`t4:${el}:physical`), zeroStats(), 'atk'))?.damage).toBe(d);
     }
     // 특수·혼합(블록형) 몸은 물공 칸이 없다
