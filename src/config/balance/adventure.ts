@@ -109,7 +109,7 @@ export const ADVENTURE = {
     /** 어려움 모험 (GDD 6-8 v6.423 — 사용자 2026-12-08 "아예 일반 모험, 어려움 모험 따로 있는거임 … 어려움 모험 1챕터는 일반 모험 4단계 난이도 정도로", provisional):
      *  같은 56스테이지·같은 종류(kind)에 R·A 만 따로 — 1-1 = ★4 기준(97.5) → 8-12 = 520. C.960: 이어 깨기 봇으로 다시 잼 — 1~2챕터 = 갓 4단계 몸, 3~5챕터 = 일반 그 챕터를 깬 뒤 몸, 6·7·8챕터 = 환생 1·2·3~5회(8-10부터 붕옥 30강) 몸이 목표 승률(storyTarget)이 되게(scripts/lib/storyBodies.ts). 모든 스테이지가 일반보다 R 이 높고 권장 전투력도 높다 */
     hardStages: [
-      { id: '1-1', R: 97.5, A: 2.56 }, { id: '1-2', R: 108, A: 1.53 }, { id: '1-3', R: 119, A: 1.61 }, { id: '1-4', R: 132, A: 1.25 },
+      { id: '1-1', R: 97.5, A: 2.56 }, { id: '1-2', R: 108, A: 1.53 }, { id: '1-3', R: 119, A: 1.61 }, { id: '1-4', R: 132, A: 1.31 },
       { id: '2-1', R: 140, A: 3.6 }, { id: '2-2', R: 145, A: 3.33 }, { id: '2-3', R: 150, A: 2.66 }, { id: '2-4', R: 155, A: 1.88 }, { id: '2-5', R: 161, A: 2.96 }, { id: '2-6', R: 166, A: 3.74 }, { id: '2-7', R: 172, A: 2.17 },
       { id: '3-1', R: 190, A: 7.41 }, { id: '3-2', R: 195, A: 7.46 }, { id: '3-3', R: 199, A: 7.88 }, { id: '3-4', R: 204, A: 6.24 }, { id: '3-5', R: 209, A: 6.54 }, { id: '3-6', R: 214, A: 6.69 }, { id: '3-7', R: 219, A: 7.01 }, { id: '3-8', R: 224, A: 7.23 }, { id: '3-9', R: 230, A: 6.24 }, { id: '3-10', R: 235, A: 3.92 },
       { id: '4-1', R: 250, A: 4.04 }, { id: '4-2', R: 257, A: 4.79 }, { id: '4-3', R: 264, A: 4.91 }, { id: '4-4', R: 272, A: 5.14 }, { id: '4-5', R: 279, A: 4.94 }, { id: '4-6', R: 287, A: 3.89 }, { id: '4-7', R: 295, A: 3.77 },
@@ -216,9 +216,9 @@ export const ADVENTURE = {
       /** 보스전 보스 추가 배율 (사다리 가드): 그랜드 피셔 = 성향 없는 입문 보스라 2단계 몸 노멀 ×1 0% → ×0.6 61% (나머지는 숨은 피해 성향 '문턱 아래 약 30%' 설계 그대로) */
       bossRushScale: { 'br-grand-fisher': 1.99, 'br-byakuya': 1.69, 'br-ulquiorra': 1.23, 'br-aizen': 1.08, 'br-ginjo': 0.89 } as Record<string, number>,
       /** 보스전 보스 공격만 더 곱하는 배율 (C.960, provisional): 체력 = bossRushScale(전투 시간), 승률 = 여기. 없으면 1 */
-      bossRushAttack: { 'br-grand-fisher': 0.66, 'br-byakuya': 3.31, 'br-ulquiorra': 10.69, 'br-aizen': 16.45, 'br-ginjo': 2.06 } as Record<string, number>,
+      bossRushAttack: { 'br-grand-fisher': 0.66, 'br-byakuya': 3.92, 'br-ulquiorra': 10.69, 'br-aizen': 16.45, 'br-ginjo': 2.06 } as Record<string, number>,
       /** 토벌전 작전마다 적 공격 배율 (C.960, provisional): 장비 % 뒤 몸으로 노멀 약 60% (길 전투 + 끝 보스, 체력 이어짐). 없으면 1 */
-      raidAttack: { 'raid-seireitei': 10.34, 'raid-hueco': 8.84, 'raid-karakura': 1.37, 'raid-oken': 4.51 } as Record<string, number>,
+      raidAttack: { 'raid-seireitei': 10.34, 'raid-hueco': 8.84, 'raid-karakura': 1.74, 'raid-oken': 4.51 } as Record<string, number>,
     },
     /** 끝방 보스 확률 (GDD 6-17 v6.430, 사용자 2026-12-08 "보스방을 미리 정해놓는게 아니라, 모험3회차? 4회차부터는, 모험 끝방에서 보스 나올 확률이 n만큼 생기는거야. … 한 7회차 가면 90% 확률로 나오고" · 값 확정 "5바퀴 65% 6바퀴 80%으로 ㄱㄱ" — 사용자 지정, provisional 아님):
      *  [n] = 한 모험 안에서 n+1 번째 바퀴(미로 한 판 = 출발 → 끝방)의 끝방 보스 확률 (v6.463 무한 모드 전용 — 옛 '모험 사이 회차' 기준 철회). 표보다 뒤 바퀴는 마지막 값 */
@@ -259,7 +259,7 @@ export const ADVENTURE = {
     /** 20층 canyon-king(★4 설계 보스, 졸개 기믹) = 3단계 몸 ×1 6% → ×0.7 50% (조정 1회 스윕 0.55~0.7) · 50층 = 아래 */
     bossScaleByFloor: { 10: 2.26, 20: 1.53, 30: 1.69, 40: 1.35, 50: 0.54 } as Record<number, number>, // 50층(v6.446, 8-12 R·A = A 44) = 초월자 6 몸 ×1 11% · ×0.5 70% · ×0.52 59% · ×0.55 48% → 0.52 (목표 55~70%, 8-12 챕터 보스 ×0.55 와 같은 자리)
     /** 강적·보스 층마다 공격만 더 곱하는 배율 (C.960, provisional — 장비 % 뒤 몸): 체력 = 위 층 배율(전투 시간), 승률 = 여기. 없으면 1 */
-    attackByFloor: { 5: 0.6, 10: 0.56, 15: 1.93, 20: 1.64, 25: 5.07, 30: 4.42, 35: 12.84, 40: 13.79, 45: 7.96 } as Record<number, number>,
+    attackByFloor: { 5: 0.6, 10: 0.56, 15: 1.93, 20: 1.98, 25: 5.07, 30: 4.42, 35: 18.02, 40: 13.79, 45: 7.96 } as Record<number, number>,
     eliteEvery: 5,
     bossEvery: 10,
     bossFloors: { 10: 'sand-maw', 20: 'canyon-king', 30: 'forest-lord', 40: 'sand-maw', 50: 'forest-lord' } as Record<number, string>,
@@ -283,7 +283,7 @@ export const ADVENTURE = {
        *  (3판 연속·체력 이어감이라 스테이지 한 판보다 어렵다 — 2~4단계 강적이 끝 판). 조정 1회 스윕 ×0.6~1 */
       levelScale: [2.77, 2.24, 2.08, 2.17, 1.93, 1.64, 1.4, 0.98] as readonly number[],
       /** 단계마다 공격만 더 곱하는 배율 (C.960, provisional — 체력은 levelScale) */
-      levelAttack: [0.6, 0.79, 1.67, 2.91, 5.37, 11.86, 13.97, 9.32] as readonly number[],
+      levelAttack: [0.6, 0.79, 2.15, 2.91, 5.37, 11.86, 13.97, 9.32] as readonly number[],
       /** 요일표 (GDD 6-16 v6.248, 0 = 일요일): 일요일 = 전부, 월~토 3개씩 */
       days: {
         0: ['soul', 'shard', 'essence', 'gold', 'gear', 'accessory', 'gearMat'],
