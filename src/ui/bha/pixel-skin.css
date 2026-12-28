@@ -327,3 +327,41 @@ html[data-bha-skin="pixel"] :is(.bha-dexgrid-page .bha-itemcard__name, .bha-tsyn
   font-size: var(--bha-px-fs-sm);
   -webkit-font-smoothing: none;
 }
+
+/* 8-16) 그림자·온천 물결 = 도트 타원 (GDD 15절, C.984 — 사용자 2026-12-28 "그림자랑 온천 물결 네모된거 수정"):
+   8-0b 의 '모서리 반경 0' 이 타원(border-radius 50%)까지 네모로 폈다 → 부드러운 원으로 돌리지 않고 도트 칸(--bha-px) 계단으로 깎는다. 자리·색·폭은 그대로 */
+html[data-bha-skin="pixel"] :is(.bha-char__shadow, .bha-hero__shadow, .bha-walker__shadow) {
+  --u: var(--bha-px); --s1: 5; --s2: 1; --s3: 0; /* 위·아래 끝에서 1·2·3번째 줄이 양옆에서 들어간 칸 수 (가운데 줄 = 0) */
+  border-radius: 0; min-height: calc(var(--u) * 5);
+  clip-path: polygon(
+    calc(var(--u) * var(--s1)) 0, calc(100% - var(--u) * var(--s1)) 0, calc(100% - var(--u) * var(--s1)) calc(var(--u) * 1), calc(100% - var(--u) * var(--s2)) calc(var(--u) * 1),
+    calc(100% - var(--u) * var(--s2)) calc(var(--u) * 2), calc(100% - var(--u) * var(--s3)) calc(var(--u) * 2), calc(100% - var(--u) * var(--s3)) calc(var(--u) * 3), 100% calc(var(--u) * 3),
+    100% calc(100% - var(--u) * 3), calc(100% - var(--u) * var(--s3)) calc(100% - var(--u) * 3), calc(100% - var(--u) * var(--s3)) calc(100% - var(--u) * 2), calc(100% - var(--u) * var(--s2)) calc(100% - var(--u) * 2),
+    calc(100% - var(--u) * var(--s2)) calc(100% - var(--u) * 1), calc(100% - var(--u) * var(--s1)) calc(100% - var(--u) * 1), calc(100% - var(--u) * var(--s1)) 100%, calc(var(--u) * var(--s1)) 100%,
+    calc(var(--u) * var(--s1)) calc(100% - var(--u) * 1), calc(var(--u) * var(--s2)) calc(100% - var(--u) * 1), calc(var(--u) * var(--s2)) calc(100% - var(--u) * 2), calc(var(--u) * var(--s3)) calc(100% - var(--u) * 2),
+    calc(var(--u) * var(--s3)) calc(100% - var(--u) * 3), 0 calc(100% - var(--u) * 3), 0 calc(var(--u) * 3), calc(var(--u) * var(--s3)) calc(var(--u) * 3),
+    calc(var(--u) * var(--s3)) calc(var(--u) * 2), calc(var(--u) * var(--s2)) calc(var(--u) * 2), calc(var(--u) * var(--s2)) calc(var(--u) * 1), calc(var(--u) * var(--s1)) calc(var(--u) * 1));
+}
+html[data-bha-skin="pixel"] .bha-hero__shadow { --s1: 8; --s2: 2; }
+html[data-bha-skin="pixel"] .bha-walker__shadow { --s1: 16; --s2: 7; --s3: 2; }
+/* 방·온천·월드맵 그림자 7px → 10px(5줄): 가운데(= 발 높이)와 캐릭터 상자 높이는 그대로 */
+html[data-bha-skin="pixel"] .bha-char__shadow { position: relative; top: -1.5px; height: calc(var(--u) * 5); margin-bottom: calc(7px - var(--u) * 5); }
+/* 물결 고리 = 도트 줄을 이어 그린 타원 테두리(안 5줄 · 바깥 9줄) + 옅은 물 면. 앞/뒤 반 자르기(clip-path)·흔들림은 spa.css 그대로 */
+html[data-bha-skin="pixel"] .bha-spa__ripple,
+html[data-bha-skin="pixel"] .bha-spa__ripple::after {
+  --u: var(--bha-px); --i: linear-gradient(var(--ink), var(--ink));
+  box-sizing: border-box; border: 0; border-radius: 0; background-color: transparent; background-repeat: no-repeat;
+}
+html[data-bha-skin="pixel"] .bha-spa__ripple {
+  height: calc(var(--u) * 5); --ink: color-mix(in srgb, var(--bha-text-1) 88%, transparent);
+  --wash: color-mix(in srgb, var(--bha-text-1) 22%, transparent); --f: linear-gradient(var(--wash), var(--wash));
+  background-image: var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--f), var(--f), var(--f);
+  background-size: calc(100% - var(--u) * 24) var(--u), calc(100% - var(--u) * 24) var(--u), calc(var(--u) * 9) var(--u), calc(var(--u) * 9) var(--u), calc(var(--u) * 9) var(--u), calc(var(--u) * 9) var(--u), calc(var(--u) * 3) var(--u), calc(var(--u) * 3) var(--u), calc(100% - var(--u) * 24) var(--u), calc(100% - var(--u) * 24) var(--u), calc(100% - var(--u) * 6) var(--u);
+  background-position: center top, center bottom, left calc(var(--u) * 3) top calc(var(--u) * 1), right calc(var(--u) * 3) top calc(var(--u) * 1), left calc(var(--u) * 3) bottom calc(var(--u) * 1), right calc(var(--u) * 3) bottom calc(var(--u) * 1), left center, right center, center top calc(var(--u) * 1), center bottom calc(var(--u) * 1), center;
+}
+html[data-bha-skin="pixel"] .bha-spa__ripple::after {
+  --ink: color-mix(in srgb, var(--bha-text-1) 45%, transparent);
+  background-image: var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i), var(--i);
+  background-size: calc(100% - var(--u) * 44) var(--u), calc(100% - var(--u) * 44) var(--u), calc(var(--u) * 12) var(--u), calc(var(--u) * 12) var(--u), calc(var(--u) * 12) var(--u), calc(var(--u) * 12) var(--u), calc(var(--u) * 6) var(--u), calc(var(--u) * 6) var(--u), calc(var(--u) * 6) var(--u), calc(var(--u) * 6) var(--u), calc(var(--u) * 3) var(--u), calc(var(--u) * 3) var(--u), calc(var(--u) * 3) var(--u), calc(var(--u) * 3) var(--u), calc(var(--u) * 1) var(--u), calc(var(--u) * 1) var(--u);
+  background-position: center top, center bottom, left calc(var(--u) * 10) top calc(var(--u) * 1), right calc(var(--u) * 10) top calc(var(--u) * 1), left calc(var(--u) * 10) bottom calc(var(--u) * 1), right calc(var(--u) * 10) bottom calc(var(--u) * 1), left calc(var(--u) * 4) top calc(var(--u) * 2), right calc(var(--u) * 4) top calc(var(--u) * 2), left calc(var(--u) * 4) bottom calc(var(--u) * 2), right calc(var(--u) * 4) bottom calc(var(--u) * 2), left calc(var(--u) * 1) top calc(var(--u) * 3), right calc(var(--u) * 1) top calc(var(--u) * 3), left calc(var(--u) * 1) bottom calc(var(--u) * 3), right calc(var(--u) * 1) bottom calc(var(--u) * 3), left center, right center;
+}

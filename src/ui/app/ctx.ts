@@ -144,6 +144,11 @@ export interface AppCtx {
   readonly readBlockedFlag: () => ActiveDevice | null;
   closeBlocked: (() => void) | null;
   readonly showLoginGate: () => void;
+  /** 켤 때 로딩이 끝났다 — 그 전에 시작한 계정 로딩은 켤 때 로딩이 끝난 뒤 이어 띄운다 (C.984) */
+  booted: boolean;
+  readonly resumeAccountLoad: () => boolean;
+  /** 계정 판이 들어온 뒤 마지막 슬롯 그림을 켤 때와 같이 받는다 (boot.ts) */
+  readonly loadAccountArt: (onProgress: (done: number, total: number) => void) => Promise<void>;
 
   // ── save.ts — 저장·이어 하지 못한 모험 알림·방에서 한 번 보일 것 ──
   readonly persist: () => void;

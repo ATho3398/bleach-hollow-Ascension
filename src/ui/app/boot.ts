@@ -18,6 +18,8 @@ export function installBoot(ctx: AppCtx): void {
   // 켤 때 로딩 (GDD 16-4 v6.579, C.865): 로그인 기억이 있으면 로그인 확인·계정 판 맞추기까지 로딩 화면에서 기다린 뒤 처음 화면 — [이어하기] 뒤에 계정 판이 늦게 덮는 일을 막는다.
   // 기억이 없으면 바로(SDK 안 받음). 오프라인·시간 초과(provisional 8초 = 로딩 상한, C.905)면 로컬 세이브로 처음 화면 + 작은 안내
   const bootTitle = (): void => {
+    ctx.booted = true;
+    if (ctx.resumeAccountLoad()) return; // 켤 때 로딩 중에 막기 창에서 기기를 되찾았다 — 계정 판을 다 받을 때까지 로딩을 잇는다 (C.984)
     ctx.titleScreen();
     afterBoot();
   };
@@ -25,18 +27,23 @@ export function installBoot(ctx: AppCtx): void {
   // 최대 BOOT_PRELOAD_MAX_MS(provisional 8초)를 넘으면 남은 것은 뒤에서 이어 받고 처음 화면. 나머지 그림(적·장면 …)은 처음 화면 뒤 한가할 때
   const bootView = bootLoadingView(root);
   let bootCards = new Set<string>();
+  const saveArt = () => {
+    const n = lastPlayedSlot(allSlotSummaries(store));
+    const s = n === null ? null : loadSave(store, slotKey(n));
+    const r = s ? bootSaveArt(s, trackFaction(s), testOn) : null;
+    if (r) bootCards = new Set(r.cards);
+    return r;
+  };
+  const deps = { decode: preDecodeNow, idle: preDecodeIdle, boxes: precomputeArtBoxes, boxesSettled: artBoxesSettled, fonts: loadAllFonts, now: () => performance.now(), wait: (ms: number) => new Promise<void>((r) => { window.setTimeout(r, ms); }) };
+  /** 켠 뒤 로그인으로 세이브가 바뀌었다 (C.984): 세이브와 상관없는 그림은 이미 받았다 — 그 세이브 그림만 */
+  const loadAccountArt = (onProgress: (d: number, t: number) => void): Promise<void> => runBootLoad({ cloud: Promise.resolve(null), saveArt, onProgress, plan: { must: [], later: [] }, deps }).then(() => undefined);
+  Object.assign(ctx, { loadAccountArt } satisfies Partial<AppCtx>);
   void runBootLoad({
     cloud: cloud?.booting() ? cloud.ready(CLOUD_BOOT_WAIT_MS) : Promise.resolve<CloudBootResult>('none'),
     cloudPending: !!cloud?.booting(),
-    saveArt: () => {
-      const n = lastPlayedSlot(allSlotSummaries(store));
-      const s = n === null ? null : loadSave(store, slotKey(n));
-      const r = s ? bootSaveArt(s, trackFaction(s), testOn) : null;
-      if (r) bootCards = new Set(r.cards);
-      return r;
-    },
+    saveArt,
     onProgress: (d, t) => bootView.set(d, t),
-    deps: { decode: preDecodeNow, idle: preDecodeIdle, boxes: precomputeArtBoxes, boxesSettled: artBoxesSettled, fonts: loadAllFonts, now: () => performance.now(), wait: (ms) => new Promise((r) => window.setTimeout(r, ms)) },
+    deps,
   }).then((res) => {
     // 측정 도구용 (scripts/perf/boot-load.cjs): 들고 있는 디코드 메모리 — 전체 · 그중 책장/스킨 카드(옛 C.883 방 미리 디코드와 같은 묶음)
     (window as unknown as { __bhaBoot?: unknown }).__bhaBoot = { ...res, mem: preDecodeMemory(), memCards: preDecodeMemory((u) => bootCards.has(u)) };

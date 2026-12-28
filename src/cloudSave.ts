@@ -188,6 +188,13 @@ export const CLOUD_RETRY_MS: readonly number[] = [5000, 15000, 30000, 60000, 120
 export const CLOUD_BOOT_WAIT_MS = 8000;
 /** 켤 때 기다린 결과: none = 로그인 기억 없음(SDK 안 받음) · ready = 확인 끝 · timeout = 시간 초과 · offline = 연결 없음/불러오기 실패 */
 export type CloudBootResult = 'none' | 'ready' | 'timeout' | 'offline';
+
+/**
+ * 켠 뒤 로그인·기기 되찾기의 로딩 (GDD 16-4, C.984 — 사용자 2026-12-28 "로그인하고 정보 불러오기할 때 조작 못하게 로그인하면 로딩 다시해"):
+ * loading = 로딩 화면을 띄워라(게임을 닫고 조작을 막는다) · ask = 확인 창에서 고르는 중(시간을 세지 않는다) · failed = 못 받았다([다시 시도]/[돌아가기]) ·
+ * ready = 맞추기 끝(처음 화면부터) · cancelled = 로그인 전으로(기기 진행 그대로) · blocked = 다른 기기가 쓰는 중(막기 창)
+ */
+export type AccountLoadPhase = 'loading' | 'ask' | 'failed' | 'ready' | 'cancelled' | 'blocked';
 /** 슬롯 원문 최대 바이트 — Firestore 문서 1MiB 한도 아래 (firestore.rules 의 text.size() 한도와 같은 뜻) */
 export const CLOUD_TEXT_MAX_BYTES = 900_000;
 /** 계정 공용 키 최대 바이트 (목록 문서 안) */
@@ -810,6 +817,8 @@ export interface CloudHost {
   deviceName: string;
   onBlocked(by: ActiveDevice): void;
   onUnblocked(): void;
+  /** 계정 판 맞추기 로딩의 단계가 바뀌었다 (없으면 로딩 없이 뒤에서 맞춘다 — 시험용) */
+  onAccountLoad?(phase: AccountLoadPhase): void;
   online(): boolean;
   now?(): number;
 }
@@ -893,6 +902,8 @@ export class CloudSync {
   private bootStarted = false;
   /** 로딩 화면 기다림이 시간 초과로 끝났다 — 그 뒤 도착한 첫 맞추기는 플레이 중 슬롯을 덮지 않는다 (C.865) */
   private bootLate = false;
+  /** 켠 뒤 로그인·기기 되찾기 로딩 (C.984). by = 되찾기 전에 이 계정을 쓰던 기기([돌아가기] = 다시 막기 창), null = 로그인 */
+  private load: { by: ActiveDevice | null; phase: 'loading' | 'ask' | 'failed'; timedOut: boolean; timer: ReturnType<typeof setTimeout> | null } | null = null;
 
   constructor(private readonly host: CloudHost) {
     this.device = deviceIdOf(host.storage);
@@ -1019,6 +1030,95 @@ export class CloudSync {
     for (const w of ws) w();
   }
 
+  // ── 켠 뒤 로그인·기기 되찾기 로딩 (GDD 16-4, C.984) ──
+
+  /** 되찾다가 [돌아가기]로 막기 창에 돌아왔다 — 늦게 온 '내가 차지했다' 알림으로 맞추지도 않은 채 풀리지 않게 */
+  private heldBack = false;
+
+  /** 계정 판을 맞추는 동안 게임을 만질 수 없게 로딩을 시작한다. 켤 때 로딩이 아직 기다리는 중이면 그 화면이 이미 막고 있다 */
+  private beginLoad(by: ActiveDevice | null): void {
+    if (!this.host.onAccountLoad || this.bootWaiters.length > 0) return;
+    if (this.load?.timer) clearTimeout(this.load.timer);
+    this.failed = null; // 예전 실패로 바로 '못 받았다' 가 되지 않게 — 곧 새로 맞춘다
+    this.load = { by, phase: 'loading', timedOut: false, timer: null };
+    this.armLoadTimer();
+    this.host.onAccountLoad('loading');
+  }
+
+  private armLoadTimer(): void {
+    const l = this.load;
+    if (!l) return;
+    if (l.timer) clearTimeout(l.timer);
+    l.timer = setTimeout(() => {
+      l.timer = null;
+      if (this.load !== l) return;
+      l.timedOut = true;
+      this.stepLoad();
+    }, CLOUD_BOOT_WAIT_MS);
+  }
+
+  /** 지금 상태로 로딩 단계를 다시 정한다 (emit 마다) */
+  private stepLoad(): void {
+    const l = this.load;
+    if (!l) return;
+    if (!this.user) return this.endLoad('cancelled');
+    if (this.blockedBy) return this.endLoad('blocked');
+    // ② 로 옮기는 중이면 올리기가 끝날 때까지(못 올려도 기기 진행이 원본이라 시작해도 된다 — 뒤에서 다시 올린다)
+    if (this.blocked || (this.serverKnown && (this.adopting === null || this.tooBig || this.failed !== null || l.timedOut))) return this.endLoad('ready');
+    const phase = this.deciding ? 'ask' : this.failed !== null || l.timedOut ? 'failed' : 'loading';
+    if (phase === l.phase) return;
+    l.phase = phase;
+    if (phase === 'loading') this.armLoadTimer();
+    else if (l.timer) {
+      clearTimeout(l.timer);
+      l.timer = null;
+    }
+    if (phase === 'ask') l.timedOut = false;
+    this.host.onAccountLoad?.(phase);
+  }
+
+  private endLoad(how: 'ready' | 'cancelled' | 'blocked'): void {
+    if (this.load?.timer) clearTimeout(this.load.timer);
+    this.load = null;
+    this.host.onAccountLoad?.(how);
+  }
+
+  /** 지금 로딩 단계 (없으면 null) */
+  accountLoad(): 'loading' | 'ask' | 'failed' | null {
+    return this.load?.phase ?? null;
+  }
+
+  /** 로딩 화면 [다시 시도]: 처음부터 다시 받는다. 아직 어느 쪽 세이브도 건드리지 않았다 */
+  async retryLoad(): Promise<void> {
+    const l = this.load;
+    const u = this.user;
+    if (!l || !u || l.phase !== 'failed') return;
+    l.timedOut = false;
+    this.failed = null;
+    this.clearRetry();
+    this.stepLoad();
+    if (!this.backend) return this.loadOrRetry();
+    if (!this.claimed) await this.claim();
+    if (this.load === l && this.user?.uid === u.uid) await this.syncWithServer();
+  }
+
+  /** 로딩 화면 [돌아가기]: 로그인 전으로 — 로그인만 풀고 기기·계정 어느 쪽도 건드리지 않는다. 기기 되찾기였으면 다시 막기 창으로 */
+  async cancelLoad(): Promise<void> {
+    const l = this.load;
+    if (!l || l.phase !== 'failed') return;
+    if (l.by) {
+      this.heldBack = true;
+      return this.setBlocked(l.by);
+    }
+    this.onAuth(null); // 먼저 풀어 늦게 온 계정 판이 기기를 바꾸지 못하게 한다
+    this.notify('로그인을 취소했습니다', '이 기기의 진행은 그대로입니다.');
+    try {
+      await this.backend?.signOut();
+    } catch {
+      /* 그래도 이 기기에서는 로그아웃 */
+    }
+  }
+
   /** 첫 맞추기를 마쳤다(받기·올리기·그대로 어느 쪽이든) — 늦은 도착 보호를 끈다 */
   private endBootSync(): void {
     this.bootSyncPending = false;
@@ -1133,6 +1233,7 @@ export class CloudSync {
 
   private emit(): void {
     this.checkBoot();
+    this.stepLoad();
     for (const cb of [...this.listeners]) cb();
   }
 
@@ -1395,6 +1496,7 @@ export class CloudSync {
       if (wasBlocked) this.host.onUnblocked();
       return;
     }
+    if (changed) this.beginLoad(null);
     this.emit();
     void this.afterAuth(u);
   }
@@ -1428,7 +1530,7 @@ export class CloudSync {
       this.claimed = true;
       this.lastClaimAt = this.now();
       if (this.lastError?.stage === 'device') this.lastError = null;
-      this.setBlocked(null);
+      this.setBlocked(null, true);
       return true;
     } catch (e) {
       if (this.user?.uid === u.uid) this.recordError('device', e);
@@ -1462,16 +1564,18 @@ export class CloudSync {
       }
       if (d.device === this.device) {
         this.claimed = true;
-        if (this.blockedBy) this.setBlocked(null);
+        if (this.blockedBy && !this.heldBack) this.setBlocked(null);
         return;
       }
       if (!this.blockedBy || this.blockedBy.device !== d.device || this.blockedBy.at !== d.at) this.setBlocked(d);
     });
   }
 
-  private setBlocked(by: ActiveDevice | null): void {
+  /** follow = 풀린 뒤 곧바로 서버 판을 맞춘다(되찾기·다시 연결) — 그동안 로딩으로 조작을 막는다 (C.984) */
+  private setBlocked(by: ActiveDevice | null, follow = false): void {
     const was = this.blockedBy;
     this.blockedBy = by;
+    if (!by) this.heldBack = false;
     if (by) {
       if (this.flushTimer) clearTimeout(this.flushTimer);
       this.flushTimer = null;
@@ -1481,6 +1585,7 @@ export class CloudSync {
       this.host.onBlocked(by);
       return;
     }
+    if (was && follow) this.beginLoad(was);
     this.emit();
     if (was) this.host.onUnblocked();
   }
@@ -1501,17 +1606,20 @@ export class CloudSync {
     if (!b || !u) return;
     this.lastClaimAt = this.now(); // 읽는 동안 겹쳐 부르지 않게
     let other = true; // 못 읽으면 썼을 수 있다고 본다
+    let who: ActiveDevice | null = null;
     try {
       const d = await b.readActive(u.uid);
       other = !!d && d.device !== this.device;
+      if (other) who = d;
     } catch {
       other = true;
     }
     if (this.user?.uid !== u.uid || this.blockedBy) return; // 그 사이 감시 알림으로 막혔으면 스스로 차지하지 않는다(핑퐁 방지)
     if (other) this.serverKnown = false;
+    if (who) this.beginLoad(who); // 다른 기기가 쓴 것이 확인됐다 — 그 진행으로 갑자기 바뀌지 않게 로딩부터 (C.984)
     const ok = await this.claim();
     if (this.user?.uid !== u.uid || this.blockedBy) return;
-    if (other && (ok || this.host.online())) await this.syncWithServer();
+    if (other && (ok || this.host.online() || this.load)) await this.syncWithServer();
   }
 
   private async judgeActiveOnline(): Promise<void> {
@@ -1526,7 +1634,7 @@ export class CloudSync {
       const d = await b.readActive(u.uid);
       if (this.user?.uid !== u.uid || this.claiming) return;
       if (!d || d.device === this.device) {
-        if (this.blockedBy) this.setBlocked(null);
+        if (this.blockedBy) this.setBlocked(null, true);
       } else if (!this.blockedBy || this.blockedBy.device !== d.device || this.blockedBy.at !== d.at) this.setBlocked(d);
     } catch (e) {
       this.recordError('device', e);

@@ -23,6 +23,8 @@ interface FakeState {
   googleUid: string;
   /** 클라우드 읽기·쓰기 실패 각본: 'permission-denied'·'unavailable' 등 Firestore 코드 */
   fail: string | null;
+  /** 계정 읽기가 이만큼(ms) 늦게 온다 — 로그인 로딩 점검용 (C.984) */
+  slow: number;
 }
 
 export const FAKE_GOOGLE_USER: CloudUser = { uid: 'fake-uid', name: '테스트 사용자', email: 'tester@example.com', anonymous: false, provider: 'google' };
@@ -31,7 +33,7 @@ export const FAKE_GUEST_USER: CloudUser = { uid: 'fake-guest', name: null, email
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function readState(): FakeState {
-  const empty: FakeState = { user: null, accounts: {}, legacy: {}, active: {}, googleUid: FAKE_GOOGLE_USER.uid, fail: null };
+  const empty: FakeState = { user: null, accounts: {}, legacy: {}, active: {}, googleUid: FAKE_GOOGLE_USER.uid, fail: null, slow: 0 };
   try {
     const raw = JSON.parse(localStorage.getItem(CLOUD_FAKE_KEY) ?? 'null') as Record<string, unknown> | null;
     if (!raw) return empty;
@@ -56,6 +58,7 @@ function readState(): FakeState {
       accounts, legacy, active,
       googleUid: typeof raw.googleUid === 'string' && raw.googleUid ? raw.googleUid : FAKE_GOOGLE_USER.uid,
       fail: typeof raw.fail === 'string' && raw.fail ? raw.fail : null,
+      slow: typeof raw.slow === 'number' ? raw.slow : 0,
     };
   } catch {
     return empty;
@@ -139,6 +142,7 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
     },
     async readAccount(uid) {
       await delay();
+      await new Promise((r) => setTimeout(r, readState().slow));
       failIfSet();
       const s = readState();
       const a = s.accounts[uid];

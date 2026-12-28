@@ -1,6 +1,6 @@
 // 클라우드 시험 도구 (C.616, GDD 16-4 v6.336): 서버 하나를 여러 기기(가짜 백엔드)가 같이 쓴다 — 두 기기 흉내.
 // 서버 = 계정(uid)마다 { meta, slots } · 옛 문서 · 활성 기기. 기기마다 로그인 상태(auth)와 끊김 스위치를 따로 가진다.
-import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudDoc, CloudHost, CloudRead, CloudSlotDoc, CloudUser, DiscardAsk } from '../../src/cloudSave';
+import type { AccountLoadPhase, ActiveDevice, CloudAccountMeta, CloudBackend, CloudDoc, CloudHost, CloudRead, CloudSlotDoc, CloudUser, DiscardAsk } from '../../src/cloudSave';
 import { CLOUD_STALE_CODE, CloudSync } from '../../src/cloudSave';
 import type { CloudPart } from '../../src/cloudParts';
 import type { SaveData } from '../../src/game';
@@ -202,7 +202,7 @@ export function deviceBackend(server: FakeServer, o: { google?: CloudUser; offli
 export type DeviceBackend = ReturnType<typeof deviceBackend>;
 
 /** 기기 하나 (저장소 + CloudSync). discard = ③ 확인 창의 답(기본 계속). current = 열어 둔 슬롯 */
-export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; name?: string; online?: () => boolean; now?: () => number; skew?: number } = {}) {
+export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; name?: string; online?: () => boolean; now?: () => number; skew?: number; loads?: AccountLoadPhase[] } = {}) {
   const toasts: string[] = [];
   const metas: (string | undefined)[] = [];
   const asks: DiscardAsk[] = [];
@@ -230,6 +230,8 @@ export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; 
     deviceName: o.name ?? 'test-device',
     onBlocked: (by) => blocked.push(by),
     onUnblocked: () => {},
+    // loads = 화면이 하는 일 흉내 (C.984): 로딩이 뜨면 열어 둔 슬롯을 닫고 단계를 적는다
+    ...(o.loads ? { onAccountLoad: (p: AccountLoadPhase) => { o.loads!.push(p); if (p === 'loading') { cur.slot = 0; cur.save = null; } } } : {}),
     online: o.online ?? (() => !fb.offline),
     now: o.now ?? (() => Date.now()),
   };

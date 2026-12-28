@@ -2,10 +2,12 @@
 
 import { markExpeditionLeft } from '../../engine/expedition';
 import { BUILD_ID } from '../../pwa';
-import { CLOUD_SWAP_KEY, CloudSync, deviceLabel, firstGateNote, markLoginGateDone, type ActiveDevice } from '../../cloudSave';
+import { CLOUD_SWAP_KEY, CloudSync, deviceLabel, firstGateNote, markLoginGateDone, type AccountLoadPhase, type ActiveDevice } from '../../cloudSave';
 import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from '../cloudView';
 import { isStandalone } from '../../pwaInstall';
 import { measureClockSkew } from '../../netClock';
+import { bootLoadingView, type BootLoadingView } from '../bootView';
+import { signalHold } from '../bha/hold';
 import { showToast } from '../bha/nest';
 import type { AppCtx } from './ctx';
 
@@ -31,17 +33,19 @@ export function installCloud(ctx: AppCtx): void {
     deviceName: deviceLabel(navigator.userAgent, isStandalone()),
     onBlocked: (by) => onCloudBlocked(by),
     onUnblocked: () => onCloudUnblocked(),
+    onAccountLoad: (phase) => onAccountLoad(phase),
     online: () => navigator.onLine !== false,
     clockSkew: () => measureClockSkew(),
   });
   const cloudUi: CloudUi | undefined = cloud ? {
     state: () => cloud.state(),
-    signIn: (o) => cloud.signIn(o),
-    signInGuest: (o) => cloud.signInGuest(o),
+    // 로그인에 성공하면 로딩이 게임을 닫는다(아래 onAccountLoad) — 그 전에 지금 진행을 저장해 둔다. 닫을 때 저장하면 '올리지 못한 진행'으로 보여 괜히 묻는다 (C.984)
+    signIn: (o) => (ctx.persist(), cloud.signIn(o)),
+    signInGuest: (o) => (ctx.persist(), cloud.signInGuest(o)),
     signOut: (o) => cloud.signOut(o),
-    switchAccount: (kind, email, password) => cloud.switchAccount(kind, email, password),
-    email: (kind, email, password) => cloud.emailAction(kind, email, password),
-    link: (kind, email, password) => cloud.linkAccount(kind, email, password),
+    switchAccount: (kind, email, password) => (ctx.persist(), cloud.switchAccount(kind, email, password)),
+    email: (kind, email, password) => (ctx.persist(), cloud.emailAction(kind, email, password)),
+    link: (kind, email, password) => (ctx.persist(), cloud.linkAccount(kind, email, password)),
     reclaim: () => cloud.reclaim(),
     warm: () => cloud.warm(),
     retry: () => cloud.retryNow(),
@@ -50,8 +54,46 @@ export function installCloud(ctx: AppCtx): void {
   } : undefined;
   /** 계정 데이터로 이 기기 세이브가 바뀌었다 (GDD 16-4 v6.336, C.616): 열어 둔 슬롯을 닫고(옛 세이브를 더 저장하지 않게 save = null) 처음 화면. 로그인이 풀렸으면(로그아웃) 처음 로그인 창 */
   function onCloudReplaced(): void {
+    if (loadView) return; // 로딩이 끝나면 처음 화면으로 간다
     ctx.titleScreen();
     if (cloud && !cloud.state().user) showLoginGate();
+  }
+  // 켠 뒤 로그인·기기 되찾기 = 로딩 다시 (GDD 16-4, C.984 — 사용자 2026-12-28 "로그인하고 정보 불러오기할 때 조작 못하게 로그인하면 로딩 다시해"):
+  // 게임을 닫고(save = null — 로딩 중 저장·올리기가 없다) 켤 때와 같은 로딩 화면. 화면에 누를 것이 없고 잠긴 화면이라 터치·기기 버튼·단축키가 모두 갈 곳이 없다
+  let loadView: BootLoadingView | null = null;
+  let loadSeq = 0;
+  function openLoad(): BootLoadingView {
+    if (loadView) return loadView;
+    signalHold('leave');
+    closeGate?.();
+    ctx.titleScreen(); // 열어 둔 슬롯을 닫는다
+    let view!: BootLoadingView;
+    ctx.nav.reset({ id: 'account-load', locked: true, render: () => { view = bootLoadingView(ctx.root); view.set(0, 2); ctx.tickCorner(); } });
+    loadView = view;
+    return view;
+  }
+  function onAccountLoad(phase: AccountLoadPhase): void {
+    if (!ctx.booted) return; // 켤 때 로딩이 화면을 덮고 있다 — 끝날 때 resumeAccountLoad
+    const seq = ++loadSeq;
+    if (phase === 'loading' || phase === 'ask') return openLoad().wait();
+    if (phase === 'failed') return openLoad().fail({ onRetry: () => void cloud?.retryLoad(), onBack: () => void cloud?.cancelLoad() });
+    if (!loadView) return;
+    const view = loadView;
+    const finish = (): void => {
+      if (seq !== loadSeq) return; // 그 사이 다시 로딩이 시작됐다
+      loadView = null;
+      ctx.titleScreen();
+    };
+    if (phase !== 'ready') return finish();
+    view.wait();
+    void ctx.loadAccountArt((d, t) => { if (seq === loadSeq) view.set(d, t); }).then(finish, finish); // 바뀐 세이브의 그림까지 받고 처음 화면
+  }
+  /** 켤 때 로딩이 끝났는데 계정 로딩이 남아 있으면 이어서 띄운다 */
+  function resumeAccountLoad(): boolean {
+    const phase = cloud?.accountLoad() ?? null;
+    if (!phase) return false;
+    onAccountLoad(phase);
+    return true;
   }
   // 한 기기만 (GDD 199장 4, C.325): 잠긴 화면(전투·원정·연출)에서 막히면 원정 떠남 시각을 적고 저장한 뒤 표시를 남기고 다시 켠다 — 켜지면 처음 화면 + 막기 창(차지하지 않음).
   // 안 잠긴 화면이면 저장하고 처음 화면으로 돌아가 막기 창. 표시는 sessionStorage(같은 탭의 다시 켜기까지만 — 앱을 껐다 켜는 것은 '켜짐'이라 다시 차지한다)
@@ -103,7 +145,7 @@ export function installCloud(ctx: AppCtx): void {
   }
   /** 처음 로그인 창 (GDD 199장 2): 처음 화면 위에. 로그인하면 기억해 다음부터 안 띄운다. 뒤로(로그인 없이)는 기억하지 않는다 — 다음에 다시 묻는다 */
   function showLoginGate(): void {
-    if (!cloudUi || !cloud || closeGate || ctx.closeBlocked) return;
+    if (!cloudUi || !cloud || loadView || closeGate || ctx.closeBlocked) return;
     closeGate = loginGateDialog(cloudUi, (how, why) => {
       closeGate = null;
       // GDD 222장 2: 로그인·[로그인 없이 하기]·게스트 실패는 기억해 다시 안 띄운다(뒤로만 다음에 다시 묻는다). 게스트 실패는 쉬운 말로 알리고 로그인 없이 계속
@@ -112,6 +154,7 @@ export function installCloud(ctx: AppCtx): void {
       else if (how !== 'signed-in' && firstGateNote(store)) showToast({ eyebrow: '클라우드', title: '로그인 없이 시작합니다', meta: GATE_TEXT.skipped }, 0, 3200); // 처음 한 번만
       });
   }
+  ctx.booted = false;
   if (cloud) {
     cloud.start({ blocked: readBlockedFlag() });
     window.addEventListener('online', () => cloud.onOnline());
@@ -121,5 +164,5 @@ export function installCloud(ctx: AppCtx): void {
     window.addEventListener('pageshow', () => { if (!document.hidden) cloud.onVisible(); });
   }
 
-  Object.assign(ctx, { cloudFake, cloud, cloudUi, readBlockedFlag, showLoginGate } satisfies Partial<AppCtx>);
+  Object.assign(ctx, { cloudFake, cloud, cloudUi, readBlockedFlag, showLoginGate, resumeAccountLoad } satisfies Partial<AppCtx>);
 }

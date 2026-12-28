@@ -1,4 +1,4 @@
-// C.973 홈 발밑 체력 막대 실측 + 캡처 (1배). 저장 = docs/captures/c973/ (measure.json + 캡처 6장 이내)
+// C.973·C.984 홈 발밑 [이름][체력 막대] 실측 + 캡처 (1배). 자리·겹침은 이름까지 묶은 상자로 잰다. 저장 = docs/captures/c984/ (measure.json + 캡처 6장 이내)
 // 잼: 상태창 줄 순서·막대 길이·전투력 넘침 / 발밑 막대 = 장면 안 · 폭 96 · 글자가 막대 안 · 발 중심과 차이 · 물건·이름표·펫·HUD·말풍선과 겹침 · 몸 그림(안 투명한 픽셀)을 가린 수
 // 화면: 체력 3·4·5자리 × 호로/사신 × PC·폰·세로 폰, 진화체 여럿, 빈사·사망·낮은 체력, 온천 5자리. 최대 체력은 이 스크립트의 개발 서버에서만 homeMaxHp 를 바꿔 자릿수를 맞춘다(게임 코드는 그대로)
 // 실행: node scripts/c973-foothp.cjs  (고치기 전 화면만: BEFORE=1)
@@ -6,7 +6,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 
-const OUT = path.resolve(__dirname, '../docs/captures/c973');
+const OUT = path.resolve(process.env.OUT || path.join(__dirname, '../docs/captures/c984'));
 const BEFORE = !!process.env.BEFORE;
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,7 +19,7 @@ const MODES = {
 async function startServer() {
   const { createServer } = await import('vite');
   const srv = await createServer({
-    root: path.resolve(__dirname, '..'), logLevel: 'error', server: { port: 5972, strictPort: true },
+    root: path.resolve(__dirname, '..'), logLevel: 'error', server: { port: Number(process.env.PORT || 5972), strictPort: true },
     plugins: [{ name: 'c973-hp', enforce: 'pre', transform: (code, id) => (/\/src\/home\.ts$/.test(id) ? code.replace(/export function homeMaxHp\(save: SaveData\): number \{/, (m) => `${m} if ((globalThis as any).__C973_HP) return (globalThis as any).__C973_HP;`) : undefined) }],
   });
   await srv.listen();
@@ -55,17 +55,24 @@ const measure = (page) => page.evaluate(async () => {
   }
   const bar = scene.querySelector(':scope > .bha-room__hp .bha-meter__track');
   if (!bar) return out;
-  const b = r(bar);
+  const only = r(bar), nameEl = scene.querySelector(':scope > .bha-room__hp > .bha-room__footname');
+  const n = nameEl && nameEl.textContent ? r(nameEl) : null;
+  const b = n ? { left: n.left, right: only.right, top: Math.min(n.top, only.top), bottom: Math.max(n.bottom, only.bottom) } : { left: only.left, right: only.right, top: only.top, bottom: only.bottom }; // 묶음
   out.text = bar.textContent;
-  out.bar = { w: Math.round(b.width), h: Math.round(b.height), below: Math.round(sr.bottom - b.bottom) };
+  if (n) { // 이름: 폭 · 글자 오른쪽 끝에서 막대까지 틈 · 말줄임인지
+    const g = document.createRange(); g.selectNodeContents(nameEl); const q = g.getBoundingClientRect(), e = nameEl.getBoundingClientRect(), rot = e.height > e.width;
+    const k = (rot ? e.height : e.width) / n.width, textEnd = rot ? q.bottom - e.bottom : q.right - e.right;
+    out.name = { text: nameEl.textContent, w: Math.round(n.width), gap: Math.round(only.left - n.right - Math.min(0, textEnd / k)), small: nameEl.classList.contains('is-small'), cut: nameEl.scrollWidth > nameEl.clientWidth, fx: nameEl.className };
+  }
+  out.bar = { w: Math.round(only.width), h: Math.round(only.height), below: Math.round(sr.bottom - b.bottom) };
   out.inside = b.left >= sr.left - 0.5 && b.right <= sr.right + 0.5 && b.bottom <= sr.bottom + 0.5;
   const v = bar.querySelector('.bha-meter__value');
   const rng = document.createRange(); rng.selectNodeContents(v);
   const tr = rng.getBoundingClientRect(), bb = bar.getBoundingClientRect();
-  out.textW = Math.round(Math.max(tr.width, tr.height) / (Math.max(bb.width, bb.height) / b.width) * 10) / 10;
+  out.textW = Math.round(Math.max(tr.width, tr.height) / (Math.max(bb.width, bb.height) / only.width) * 10) / 10;
   out.innerW = bar.clientWidth;
   { const t = v.textContent; v.textContent = '88888/88888'; rng.selectNodeContents(v); const w = rng.getBoundingClientRect(); // 가장 넓은 5자리
-    out.textMax = Math.round(Math.max(w.width, w.height) / (Math.max(bb.width, bb.height) / b.width) * 10) / 10; v.textContent = t; }
+    out.textMax = Math.round(Math.max(w.width, w.height) / (Math.max(bb.width, bb.height) / only.width) * 10) / 10; v.textContent = t; }
   const char = scene.querySelector('.bha-char');
   const art = char.querySelector('.bha-char__body canvas, .bha-char__body img');
   if (art) {
@@ -148,7 +155,7 @@ async function extra(browser, srv, errors) {
   const srv = await startServer();
   const browser = await chromium.launch();
   const errors = [], rows = {};
-  const run = async ({ key, mode = 'pc', fac = 'hollow', form = 't3:normal', hp = 2629, extra = '', shot }, ctx) => {
+  const run = async ({ key, mode = 'pc', fac = 'hollow', form = 't3:normal', hp = 2629, extra = '', shot, edge, noname }, ctx) => {
     const page = await ctx.newPage();
     try {
       page.on('pageerror', (e) => errors.push(`${key}: ${e.message}`));
@@ -161,12 +168,18 @@ async function extra(browser, srv, errors) {
       await page.locator('.bha-room__scene .bha-char').first().waitFor({ timeout: 15000 });
       await page.waitForFunction(() => { const a = document.querySelector('.bha-room__scene .bha-char__body canvas, .bha-room__scene .bha-char__body img'); return !a || a.width > 0; }, null, { timeout: 5000 }).catch(() => {});
       await wait(shot ? 3500 : key.startsWith('dead') ? 3000 : 1200); // 캡처는 알림 띠가 사라진 뒤
+      if (noname) await page.evaluate(() => document.querySelector('.bha-room__scene > .bha-room__hp > .bha-room__footname').replaceChildren()); // 이름 없는 옛 세이브는 이어할 때 이름을 먼저 정해 방에 못 온다 → 빈 이름 칸만 흉내
+      if (edge) await page.evaluate((e) => { // 방 가장자리: 캐릭터를 장면 끝(상자 반폭)까지 옮겨 본다 — 막대는 장면 안에 남아야 한다
+        const scene = document.querySelector('.bha-room__scene'), c = scene.querySelector('.bha-char'), x = c.offsetWidth / 2, w = scene.clientWidth;
+        const v = `${((e === 'left' ? x : w - x) / w) * 100}%`; c.style.left = v;
+        for (let n = c; n && n !== scene.parentElement; n = n.parentElement) if (n.style.getPropertyValue('--char-x')) n.style.setProperty('--char-x', v);
+      }, edge);
       rows[key] = await measure(page);
       // 쉬는 동작이 흔들리는 동안 발 중심 차이의 범위
       const dxs = [rows[key].dx]; for (let i = 0; i < 4; i++) { await wait(150); dxs.push((await measure(page)).dx); }
       rows[key].dx = [Math.min(...dxs), Math.max(...dxs)];
       console.log(key, JSON.stringify(rows[key]));
-      if (shot) await page.screenshot({ path: path.join(OUT, shot) });
+      if (shot || process.env.SHOTS) await page.screenshot({ path: path.join(OUT, shot || `${key}.png`) });
     } catch (e) { errors.push(`${key}: ${String(e.message || e).slice(0, 300)}`); }
     await page.close();
   };
@@ -182,6 +195,12 @@ async function extra(browser, srv, errors) {
     for (const fac of ['hollow', 'shinigami']) for (const form of FORMS) jobs.push({ key: `form-${fac}-${form ?? '1'}`, fac, form, hp: 12629, mode: 'phone' });
     for (const fac of ['hollow', 'shinigami']) {
       jobs.push({ key: `dying-${fac}`, fac, form: 't4:normal:physical', hp: 12629, extra: 's.nest.collapsed = true; s.nest.collapsedAt = now; s.nest.hpFraction = 0.1; s.nest.weakened = true;', shot: fac === 'hollow' ? 'hollow-dying-5.png' : undefined });
+      for (const mode of ['pc', 'portrait']) jobs.push({ key: `long-${fac}-${mode}`, fac, mode, form: 't4:normal:physical', hp: 12629, extra: "s.name = '검은달의마지막';", shot: `${fac}-${mode}` === 'shinigami-pc' ? 'shinigami-long-5.png' : undefined });
+      jobs.push({ key: `long-en-${fac}`, fac, form: 't4:normal:physical', hp: 12629, extra: "s.name = 'WWWWWWWWWWWW';" });
+      for (const edge of ['left', 'right']) jobs.push({ key: `edge-${edge}-${fac}`, fac, form: 't4:normal:physical', hp: 12629, extra: "s.name = '검은달의마지막';", edge });
+      jobs.push({ key: `trans-${fac}`, fac, hp: 12629, extra: `tm.testGrantTranscendent(s, tm.testTranscendents()[${fac === 'hollow' ? 0 : 1}].id, now);`, shot: fac === 'hollow' ? 'transcendent-5.png' : undefined });
+      jobs.push({ key: `noname-${fac}`, fac, hp: 12629, noname: true });
+      jobs.push({ key: `dead-long-${fac}`, fac, hp: 12629, extra: "s.name = '검은달의마지막'; s.nest.dead = true; s.nest.hpFraction = 0;" });
       jobs.push({ key: `dead-${fac}`, fac, hp: 2629, extra: 's.nest.dead = true; s.nest.hpFraction = 0;' });
     }
   }

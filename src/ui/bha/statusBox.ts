@@ -83,7 +83,7 @@ export function statusNameTag(save: Pick<SaveData, 'factionId'> & { name?: strin
 
 /** 발밑 다시 그리기 (GDD 3-1 v6.556, C.841 — 사용자 "홈에서 이름 옆에 짧은 체력바 두라니까 왜 맘대로 이름 밑으로 체력바 내리냐." + C.825 "현재체력/전체체력 이건 무조건 체력바 안에 넣어"):
  *  한 줄 [이름 = 글자 폭, 최대 84(외곽선 글자, 막대 바로 앞) — C.872 줄 전체 가운데 = 캐릭터 중심][짧은 체력 막대 96 고정(5자리 88888/88888 까지 — C.973. 숫자 'n/n' 막대 안 가운데, 도트 글꼴·외곽선)] — 검은 판 없음, 막대 자체 도트 테두리만. 30% 아래면 위험 색.
- *  방(C.973)은 이름이 왼쪽 위 HUD 에 있어 nameTag = null (막대만 — 막대 가운데 = 발 중심) */
+ *  방·온천 모두 [이름][막대] (C.984 — C.973 에서 방만 이름을 뺐던 것을 되돌림). 이름이 없으면 nameTag = null (막대만) */
 export function paintFootHp(box: HTMLElement, nameTag: HTMLElement | null, fraction: number, maxHp: number): void {
   const { now, max } = hpNumbers(fraction * maxHp, maxHp);
   const danger = fraction < 0.3;

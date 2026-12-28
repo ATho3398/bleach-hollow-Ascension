@@ -481,6 +481,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
   // 발밑 체력 막대 (GDD 123장 3): 홈 체력 '현재 / 최대' — 기존 체력 막대(meter player), 30% 아래면 위험 색. 대기 회복은 아래 타이머가 다시 그린다
   const hpBox = el('div', 'bha-room__hp');
+  const footName = statusNameTag(save); // 체력 막대 왼쪽 이름 (C.984 — 사용자 2026-12-28 "아니 체력바 옆에 이름 어디갓어 하"). 이름 없는 옛 세이브 = null (막대만)
   const maxHp = homeMaxHp(save);
   /** 행동 연출 중이면 1분 시계가 막대를 덮어 그리지 않는다 */
   let fxOn = false;
@@ -488,12 +489,13 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   /** 발밑 막대 가로 자리: 발 중심까지 거리 + 장면 끝에서 잘리지 않게 묶는 반폭 — 붙기 전(폭 0)엔 CSS 기본값 */
   const setHpHalf = () => {
     fitFootName(hudName.querySelector<HTMLElement>('.bha-room__footname')); // 긴 이름 = 글자 작게 → 말줄임 (C.791 — HUD 이름 칸도 같은 규칙)
+    fitFootName(footName);
     hpBox.style.setProperty('--foot-dx', `${footOffsetPx(char, n.dead)}px`); // 발 중심 (C.817) · 사망 = 누운 몸 가운데 (C.973)
     if (hpBox.offsetWidth > 0) hpBox.style.setProperty('--hp-half', `${Math.ceil(hpBox.offsetWidth / 2) + 4}px`);
   };
   const paintHp = (fraction?: number) => {
     const f = fraction ?? previewHomeHp(n, Date.now(), careClockOf(save).idleHeal).fraction;
-    paintFootHp(hpBox, null, f, maxHp); // 발밑 막대 하나, 숫자는 막대 안 (이름은 왼쪽 위 HUD 에만)
+    paintFootHp(hpBox, footName, f, maxHp); // 발밑 한 줄 [이름][막대] — 묶음 가운데 = 발 중심 (C.984)
     setHpHalf();
     applyBlink(scene);
   };
