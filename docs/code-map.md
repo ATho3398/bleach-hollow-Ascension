@@ -209,17 +209,18 @@
 
 스토리 난이도를 다시 맞출 때(GDD 6-8·7-16): `scripts/story-sweep.ts`(bodies = 봇 키우기, sweep = 승률 표) → `scripts/story-fit.ts`(A 맞춤) → `scripts/power-truth.ts`(전투력 식이 실제 세기와 맞나 — 식을 고치면 권장 표도 다시) → `scripts/story-rec.ts`(권장 전투력 표) → `scripts/content-sweep.ts`(다른 콘텐츠 표·맞춤) → `scripts/combo-sweep.ts`(전설·칭호·특성 하나씩, `--only=set` = 전설 4칸을 다 갖춘 조합). 몸 가정은 `scripts/lib/storyBodies.ts`·`storyChain.ts` PROGRESS, 다른 콘텐츠 몸은 `scripts/lib/contentChain.ts`. 진화체끼리 비교는 `scripts/form-sweep.ts`(같은 몸에 진화체만 바꿔 끼움 — `scripts/lib/formSwap.ts`).
 
-## 블록 칸 (C.980·C.982, GDD 7-6·8-3)
+## 블록 칸 (C.980·C.982·C.983, GDD 7-6·8-3)
 
 | 고칠 것 | 파일 |
 |---|---|
 | 칸 종류(메인·노멀 자리·착용 불가·빈 블록)·자동 배치·끼우기 규칙 | `src/engine/absorb/build.ts` (slotKind·autoPlace·setBlank) |
 | 서브 칸 수(3) / 넘친 블록 옮기기 / 메인 칸 열고 닫기 | `src/config/balance/confirmed.ts` absorb.slotCount / `src/engine/absorb/build.ts` fitSlots / `src/engine/evolution/formBlock.ts` syncFormMain |
-| 출현표(칸 몫·메인 블록 확률·상한) | `src/engine/combat/core/pool.ts` (spawnTableOf) · 수치 = `src/config/balance/combat.ts` blockPool |
-| 칸마다 등장 % (화면·끼우기 전후 비교) | `src/blockShares.ts` |
+| 출현표(메인 40%·노멀 진화체 50%·서브 몫·메인 블록 확률·상한 100%) | `src/engine/combat/core/pool.ts` (spawnTableOf·mainBaseShareOf) · 수치 = `src/config/balance/combat.ts` blockPool (mainShare·mainShareNormal·mainShareMax) |
+| 칸마다 등장 % (화면·끼우기 전후 비교) · 메인 확률 옵션 설명 줄 | `src/blockShares.ts` |
 | 칸 이름·번호·문구(가방·흡수·모험·상태 공용) | `src/ui/blockCells.ts` |
 | 빈 블록 이름·설명·얻는 조건 / 조건 판정 | `src/data/traits/blankBlock.json` / `src/game/blankBlock.ts` |
-| 칸 구성별 승률 비교 | `scripts/block-mix.ts` |
+| 칸 구성·메인 %별 승률 비교 | `scripts/block-mix.ts` |
+| 빈 블록 조건을 실제로 깰 수 있나(블록 0번 보스전) | `scripts/blank-block-check.ts` |
 
 ## 특수던전·진급 시험·탑 화면 (C.975)
 

@@ -10,7 +10,7 @@ import { combatPower } from '../src/engine/combatPower';
 import { applyEvolutionToParams, syncFormMain } from '../src/engine/evolution';
 import { applyGearToParams, carryOfItems } from '../src/engine/gear';
 import { newSaveData } from '../src/game';
-import { cellShares } from '../src/blockShares';
+import { cellShares, mainShareNote } from '../src/blockShares';
 
 const BP = BALANCE.provisional.blockPool;
 const FIRE = 't4:fire:physical', NORMAL = 't4:normal:physical'; // 불 물리 메인 = a 계열
@@ -145,5 +145,11 @@ describe('메인 없는 몸 · 화면', () => {
     expect(cellShares(s)!.map((x) => Math.round(x * 100))).toEqual([60, 20, 20, 0]);
     s.build = body(NORMAL);
     expect(cellShares(s)!.map((x) => Math.round(x * 100)).sort((a, b) => b - a)).toEqual([50, 25, 25, 0]);
+  });
+  it('옵션 설명 한 줄: 지금 % 와 최대 100%, 메인이 없으면 효과 없음', () => {
+    const s = newSaveData('hollow', 0);
+    expect(mainShareNote(s)).toContain('효과 없음');
+    s.build = body(FIRE, [], true);
+    expect(mainShareNote(s)).toBe('지금 메인 블록 등장 60% (최대 100%)');
   });
 });
