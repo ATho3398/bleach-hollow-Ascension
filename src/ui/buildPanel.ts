@@ -217,6 +217,7 @@ function openBlankDetail(c: TabCtx, from: SlotCell | null): void {
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
   let close: () => void = () => {};
   const owned = hasBlankBlock(c.save);
+  const free = from ? -1 : emptySlot(build);
   const pick = () => { close(); state.held = { id: BLANK_ID, from }; onChange(); };
   if (from) {
     actions.push({ key: 'move', label: () => '다른 칸으로', variant: 'primary', onClick: pick });
@@ -224,7 +225,7 @@ function openBlankDetail(c: TabCtx, from: SlotCell | null): void {
   } else if (owned) actions.push({ key: 'pick', label: () => '칸 고르기', variant: 'primary', onClick: pick });
   close = itemDialog({
     heading: from ? `${c.faction.slotName} ${blockCells(build)[from.index]!.no} 칸` : '블록 상세', name: BLANK_BLOCK.name,
-    desc: [BLANK_BLOCK.description, owned ? '강화·판매·합성하지 않는 블록입니다' : `얻는 조건: ${BLANK_BLOCK.condition.text}`].join('\n'),
+    desc: [BLANK_BLOCK.description, ...(owned ? ['강화·판매·합성하지 않는 블록입니다', ...(free >= 0 ? placeLines(c, free, BLANK_ID) : [])] : [`얻는 조건: ${BLANK_BLOCK.condition.text}`])].join('\n'),
     art: blankArt(), actions,
   });
 }
@@ -306,7 +307,9 @@ function cellButton(c: TabCtx, view: BlockCell): HTMLElement {
   const label = view.id ? traitBlockName(faction, view.id, tierIndex, formId) : view.text;
   // 등장 확률: 평소 = 이 칸, 놓을 칸을 고르는 중 = 이 칸 지금 → 놓은 뒤
   const share = c.shares?.[view.index];
-  const next = held && ok ? sharesIfPlaced(c, view.index, held.id, held.from)?.shares[view.index] : undefined;
+  // 메인 칸은 든 것이 빈 블록일 때만 바뀐다 (어느 서브 칸에 놓아도 같은 몫 — GDD 7-6)
+  const at = !held ? -1 : ok ? view.index : view.kind === 'main' && held.id === BLANK_ID && !held.from ? build.slots.findIndex((_, i) => canPlace(build, { area: 'body', index: i })) : -1;
+  const next = held && at >= 0 ? sharesIfPlaced(c, at, held.id, held.from)?.shares[view.index] : undefined;
   const shareText = share === undefined ? '' : next === undefined ? sharePctShort(share) : `${sharePctShort(share)}→${sharePctShort(next)}`;
   b.setAttribute('aria-label', `${faction.slotName} ${view.no} 칸 ${label}${view.kind === 'basic' ? ' (기본)' : ''}${view.kind === 'main' ? ' · 진화체 메인 블록(뺄 수 없음)' : ''}${shareText ? ` · 등장 ${shareText}` : ''}`);
   b.append(h('span', 'bha-sgcell__num', view.kind === 'main' ? '' : view.no.replace('번', '')));
