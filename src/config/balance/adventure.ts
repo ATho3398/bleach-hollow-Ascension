@@ -283,7 +283,7 @@ export const ADVENTURE = {
        *  (3판 연속·체력 이어감이라 스테이지 한 판보다 어렵다 — 2~4단계 강적이 끝 판). 조정 1회 스윕 ×0.6~1 */
       levelScale: [2.77, 2.24, 2.08, 2.17, 1.93, 1.64, 1.4, 0.98] as readonly number[],
       /** 단계마다 공격만 더 곱하는 배율 (C.960, provisional — 체력은 levelScale) */
-      levelAttack: [0.6, 0.79, 2.15, 2.91, 5.37, 11.86, 13.97, 9.32] as readonly number[],
+      levelAttack: [0.63, 0.79, 2.15, 2.91, 5.37, 11.86, 13.97, 9.32] as readonly number[],
       /** 요일표 (GDD 6-16 v6.248, 0 = 일요일): 일요일 = 전부, 월~토 3개씩 */
       days: {
         0: ['soul', 'shard', 'essence', 'gold', 'gear', 'accessory', 'gearMat'],

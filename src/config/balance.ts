@@ -15,7 +15,7 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 314; // C.985 (GDD 7절 v6.699, 사용자 2026-12-28 "아직 탄이랑 다른 블록이랑 모션속도 다르지않아?체크해봐" — provisional): combat.motion.blockHitRatio 1/3·cineMinSeconds 3 신설 = 블록 타격 시각이 모든 계열·체인·몸 같음. 블록 총 길이·피해량 그대로
+export const BALANCE_VERSION = 314; // C.985 (GDD 7절 v6.699, 사용자 2026-12-28 "아직 탄이랑 다른 블록이랑 모션속도 다르지않아?체크해봐" — provisional): combat.motion.blockHitRatio 1/3·cineMinSeconds 3 신설 = 블록 타격 시각이 모든 계열·체인·몸 같음. 블록 총 길이·피해량 그대로 · daily.levelAttack 1단계 0.6 → 0.63
 // 이전: export const BALANCE_VERSION = 313; // C.983 (GDD 7-6·8-3 v6.697, 사용자 2026-12-28 "메인 40% 나머지 20%씩 할까?" · "상한은 100%임"): blockPool.mainShare 0.4·mainShareNormal 0.5 신설 · mainShareMax 0.6 → 1 · combatPower.unique.ownShare 삭제(견성겸은 실제 메인 몫으로 셈) · (provisional) 스토리 적 공격 A · recPower · 탑 20·35·45층·요일던전 3단계·보스전 뱌쿠야·토벌전 카라쿠라 공격 · eliteEase ★3 체력 1.05 → 1.15 · physBlocks.damageByElement 혈 1.1 → 1.17 · 3단계 흙 되갚기 1.25 → 1.12
 // 이전: BALANCE_VERSION = 312; // C.982 (GDD 6-8·8-3 v6.696, 사용자 2026-12-25 "서브칸 3개뿐 아님?" — 수치 provisional): slotsPerEvolution 삭제(서브 칸 = 늘 3) · filledSpawnSeconds 4칸까지 · 스토리 적 공격 A · recPower · 탑 15·30·40층·요일던전 5~8단계·보스전 셋·토벌전 셋·쟁탈전 공격 · C.980 가드 수치 되돌림(★2 보스 공격 1.2 → 1.1 · 물리 고유 불 0.81·흙 0.95) · 뇌 0.98 → 0.97
 // 이전: BALANCE_VERSION = 311; // C.980 (GDD 7-6·8-2·8-3·6-8 v6.694 — provisional): 옛 기본 블록 몫 표·하한 삭제 → filledSpawnSeconds·mainShareMax · enhance.basicPerEmptySlot 0.25 → 0.1 · combatPower.attack.blockShareWeight 1.2 → 0.55 · 스토리 적 공격 A(일반 35·어려움 36곳) · recPower · 가드 맞춤: 챕터 보스 배율 7장 0.78·8장 0.53 · 6장 강적 공격 2.7 · eliteEase ★3 1.05 · bossEase ★2 공격 1.2 · 흙 3단계 되갚기 1.25 · 물공 피해 불 0.79·흙 0.97
