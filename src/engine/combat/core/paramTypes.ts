@@ -19,6 +19,9 @@ export interface BlockPoolParams {
   filledSpawnSeconds: readonly number[];
   /** 메인 블록 등장 확률 보너스를 다 합친 상한 (견성겸 포함, GDD 7-6) */
   mainShareMax: number;
+  /** 옵션을 더하기 전 메인 블록 몫 (GDD 7-6): 서브 3칸이 다 보일 때 · 노멀 진화체(서브 2칸)일 때. 빈 블록으로 막은 칸의 몫은 메인으로 */
+  mainShare: number;
+  mainShareNormal: number;
   temperament: Record<string, { attack?: number; guard?: number; heal?: number; absorbedSpawn?: number }>;
   /** 출현표의 기본 막기·회복 고정 몫 (GDD 84장 6·7번, C.136): 장착 칸 수와 무관. 성향 보정 = × 막기/회복 배율 ÷ 공격 배율 */
   /** 막기·회복이 블록에서 빠지며(GDD 105장) 공격 블록에 돌려준 몫: 공격 블록 생성 속도 × 1 / (1 − 이 값) */
@@ -198,6 +201,8 @@ export interface CombatParams {
   basicFamilies?: readonly string[];
   /** 찬 칸 수(메인·끼운 블록·착용 불가 자리) = 생성 간격 표의 열. 없으면 skills 수 */
   filledSlots?: number;
+  /** 끼울 수 있는 서브 칸 수 (착용 불가 빼고, 빈 블록 칸은 넣고) — 서브 한 칸 몫의 기준 (GDD 7-6). 없으면 보이는 서브 칸 수 */
+  subSeats?: number;
   /** passive: 기본 공격 위력·속도 배율 */
   attackPowerMultiplier: number;
   attackSpeedMultiplier: number;
@@ -207,7 +212,7 @@ export interface CombatParams {
   damageTakenMultiplier: number;
   /** 환경(황무지): 내 공격 위력 전체 배율 */
   playerPowerMultiplier: number;
-  /** 가운데 메인 블록 등장 확률 +n (GDD 7-6 — 코등이·각인석·장신구 합산, %p): 다른 칸 몫에서 비율대로 뗀다. 메인이 없으면 효과 없음. 상한 blockPool.mainShareMax */
+  /** 가운데 메인 블록 등장 확률 +n (GDD 7-6 — 코등이·각인석·장신구 합산, %p): 서브 몫에서 비율대로 뗀다. 메인이 없으면 효과 없음. 상한 blockPool.mainShareMax */
   mainBlockShareBonus: number;
   /** 블록 관련 피해(블록·체인·필살·저장·콤보·해방 — playerHit 의 block 길) 배율. 실패형 줄기 0.5 (GDD 49-8, C.106), 그 밖 1 */
   blockDamageMultiplier: number;

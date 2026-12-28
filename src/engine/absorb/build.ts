@@ -455,6 +455,7 @@ export function buildCombatParams(b: BuildState, factionId?: string): Partial<Co
     skills: equippedSkills(b, factionId),
     basicFamilies: basicSeatFamilies(b),
     filledSlots: filledSlotCount(b),
+    subSeats: b.slots.filter((_, i) => !['main', 'locked'].includes(slotKind(b, i))).length,
     attackPowerMultiplier: pm.attackPower,
     attackSpeedMultiplier: pm.attackSpeed,
     damageTakenMultiplier: pm.damageTaken,
