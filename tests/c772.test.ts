@@ -21,24 +21,15 @@ describe('C.772 버튼 모양', () => {
 describe('C.772 장비 칸', () => {
   const v = read('src/ui/equipView.ts');
   it('칸 = 그 분류 탭 + 선택 표시, 소모품 칸 = 고르기 창(빼기 포함), 상세 창 없음', () => {
-    expect(v).toContain("on: ui.slot === s && ui.tab === GEAR_SLOT_KIND[s],");
+    expect(v).toContain('on: ui.slot === s && !locked,');
     expect(v).not.toContain('function openBattleItem');
     expect(v).not.toMatch(/if \(bid\) return open/);
     expect(v).toContain("key: 'out', label: `빼기 · ");
   });
-  it('장신구 = [착용] 하나 → 칸 고르기(자동으로 빈 칸 넣지 않음), n에 착용 버튼 없음', () => {
+  it('[착용] = 고른 칸에 바로 — 칸 고르기 단계·n에 착용 버튼 없음', () => {
     expect(v).not.toContain('에 착용${cur');
-    expect(v).toContain("key: 'equip', label: () => `착용${full ? ' (교체)' : ''}`");
-    expect(v).toContain('pickGearSlot(faction, save, slots, (s) => { if (equipGearItem(save, uid, s)) changed(); })');
-    expect(v).toContain('pickWearSlot(page, targets');
-    expect(read('src/ui/bha/wear.ts')).toContain("page.classList.add('is-slotpick')");
+    expect(v + read('src/ui/bha/wear.ts') + read('src/ui/bha/shop.css')).not.toMatch(/pickWearSlot|pickGearSlot|slotpick/);
     expect(v).not.toMatch(/hollow|shinigami/);
-  });
-  it('칸 고르기 CSS = 토큰만', () => {
-    const css = read('src/ui/bha/shop.css');
-    const blk = css.slice(css.indexOf('/* C.772 (GDD 9-3)'));
-    expect(blk).toContain('.bha-slotpick {');
-    expect(blk).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
   });
 });
 

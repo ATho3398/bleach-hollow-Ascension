@@ -22,7 +22,7 @@ import { costCards, goldCard, materialCards } from './bha/costCards';
 import { button, h } from './bha/dom';
 import { iconArt, itemDialog } from './bha/itemUi';
 import { showToast } from './bha/nest';
-import { equipTitle, gearArt, wearActions } from './equipView';
+import { equipTitle, gearArt, gearVersus, wearActions } from './equipView';
 
 const ACT_NAMES: Record<OptAction, string> = { convert: '변환', refine: '세공', optUp: '강화' };
 type Lines = Partial<Record<GearStat, number>>;
@@ -93,6 +93,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   close = itemDialog({
     heading: equipTitle(faction), id: `legend-${uid}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend), lock: locked, cls: 'bha-petmodal bha-legendmodal', hero: true, // 일반 장비처럼 왼쪽 큰 그림 · 오른쪽 이름·효과 (C.853)
     desc: '', content: [box], headExtra: help, instant,
+    extra: gearVersus(faction, save, uid),
     actions: wearActions(faction, save, uid, () => close(), changed),
   });
 }

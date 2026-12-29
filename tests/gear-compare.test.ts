@@ -12,7 +12,7 @@ import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, statBon
 import { gearPowerProbe } from '../src/gearPower';
 import { combatPowerOfSave, expeditionParamsOf, statusStatDisplay, statusStatSteps } from '../src/home';
 import { equipGearItem } from '../src/inventory';
-import { canCompareGear, gearCompareRows } from '../src/ui/gearCompare';
+import { gearCompareRows } from '../src/ui/gearCompare';
 
 const seeded = (n: number) => { const r = createRng(n); return () => nextFloat(r); };
 const clean = (s: SaveData): SaveData => { s.shared.gear = { items: [], equipped: { weapon: null, armor: null, acc1: null, acc2: null, acc3: null }, nextId: 1 }; return s; };
@@ -27,7 +27,7 @@ describe('끼웠을 때 전투력 (gearPower)', () => {
     expect(probe.now).toBe(combatPowerOfSave(s));
     let changed = 0;
     for (const it of s.shared.gear.items) {
-      if (equippedSlotOf(s.shared.gear, it.uid)) { expect(probe.best(it)).toBeNull(); continue; }
+      if (equippedSlotOf(s.shared.gear, it.uid)) continue;
       for (const slot of slotsForKind(it.kind)) {
         const keep = { ...s.shared.gear.equipped };
         expect(equipGearItem(s, it.uid, slot, 1)).toBe(slot);
@@ -35,16 +35,12 @@ describe('끼웠을 때 전투력 (gearPower)', () => {
         if (combatPowerOfSave(s) !== probe.now) changed++;
         s.shared.gear.equipped = keep;
       }
-      const best = probe.best(it)!;
-      expect(best.delta).toBe(Math.max(...slotsForKind(it.kind).map((x) => probe.at(it, x))) - probe.now);
-      if (it.kind === 'accessory') expect(best.slot).toBe('acc3'); // 빈 칸이 가장 좋다 (같아도 빈 칸 먼저)
     }
     expect(changed).toBeGreaterThan(50);
   });
-  it('잠긴 장신구 칸은 셈하지 않는다', () => {
+  it('잠긴 장신구 칸에는 착용되지 않는다', () => {
     const s = clean(newSaveData('hollow', 0));
     const acc = grantGear(s.shared.gear, rollGear({ kind: 'accessory', grade: 'normal', star: 1, opt: 'atk' }, seeded(1)), 1)!;
-    expect(gearPowerProbe(s).best(acc)).toBeNull();
     expect(equipGearItem(s, acc.uid)).toBeNull();
   });
 });
@@ -105,13 +101,6 @@ describe('비교 줄', () => {
     const by = Object.fromEntries(rowsOf(s, b, a).map((r) => [r.key, r]));
     expect(by.def!.delta).toBeLessThan(0);
     expect(by.hp!.delta).toBeGreaterThan(0);
-  });
-  it('[착용 장비와 비교] = 같은 종류 칸에 낀 것이 있고 아직 안 낀 장비만', () => {
-    const s = clean(newTestSave('hollow'));
-    const a = legend(s, 'lg-ouken'), b = legend(s, 'lg-captain-haori'), c = legend(s, 'lg-medallion');
-    expect(canCompareGear(s, a)).toBe(false);
-    equipGearItem(s, a.uid);
-    expect([a, b, c].map((x) => canCompareGear(s, x))).toEqual([false, true, false]);
   });
 });
 

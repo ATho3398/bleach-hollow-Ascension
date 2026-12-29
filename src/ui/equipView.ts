@@ -27,13 +27,13 @@ import {
 import { affinityOf } from '../engine/pet';
 import { petCardArt } from './bha/pet';
 import { openPetDetail } from './petView';
-import { canCompareGear, openGearCompare, powerMark } from './gearCompare';
+import { openGearCompare, powerMark } from './gearCompare';
 import { gearPowerProbe, type GearPowerProbe } from '../gearPower';
 import { openLegendGear } from './legendGearView';
 import { gateHint, gateOpen } from '../unlockGate';
 import { battleItemBrief } from '../shop';
 import { pickDialog } from './pickDialog';
-import { blockButton, pickWearSlot, sortButton, wearCard, wearCol, wearFigure, wearFoot, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, type WearSort } from './bha/wear';
+import { blockButton, sortButton, wearCard, wearCol, wearFigure, wearFoot, wearItemActions, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, wearTarget, wearVersus, type WearSort } from './bha/wear';
 import { shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
 import { button, h, icon, iconImage } from './bha/dom';
@@ -48,8 +48,8 @@ import type { Device } from './bha/device';
 
 type EquipTab = 'all' | GearKind | 'pet';
 type SortMode = WearSort;
-/** 화면 사이에 남는 UI 상태 (탭·정렬). focus = 다시 그린 뒤 하이라이트를 돌려줄 칸·카드 (GDD 109장 1번: 안 그러면 첫 칸 무기로 돌아갔다) */
-const ui: { tab: EquipTab; sort: SortMode; focus: string | null; slot: string | null } = { tab: 'all', sort: 'grade', focus: null, slot: null };
+/** 화면 사이에 남는 UI 상태 (탭·정렬). slot = 착용할 칸으로 고른 칸 · last = 종류마다 마지막으로 고른 칸. focus = 다시 그린 뒤 하이라이트를 돌려줄 칸·카드 (GDD 109장 1번: 안 그러면 첫 칸 무기로 돌아갔다) */
+const ui: { tab: EquipTab; sort: SortMode; focus: string | null; slot: string | null; last: Partial<Record<GearKind, GearSlot>> } = { tab: 'all', sort: 'grade', focus: null, slot: null, last: {} };
 
 /** '4단계 수석 대원' — 숫자와 단계 이름을 따로 묶어, 자리가 없을 때 그 사이에서만 줄이 바뀐다 */
 function tierLine(i: number, faction: Pick<FactionConfig, 'tierNames'>): HTMLElement {
@@ -102,12 +102,22 @@ export function sortGear(items: readonly GearItem[], mode: SortMode, isWorn: (ui
   return [...items].sort((a, b) => Number(isWorn(b.uid)) - Number(isWorn(a.uid)) || by[mode](a, b) || b.gotAt - a.gotAt);
 }
 
-/** 이 장비를 끼면 바뀌는 칸: 같은 종류 빈 칸 → 첫 칸 (equipGear 와 같은 규칙). 이미 꼈으면 null */
+/** 이 장비를 착용할 칸 (GDD 9-3): 고른 칸 → 이 종류에서 마지막으로 고른 칸 → 빈 칸 → 첫 칸. 이미 착용했으면 null */
 export function targetSlotOf(save: Pick<SaveData, 'shared'>, it: GearItem): GearSlot | null {
-  const g = save.shared.gear;
-  if (equippedSlotOf(g, it.uid)) return null;
-  const slots = slotsForKind(it.kind);
-  return slots.find((s) => g.equipped[s] === null) ?? slots[0]!;
+  return equippedSlotOf(save.shared.gear, it.uid) ? null : slotForKind(save, it.kind);
+}
+const slotForKind = (save: Pick<SaveData, 'shared'>, kind: GearKind): GearSlot => wearTarget([ui.slot, ui.last[kind]], slotsForKind(kind), (s) => save.shared.gear.equipped[s] === null);
+/** 착용할 칸을 고른다 */
+function pickSlot(s: GearSlot): void {
+  ui.slot = s;
+  ui.last[GEAR_SLOT_KIND[s]] = s;
+}
+/** 상세 창 비교 줄: 고른 칸에 착용 중인 장비 대비 전투력 변화. 착용 중인 장비면 없음 */
+export function gearVersus(faction: FactionConfig, save: SaveData, uid: string): HTMLElement | undefined {
+  const g = save.shared.gear, it = findGear(g, uid)!, slot = targetSlotOf(save, it);
+  if (!slot) return undefined;
+  const cur = g.equipped[slot] ? findGear(g, g.equipped[slot]!) : undefined, probe = gearPowerProbe(save);
+  return wearVersus(gearSlotName(slot, faction), cur ? gearName(cur, faction) : null, [{ label: '전투력', mark: powerMark(probe.at(it, slot) - probe.now) }]);
 }
 
 /** 지금 낀 장비 목록 (칸 하나를 다른 장비로 바꾼 경우도) */
@@ -126,52 +136,23 @@ export function equipStats(save: SaveData, swap?: { slot: GearSlot; uid: string 
   return out;
 }
 
-/** 장비 상세 창 [착용](장신구는 칸마다)/[해제] 버튼 — 보통 장비 창·전설 창이 같이 쓴다 */
+/** 장비 상세 창 [착용]/[해제]·[착용 장비와 비교] 버튼 — 보통 장비 창·전설 창이 같이 쓴다. [착용] = 고른 칸에 바로 (칸 고르기 단계 없음, GDD 9-3) */
 export function wearActions(faction: FactionConfig, save: SaveData, uid: string, close: () => void, changed: () => void): Parameters<typeof itemDialog>[0]['actions'] {
   const g = save.shared.gear;
   const it = findGear(g, uid)!;
-  const slot = equippedSlotOf(g, uid);
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
-  const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
-  if (slot) {
-    actions.push({ key: 'unequip', label: () => '해제', variant: 'ghost', disabled: locked !== null, onClick: () => { close(); if (unequipGearItem(save, uid)) changed(); } });
-  } else {
-    // 칸이 여럿인 종류(장신구 1·2·3) = [착용] 하나 → 칸 고르기 상태(다른 곳 어둡게·그 칸들만 반짝) — 빈 칸이 있어도 자동으로 넣지 않고 사용자가 고른다
-    // (C.772, 사용자 2026-12-09 "장신구 1에끼기 2에끼기 이거 별로야. 착용하기 누르면 그때 장신구 창 선택 가능하게 수정. 그 다른 곳 회색처리되고, 장신구창 3개만 반짝이면서 선택하는 방식으로")
-    const slots = slotsForKind(it.kind);
-    const accLock = it.kind === 'accessory' && !gateOpen(save, 'accessory') ? gateHint(faction, 'accessory') : null; // 241-0 수정: 장신구 = 해방 클리어 후
-    const full = slots.every((s) => g.equipped[s] != null);
-    actions.push({
-      key: 'equip', label: () => `착용${full ? ' (교체)' : ''}`, variant: 'primary', disabled: locked !== null || accLock !== null, note: accLock ?? undefined,
-      onClick: () => {
-        close();
-        // 착용 알림은 뺐다 (GDD 233장 5) — 칸·능력치 줄이 바뀐다
-        if (slots.length === 1) { if (equipGearItem(save, uid, slots[0]!)) changed(); return; }
-        pickGearSlot(faction, save, slots, (s) => { if (equipGearItem(save, uid, s)) changed(); });
-      },
-    });
-    // 비교 (사용자 2026-12-23): 같은 칸에 낀 것이 있을 때만 — 창은 상세 창 위에 뜨고, 거기서 [착용]하면 둘 다 닫힌다
-    if (canCompareGear(save, it)) actions.push({ key: 'compare', label: () => '착용 장비와 비교', variant: 'ghost', onClick: () => openGearCompare(faction, save, uid, () => { close(); changed(); }) });
-  }
-  return actions;
-}
-
-/** 칸 고르기 상태 (C.772, GDD 9-3): 가방 장비 탭이 떠 있으면 화면을 어둡게 덮고 고를 수 있는 칸(slots)만 위로 올려 반짝인다.
- *  칸을 누르면(기기 ▲▼·✓ 도) onPick, 덮개·다른 곳·뒤로(◀·Esc) = 취소. 장비 탭이 없는 화면(다른 목록에서 연 상세 창)은 칸 목록 창으로 고른다 */
-export function pickGearSlot(faction: FactionConfig, save: SaveData, slots: readonly GearSlot[], onPick: (s: GearSlot) => void): void {
-  const g = save.shared.gear;
-  const label = (s: GearSlot) => {
-    const cur = g.equipped[s] ? findGear(g, g.equipped[s]!) : undefined;
-    return `${gearSlotName(s, faction)} · ${cur ? gearName(cur, faction) : '비어 있음'}`;
-  };
-  const doll = document.querySelector<HTMLElement>('.bha-equip-page .bha-eqdoll');
-  const page = doll?.closest<HTMLElement>('.bha-equip-page') ?? null;
-  const targets = doll ? slots.map((s) => doll.querySelector<HTMLButtonElement>(`.bha-eqslot[data-slot="${s}"]`)) : [];
-  if (!doll || !page || targets.some((t) => !t)) {
-    pickDialog({ title: '착용할 칸 고르기', body: '', options: slots.map((s) => ({ key: s, label: label(s), onPick: () => onPick(s) })) });
-    return;
-  }
-  pickWearSlot(page, targets as HTMLElement[], (s) => onPick(s as GearSlot));
+  const worn = equippedSlotOf(g, uid);
+  const slot = worn ?? targetSlotOf(save, it)!;
+  // 착용·해제 알림은 뺐다 (GDD 233장 5) — 칸·카드가 바뀐다
+  const done = (s: GearSlot): void => { pickSlot(s); changed(); };
+  return wearItemActions({
+    worn: worn !== null, full: g.equipped[slot] != null, compareLabel: '착용 장비와 비교',
+    why: save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : !worn && it.kind === 'accessory' && !gateOpen(save, 'accessory') ? gateHint(faction, 'accessory') : null, // 241-0 수정: 장신구 = 해방 클리어 후
+    close,
+    onWear: () => { if (equipGearItem(save, uid, slot)) done(slot); },
+    onTakeOff: () => { if (unequipGearItem(save, uid)) done(slot); },
+    // 창은 상세 창 위에 뜨고, 거기서 [착용]하면 둘 다 닫힌다
+    onCompare: () => openGearCompare(faction, save, uid, slot, (s) => { close(); done(s); }),
+  });
 }
 
 /** 장비 상세 창 (기존 보관함·상태 화면 상세 창을 옮겨 옴, GDD 91장 5·6번 + 108장 4번 비교 ▲▼): [착용](장신구는 칸 둘)/[해제] · [강화 골드 n] · [판매] */
@@ -212,7 +193,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   // [판매] 없음 — 판매는 상점 [판매] 탭에서만 (C.697 GDD 9-3, 사용자 2026-12-08 "판매창 왜넣어놓지? 상점에 판매창이 버젓이 있는데")
   close = itemDialog({
     heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), ...(canPlus && cost !== null && plusMats ? { content: costBody(lines, [...materialCards(save.shared.items, plusMats), goldCard(save.shared.tradeCoins, cost)]) } : {}), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt),
-    have: `골드 ${numText(save.shared.tradeCoins)} · 장비 ${numText(g.items.length)}/${numText(GX.cap)}`, lock: locked, actions, instant,
+    have: `골드 ${numText(save.shared.tradeCoins)} · 장비 ${numText(g.items.length)}/${numText(GX.cap)}`, lock: locked, actions, instant, extra: gearVersus(faction, save, uid),
   });
 }
 
@@ -302,6 +283,11 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     changed();
   };
   const isWorn = (uid: string) => equippedSlotOf(g, uid) !== null;
+  // 착용할 칸은 늘 하나 골라져 있다 (사용자 2026-12-29 "내가 지금 어느칸 장착할건지 눌러도 안보이니까 헷갈림"): 분류 탭을 바꾸면 그 종류의 칸으로 옮긴다
+  const PET_SLOTS = ['pet', 'pet2'];
+  if (ui.tab === 'pet') { if (!PET_SLOTS.includes(ui.slot ?? '')) ui.slot = 'pet'; }
+  else if (ui.tab !== 'all') pickSlot(slotForKind(save, ui.tab));
+  else if (!GEAR_ITEM_KINDS.some((k) => (slotsForKind(k) as string[]).includes(ui.slot ?? ''))) pickSlot(slotForKind(save, GEAR_ITEM_KINDS[0]!));
 
   // ── 왼쪽: 착용 칸 · 외형 · 이름 · 능력치 ──
   // 장신구 3칸은 해방 클리어 후 (GDD 241-0 수정) — 잠긴 칸은 자물쇠, 누르면 언제 열리는지
@@ -314,12 +300,12 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
       // 착용한 장비 = 그 장비 그림 + 이름 (C.741, 사용자 2026-12-09 "착용해도 왼쪽 착용장비창 안바뀜")
       ...(it ? { name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt), grade: it.grade, plus: it.plus ? `+${it.plus}` : undefined } : {}),
       title: it ? gearName(it, faction) : locked ? undefined : '비어 있음 — 오른쪽에서 골라 착용',
-      on: ui.slot === s && ui.tab === GEAR_SLOT_KIND[s], // 누른 칸 = 선택 표시 (C.772)
+      on: ui.slot === s && !locked, // 착용할 칸 = 선택 표시
       onClick: () => {
         if (locked) return showToast({ eyebrow: equipTitle(faction), title: '잠겨 있습니다', meta: gateHint(faction, 'accessory') }, 0, 2400);
         // 착용했든 비었든 그 장비 분류 탭으로 (C.648, 사용자 2026-12-05 "옵션띄우지 말고, 내가 끼고있던 말던 그냥 그 장비탭으로 이동하게 해") — 옵션은 오른쪽 카드를 눌러 본다
         ui.tab = GEAR_SLOT_KIND[s];
-        ui.slot = s;
+        pickSlot(s);
         redraw(`slot:${s}`);
       },
     });
@@ -331,7 +317,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const petSlotBtn = (slot: 'pet' | 'pet2', label: string, id: string | null): HTMLButtonElement => wearSlot({
     slot, label, icon: 'i-care-pet', cls: 'bha-eqslot--pet', locked: !petOpen,
     ...(id ? { name: petName(id, faction), art: petCardArt(id, faction) } : {}),
-    on: ui.slot === slot && ui.tab === 'pet',
+    on: ui.slot === slot,
     onClick: () => {
       if (!petOpen) return showToast({ eyebrow: '펫', title: '잠겨 있습니다', meta: gateHint(faction, 'pet') }, 0, 2400);
       ui.tab = 'pet'; // 장비 칸과 같이 늘 장비 탭 안 펫 분류로 (C.648 · C.799 복원 — 사용자 2026-12-10 "장비창에서 펫을 누르면 펫탭으로 가면 안되지. 장비창에서 펫 자체는 기존으로 유지해야지.")
@@ -379,16 +365,26 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
       onClick: () => openPet(faction, save, e.id, changedAt(`item:${e.id}`)),
     });
   } }));
-  // 착용했을 때 전투력 변화 (사용자 2026-12-23): 그려지는 카드만 셈하고(lazyGrid) 이 그림 동안 저장 — 착용·능력치가 바뀌면 탭을 다시 그리며 새로
+  // 고른 칸에 착용했을 때 전투력 변화 (사용자 2026-12-29): 그려지는 카드만 셈하고(lazyGrid) 이 그림 동안 저장 — 착용·능력치가 바뀌면 탭을 다시 그리며 새로
   let probe: GearPowerProbe | null = null;
-  const powerChange = (it: GearItem): number => (probe ??= gearPowerProbe(save)).best(it)?.delta ?? 0;
+  const powerChange = (it: GearItem): number => {
+    const slot = targetSlotOf(save, it);
+    if (!slot || (it.kind === 'accessory' && !accOpen)) return 0;
+    probe ??= gearPowerProbe(save);
+    return probe.at(it, slot) - probe.now;
+  };
   const gearCards = ui.tab === 'pet' ? petCards : sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => ({ key: it.uid, make: () => {
     const worn = equippedSlotOf(g, it.uid);
     return wearCard({
       id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt), grade: it.grade,
       badge: worn ? (slotsForKind(it.kind).length > 1 ? `${slotsForKind(it.kind).indexOf(worn) + 1}번 착용` : '착용') : undefined, // C.741: 장신구 = 'n번 착용'
       state: worn ? 'worn' : undefined, drag: 'gear', power: worn ? 0 : powerChange(it),
-      onClick: () => openGear(faction, save, it.uid, changedAt(`item:${it.uid}`)),
+      onClick: () => {
+        // 고른 칸이 이 종류를 못 받으면 그 종류의 칸으로 옮긴다
+        const to = targetSlotOf(save, it);
+        if (to && to !== ui.slot) { pickSlot(to); redraw(`item:${it.uid}`); }
+        openGear(faction, save, it.uid, changedAt(`item:${it.uid}`));
+      },
     });
   } }));
   const empty = ui.tab === 'pet'
@@ -398,9 +394,8 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const grid = cardsOf.grid;
   const { right, tabs } = wearRight(kindTabs.map((t) => ({ id: t, label: tabName(t), count: countOf(t) })), ui.tab, (id) => {
     ui.tab = id as EquipTab;
-    ui.slot = null;
     redraw(null);
-  }, '장비 분류', grid, hd.signal);
+  }, '장비 분류', ui.tab === 'pet' || (!accOpen && GEAR_SLOT_KIND[ui.slot as GearSlot] === 'accessory') ? null : gearSlotName(ui.slot as GearSlot, faction), grid, hd.signal);
 
   const sortBtn = sortButton(ui.sort, (next) => {
     ui.sort = next;
@@ -454,6 +449,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
       else if (src.kind === 'gear' && to && to !== 'battle' && to !== 'pet' && to !== 'pet2') {
         const it = findGear(g, src.id);
         if (it && GEAR_SLOT_KIND[to as GearSlot] === it.kind) ok = equipGearItem(save, src.id, to as GearSlot) !== null;
+        if (ok) pickSlot(to as GearSlot);
       } else if (src.kind === 'battle' && to === 'battle' && gateOpen(save, 'battleItem')) ok = setBattleItem(save, src.id);
       else if (src.kind === 'slot' && target?.classList.contains('bha-eqright')) {
         if (src.id === 'battle') ok = setBattleItem(save, null);
@@ -462,6 +458,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
         else {
           const uid = g.equipped[src.id as GearSlot];
           ok = !!uid && unequipGearItem(save, uid);
+          if (ok) pickSlot(src.id as GearSlot);
         }
       }
       if (ok) changedAt(to ? `slot:${to}` : src.kind === 'slot' ? `slot:${src.id}` : `item:${src.id}`)();

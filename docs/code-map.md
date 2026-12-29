@@ -73,7 +73,7 @@
 | 상태 화면(능력치·둥지·초월자 판) | `care.ts` |
 | 가방 탭·장비 칸 | `chest.ts` |
 | 장비 비교 창 / 끼면 바뀌는 전투력 셈 / 자동 착용 조합 고르기 | `src/ui/gearCompare.ts` / `src/gearPower.ts` / `src/autoEquip.ts` |
-| 착용 화면 공용 부품(칸·바둑판·끌기·착용/해제 버튼) / 비교 창 틀 | `src/ui/bha/wear.ts` / `src/ui/bha/compareBox.ts` |
+| 착용 화면 공용 부품(칸·착용할 칸 고르기·바둑판·끌기·착용/해제/비교 버튼·비교 줄) / 비교 창 틀 | `src/ui/bha/wear.ts` / `src/ui/bha/compareBox.ts` |
 | 각인석 착용 화면 / 펫 화면 / 펫 공통 특성 상세·비교 | `src/ui/engraveWear.ts` / `src/ui/petView.ts` / `src/ui/petTraitPick.ts` |
 | 소모품·재료·입장권 목록 / 갈래·카드 설명 | `items.ts` / `bagGroups.ts` |
 | 물건 창·쓰기 연출 | `openItem.ts` |

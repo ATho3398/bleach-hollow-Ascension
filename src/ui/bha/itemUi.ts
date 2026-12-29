@@ -279,6 +279,8 @@ export interface ItemDialogSpec {
   qty?: { max: number; /** +10 버튼 (팔기 1·10·전부, GDD 236장 4) */ ten?: boolean; /** '최대' 버튼 글 (팔기 = '전부') */ maxLabel?: string };
   /** 아래 큰 버튼들. label 은 수량을 받아 만든다 (예 "골드 160") */
   actions: { label: (qty: number) => string; variant?: 'primary' | 'danger' | 'ghost'; disabled?: boolean; note?: string; onClick: (qty: number) => void; key?: string }[];
+  /** 본문 아래 늘 보이는 한 줄 (착용 비교 — wear.ts wearVersus) */
+  extra?: HTMLElement;
   /** 막힌 이유 한 줄 */
   lock?: string | null;
   /** 설명 글 대신 본문에 넣을 요소들 (도감 상세, GDD 220장 1) — 같은 고정 높이 스크롤 칸 + 스크롤 화살표 */
@@ -361,6 +363,7 @@ export function itemDialog(s: ItemDialogSpec): () => void {
   desc.tabIndex = -1;
   descBox.append(desc);
   main.append(descBox);
+  if (s.extra) main.append(s.extra);
   if (s.have) main.append(el('b', 'bha-itemmodal__have', s.have));
   let qty = 1;
   const max = Math.max(1, s.qty?.max ?? 1);

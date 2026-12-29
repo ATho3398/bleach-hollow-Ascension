@@ -60,15 +60,8 @@ export function gearCompareRows(probe: GearPowerProbe, slot: GearSlot, next: Gea
   return rows.sort((x, y) => ORDER.indexOf(x.key) - ORDER.indexOf(y.key));
 }
 
-/** 비교할 것이 있나: 아직 안 낀 장비이고 같은 종류 칸에 낀 것이 있다 */
-export function canCompareGear(save: Pick<SaveData, 'shared'>, it: GearItem): boolean {
-  const eq = save.shared.gear.equipped;
-  const worn = slotsForKind(it.kind).map((s) => eq[s]).filter((u) => u !== null);
-  return worn.length > 0 && !worn.includes(it.uid);
-}
-
-/** 비교 창을 연다. onWorn = [착용]으로 낀 뒤 (상세 창 닫기·다시 그리기) */
-export function openGearCompare(faction: FactionConfig, save: SaveData, uid: string, onWorn: () => void): void {
+/** 비교 창을 연다. slot = 처음 보일 칸(고른 칸, 비었으면 '비어 있음'과 비교) · onWorn = [착용]한 뒤 (상세 창 닫기·다시 그리기) */
+export function openGearCompare(faction: FactionConfig, save: SaveData, uid: string, slot: GearSlot, onWorn: (slot: GearSlot) => void): void {
   const g = save.shared.gear;
   const it = findGear(g, uid);
   if (!it) return;
@@ -80,13 +73,13 @@ export function openGearCompare(faction: FactionConfig, save: SaveData, uid: str
   openCompare({
     heading: '장비 비교', id: `gear-compare-${uid}`, nextTag: '보고 있는 장비',
     slots: slots.map((s) => ({ id: s, name: gearSlotName(s, faction) })),
-    slot: probe.best(it)?.slot ?? slots[0]!,
+    slot,
     next: () => side(it),
     cur: (s) => { const c = itemAt(s); return c && side(c); },
     power: { now: probe.now, at: (s) => probe.at(it, s as GearSlot) },
     rows: (s) => gearCompareRows(probe, s as GearSlot, it, itemAt(s), faction, save),
     text: (s) => (it.legend || itemAt(s)?.legend ? { key: 'unique', label: '고유 효과', cur: fxOf(itemAt(s)), next: fxOf(it) } : null),
     why: save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : it.kind === 'accessory' && !gateOpen(save, 'accessory') ? gateHint(faction, 'accessory') : null,
-    onWear: (s) => { if (equipGearItem(save, uid, s as GearSlot) !== null) onWorn(); },
+    onWear: (s) => { if (equipGearItem(save, uid, s as GearSlot) !== null) onWorn(s as GearSlot); },
   });
 }

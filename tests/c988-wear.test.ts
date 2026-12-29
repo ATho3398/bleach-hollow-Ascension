@@ -30,13 +30,12 @@ describe('각인석 전투력 변화', () => {
       expect(combatPowerOfSave(t)).toBe(want[slot]);
     });
     expect(want[1]).toBeGreaterThan(p.now);
-    expect(p.best('eg:atk:legendary:3')).toEqual({ slot: want.indexOf(Math.max(...want)), delta: Math.max(...want) - p.now });
+    expect(new Set(want).size).toBeGreaterThan(1); // 칸마다 착용한 것이 달라 변화도 다르다
   });
-  it('같은 각인석이 든 칸은 고르지 않는다 — 모든 칸이 같으면 null', () => {
-    const s = saveWith(FACTIONS[0]!.id);
-    expect(engravePowerProbe(s).best('eg:atk:normal')!.slot).not.toBe(0);
-    s.weapon.engraves = ['eg:atk:normal', 'eg:atk:normal', 'eg:atk:normal'];
-    expect(engravePowerProbe(s).best('eg:atk:normal')).toBeNull();
+  it('고른 칸에 같은 각인석이 있으면 변화 0', () => {
+    const p = engravePowerProbe(saveWith(FACTIONS[0]!.id));
+    expect(p.at('eg:atk:normal', 0)).toBe(p.now);
+    expect(p.at('eg:atk:normal', 1)).toBeGreaterThan(p.now);
   });
 });
 
