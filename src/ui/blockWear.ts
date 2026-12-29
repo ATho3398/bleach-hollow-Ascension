@@ -279,15 +279,13 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
   lazy.grid.classList.add('bha-blkgrid');
   lazy.grid.addEventListener('scroll', () => { state.top = lazy.grid.scrollTop; }, { passive: true });
   // 수 = 블록만 (빈 블록은 블록 수에 세지 않는다)
-  const { right, tabs: tabRow } = wearRight(tabs.map((t) => ({ ...t, count: owned.filter((id) => inBlockTab(id, t.id)).length })), tab, (id) => {
+  const { right, tabs: tabRow, bar } = wearRight(tabs.map((t) => ({ ...t, count: owned.filter((id) => inBlockTab(id, t.id)).length })), tab, (id) => {
     state.tab = id;
     state.pick = null;
     state.top = 0;
     hd.redraw();
-  }, '블록 분류', slot ? `${slot.no} 칸` : null, lazy.grid, hd.signal);
-  const bar = h('div', 'bha-blkbar');
-  tabRow.replaceWith(bar);
-  bar.append(tabRow, sortButton(sort, (next) => { state.sort = next; state.top = 0; look('act:sort'); }, BLOCK_SORT_NAMES));
+  }, '블록 분류', slot ? `${slot.no} 칸` : null, lazy.grid, hd.signal, sortButton(sort, (next) => { state.sort = next; state.top = 0; look('act:sort'); }, BLOCK_SORT_NAMES));
+  bar.classList.add('bha-blkbar');
 
   // ── 아래 줄 ──
   const info = h('span', 'bha-blkinfo');

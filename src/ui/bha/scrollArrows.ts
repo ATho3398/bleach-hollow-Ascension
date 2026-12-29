@@ -108,6 +108,7 @@ export function scrollArrows(box: HTMLElement, host: HTMLElement = box.parentEle
       s.backgroundColor = ground;
       s.margin = '0'; // 창·판의 '자식 공통 여백'을 받지 않게
       s.height = '';
+      s.width = '';
       if (side === 'up' || side === 'down') {
         s.left = `${l}px`;
         s.width = `${box.clientWidth}px`;
@@ -119,6 +120,7 @@ export function scrollArrows(box: HTMLElement, host: HTMLElement = box.parentEle
         s.height = `${box.clientHeight}px`;
         if (side === 'left') s.left = `${l}px`;
         else s.right = `${host.clientWidth - (l + box.clientWidth)}px`;
+        coverHalfTab(box, a, side);
       }
     }
   };
@@ -179,6 +181,18 @@ export function clearEdge(texts: readonly { top: number; height: number; line: n
     edge = to;
   }
   return edge;
+}
+
+/** 가로 분류 탭 줄: 띠에 걸친 탭은 글자가 반만 보이지 않게 띠를 그 탭 끝까지 키운다 (고른 탭은 revealInRow 가 띠 안쪽에 둔다) */
+function coverHalfTab(box: HTMLElement, more: HTMLElement, side: 'left' | 'right'): void {
+  if (box.getAttribute('role') !== 'tablist') return;
+  const band = elementLocalRect(more);
+  const edge = side === 'right' ? band.left : band.left + band.width;
+  for (const t of box.children) {
+    const r = elementLocalRect(t);
+    if (r.left >= edge - 1 || r.left + r.width <= edge + 1) continue;
+    more.style.width = `${Math.ceil(band.width + (side === 'right' ? edge - r.left : r.left + r.width - edge))}px`;
+  }
 }
 
 /** 띠 끝에 걸쳐 반쯤 보이는 글자 줄이 있으면 띠를 그 줄 끝까지 키운다 (C.782·C.853 '반쯤 잘린 줄이 보이지 않게').

@@ -11,6 +11,8 @@
 .bha-more--up > .bha-icon { transform: rotate(180deg); }
 .bha-more--down:where(:not(.bha-root *)) { align-items: flex-end; } /* 걸친 줄까지 띠가 커져도 화살표는 끝에 */
 .bha-more--up:where(:not(.bha-root *)) { align-items: flex-start; }
+.bha-more--left:where(:not(.bha-root *)) { justify-content: flex-start; }
+.bha-more--right:where(:not(.bha-root *)) { justify-content: flex-end; }
 .bha-pop ~ .bha-more { z-index: var(--bha-z-modal); }
 .bha-morehost { position: relative; }
 .bha-morebox { scroll-padding-block: var(--bha-sp-5); } /* 기기 ▲▼·키로 고른 칸이 화살표 밑에 숨지 않게 */

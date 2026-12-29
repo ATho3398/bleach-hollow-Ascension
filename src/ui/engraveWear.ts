@@ -20,7 +20,7 @@ import { itemArtKey } from './bha/itemArt';
 import { fitArt, iconArt, itemDialog } from './bha/itemUi';
 import { lazyGrid } from './bha/lazyGrid';
 import { openWearPage, sortButton, wearCard, wearCol, wearDrag, wearFigure, wearFoot, wearItemActions, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, wearTarget, wearVersus, type WearSort } from './bha/wear';
-import { openEngraveFuse } from './engraveView';
+import { openEngraveEnhance, openEngraveFuse } from './engraveView';
 import { engraveFxLines } from './uniqueText';
 import { formLookOf, katanaLayers, lookMainArtKey, metaOf, partArtKey, weaponPartName } from './weaponView';
 
@@ -62,10 +62,8 @@ export interface EngraveWearHost {
   keys: readonly string[];
   key: string;
   onKey: (key: string) => void;
-  /** 고정 칸(부위)을 누르면 그 부위 강화 창 */
-  onPart: (p: WeaponPart) => void;
-  /** [각인 강화] — 가방 소모품 '각인' 칸의 강화 창으로 (C.796) */
-  onEnhance?: () => void;
+  /** 고정 칸(부위)을 누르면 그 부위 강화 창 — host(이 화면) 위에 띄우고, 강화할 때마다 after */
+  onPart: (p: WeaponPart, host: HTMLElement, after: () => void) => void;
 }
 
 export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
@@ -183,7 +181,7 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
       // ── 왼쪽: 고정 부위 3칸 · 무기 · 각인 3칸 ──
       const colL = wearCol(WEAPON_PARTS.map((p) => wearSlot({
         slot: p, label: weaponPartName(faction, p), name: weaponPartName(faction, p), icon: 'i-rare', art: artIcon(partArtKey(faction, p, combatEvolutionOf(save.evolution).formId), 'i-rare'), plus: `+${w.parts[p]}`, fixed: true,
-        aria: `${weaponPartName(faction, p)} +${w.parts[p]} 강화`, onClick: () => { page.close(); hd.onPart(p); },
+        aria: `${weaponPartName(faction, p)} +${w.parts[p]} 강화`, onClick: () => hd.onPart(p, pg.app, () => pg.draw()),
       })), '강화');
       const colR = wearCol(w.engraves.map((id, i) => wearSlot({
         slot: slotKey(i), label: `각인 ${i + 1}`, icon: 'i-rare', on: picked === slotKey(i),
@@ -217,9 +215,10 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
       // ── 아래 줄 ──
       const fuse = button({ label: '각인 합성', icon: 'i-swap', size: 'small', onClick: () => { openEngraveFuse(faction, root, () => { hd.changed(); pg.draw(); }); } });
       fuse.dataset.act = 'engrave-fuse-open';
-      const up = hd.onEnhance ? button({ label: '각인 강화', icon: 'i-plus', size: 'small', variant: 'primary', onClick: () => { page.close(); hd.onEnhance!(); } }) : null;
-      if (up) up.dataset.act = 'engrave-enhance';
-      const foot = wearFoot({ text: `각인석 ${numText(countOf('all'))}`, aria: `각인석 ${countOf('all')}개` }, [sortButton(ui.sort, (s) => { ui.sort = s; redraw('act:sort'); }), fuse, ...(up ? [up] : [])]);
+      // 강화 창은 이 화면 위에 — 닫으면 이 화면으로 돌아온다 (이 화면을 닫고 열면 가방까지 가 버린다)
+      const up = button({ label: '각인 강화', icon: 'i-plus', size: 'small', variant: 'primary', onClick: () => { openEngraveEnhance(faction, root, () => { hd.changed(); pg.draw(); }); } });
+      up.dataset.act = 'engrave-enhance';
+      const foot = wearFoot({ text: `각인석 ${numText(countOf('all'))}`, aria: `각인석 ${countOf('all')}개` }, [sortButton(ui.sort, (s) => { ui.sort = s; redraw('act:sort'); }), fuse, up]);
 
       wearDrag({
         page: pg.app, roots: [left, right], locked: locked !== null, slots: w.engraves.map((_, i) => slotKey(i)),

@@ -94,8 +94,9 @@ export function wearLeft(colL: HTMLElement, figure: HTMLElement, colR: HTMLEleme
   return { left, doll };
 }
 
-/** 오른쪽 반: 분류 탭(좁히지 않고 가로로 끌어 본다 · 넘친 쪽 화살표) + 고른 칸 한 줄('장신구 2에 착용') + 바둑판. slotName = 고른 칸 이름 (없으면 줄 없음) */
-export function wearRight(specs: TabSpec[], current: string, onPick: (id: string) => void, label: string, slotName: string | null, grid: HTMLElement, signal: AbortSignal): { right: HTMLElement; tabs: HTMLElement } {
+/** 오른쪽 반: 분류 탭 줄(좁히지 않고 가로로 끌어 본다 · 넘친 쪽 화살표) + 바둑판. slotName = 고른 칸 이름 (없으면 없음) — '장신구 2에 착용' 은 탭 줄 오른쪽 끝,
+ *  그 자리를 aside(블록 탭의 정렬 버튼)가 쓰면 바둑판 위 한 줄 */
+export function wearRight(specs: TabSpec[], current: string, onPick: (id: string) => void, label: string, slotName: string | null, grid: HTMLElement, signal: AbortSignal, aside?: HTMLElement): { right: HTMLElement; tabs: HTMLElement; bar: HTMLElement } {
   const tabs = categoryTabs(specs, current, onPick, label);
   enableDragScroll(tabs, signal);
   requestAnimationFrame(() => {
@@ -106,10 +107,11 @@ export function wearRight(specs: TabSpec[], current: string, onPick: (id: string
   });
   grid.classList.add('bha-itemgrid--equip');
   const right = h('div', 'bha-eqright');
-  right.append(tabs);
-  if (slotName) right.append(h('b', 'bha-eqright__head', `${slotName}에 착용`));
-  right.append(grid);
-  return { right, tabs };
+  const bar = h('div', 'bha-eqbar');
+  const head = slotName ? [h('b', 'bha-eqright__head', `${slotName}에 착용`)] : [];
+  bar.append(tabs, ...(aside ? [aside] : head));
+  right.append(bar, ...(aside ? head : []), grid);
+  return { right, tabs, bar };
 }
 
 /** 아래 고정 줄: 왼쪽 끝 = 가진 수, 오른쪽 = 버튼들 */
@@ -146,14 +148,14 @@ export function wearVersus(slotName: string, cur: string | null, marks: readonly
 export interface WearCardSpec extends ItemCardSpec {
   /** 끌기 이름 (data-drag) */
   drag: string;
-  /** 왼쪽 위 작은 숫자 줄들 (강화 단계 '+3' · 가진 수 '×4') */
+  /** 그림 왼쪽 작은 숫자 줄들 (강화 단계 '+3' · 가진 수 '×4') */
   nums?: readonly string[];
   /** 고른 칸에 착용했을 때 전투력 변화 (0 = 표시 없음) */
   power?: number;
   /** 전투력이 아닌 변화 (펫 특성: 같은 종류끼리의 효과 차이) */
   change?: { delta: number; text: string };
 }
-/** 바둑판 카드: 그림 · 이름 · 등급 테두리 · 위 배지('n번 착용') · 왼쪽 위 숫자 · 오른쪽 위 전투력 ▲▼ */
+/** 바둑판 카드 (자리가 하나도 안 겹친다): 맨 윗줄 = 배지('n번 착용') 또는 오른쪽 전투력 ▲▼ / 그림 — 옆에 숫자 / 이름 · 등급 테두리 */
 export function wearCard(s: WearCardSpec): HTMLElement {
   const card = itemCard(s);
   card.dataset.drag = s.drag;

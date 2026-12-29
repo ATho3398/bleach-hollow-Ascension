@@ -7,7 +7,6 @@ import { ownedTileList } from '../../tilePresets';
 import { loadoutCarry } from '../../weapon';
 import { battleSlotButton, equipTab, equipTitle } from '../equipView';
 import { weaponTab } from '../weaponView';
-import { openEngraveEnhance } from '../engraveView';
 import { screenSignal } from '../bha/screenScope';
 import { ITEM_CATEGORY_NAMES } from '../../data/shop';
 import { gateOpen } from '../../unlockGate';
@@ -126,16 +125,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     }
     if (chestUi.tab === 'weapon') {
       // 무기 탭 (GDD 9-1, L3 C.730): 본문 한 열 전체 = 부위 카드 4장 · 가로 칼 · 무기 능력, 부위 상세는 가운데 팝업
-      page.left.replaceChildren(weaponTab(faction, save, {
-        persist,
-        // 각인 창 [각인 강화] → 소모품 '각인' 칸으로 넘어가 각인 강화 창 (C.796)
-        onEngraveEnhance: () => {
-          chestUi.tab = 'items';
-          itemsUi.group = 'engrave';
-          fill();
-          openEngraveEnhance(faction, save, () => { persist(); fill(); });
-        },
-      }));
+      page.left.replaceChildren(weaponTab(faction, save, { persist }));
       page.right.replaceChildren(h('div'));
       return;
     }

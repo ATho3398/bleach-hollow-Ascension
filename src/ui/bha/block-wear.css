@@ -11,6 +11,8 @@
 .bha-blkslot__share.is-next { color: var(--bha-text-1); }
 .bha-blkslot__no { position: absolute; top: var(--bha-sp-2); left: var(--bha-sp-2); font-size: var(--bha-fs-xs); line-height: 1; color: var(--bha-text-3); }
 .bha-blkslot > .bha-eldot, .bha-blkcard > .bha-eldot { position: absolute; top: var(--bha-sp-2); right: var(--bha-sp-2); }
+/* 고른 칸: '선택' 옆에 번호 */
+.bha-blkslot.is-on > .bha-blkslot__no { left: calc(var(--bha-sp-9) + var(--bha-sp-1)); }
 /* 메인 칸: 위에서 아래로 그림 · 이름 · 등장 % */
 .bha-equip-page.bha-app .bha-blkdoll .bha-blkslot--main { display: flex; flex-direction: column; justify-content: center; gap: var(--bha-sp-3); }
 .bha-blkslot--main > .bha-eqslot__name { flex: none; white-space: normal; text-align: center; }
@@ -30,24 +32,24 @@
 .bha-blkart--md .bha-blkart__mark > .bha-eldot { zoom: 2; }
 
 /* ── 오른쪽: 탭 + 정렬 한 줄 · 한 화면에 카드 두 줄이 딱 맞는 바둑판 ── */
-.bha-blkbar { position: relative; flex: none; display: flex; align-items: center; gap: var(--bha-sp-3); }
-.bha-equip-page .bha-blkbar > .bha-itemtabs { flex: 1 1 auto; min-width: 0; }
 .bha-equip-page .bha-blkbar > .bha-itemtabs > .bha-itemtab { min-width: 0; padding: 0 var(--bha-sp-3); }
 .bha-blkbar > .bha-btn { flex: none; padding: 0 var(--bha-sp-3); }
 .bha-itemgrid--equip.bha-blkgrid { flex: 1 1 0; grid-auto-rows: calc((100% - var(--bha-sp-5)) / 2); gap: var(--bha-sp-5); padding-bottom: 0; }
-.bha-blkgrid .bha-blkcard { justify-content: flex-end; gap: 0; padding: var(--bha-sp-2) var(--bha-sp-1); }
-.bha-blkgrid .bha-blkcard > .bha-itemcard__nums, .bha-blkgrid .bha-blkcard > .bha-eldot { top: var(--bha-sp-5); }
-.bha-blkgrid .bha-itemcard.bha-blkcard > .bha-itemcard__art { margin: 0; }
-.bha-blkgrid .bha-blkcard > .bha-itemcard__nums { left: var(--bha-sp-1); }
-.bha-blkgrid .bha-blkcard > .bha-itemcard__art { flex: none; width: auto; height: auto; }
-.bha-blkgrid .bha-blkcard > .bha-itemcard__name { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; flex: none; }
-.bha-blkgrid .bha-blkcard > .bha-itemcard__foot { flex: none; margin-top: 0; line-height: 1.2; }
+.bha-eqright:has(> .bha-blkgrid) { gap: var(--bha-sp-1); }
+/* 카드 = 배지 / 그림 | 속성 로고 · 강화 / 이름 / 위력 */
+.bha-itemgrid.bha-blkgrid > .bha-blkcard { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; align-content: center; align-items: center; justify-items: center; gap: 0; }
+.bha-itemgrid.bha-blkgrid > .bha-blkcard > .bha-itemcard__art { grid-column: 2; grid-row: 1 / 3; width: auto; height: auto; margin-right: var(--bha-sp-1); box-shadow: none; }
+.bha-itemgrid.bha-blkgrid > .bha-blkcard:not(:has(> .bha-itemcard__nums)) > .bha-itemcard__art { grid-column: 1 / -1; margin-right: 0; }
+.bha-blkgrid .bha-blkcard > .bha-eldot { position: static; grid-column: 3; grid-row: 1; justify-self: start; align-self: start; }
+.bha-blkgrid .bha-blkcard > .bha-itemcard__nums { position: static; grid-column: 3; grid-row: 2; white-space: nowrap; justify-self: start; align-self: start; font: var(--bha-fw-regular) var(--bha-fs-xs)/1 var(--bha-font-body); }
+.bha-blkgrid .bha-blkcard > .bha-itemcard__name { grid-column: 1 / -1; grid-row: 3; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.bha-blkgrid .bha-blkcard > .bha-itemcard__foot { grid-column: 1 / -1; grid-row: 4; margin-top: 0; line-height: 1.25; }
 /* 보스 블록 = 금색 테두리 + 분류 탭과 같은 낱말 */
 html[data-bha-skin] .bha-blkgrid .bha-blkcard.is-boss { box-shadow: inset 0 0 0 var(--bha-px, 1px) var(--bha-rare); }
 /* 착용 중 = 배지로 알린다 (금색은 보스만) */
 html[data-bha-skin] .bha-blkgrid .bha-blkcard.is-worn:not(.is-boss) { box-shadow: inset 0 0 0 var(--bha-px, 1px) var(--bha-line-2); }
 html[data-bha-skin] .bha-blkgrid .bha-blkcard.is-picked { box-shadow: inset 0 0 0 calc(var(--bha-px, 1px) * 2) var(--bha-accent); background: var(--bha-bg-3); }
-.bha-itemgrid--equip .bha-blkcard.is-boss > .bha-itemcard__badge.bha-itemcard__badge { border-color: var(--bha-rare); color: var(--bha-rare); }
+.bha-itemgrid--equip .bha-blkcard.is-boss:not(.is-worn) > .bha-itemcard__badge.bha-itemcard__badge { color: var(--bha-rare); }
 
 /* 스크롤 화살표는 두 번째·세 번째 카드 사이 틈에 — 띠 바탕이 아랫줄 카드를 덮지 않게 */
 .bha-eqright:has(> .bha-blkgrid) > .bha-more { background: transparent !important; }

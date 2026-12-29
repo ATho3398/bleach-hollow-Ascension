@@ -155,14 +155,13 @@ describe('화면: 소모품 각인 칸 · 각인 창', () => {
     expect(bagGroupOf({ id: 'eg:atk:rare:2', category: 'etc' })).toBe('engrave');
     expect(bagGroupOf({ id: 'refine-stone', category: 'etc' })).toBe('etc');
   });
-  it('각인 화면 = 장비 탭과 같은 틀 · [각인 강화] 버튼 → 소모품 각인 칸의 강화 창 · 각인 칸 머리 줄에 [각인 강화][각인 합성]', () => {
+  it('각인 화면 = 장비 탭과 같은 틀 · [각인 강화] 버튼 → 그 화면 위에 강화 창 (C.997) · 각인 칸 머리 줄에 [각인 강화][각인 합성]', () => {
     const ev = readFileSync('src/ui/engraveWear.ts', 'utf8');
     expect(ev).toContain('openWearPage({');
     expect(ev).toContain("up.dataset.act = 'engrave-enhance'");
-    expect(readFileSync('src/ui/weaponView.ts', 'utf8')).toContain('onEnhance: hd.onEngraveEnhance');
+    expect(ev).toContain('openEngraveEnhance(faction, root,');
     const lcd = uiSource('lcdScreens');
-    expect(lcd).toContain("itemsUi.group = 'engrave';");
-    expect(lcd).toContain('openEngraveEnhance(faction, save, () => { persist(); fill(); })');
+    expect(lcd).toContain('openEngraveEnhance(faction, save, changed)');
     expect(lcd).toContain("label: '각인 합성'");
   });
   it('종족 분기 없음: 새 화면 파일에 종족 id 글자가 없다', () => {

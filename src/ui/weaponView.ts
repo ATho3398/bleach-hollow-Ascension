@@ -432,16 +432,14 @@ function openBulkEnhance(faction: FactionConfig, save: SaveData, p: WeaponPart, 
 
 export interface WeaponTabHost {
   persist: () => void;
-  /** 각인 창 [각인 강화]: 가방 소모품 '각인' 칸으로 넘어가 각인 강화 창을 연다 (C.796) */
-  onEngraveEnhance?: () => void;
 }
 
 /** 가방 무기 탭: 초월자는 키웠던 캐릭터의 무기 둘을 위 줄에서 골라 각각 강화·각인한다 (GDD 12-4 v6.668). 그 밖에는 바로 그 무기 */
 export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost): HTMLElement {
   const keys = weaponKeysOf(save);
-  /** 각인 = 장비 탭과 같은 틀의 착용 화면 (engraveWear.ts). 부위 칸을 누르면 닫히고 그 부위 강화 창 */
+  /** 각인 = 장비 탭과 같은 틀의 착용 화면 (engraveWear.ts). 부위 칸을 누르면 그 화면 위에 부위 강화 창 */
   const engrave = (key: string, tab: () => WeaponTabParts, onKey: (key: string) => void): void => openEngraveWear(save, {
-    keys, key, onKey, changed: () => { hd.persist(); tab().draw(); }, onPart: (p) => tab().open(p), onEnhance: hd.onEngraveEnhance,
+    keys, key, onKey, changed: () => { hd.persist(); tab().draw(); }, onPart: (p, host, after) => tab().open(p, host, after),
   });
   if (keys.length < 2) {
     const one: WeaponTabParts = oneWeaponTab(faction, save, hd, () => engrave(keys[0] ?? faction.id, () => one, () => {}));
@@ -466,7 +464,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
   return root;
 }
 
-interface WeaponTabParts { root: HTMLElement; draw: () => void; open: (p: WeaponPart) => void }
+interface WeaponTabParts { root: HTMLElement; draw: () => void; open: (p: WeaponPart, host?: HTMLElement, after?: () => void) => void }
 
 /** 무기 하나의 탭 (L3 — C.730 사용자 2026-12-08 결정 'B 메인 + A 상세 팝업'): 탭 본문 전체 = 메인(카드 4장 · 가로 칼 · 무기 능력).
  *  카드나 칼의 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대 그림, 오른쪽 = 상세 + [강화]). 닫기 = X · 바깥 누르기 · 뒤로.
@@ -477,6 +475,8 @@ function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost,
   root.append(main);
   let openPart: WeaponPart | null = null;
   let modal: EnhancePopup | null = null;
+  /** 팝업을 띄운 화면(각인 화면)도 같이 다시 그리기 */
+  let after: (() => void) | undefined;
 
   const changed = () => {
     hd.persist();
@@ -511,6 +511,7 @@ function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost,
   function draw(): void {
     main.replaceChildren(...weaponMain(faction, save, openModal, isTestMode() && hasBlade(save) ? openLook : undefined, pick));
     modal?.refresh();
+    after?.();
   }
   /** 무기 형태 변경 창 (C.924, 테스트 모드): 바꿀 때마다 뒤 메인 칼도 다시 그린다 */
   function openLook(): void {
@@ -529,18 +530,20 @@ function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost,
       onChange: draw,
     });
   }
-  function openModal(p: WeaponSpot): void {
+  /** host = 팝업을 얹을 화면 (기본 = 무기 탭, 각인 화면에서 열면 그 화면) */
+  function openModal(p: WeaponSpot, host: HTMLElement = root, onChanged?: () => void): void {
     modal?.close();
     if (p === 'engrave') return toEngrave();
     openPart = p;
     // 공용 강화 팝업 (C.824): 왼쪽 = 부위 확대 그림 · 오른쪽 = 상세 + [강화 +n][일괄 강화]
-    const pop = openEnhancePopup(root, {
+    after = onChanged;
+    const pop = openEnhancePopup(host, {
       data: { part: p },
       label: `${weaponPartName(faction, p)} 강화`,
       pic: (pic) => pic.append(partZoomArt(faction, p, pic, combatEvolutionOf(save.evolution).formId, formLookOf(save)), h('span', 'bha-wpzoom__t', weaponPartName(faction, p))),
       info: () => partInfo(faction, save, p, enhance, bulk),
       onClose: () => {
-        if (modal === pop) modal = null;
+        if (modal === pop) { modal = null; after = undefined; }
         if (openPart === p) openPart = null;
       },
     });

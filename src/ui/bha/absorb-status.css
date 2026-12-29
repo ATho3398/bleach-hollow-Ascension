@@ -5,7 +5,8 @@
 .bha-absorbstat__title { font-size: var(--bha-fs-sm); color: var(--bha-text-1); }
 .bha-absorbstat__list, .bha-absorbstat__lean { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .bha-absorbstat__list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--bha-sp-2); line-height: 1.25; }
-.bha-absorbstat__list li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bha-absorbstat__list li > span:nth-child(2) { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; } /* 긴 보스 블록 이름은 말줄임 대신 두 줄 */
+.bha-absorbstat__list li > .bha-icon { width: 16px; height: 12px; }
 .bha-absorbstat p { margin: 0; }
 .bha-absorbstat__lean li { display: grid; grid-template-columns: 2.2em auto auto minmax(0, 1fr); align-items: center; gap: var(--bha-sp-2); }
 .bha-absorbstat__lean li.is-top { color: var(--bha-text-1); font-weight: var(--bha-fw-bold); }

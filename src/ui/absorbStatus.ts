@@ -7,13 +7,14 @@ import { pickFaction } from '../data/schema';
 import { getTrait, traitName } from '../data/traits';
 import { enhanceLevel, wearableBlocks } from '../engine/absorb';
 import { absorbBlockName, enhanceFraction } from './absorbView';
-import { dominantElement, judgeElementCounts } from '../engine/evolution';
+import { combatEvolutionOf, dominantElement, judgeElementCounts, kitActive } from '../engine/evolution';
 import type { ExpeditionState } from '../engine/expedition';
 import type { FactionConfig } from '../engine/faction';
 import { blockCells } from './blockCells';
 import { confirmDialog } from './confirmDialog';
-import { el } from './bha/dom';
+import { el, icon } from './bha/dom';
 import { elementDot, paintElement } from './bha/element';
+import { scrollArrows } from './bha/scrollArrows';
 import { shownName } from './displayName';
 
 /** 진화 쏠림 한 줄 (순수): 속성 · 막대 비율(가장 많은 속성 = 1) · 순위. 수치는 내보내지 않는다 */
@@ -36,6 +37,7 @@ export function leanRows(counts: Readonly<Record<string, number>>, dominant: str
 /** 창 안 내용 (테스트가 따로 본다) */
 export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState): HTMLElement {
   const b = exp.build;
+  const formNow = kitActive(exp.evolution) ? null : combatEvolutionOf(exp.evolution).formId; // 진화체 고유 블록 = 지금 진화체에서 바뀐 이름 (흡수 화면·가방과 같게)
   const box = el('div', 'bha-absorbstat');
   box.dataset.absorbStatus = '';
   const sec = (title: string, ...kids: HTMLElement[]) => {
@@ -48,12 +50,17 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
   const blockRow = (where: string, id: string): HTMLElement => {
     const t = getTrait(id);
     const li = paintElement(el('li'), t.element);
-    li.append(elementDot(t.element, faction.id), el('span', '', `${where} ${absorbBlockName(faction, id)}`), el('small', 'bha-faint bha-num', enhanceFraction(b, t.element)));
+    li.append(elementDot(t.element, faction.id), el('span', '', `${where} ${absorbBlockName(faction, id, formNow)}`), el('small', 'bha-faint bha-num', enhanceFraction(b, t.element)));
     return li;
   };
   const slots = el('ul', 'bha-absorbstat__list');
   for (const c of blockCells(b)) {
-    if (!c.id) { slots.append(el('li', 'bha-faint', `${c.no} · ${c.text}`)); continue; }
+    if (!c.id) { // 빈 블록·착용 불가 칸도 다른 칸과 같은 줄 맞춤
+      const li = el('li', 'bha-faint');
+      li.append(icon(c.kind === 'locked' ? 'i-lock' : 'i-minus', 'sm'), el('span', '', `${c.no} ${c.text}`));
+      slots.append(li);
+      continue;
+    }
     slots.append(blockRow(c.no, c.id));
   }
   const spare = wearableBlocks(b).filter((id) => !b.slots.includes(id));
@@ -105,5 +112,8 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
 
 /** [내 상태] 창을 연다 (✓ 확인·뒤로로 닫힘) */
 export function openAbsorbStatus(faction: FactionConfig, exp: ExpeditionState): () => void {
-  return confirmDialog({ title: '내 상태', content: absorbStatusContent(faction, exp), yes: '확인', single: true, onYes: () => {} });
+  const content = absorbStatusContent(faction, exp);
+  const close = confirmDialog({ title: '내 상태', content, yes: '확인', single: true, onYes: () => {} });
+  scrollArrows(content); // 블록이 많으면 아래로 더 — 반쯤 잘린 줄은 띠가 가린다
+  return close;
 }
