@@ -5,7 +5,7 @@ import { getTrait, TRAITS } from '../src/data/traits';
 import { FORM_TABLE } from '../src/data/evolution';
 import { FACTIONS } from '../src/data/factions';
 import { STAGES } from '../src/data/adventure';
-import { autoPlace, buildCombatParams, buildOffer, cloneBuild, gainTrait, newBuild, normalCellCount, SEAT_LOCKED, setBlank, setSlot, slotKind, MAIN_LOCKED, type BuildState } from '../src/engine/absorb';
+import { autoPlace, buildCombatParams, buildOffer, cloneBuild, gainTrait, newBuild, SEAT_LOCKED, setBlank, setSlot, slotKind, MAIN_LOCKED, type BuildState } from '../src/engine/absorb';
 import { defaultCombatParams, spawnTableOf, type CombatParams } from '../src/engine/combat';
 import { mainShareOf } from '../src/engine/combat/core/pool';
 import { syncFormMain } from '../src/engine/evolution';
@@ -14,25 +14,25 @@ import { applyGearToParams, carryOfItems } from '../src/engine/gear';
 import { SAVE_MIGRATIONS } from '../src/game/migrations';
 import { BLANK_BLOCK, checkBlankBlock, hasBlankBlock, migrateSave, newSaveData, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { cellShares } from '../src/blockShares';
-import { blockCells, cellCountText } from '../src/ui/blockCells';
-import { BLANK_ID, canPlace, clearCell, placeTrait } from '../src/ui/buildPanel';
+import { blockCells } from '../src/ui/blockCells';
+import { BLANK_ID, canPlace, placeTrait } from '../src/ui/buildPanel';
 import type { ExpeditionState } from '../src/engine/expedition';
 
 const params = (b: BuildState, f = 'hollow'): CombatParams => ({ ...defaultCombatParams(), ...buildCombatParams(b, f), voidChance: 0, voidChanceBonus: 0 });
 const table = (b: BuildState, f = 'hollow') => spawnTableOf(params(b, f)).entries.filter((e) => e.kind === 'skill');
 const kinds = (b: BuildState) => b.slots.map((_, i) => slotKind(b, i));
 
-describe('칸 = 메인 + 서브 3 (노멀 자리)', () => {
-  it('비면 노멀 3계열, 끼우면 계열과 상관없이 그 칸의 노멀만 사라지고, 빼면 돌아온다', () => {
+describe('칸 = 메인 + 서브 3 (늘 참)', () => {
+  it('처음 = 노멀 3계열, 착용하면 계열과 상관없이 그 칸의 노멀만 바뀐다', () => {
     const b = newBuild();
-    expect(kinds(b)).toEqual(['basic', 'basic', 'basic']);
+    expect(kinds(b)).toEqual(['block', 'block', 'block']);
     expect(table(b).map((e) => e.family)).toEqual(['family-a', 'family-b', 'family-c']);
     b.owned.push('t-water-c');
     setSlot(b, 0, 't-water-c'); // c 계열을 a 자리에
-    expect(table(b).map((e) => [e.source!.id, e.family])).toEqual([['t-water-c', 'family-c'], ['basic-skill', 'family-b'], ['basic-skill', 'family-c']]);
+    expect(table(b).map((e) => [e.source!.id, e.family])).toEqual([['t-water-c', 'family-c'], ['t-normal-b', 'family-b'], ['t-normal-c', 'family-c']]);
+    setSlot(b, 0, 't-normal-a');
+    expect(table(b).map((e) => e.source!.id)).toEqual(['t-normal-a', 't-normal-b', 't-normal-c']);
     table(b).forEach((e) => expect(e.chance).toBeCloseTo(1 / 3));
-    setSlot(b, 0, null);
-    expect(table(b).map((e) => e.source!.id)).toEqual(['basic-skill', 'basic-skill', 'basic-skill']);
   });
   it('자동 배치 = 같은 계열 자리 → 다른 자리, 꽉 차면 보유에만', () => {
     const b = newBuild();
@@ -58,7 +58,7 @@ describe('노멀 진화체', () => {
       expect(setSlot(b, at, 't-fire-a')).toEqual({ ok: false, reason: SEAT_LOCKED });
       expect(setBlank(b, at)).toEqual({ ok: false, reason: SEAT_LOCKED });
       expect(canPlace(b, { area: 'body', index: at })).toBe(false);
-      expect(table(b, f).filter((e) => e.family === getTrait(b.main!).family && e.source!.id === 'basic-skill')).toHaveLength(0);
+      expect(table(b, f).filter((e) => e.source!.id === b.main)).toHaveLength(1);
     }
   });
   it('메인 등장 % 가 같은 조건의 속성 진화체보다 높다 (빈 몸·가득 모두 50% vs 40%)', () => {
@@ -77,20 +77,21 @@ describe('노멀 진화체', () => {
 });
 
 describe('빈 블록', () => {
-  it('끼운 칸 0%, 그 몫은 메인이 · 메인 칸 불가 · 옮기기·빼기·덮기', () => {
+  it('끼운 칸 0%, 그 몫은 메인이 · 메인 칸 불가 · 옮기기·바꾸기', () => {
     const b = newBuild();
     syncFormMain(b, 't4:fire:physical', 'hollow');
     expect(setBlank(b, 0)).toEqual({ ok: false, reason: MAIN_LOCKED });
     expect(placeTrait(b, { area: 'body', index: 1 }, BLANK_ID)).toEqual({ ok: true });
-    expect(kinds(b)).toEqual(['main', 'blank', 'basic', 'basic']);
+    expect(kinds(b)).toEqual(['main', 'blank', 'block', 'block']);
     expect(table(b)).toHaveLength(3);
     expect(table(b).map((e) => Math.round(e.chance * 100))).toEqual([60, 20, 20]);
     gainTrait(b, 't-water-b');
-    expect(kinds(b)).toEqual(['main', 'blank', 'block', 'basic']); // 저절로 덮지 않는다
-    placeTrait(b, { area: 'body', index: 2 }, BLANK_ID, { area: 'body', index: 1 }); // 자리 바꾸기
+    expect(kinds(b)).toEqual(['main', 'blank', 'block', 'block']); // 저절로 덮지 않는다
+    placeTrait(b, { area: 'body', index: 2 }, BLANK_ID); // 자리 바꾸기
     expect([b.slots[1], b.blank]).toEqual(['t-water-b', 2]);
-    clearCell(b, { area: 'body', index: 2 });
+    setSlot(b, 2, 't-normal-b');
     expect(b.blank).toBeUndefined();
+    expect(b.slots.slice(1)).not.toContain(null);
     setBlank(b, 1);
     expect(b.owned).toContain('t-water-b'); // 덮인 블록은 보유에
   });
@@ -139,7 +140,7 @@ describe('옵션이 없으면 늘 두 종류 이상 나온다', () => {
       syncFormMain(b, form, f.id);
       expect(b.slots).toHaveLength(b.main ? 4 : 3);
       for (const id of fill.slice(0, k)) gainTrait(b, id);
-      if (blank) setBlank(b, b.slots.findIndex((_, i) => ['basic', 'block'].includes(slotKind(b, i))));
+      if (blank) setBlank(b, b.slots.findIndex((_, i) => slotKind(b, i) === 'block'));
       const at = `${f.id} ${form} ${k}개 빈블록${blank}`;
       expect(new Set(table(b, f.id).map((x) => `${x.source!.id}/${x.family}`)).size, at).toBeGreaterThanOrEqual(2);
       const p = params(b, f.id);
@@ -161,9 +162,9 @@ describe('세이브 형식 올리기: 낀 블록·보유·강화를 잃지 않�
     return s;
   };
   const cases: [string, SaveData, (string | null)[]][] = [
-    ['1단계', old(null, 0, ['t-fire-c', 't-water-c'], ['t-fire-c', null, 't-water-c']), ['t-fire-c', null, 't-water-c']],
+    ['1단계', old(null, 0, ['t-fire-c', 't-water-c'], ['t-fire-c', null, 't-water-c']), ['t-fire-c', 't-normal-b', 't-water-c']],
     ['3단계', old('t3:fire', 2, ['t-fire-a', 't-fire-b', 't-fire-c', 't-water-a', 't-blood'], ['t-fire-a', 't-fire-b', 't-fire-c', 't-water-a', 't-blood']), ['t-fire-a', 't-fire-b', 't-fire-c']],
-    ['4단계 속성', old('t4:fire:physical', 3, ['t-fire-a', 't-fire-b', 't-water-a'], ['t-fire-a', 't-fire-b', null, 't-water-a', null, null], 't-fire-a'), ['t-fire-a', 't-fire-b', null, 't-water-a']],
+    ['4단계 속성', old('t4:fire:physical', 3, ['t-fire-a', 't-fire-b', 't-water-a'], ['t-fire-a', 't-fire-b', null, 't-water-a', null, null], 't-fire-a'), ['t-fire-a', 't-fire-b', 't-normal-b', 't-water-a']],
     ['4단계 노멀 (착용 불가 자리에 낀 블록)', old('t4:normal:physical', 3, ['t-fire-a', 't-water-b', 't-earth-c'], ['t-normal-a', 't-fire-a', 't-water-b', 't-earth-c', null, null], 't-normal-a'), ['t-normal-a', null, 't-water-b', 't-earth-c']],
   ];
   it.each(cases)('%s', (name, s, after) => {
@@ -202,7 +203,7 @@ describe('형식 156 → 157: 모험 중간 저장 · 쉬는 트랙', () => {
     SAVE_MIGRATIONS[156]!(s);
     for (const t of [s, s.otherTracks[0]!]) {
       const b = (t.activeExpedition as unknown as { exp: { build: BuildState } }).exp.build;
-      expect(b.slots).toEqual(['t-normal-a', null, 't-water-b', null, 't-earth-c', null]);
+      expect(b.slots).toEqual(['t-normal-a', null, 't-water-b', 't-normal-c', 't-earth-c', 't-normal-b']);
       expect(b.owned).toContain('t-fire-a');
       expect(b.enhance).toEqual({ fire: 7 });
     }
@@ -210,17 +211,14 @@ describe('형식 156 → 157: 모험 중간 저장 · 쉬는 트랙', () => {
 });
 
 describe('화면 값', () => {
-  it('칸 번호·칸 수·등장 % = 전투 출현표', () => {
+  it('칸 번호·등장 % = 전투 출현표', () => {
     const s = newSaveData('shinigami', 0);
     gainTrait(s.build, 't-water-a');
     const shares = cellShares(s)!;
     expect(shares.reduce((a, x) => a + x, 0)).toBeCloseTo(1);
     expect(blockCells(s.build).map((c) => c.no)).toEqual(['1번', '2번', '3번']);
-    expect(cellCountText(s.build)).toBe('1 / 3');
     const n = newBuild();
     syncFormMain(n, 't4:normal:physical', 'hollow');
     expect(blockCells(n).map((c) => c.no)).toEqual(['메인', '1번', '2번', '3번']);
-    expect(cellCountText(n)).toBe('1 / 3');
-    expect(normalCellCount(n)).toBe(3);
   });
 });

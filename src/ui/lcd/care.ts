@@ -379,7 +379,7 @@ function basisPanel(save: SaveData, rerender: () => void): HTMLElement | null {
   const traits = save.build.slots.filter((x) => x !== null).length;
   const abil = save.evolution.abilities ? Object.keys(save.evolution.abilities.owned).length : 0;
   const info = h('p', 'bha-small');
-  info.append('공격 분류 ', h('b', '', ATTACK_CATEGORY_WORDS[cat]), ` · 장착 블록 ${traits} · 보유 블록 ${save.build.owned.length} · 특성 ${abil}`);
+  info.append('공격 분류 ', h('b', '', ATTACK_CATEGORY_WORDS[cat]), ` · 착용 블록 ${traits} · 보유 블록 ${save.build.owned.length} · 특성 ${abil}`);
   p.append(pick, info, h('p', 'bha-faint', locked ? '모험 중에는 바꿀 수 없습니다.' : '바꾸면 공격 분류·나오는 블록·특성·속성 블록이 그 기반으로 바뀝니다. 능력치·외형은 그대로. 기반마다 빌드 편집은 따로 남습니다.'));
   return p;
 }

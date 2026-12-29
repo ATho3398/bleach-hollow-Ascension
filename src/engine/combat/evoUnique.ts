@@ -8,7 +8,7 @@ import type { PerFaction } from '../../data/schema';
 import type { CombatParams, CombatState } from './combat';
 import { chainGroupsOf, type Block, type ChainLink } from './tray';
 import { BALANCE } from '../../config/balance';
-import { POISON_DOT_ELEMENT } from '../../data/elements';
+import { NORMAL_ELEMENT, POISON_DOT_ELEMENT } from '../../data/elements';
 import { t4ExecLineAdd } from './trait4';
 
 /** 전투에 싣는 고유 능력 (applyEvolutionToParams 가 채운다). nums = 평소 수치, relNums = 레스렉시온/만해 중 수치 */
@@ -280,7 +280,7 @@ export const EVO_MAIN_ELEMENTS = ['water', 'fire', 'earth', 'thunder'] as const;
 export function evoBlockLvOf(p: Pick<CombatParams, 'skills' | 'evo'>): number {
   const I = BALANCE.provisional.evoInvest;
   const el = p.evo?.element ?? null;
-  const atk = (p.skills ?? []).filter((sk) => sk.role === 'attack' && sk.element !== null && (el === null || sk.element === el));
+  const atk = (p.skills ?? []).filter((sk) => sk.role === 'attack' && sk.element !== null && (el === null || sk.element === el) && (sk.main || sk.element !== NORMAL_ELEMENT)); // 처음부터 가진 노멀은 투자가 아니다 (메인이면 센다)
   if (atk.length === 0) return 0;
   const traitPart = Math.min(1, atk.length / I.traits);
   const gain = Math.max(...atk.map((sk) => sk.powerMultiplier)) - 1;

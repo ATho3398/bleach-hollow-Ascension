@@ -30,7 +30,7 @@ describe('환생 블록: 고르기 없이 전부 이어진다', () => {
     s.build.enhance = { fire: 30, water: 4 };
     const equipped = s.build.slots.filter(Boolean);
     expect(performRebirth(s, 10).ok).toBe(true);
-    expect(new Set(s.build.owned)).toEqual(new Set(ids));
+    expect(new Set(s.build.owned)).toEqual(new Set(ids.filter((x) => !x.startsWith('t-normal'))));
     expect(s.build.slots).toEqual(equipped.slice(0, BALANCE.absorb.slotCount));
     expect(s.build.enhance).toEqual({ fire: 30, water: 4 });
     expect(s.runLog.rebirths[0]!.keptTraitIds).toEqual(inheritableTraits({ slots: equipped, owned: ids }));

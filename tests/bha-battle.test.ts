@@ -79,7 +79,7 @@ describe('블록 약어 선택 (GDD 15-2 결정 2)', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const c = createCombat(seed, { enemy: getEnemy('test-a'), params: buildCombatParams(newBuild(), f.id) });
       for (let i = 0; i < 5000 && c.status === 'playing' && c.tray.filter((b) => b.kind === 'skill').length < 5; i++) step(c);
-      for (const b of c.tray) if (b.kind === 'skill' && b.traitId === BASIC_SKILL_ID) seen[b.family ?? 'null'] = (seen[b.family ?? 'null'] ?? 0) + 1;
+      for (const b of c.tray) if (b.kind === 'skill' && b.traitId?.startsWith('t-normal')) seen[b.family ?? 'null'] = (seen[b.family ?? 'null'] ?? 0) + 1;
     }
     expect(Object.keys(seen).sort()).toEqual(f.families.map((x) => x.id).sort());
     const total = Object.values(seen).reduce((x, y) => x + y, 0);

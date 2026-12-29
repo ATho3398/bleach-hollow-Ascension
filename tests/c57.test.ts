@@ -261,7 +261,8 @@ describe('③ 이벤트 타일', () => {
     gainTrait(e.build, skill.id);
     road(e, { 4: 'event-altar', 5: 'prey-nest-a' });
     stepTo(e, 4);
-    expect(e.eventPending!.traits).toEqual([skill.id]);
+    expect(e.eventPending!.traits).toEqual(e.build.slots); // 노멀 블록도 고를 수 있다
+    expect(e.eventPending!.traits![0]).toBe(skill.id);
     const r0 = e.risk;
     resolveEvent(e, 0);
     expect(e.risk).toBe(r0 + TV.events.altar.risk);

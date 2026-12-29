@@ -17,7 +17,7 @@ const FIRE = 't4:fire:physical', NORMAL = 't4:normal:physical'; // 불 물리 �
 const body = (form: string | null, fill: string[] = [], blank = false): BuildState => {
   const b = newBuild();
   if (form) syncFormMain(b, form, 'hollow');
-  const free = b.slots.map((_, i) => i).filter((i) => slotKind(b, i) === 'basic');
+  const free = b.slots.map((_, i) => i).filter((i) => slotKind(b, i) === 'block');
   if (blank) setBlank(b, free.pop()!);
   fill.forEach((id, k) => { b.owned.push(id); expect(setSlot(b, free[k]!, id).ok).toBe(true); });
   return b;
@@ -33,7 +33,7 @@ const pcts = (p: CombatParams): number[] => {
 
 describe('메인 40 / 20 / 20 / 20', () => {
   it('확정 비율은 밸런스 파일에 있다', () => expect([BP.mainShare, BP.mainShareNormal, BP.mainShareMax]).toEqual([0.4, 0.5, 1]));
-  it.each([[[]], [['t-water-b']], [['t-water-a', 't-water-b', 't-water-c']]])('속성 진화체, 서브에 %j', (fill) => {
+  it.each([[[]], [['t-water-a']], [['t-water-a', 't-water-b', 't-water-c']]])('속성 진화체, 서브에 %j', (fill) => {
     expect(pcts(params(body(FIRE, fill)))).toEqual([40, 20, 20, 20]);
     expect(pcts(params(body(FIRE, fill.slice(0, 2), true)))).toEqual([60, 20, 20]);
   });
@@ -134,7 +134,7 @@ describe('메인 100% 전투', () => {
 
 describe('메인 없는 몸 · 화면', () => {
   it('보이는 서브끼리 같은 몫, 메인 확률 옵션 효과 없음', () => {
-    const p = params(body(null, ['t-water-b']));
+    const p = params(body(null, ['t-water-a']));
     expect(pcts(p)).toEqual([33.3, 33.3, 33.3]);
     expect(spawnTableOf({ ...p, mainBlockShareBonus: 0.5 })).toEqual(spawnTableOf(p));
     expect(pcts(params(body(null, [], true)))).toEqual([50, 50]);

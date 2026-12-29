@@ -75,10 +75,9 @@ describe('C.105 물공 블록 생성원 타이머 (GDD 49-11)', () => {
     expect(out.some((x) => x.traitId && !x.traitId.startsWith('basic-'))).toBe(true);
   });
 
-  it('빈 몸은 노멀 자리 3곳에서 공격 3계열이 다 나온다', () => {
+  it('새 몸은 노멀 블록 셋에서 공격 3계열이 다 나온다', () => {
     const out = spawnedIn(mk({ ...buildCombatParams(newBuild(), 'hollow'), timeLimitSeconds: 1e9 }, 3), 300);
-    expect(out.some((x) => x.traitId === BASIC_SKILL_ID)).toBe(true);
-    expect(new Set(out.filter((x) => x.traitId === BASIC_SKILL_ID).map((x) => x.family))).toEqual(new Set(['family-a', 'family-b', 'family-c']));
+    expect(new Set(out.filter((x) => x.traitId?.startsWith('t-normal')).map((x) => x.family))).toEqual(new Set(['family-a', 'family-b', 'family-c']));
   });
 });
 

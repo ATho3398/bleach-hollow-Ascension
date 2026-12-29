@@ -1,7 +1,7 @@
 // 진화체 고유 블록 전체 검수 (C.874, GDD 8-7 — 사용자 2026-12-15 "노멀 조 진화체로 진화하면 노멀 조 블록이 진화체블록이 되야하는데, 그냥 별개의 노멀 조 블록 2개가 됨 … 전체검수 ㄱㄱ").
 // 모든 진화체 × 종족에 대해 진화 전후 블록(칸·가방·전투 출현표)을 뽑아 '바뀌어야 하는 블록이 하나로 바뀌는가 · 중복·누락·남는 블록이 없는가'를 본다.
 // scripts/form-block-audit.ts 가 표로 찍고, tests/c874-form-block-audit.test.ts 가 문제 0 을 지킨다(새 진화체·새 블록이 들어와도 잡히게 데이터에서 목록을 만든다).
-import { buildCombatParams, cloneBuild, gainTrait, heldBlockIds, isBasicBlockTrait, isFull, newBuild, type BuildState } from '../../src/engine/absorb';
+import { buildCombatParams, cloneBuild, gainTrait, heldBlockIds, isBasicBlockTrait, isFull, newBuild, slotKind, type BuildState } from '../../src/engine/absorb';
 import { createCombat, isFormBlockUse, spawnTableOf } from '../../src/engine/combat';
 import { ENEMIES } from '../../src/data/enemies';
 import { FORM_TABLE } from '../../src/data/evolution';
@@ -26,7 +26,7 @@ export interface FormBlockAuditRow {
   problems: string[];
 }
 
-/** 흡수로 얻는 공격 블록 전부 (노멀 = 기본 블록이라 보유에 안 들어간다) */
+/** 흡수로 얻는 공격 블록 전부 (노멀 = 처음부터 가진 블록이라 뺀다) */
 const ABSORB_BLOCKS = TRAITS.filter((t) => t.kind === 'skill' && t.role === 'attack' && !t.boss && !t.formOnly && !isBasicBlockTrait(t.id)).map((t) => t.id);
 
 function evoOf(form: FormDef): EvolutionState {
@@ -50,6 +50,8 @@ function spawnKinds(b: BuildState, form: FormDef, factionId: string): { key: str
 
 function checkBuild(tag: string, b: BuildState, before: BuildState, form: FormDef, factionId: string, main: string | null, problems: string[]): string[] {
   const dupSlots = b.slots.filter((x, i) => x !== null && b.slots.indexOf(x) !== i);
+  const empty = b.slots.flatMap((x, i) => (x === null && slotKind(b, i) !== 'locked' ? [i] : []));
+  if (empty.length > 0) problems.push(`${tag}: 빈 서브 칸 ${empty.join(',')}`);
   if (dupSlots.length > 0) problems.push(`${tag}: 칸에 같은 블록 둘(${dupSlots.join(',')})`);
   if (new Set(b.owned).size !== b.owned.length) problems.push(`${tag}: 가방에 같은 블록 둘`);
   if (main) {
@@ -58,7 +60,7 @@ function checkBuild(tag: string, b: BuildState, before: BuildState, form: FormDe
   } else if (b.main) problems.push(`${tag}: 메인 블록 없는 몸인데 잠금(${b.main})`);
   const lost = heldBlockIds(before).filter((id) => !isFormOnlyTrait(id) && !heldBlockIds(b).includes(id));
   if (lost.length > 0) problems.push(`${tag}: 진화로 사라진 블록 ${lost.join(',')}`);
-  const stray = b.slots.filter((x): x is string => !!x && x !== main && (isBasicBlockTrait(x) || isFormOnlyTrait(x)));
+  const stray = b.slots.filter((x): x is string => !!x && x !== main && isFormOnlyTrait(x));
   if (stray.length > 0) problems.push(`${tag}: 남는 블록 ${stray.join(',')}`);
   const kinds = spawnKinds(b, form, factionId);
   const formKinds = kinds.filter((k) => k.form).map((k) => k.key);
@@ -95,11 +97,11 @@ export function auditFormBlock(form: FormDef, factionId: string): FormBlockAudit
   syncFormMain(none, form.id, factionId);
   checkBuild('빈 몸', none, noneBefore, form, factionId, main, problems);
   if (main && heldBlockIds(none).filter((x) => x !== main).length > 0) problems.push('빈 몸: 메인 블록 말고 블록이 생김');
-  // ③ 진화체가 바뀌면(환생·퇴화) 원래대로: 잠금이 풀리고 노멀 메인·전용 블록은 사라진다
+  // ③ 진화체가 바뀌면(환생·퇴화) 원래대로: 잠금이 풀리고 전용 블록은 사라진다
   const back = cloneBuild(have);
   syncFormMain(back, null, factionId);
   if (back.main) problems.push('되돌리기: 잠금이 남음');
-  const left = back.slots.filter((x): x is string => !!x && (isBasicBlockTrait(x) || isFormOnlyTrait(x)));
+  const left = back.slots.filter((x): x is string => !!x && isFormOnlyTrait(x));
   if (left.length > 0) problems.push(`되돌리기: 남는 블록 ${left.join(',')}`);
   const show = (b: BuildState): string => b.slots.map((x) => x ?? '-').join(' ');
   return { factionId, formId: form.id, tier: form.tier, main, name, before: show(haveBefore), after: show(have), formKinds, problems };

@@ -85,7 +85,7 @@ describe('C.108 흡수 4갈래 (GDD 52 표)', () => {
     expect(chooseAbsorb(e, own[0]!, undefined, 'stat')).toEqual({ ok: false, reason: '스탯만 흡수할 때는 블록을 고를 수 없습니다' });
     expect(e.phase).toBe('absorb');
     expect(chooseAbsorb(e, null, undefined, 'stat').ok).toBe(true);
-    expect(e.build.slots.filter(Boolean)).toEqual([]);
+    expect(e.build.owned).toEqual([]);
     expect(e.evolution.elementAbsorbs[enemy.element]).toBeUndefined();
     expect(e.evolution.absorbs).toBe(1);
     expect(e.evolution.ev.atk).toBe(4);

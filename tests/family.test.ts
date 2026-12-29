@@ -227,7 +227,7 @@ describe('계열 체인 판정 (GDD 17-3 → 66장 C.118: 완전히 같은 블�
     expect(absorbReasons(s)).toEqual(['victory']);
   });
 
-  it('흡수 블록은 장착한 특성의 계열대로, 기본 공격 블록은 종족 계열 표의 계열로 나온다', () => {
+  it('흡수 블록은 장착한 특성의 계열대로, 노멀 블록도 자기 계열로 나온다', () => {
     const s = mk(build('t-thunder-c', 't-fire-a'));
     s.player.hp = 1e9;
     for (let i = 0; i < 4000 && s.tray.length < 8; i++) step(s);
@@ -235,7 +235,7 @@ describe('계열 체인 판정 (GDD 17-3 → 66장 C.118: 완전히 같은 블�
       if (b.kind !== 'skill') continue;
       if (b.traitId === 't-thunder-c') expect(b.family).toBe('family-c');
       else if (b.traitId === 't-fire-a') expect(b.family).toBe('family-a');
-      else if (b.traitId === BASIC_SKILL_ID) expect(Object.keys(s.params.families)).toContain(b.family);
+      else if (b.traitId === 't-normal-b') expect(b.family).toBe('family-b');
       else expect(b.family ?? null).toBeNull();
     }
   });
@@ -246,7 +246,7 @@ describe('계열 체인 판정 (GDD 17-3 → 66장 C.118: 완전히 같은 블�
     const mixed = mk(build('t-thunder-c', 't-water-a')).params;
     expect(share(same, 't-thunder-c')).toBeCloseTo(share(same, 't-water-c'));
     expect(share(same, 't-thunder-c')).toBeLessThan(share(mixed, 't-thunder-c'));
-    expect(share(same, 't-thunder-c') * (1 + CX.familySpawnSlowdown)).toBeCloseTo(share(same, 'basic-skill')); // 남은 노멀 자리 하나와 비교
+    expect(share(same, 't-thunder-c') * (1 + CX.familySpawnSlowdown)).toBeCloseTo(share(same, 't-normal-b')); // 남은 노멀 하나와 비교
     expect(spawnTableOf(same).seconds).toBeCloseTo(spawnTableOf(mixed).seconds);
   });
 });

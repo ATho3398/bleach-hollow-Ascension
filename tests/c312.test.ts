@@ -66,7 +66,7 @@ describe('193장 5: 블록마다 다른 점 한 줄 (traitDiffLine)', () => {
 });
 
 describe('193장 13: 슬롯 가득 — 보유에만 넣기 (엔진)', () => {
-  it("gainTrait(…, 'owned') = 보유 목록에만, 슬롯은 그대로 (빈 칸이 있어도 안 낀다)", () => {
+  it("gainTrait(…, 'owned') = 보유 목록에만, 슬롯은 그대로 (노멀 자리가 있어도 안 바꾼다)", () => {
     const b = newBuild();
     for (const id of A.slice(0, 3)) gainTrait(b, id);
     const before = [...b.slots];
@@ -77,7 +77,7 @@ describe('193장 13: 슬롯 가득 — 보유에만 넣기 (엔진)', () => {
     expect(gainTrait(b, 't-water-a', 'owned').ok).toBe(false); // 이미 가진 특성
     const c = newBuild();
     expect(gainTrait(c, 't-water-b', 'owned')).toEqual({ ok: true });
-    expect(c.slots.every((s) => s === null)).toBe(true);
+    expect(c.slots).toEqual(['t-normal-a', 't-normal-b', 't-normal-c']);
     expect(c.owned).toEqual(['t-water-b']);
   });
   it('원정 흡수: 가득일 때 보유에만 넣기 — 흡수 규칙·수치·런 로그는 교체와 같고 슬롯만 그대로', () => {

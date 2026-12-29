@@ -98,7 +98,7 @@ describe('환생 결과: 초기화와 남김 (22-7)', () => {
     const s = tier5Save();
     s.build = newBuild();
     expect(performRebirth(s).ok).toBe(true);
-    expect(s.build.slots.every((x) => x === null)).toBe(true);
+    expect(s.build.slots).toEqual(['t-normal-a', 't-normal-b', 't-normal-c']);
   });
   it('보상: 영옥 10 은 첫 환생만(붕옥 재료 없음 — C.425 v6.015), 튜토리얼 first-rebirth 를 켠다', () => {
     const s = tier5Save();

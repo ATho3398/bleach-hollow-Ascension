@@ -53,13 +53,13 @@ function enter(s: CombatState, stage: ScriptStage): void {
   if (stage === 'done') s.script = undefined; // 끝: 혹시 처치하지 못했으면 보통 전투로 이어진다
 }
 
-/** 각본 블록: 출현표의 기본 공격 블록(없으면 첫 공격 블록). 계열 = 각본의 blockFamily(종족 설정 tutorial.blockFamily — GDD 13절 v6.243, C.562)가 그 몸의 계열 표에 있으면 그것,
+/** 각본 블록: 출현표에서 각본 계열의 공격 블록(없으면 첫 공격 블록). 계열 = 각본의 blockFamily(종족 설정 tutorial.blockFamily — GDD 13절 v6.243, C.562)가 그 몸의 계열 표에 있으면 그것,
  *  없으면 그 블록의 계열 → 종족 계열 표의 첫 계열 (난수 없이). 옛 C.559 balance 공통 키(tutorialScript.blockFamily)는 삭제 */
 export function scriptBlockOf(s: CombatState): { traitId: string; family: string | null } {
   const entries = spawnTableOf(s.params).entries.filter((e) => e.kind === 'skill' && e.source?.role === 'attack');
-  const e = entries.find((x) => x.source!.id === BASIC_SKILL_ID) ?? entries[0];
-  const want = s.script?.blockFamily;
-  const family = (want && want in s.params.families ? want : null) ?? e?.family ?? Object.keys(s.params.families)[0] ?? null;
+  const wish = s.script?.blockFamily, want = wish && wish in s.params.families ? wish : null;
+  const e = (want ? entries.find((x) => x.family === want) : undefined) ?? entries.find((x) => !x.family || x.family in s.params.families) ?? entries[0];
+  const family = want ?? e?.family ?? Object.keys(s.params.families)[0] ?? null;
   return { traitId: e?.source?.id ?? BASIC_SKILL_ID, family };
 }
 

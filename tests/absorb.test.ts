@@ -8,7 +8,7 @@ import { ELEMENTS, NORMAL_ELEMENT } from '../src/data/elements';
 import { TRAITS, getTrait, traitDescription } from '../src/data/traits';
 import {
   absorbReasons, absorbRisk, attackFamilyOf, buildCombatParams, buildOffer, canAbsorb, changeRisk, equippedAttackFamilies, equippedSkills, gainTrait, lateLapRisk, newBuild,
-  passiveMultipliers, setSlot, settleRiskToNest, type BuildState, setBlank } from '../src/engine/absorb';
+  isBasicBlockTrait, passiveMultipliers, setSlot, settleRiskToNest, type BuildState, setBlank } from '../src/engine/absorb';
 import { BASIC_GUARD_ID, BASIC_HEAL_ID, BASIC_SKILL_ID, isBasicBlockId, applyInput, blockSources, createCombat, type Block, type CombatState } from '../src/engine/combat';
 import { createRng } from '../src/engine/rng';
 import {
@@ -203,7 +203,7 @@ describe('슬롯 장착·교체·가득 참', () => {
     expect(b.slots).toHaveLength(BALANCE.absorb.slotCount);
     expect(gainTrait(b, A[0]!).ok).toBe(true);
     expect(gainTrait(b, A[1]!).ok).toBe(true);
-    expect(b.slots).toEqual([A[0], null, A[1]]); // 같은 계열 노멀 자리부터 (GDD 8-3)
+    expect(b.slots).toEqual([A[0], 't-normal-b', A[1]]); // 같은 계열 노멀 자리부터 (GDD 8-3)
     expect(gainTrait(b, A[0]!).ok).toBe(false);
   });
 
@@ -217,16 +217,15 @@ describe('슬롯 장착·교체·가득 참', () => {
     expect(b.owned).toContain(A[2]);
   });
 
-  it('둥지 슬롯 정리: 보유 특성만 장착, 이미 장착한 것은 옮겨진다', () => {
+  it('둥지 슬롯 정리: 보유 특성만 장착, 이미 장착한 것은 자리를 바꾼다', () => {
     const b = newBuild();
     for (const id of A.slice(0, 3)) gainTrait(b, id);
     gainTrait(b, B[0]!, 0);
     expect(setSlot(b, 0, 'trait-zzz').ok).toBe(false);
     expect(setSlot(b, 0, A[0]!).ok).toBe(true);
     expect(setSlot(b, 2, A[0]!).ok).toBe(true);
-    expect(b.slots).toEqual([null, A[2], A[0]]);
-    expect(setSlot(b, 9, null).ok).toBe(false);
-    expect(setSlot(b, 1, null).ok).toBe(true);
+    expect(b.slots).toEqual([A[1], A[2], A[0]]);
+    expect(setSlot(b, 9, A[0]!).ok).toBe(false);
   });
 
   it('원정 흡수: 후보를 고르면 장착되고, 가득 차면 교체/포기 선택', () => {
@@ -346,7 +345,8 @@ describe('skill 특성이 스킬 블록이 된다 (GDD 3-5)', () => {
     const skillId = A.find((id) => getTrait(id).kind === 'skill')!;
     gainTrait(exp.build, skillId);
     fightNext(exp);
-    expect(startBattle(exp).params.skills.map((s) => s.id)).toEqual([skillId]);
+    expect(startBattle(exp).params.skills.map((s) => s.id)).toEqual(exp.build.slots);
+    expect(exp.build.slots).toContain(skillId);
   });
 });
 
@@ -600,7 +600,7 @@ describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
     toAbsorb(exp, { element: 'water' }); // C.147 (94장 B): fire 는 이미 가져 강화만 — 처음 먹는 속성
     chooseAbsorb(exp, exp.absorbOffer!.candidates[0]!);
     const second = exp.build.owned.find((id) => id !== first)!;
-    expect(exp.build.slots.filter(Boolean)).toHaveLength(2);
+    expect(exp.build.slots.filter((x) => !isBasicBlockTrait(x!))).toHaveLength(2);
     if (endWith === 'lose') {
       fightNext(exp);
       const b = startBattle(exp);
@@ -644,7 +644,7 @@ describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
     const { save, exp, first, second } = twoLapRun('lose');
     expect(exp.outcome).toBe('defeated');
     expect(save.build.owned).toEqual([first]);
-    expect(save.build.slots.filter(Boolean)).toEqual([first]);
+    expect(save.build.slots.filter((x) => !isBasicBlockTrait(x!))).toEqual([first]);
     expect(save.build.slots[seatOf(first)]).toBe(first); // 같은 계열 노멀 자리 그대로
     expect(summarize(exp).lostTraits).toEqual([second]);
     expect(summarize(exp).keptTraits).toEqual([first]);
@@ -656,7 +656,7 @@ describe('패배: 마지막 바퀴에서 얻은 것만 잃는다', () => {
   it('귀환하면 얻은 특성이 모두 보존되어 세이브 빌드가 된다', () => {
     const { save, first, second } = twoLapRun('return');
     expect(save.build.owned).toEqual([first, second]);
-    expect(save.build.slots.filter(Boolean).sort()).toEqual([first, second].sort());
+    expect(save.build.slots.filter((x) => !isBasicBlockTrait(x!)).sort()).toEqual([first, second].sort());
     expect(save.runLog.runs[0]!.lostTraits).toEqual([]);
   });
 
@@ -699,9 +699,9 @@ describe('시드 결정성', () => {
     const e = playExpedition(mk({ seed: 57, build: save.build }), { returnAfterLap: 2 });
     const used = e.battles.flatMap((b) => b.skillsUsed);
     expect(used.length).toBeGreaterThan(0);
-    // 기본 블록 5종은 늘 풀에 있다 (GDD 44장): 장착 특성 id 아니면 기본 블록 id
+    // 기본 블록 5종은 늘 풀에 있다 (GDD 44장): 흡수 블록 아니면 노멀 블록
     expect(used).toContain(skillId);
-    expect(used.every((id) => id === skillId || isBasicBlockId(id))).toBe(true);
+    expect(used.every((id) => id === skillId || isBasicBlockTrait(id))).toBe(true);
   });
 });
 
@@ -709,7 +709,7 @@ describe('저장 구조', () => {
   it('새 세이브에는 빌드·리스크가 있고 안정 수치는 없다', () => {
     const s = newSaveData('hollow', 0);
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(4);
-    expect(s.build).toEqual(newBuild());
+    expect({ ...s.build, equipOrder: [] }).toEqual(newBuild());
     expect(s.nest.risk).toBe(0);
     expect('stability' in s.nest).toBe(false);
   });
@@ -726,7 +726,7 @@ describe('저장 구조', () => {
     writeSave(storage, old as never);
     const s = loadSave(storage)!;
     expect(s.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(s.build).toEqual(newBuild());
+    expect({ ...s.build, equipOrder: [] }).toEqual(newBuild());
     expect(s.nest.risk).toBe(0);
     expect('stability' in s.nest).toBe(false);
     expect(s.runLog.absorbs[0]).toMatchObject({ traitId: null, lap: 0, element: null, lineageId: 'lineage-a' });

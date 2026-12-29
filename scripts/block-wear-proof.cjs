@@ -1,4 +1,4 @@
-// 가방 블록 탭 proof (GDD 8-3 A안): 착용 → 교체 → 옮기기 → 해제 → 새로고침 뒤 유지, 글자 잘림·칸 넘침 검사, 캡처. 실행: OUT=c<번호> node scripts/block-wear-proof.cjs
+// 가방 블록 탭 proof (GDD 8-3 A안): 착용(교체) → 자리 바꾸기 → 밖으로 끌어도 그대로 → 노멀 다시 착용 → 새로고침 뒤 유지, 서브 칸이 비지 않음, 글자 잘림·칸 넘침 검사, 캡처. 실행: OUT=c<번호> node scripts/block-wear-proof.cjs
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
@@ -79,19 +79,20 @@ const look = (page) => page.evaluate(() => {
         await slot(n + 1); await card(ids[1]); await act('equip');
         await slot(n); await card(ids[2]); await act('equip'); r.swap = (await look(page)).slots;
         await act('detail'); r.detail = await page.locator('.bha-itemdialog').innerText(); await shot('3-detail');
-        await page.getByRole('button', { name: '다른 칸으로' }).click(); await wait(300);
-        await page.locator(`.is-pickable[data-slot="${n + 1}"]`).click(); await wait(300); r.move = (await look(page)).slots;
+        r.noOff = !/해제|다른 칸으로/.test(r.detail);
+        await page.keyboard.press('Escape'); await wait(250);
         const from = await page.locator(`.bha-blkslot[data-slot="${n}"]`).boundingBox(), to = await page.locator(`.bha-blkslot[data-slot="${n + 2}"]`).boundingBox(), out = await page.locator('.bha-blkgrid').boundingBox();
         const drag = async (a, b) => { await page.mouse.move(a.x + 40, a.y + 30); await page.mouse.down(); await page.mouse.move(a.x + 60, a.y + 40, { steps: 3 }); await page.mouse.move(b.x + 40, b.y + 30, { steps: 5 }); await page.mouse.up(); await wait(300); };
         await drag(from, to); r.dragMove = (await look(page)).slots;
         await drag(to, out); r.dragOff = (await look(page)).slots;
-        await slot(n + 1); await act('unequip'); r.off = (await look(page)).slots;
-        await card(ids[0]); await act('equip');
+        r.stays = JSON.stringify(r.dragOff) === JSON.stringify(r.dragMove);
+        await slot(n + 1); await card('t-normal-b'); r.normal = await look(page); await shot('5-normal'); if (await page.locator('.bha-eqfoot [data-act="equip"]').isEnabled()) await act('equip'); r.normalOn = (await look(page)).slots;
         if (c.blank) { await slot(n); await card('blank'); r.blankPick = await look(page); await shot('4-blank'); await act('equip'); }
         r.last = (await look(page)).slots;
         await go(page, srv.url); r.reload = (await look(page)).slots;
-        r.kept = JSON.stringify(r.last.map((x) => x.replace('*', ''))) === JSON.stringify(r.reload.map((x) => x.replace('*', '')));
+        const plain = (l) => JSON.stringify(l.map((x) => x.replace('*', '').replace('선택|', ''))); r.kept = plain(r.last) === plain(r.reload); // 고른 칸 표시는 빼고
       } else {
+        r.wornBtn = await page.locator('.bha-eqfoot').innerText();
         await card('blank'); r.blank = (await look(page)).foot; await act('detail'); r.detail = await page.locator('.bha-itemdialog').innerText();
         await page.keyboard.press('Escape'); await wait(200);
         const m = page.locator('.bha-blkslot--main'); await m.click(); await wait(200); r.main = await page.locator('.bha-itemdialog').innerText();
@@ -108,7 +109,7 @@ const look = (page) => page.evaluate(() => {
   fs.writeFileSync(path.join(require('node:os').tmpdir(), 'block-wear-proof.json'), JSON.stringify(runs, null, 1));
   for (const [k, r] of Object.entries(runs)) {
     const bad = Object.values(r).filter((v) => v?.cards !== undefined && (v.cut.length || v.over.length || v.sizes.length > 1 || v.nameTop.length > 1 || v.footTop.length > 1));
-    console.log(k, r.start?.sizes, 'kept' in r ? `새로고침 유지 ${r.kept}` : '', bad.length ? JSON.stringify(bad[0]) : '잘림·넘침·어긋남 0');
+    console.log(k, r.start?.sizes, 'kept' in r ? `새로고침 유지 ${r.kept}` : '', bad.length ? JSON.stringify(bad[0]) : '잘림·넘침·어긋남 0', 'stays' in r ? `해제 없음 ${r.noOff} · 밖으로 끌어도 그대로 ${r.stays}` : '', `빈 서브 칸 ${Object.values(r).flatMap((v) => (Array.isArray(v) ? v : v?.slots ?? [])).filter((x) => /^(basic|empty|null)/.test(x)).length}`);
   }
   console.log(errors);
 })();

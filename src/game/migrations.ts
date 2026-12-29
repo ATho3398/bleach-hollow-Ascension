@@ -35,6 +35,27 @@ import { migrateLookDex } from './migrateLooks';
 import { migrateEngraveEffects, migrateEngraveTrack, migrateGearRework, migrateLegendGear, migrateLegendKinds, migratePercentGear, migratePetUps, migrateRemovedPets, migrateRemovedReroll, migrateSkinUnlocks, migrateSplitCrowButterfly, migrateUniqueWeapon, migrateWeaponDrops, migrateWeaponParts, replaceRemovedFood } from './migrateItems';
 import { migrateCombatBasis, migrateDailyDungeon, migrateEnemyOnlyBlocks, migrateEvFree, migrateEvolutionCancel, migrateMergedBlocks, migrateRetiredKindBlocks, migrateSpecialPathCounters, migrateTranscendentTracks, migrateWandererStay, renameSpeedStat, settleOldBranchExpedition } from './migrateTracks';
 
+/** 트랙마다 블록 칸을 지금 규칙에 맞춘다: 지금 빌드 · 전투 기반별 빌드 · 모험 중간 저장(바퀴 시작 칸 포함) */
+function refitSlots(save: SaveData): void {
+  forEachTrack(save, (t) => {
+    const ok = (b: unknown): b is BuildState => isRec(b) && Array.isArray(b.slots) && Array.isArray(b.owned);
+    if (ok(t.build) && isRec(t.evolution)) syncTrackFormMain(t);
+    const basis = isRec(t.evolution) ? (t.evolution.basis as unknown) : null;
+    if (isRec(basis) && isRec(basis.builds)) for (const v of Object.values(basis.builds)) if (isRec(v) && ok(v.build)) fitSlots(v.build);
+    const snap = t.activeExpedition as unknown;
+    const exp = isRec(snap) && isRec(snap.exp) ? snap.exp : null;
+    if (!exp || !ok(exp.build)) return;
+    if (Array.isArray(exp.lapStartSlots)) { // 지면 돌아갈 칸 — 보유 목록은 건드리지 않는다
+      const start = { ...exp.build, owned: [...exp.build.owned], slots: exp.lapStartSlots as (string | null)[], blank: exp.lapStartBlank as number | undefined };
+      fitSlots(start);
+      exp.lapStartSlots = start.slots;
+      if (start.blank === undefined) delete exp.lapStartBlank;
+      else exp.lapStartBlank = start.blank;
+    }
+    fitSlots(exp.build);
+  });
+}
+
 /** 형식 n → n+1 변환 (GDD 123장 6, C.198~). 키 = 옛 형식. 쉬는 트랙(otherTracks)도 같이 올린다. 빠진 칸은 뒤의 보정(repairCore·sanitize)이 다시 한 번 채운다.
  *  **SAVE_FORMAT_VERSION 을 올리면 여기에 [옛 형식] 한 칸을 더하고 tests/saveMigration.test.ts 에 그 단계 테스트를 더한다** */
 export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>> = {
@@ -560,23 +581,9 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     if (exp && b && Array.isArray(b.slots) && Array.isArray(b.owned)) tidySlots(b);
   }),
   // 157 → 158 (C.982, GDD 8-3): 서브 칸 = 모든 단계 3개(+ 메인 1). 네 번째부터의 서브에 낀 블록은 빈 서브 칸으로, 없으면 보유로. 전투 기반별 빌드·원정 중간 저장(바퀴 시작 칸 포함)도 같이
-  157: (save) => forEachTrack(save, (t) => {
-    const ok = (b: unknown): b is BuildState => isRec(b) && Array.isArray(b.slots) && Array.isArray(b.owned);
-    if (ok(t.build) && isRec(t.evolution)) syncTrackFormMain(t);
-    const basis = isRec(t.evolution) ? (t.evolution.basis as unknown) : null;
-    if (isRec(basis) && isRec(basis.builds)) for (const v of Object.values(basis.builds)) if (isRec(v) && ok(v.build)) fitSlots(v.build);
-    const snap = t.activeExpedition as unknown;
-    const exp = isRec(snap) && isRec(snap.exp) ? snap.exp : null;
-    if (!exp || !ok(exp.build)) return;
-    if (Array.isArray(exp.lapStartSlots)) { // 지면 돌아갈 칸 — 보유 목록은 건드리지 않는다
-      const start = { ...exp.build, owned: [...exp.build.owned], slots: exp.lapStartSlots as (string | null)[], blank: exp.lapStartBlank as number | undefined };
-      fitSlots(start);
-      exp.lapStartSlots = start.slots;
-      if (start.blank === undefined) delete exp.lapStartBlank;
-      else exp.lapStartBlank = start.blank;
-    }
-    fitSlots(exp.build);
-  }),
+  157: refitSlots,
+  // 158 → 159 (C.996, GDD 8-3): 노멀 블록 셋 = 처음부터 가진 블록. 비어 있던 서브 칸에 노멀 블록을 채운다(그 자리 계열부터) — 착용한 블록·빈 블록은 그대로
+  158: refitSlots,
 };
 
 /** 형식 54 이상 세이브를 지금 형식까지 한 단계씩 올린다. 빠진 단계가 있으면 false (못 연다) */

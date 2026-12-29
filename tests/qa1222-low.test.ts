@@ -32,13 +32,9 @@ describe('3차 검수 하', () => {
       expect(w[0] === w[1], `${f.id} ${t.id} ${w.join(' ')}`).toBe(false);
     }
   });
-  it('53 노멀 강화 효과는 강화 몫만, 노멀 칸 몫은 따로', () => {
+  it('53 노멀 블록도 다른 블록과 같은 위력·강화 줄', () => {
     const b = newSaveData('hollow', 0).build;
-    const n = TRAITS.find((t) => t.element === 'normal' && t.kind === 'skill')!;
-    const { lines } = absorbCardDetail(H, b, n.id);
-    const empty = b.slots.filter((x) => x === null).length;
-    expect(lines.at(-1)).toBe(`노멀 칸 ${empty}개 몫 +${Math.round(BALANCE.provisional.absorb.enhance.basicPerEmptySlot * empty * 1000) / 10}%`);
-    expect(lines.at(-2)).toBe('강화 효과 +0% → +5%');
+    expect(absorbCardDetail(H, b, 't-normal-a').lines).toEqual(absorbCardDetail(H, b, 't-fire-a').lines);
   });
   it('55·89 타일 글은 종족 게이지 이름, 샘+ 는 실제 값', () => {
     expect(eventHint('altar', 'hollow')).toContain('광기 +');

@@ -338,7 +338,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
   function traitsTab(): Node[] {
     // C.755 (GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 … 테스트기능도"): 얻을 수 있는 블록만(공격·보스, 패시브·파츠 없음), 묶음 = 속성 이름, 항목 = '속성 + 계열' 이름
     const ids = testBlockIds();
-    const opts = [{ value: '', label: '— 빈칸 —' }, ...ids.map((id) => {
+    const opts = [{ value: '', label: '— 노멀 블록 —' }, ...ids.map((id) => {
       const t = getTrait(id);
       return { value: id, label: t.boss ? traitName(id, fid) : traitNameWithElement(id, fid), group: t.boss ? '보스 블록' : `${elementName(t.element, fid)} 속성` };
     })];
@@ -356,7 +356,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       saved(n > 0 ? `블록 ${n}개를 보유에 넣었다` : '이미 모든 블록을 가졌다');
       redraw();
     } });
-    const clear = button({ label: '칸 모두 비우기', icon: 'i-close', onClick: () => {
+    const clear = button({ label: '칸 모두 노멀로', icon: 'i-close', onClick: () => {
       clearTestSlots(save);
       saved('블록 칸을 모두 비웠다');
       redraw();
@@ -378,7 +378,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       grid([...sels.map((s, i) => [`칸 ${i + 1}`, s.el] as [string, Node]), ['고유 특성', abil.el]]), row(apply), row(ownAll, clear),
       note(`같은 블록은 한 칸에만 넣는다. 목록 = 실제로 얻을 수 있는 블록(공격·보스)만. 고유 특성 = 진화 순간 노력치 방향(능력치 ${STAT_IDS.length}종).`)),
     panel({ title: '속성 강화', aside: `속성마다 0~${max}` }, enh,
-      note('속성마다 숫자를 넣고 [적용]. 노멀 = 일반 공격 블록, 그 밖 = 그 속성 공격 블록 위력.'))];
+      note('속성마다 숫자를 넣고 [적용]. 그 속성 공격 블록 위력이 오릅니다.'))];
   }
 
   function battleTab(): Node[] {

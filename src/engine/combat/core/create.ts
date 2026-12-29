@@ -23,7 +23,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
   setup = { ...setup, enemy: withNormalHeavy(setup.enemy, params.normalHeavy) };
   const t = (sec: number) => ticksOf(params, sec);
   // 적 체력 = 플레이어 기본 공격 N회 분량 (CLAUDE.md 규칙 3). 육성으로 공격력이 오르면 같이 오른다
-  const maxHp = setup.enemy.hpInAttacks * params.hpAttackScale * params.playerAttackDamage * params.growthMultiplier * params.hpScale * (params.hpClassScale?.[setup.enemy.class] ?? 1); // 등급별 배율 (GDD 7-15, 시작 블록 보정)
+  const maxHp = setup.enemy.hpInAttacks * params.hpAttackScale * params.playerAttackDamage * params.growthMultiplier * params.hpScale * (params.hpClassScale?.[setup.boss ? 'boss' : setup.enemy.class] ?? 1); // 등급별 배율 (GDD 7-15, 시작 블록 보정)
   // 전투 안 능력치는 복사본 (C.645): 해방 ×배율이 params.playerStats(원본 — 같은 params 로 여러 판 도는 봇 측정·속도 간격 계산이 읽음)를 바꾸지 않게
   const pStats = { ...playerStatsOf(params) };
   // 내 체력 = 기본 체력 × (체력 ÷ 세계 기준 능력치) (GDD 20-3·32-1: 기준은 1단계 값으로 고정 — 진화하면 최대 체력이 실제로 커진다)

@@ -52,8 +52,8 @@ describe('84장 6번 블록 출현 = 타이머 하나 + 확률표', () => {
     const t = spawnTableOf(p);
     const ids = t.entries.map((e) => (e.kind === 'void' ? 'void' : e.source!.id));
     for (const id of [...THREE, 'void']) expect(ids).toContain(id);
-    expect(ids).not.toContain(BASIC_SKILL_ID); // 노멀 자리 셋을 다 덮었다 (GDD 7-6)
-    expect(spawnTableOf(mk(build(THREE[0]!)).params).entries.filter((e) => e.source?.id === BASIC_SKILL_ID)).toHaveLength(2);
+    expect(ids.some((x) => x.startsWith('t-normal'))).toBe(false); // 노멀 셋을 다 밀어냈다 (GDD 7-6)
+    expect(spawnTableOf(mk(build(THREE[0]!)).params).entries.filter((e) => e.source?.element === 'normal')).toHaveLength(2);
     for (const id of [BASIC_GUARD_ID, BASIC_HEAL_ID]) expect(ids).not.toContain(id);
     expect(t.entries.reduce((a, e) => a + e.chance, 0)).toBeCloseTo(1);
     expect(typeof mk(build(...THREE)).spawnTimer).toBe('number');
@@ -80,13 +80,14 @@ describe('84장 6번 블록 출현 = 타이머 하나 + 확률표', () => {
 
   it('새로 흡수하면 그 블록이 몫을 받고 다른 블록 몫이 줄어든다 (사용자 예: 새 블록 20%, 다른 것 n% 감소)', () => {
     const share = (p: CombatParams, id: string) => spawnTableOf(p).entries.filter((e) => e.source?.id === id).reduce((a, e) => a + e.chance, 0);
+    const normals = (p: CombatParams) => ['t-normal-a', 't-normal-b', 't-normal-c'].reduce((a, id) => a + share(p, id), 0);
     const one = mk(build('t-fire-a')).params;
     const two = mk(build('t-fire-a', 't-water-c')).params;
     expect(share(two, 't-water-c')).toBeGreaterThan(0.1);
-    expect(share(two, BASIC_SKILL_ID)).toBeLessThan(share(one, BASIC_SKILL_ID));
-    // 노멀 몫 = 비어 있는 노멀 자리 수 ÷ 보이는 칸 수 (GDD 7-6)
+    expect(normals(two)).toBeLessThan(normals(one));
+    // 노멀 몫 = 착용한 노멀 수 ÷ 보이는 칸 수 (GDD 7-6)
     const want = [1, 2 / 3, 1 / 3, 0];
-    [[], ['t-fire-a'], ['t-fire-a', 't-water-c'], THREE].forEach((ids, n) => expect(1 - spawnRatesOf(mk(build(...ids)).params).absorbedShare).toBeCloseTo(want[n]!, 2));
+    [[], ['t-fire-a'], ['t-fire-a', 't-water-c'], THREE].forEach((ids, n) => { const p = mk(build(...ids)).params; expect(normals(p) / (1 - share(p, 'void') - spawnTableOf(p).entries.filter((e) => e.kind === 'void').reduce((a, e) => a + e.chance, 0))).toBeCloseTo(want[n]!, 2); });
   });
 
   it('막기·회복이 빠진 몫(freedRoleShare)은 공격 블록 생성 속도로 돌려준다 (C.174 GDD 105장, 옛 고정 몫 roleShare 대체)', () => {
@@ -224,7 +225,7 @@ describe('84장 8번 같은 속성 반복 흡수 → 속성마다 강화 100', (
   });
 
   it('세이브: 강화 횟수가 저장·불러오기로 남고 깨진 값은 버린다. 형식 45(C.167)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(158) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.227 · C.226 · C.225 · C.220 · C.223 (C.213 56) (C.198 55) (C.195 54) (C.193 53) (C.188 52) (C.184 51) (C.177 50)
+    expect(SAVE_FORMAT_VERSION).toBe(159) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.227 · C.226 · C.225 · C.220 · C.223 (C.213 56) (C.198 55) (C.195 54) (C.193 53) (C.188 52) (C.184 51) (C.177 50)
     const s = newSaveData('hollow', 1);
     expect(s.build.enhance).toEqual({});
     s.build.enhance = { earth: 120, fire: 3 };

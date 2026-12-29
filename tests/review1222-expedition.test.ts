@@ -65,18 +65,18 @@ describe('무한 모험 바퀴 (A3·E1)', () => {
   it('지면 슬롯·특성도 이번 바퀴 것만 되돌린다', () => noGrowth(() => {
     const exp = endlessExp(4242);
     toLapEnd(exp, 1);
-    exp.build.owned.push('t-normal-b');
-    exp.acquiredTraits.push({ traitId: 't-normal-b', lap: 1 });
-    exp.build.slots[1] = 't-normal-b';
+    exp.build.owned.push('t-fire-b');
+    exp.acquiredTraits.push({ traitId: 't-fire-b', lap: 1 });
+    exp.build.slots[1] = 't-fire-b';
     chooseContinue(exp);
     exp.build.owned.push('t-water-a');
     exp.acquiredTraits.push({ traitId: 't-water-a', lap: 2 });
     exp.build.slots[2] = 't-water-a';
     lose(exp);
-    expect(exp.build.owned).toContain('t-normal-b');
+    expect(exp.build.owned).toContain('t-fire-b');
     expect(exp.build.owned).not.toContain('t-water-a');
-    expect(exp.build.slots[1]).toBe('t-normal-b');
-    expect(exp.build.slots[2]).toBeNull();
+    expect(exp.build.slots[1]).toBe('t-fire-b');
+    expect(exp.build.slots[2]).toBe('t-normal-c');
   }));
   it('전투 기록의 바퀴 = 지금 바퀴 (사냥꾼형 조건, GDD 8-8) · 적 배율 바퀴(exp.lap)는 그대로 1', () => noGrowth(() => {
     const exp = endlessExp(4242);

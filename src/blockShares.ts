@@ -1,8 +1,7 @@
 // 블록 칸별 등장 확률 (GDD 7-6·8-3): 원정 전투와 같은 출현표(spawnTableOf)에서 칸 하나하나의 몫을 읽는다. 화면 표시·끼우기 전후 비교용
 import { BALANCE } from './config/balance';
-import { slotKind, seatTraitId, type BuildState } from './engine/absorb';
+import type { BuildState } from './engine/absorb';
 import { spawnTableOf } from './engine/combat';
-import { getTrait } from './data/traits';
 import type { SaveData } from './game';
 import { expeditionParamsOf } from './home';
 
@@ -12,11 +11,8 @@ export function cellShares(save: SaveData, build: BuildState = save.build): numb
   if (p.kit) return null;
   const entries = spawnTableOf(p).entries.filter((e) => e.kind === 'skill');
   const sum = entries.reduce((a, e) => a + e.chance, 0);
-  const equipped = new Set(p.skills.map((s) => s.id));
-  return build.slots.map((id, i) => {
-    const kind = slotKind(build, i);
-    const hit = kind === 'main' || kind === 'block' ? entries.find((e) => e.source?.id === id)
-      : kind === 'basic' ? entries.find((e) => !equipped.has(e.source?.id ?? '') && e.family === getTrait(seatTraitId(build, i)!).family) : undefined;
+  return build.slots.map((id) => {
+    const hit = id === null ? undefined : entries.find((e) => e.source?.id === id);
     return hit && sum > 0 ? hit.chance / sum : 0;
   });
 }

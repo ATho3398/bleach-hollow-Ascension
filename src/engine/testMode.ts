@@ -41,7 +41,7 @@ import { lookCells, lookDexKey, recordLookDex } from './evolution/lookDex';
 import { clampDifficulty, clampExpeditionDifficulty, clampStreak, enemyAtDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, streakEnemyFactor } from './difficulty';
 import { baseStatsOf, currentStats, elementDamageOf, extraDamageOf, STAT_MAX, zeroStats } from './evolution';
 import { ELEMENT_DAMAGE_IDS } from './combat/combat';
-import { autoPlace, dropBasicBlockTraits, isBasicBlockTrait, isMainSlot, isSlotBlockTrait, type BuildState } from './absorb/build';
+import { autoPlace, isBasicBlockTrait, isMainSlot, isSlotBlockTrait, tidySlots, type BuildState } from './absorb/build';
 import { FOOD_IDS, type FoodId } from './faction';
 import { materialHave, spendMaterial } from './hogyokuMaterials';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from './transcend';
@@ -248,11 +248,11 @@ export function fillAllPets(save: SaveData, nowMs: number = Date.now()): number 
 export function fillDefaultTraits(save: SaveData): number {
   const b = save.build;
   syncTrackFormMain(save); // 메인 칸·착용 불가 칸을 지금 진화체에 맞춘 뒤 채운다
-  if (b.slots.some((id, i) => id !== null && !(i === 0 && id === b.main))) return 0; // 1번 칸 메인 블록(C.798)만 있으면 빈 것으로 본다
+  if (b.slots.some((id) => id !== null && id !== b.main && !isBasicBlockTrait(id))) return 0; // 메인 블록·노멀 블록만 있으면 채운다
   const TM = BALANCE.provisional.testMode;
   const form = save.evolution.formId ? tryGetForm(save.evolution.formId) : null;
   const element = form?.elements?.[0] ?? TM.fallbackElement;
-  // 노멀 skill 특성은 기본 블록이 그 역할이라 채우지 않는다 (GDD 111장 1) — 노멀 몸이면 비워 둔다
+  // 노멀 블록은 이미 칸에 있어 채우지 않는다 — 노멀 몸이면 그대로
   // 허무·혈·독 블록은 흡수해야만 나오는 블록(기본 블록 아님, GDD 8-2 v6.168)이라 여기선 지급하지 않는다 — 적 전용 속성(isPlayerTrait 거르기)은 지금 없다(C.531)
   const usable = (el: string, role: string) => TRAITS.filter((t) => t.kind === 'skill' && !t.boss && !t.formOnly && isPlayerTrait(t) && t.element === el && t.role === role && !isBasicBlockTrait(t.id));
   const picks: string[] = [];
@@ -267,7 +267,7 @@ export function fillDefaultTraits(save: SaveData): number {
     if (picks.length === before) break;
   }
   // 메인 칸은 건너뛰고, 같은 계열 노멀 자리부터 (게임의 자동 배치와 같은 순서)
-  const trial: BuildState = { ...b, slots: b.slots.map((id, i) => (isMainSlot(b, i) ? id : null)) };
+  const trial: BuildState = { ...b, slots: [...b.slots] };
   const placed = picks.filter((id) => autoPlace(trial, id) >= 0).length;
   setTraitSlots(save, trial.slots);
   return placed;
@@ -462,7 +462,7 @@ export function testBlockIds(): string[] {
   return TRAITS.filter((t) => isPlayerTrait(t) && !t.formOnly && isSlotBlockTrait(t.id) && !isBasicBlockTrait(t.id)).map((t) => t.id);
 }
 
-/** 흡수 특성 칸을 직접 채운다: 없는 특성·중복은 빈칸. 가진 목록·장착 순서도 맞춘다 */
+/** 흡수 특성 칸을 직접 채운다: 없는 특성·중복·null 은 노멀 블록. 가진 목록·장착 순서도 맞춘다 */
 export function setTraitSlots(save: SaveData, ids: readonly (string | null)[]): (string | null)[] {
   const b = save.build;
   const known = new Set(testBlockIds()); // 얻을 수 있는 블록만 (C.755 — 패시브·파츠 없음, 적 전용 속성 없음 C.516)
@@ -471,13 +471,12 @@ export function setTraitSlots(save: SaveData, ids: readonly (string | null)[]): 
   b.slots = b.slots.map((_, i) => {
     if (main && i === 0) return main;
     const id = ids[i] === main ? null : ids[i] ?? null;
-    if (id === null || !known.has(id) || used.has(id) || isBasicBlockTrait(id)) return null;
+    if (id === null || !known.has(id) || used.has(id)) return null;
     used.add(id);
     return id;
   });
   b.owned = [...new Set([...b.owned, ...used])];
   b.equipOrder = b.slots.filter((x): x is string => x !== null);
-  dropBasicBlockTraits(b);
   syncTrackFormMain(save); // 1번 칸 = 진화체 메인 블록 (C.798): 고른 칸 위에 다시 잠근다
   return b.slots;
 }
@@ -497,10 +496,11 @@ export function ownAllTestBlocks(save: SaveData): number {
   return add.length;
 }
 
-/** 테스트 [칸 모두 비우기] (C.755): 블록 칸을 다 비운다(보유는 그대로) */
+/** 테스트 [칸 모두 노멀로] (C.755): 서브 칸을 처음의 노멀 블록 셋으로(보유는 그대로) */
 export function clearTestSlots(save: SaveData): void {
   delete save.build.blank;
   save.build.slots = save.build.slots.map((id, i) => (i === 0 && id === save.build.main ? id : null)); // 메인 블록(1번 칸 잠금, C.798)은 남긴다
+  tidySlots(save.build);
 }
 
 /** 고유 특성 방향 고르기 (null = 없음) */

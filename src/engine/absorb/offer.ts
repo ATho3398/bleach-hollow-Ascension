@@ -8,7 +8,7 @@ import type { EnemyDef, StatId, TraitDef } from '../../data/schema';
 import type { CombatState } from '../combat/combat';
 import type { SpecialGate } from '../enemyPool';
 import { nextInt, type Rng } from '../rng';
-import type { BuildState } from './build';
+import { heldBlockIds, isBasicBlockTrait, type BuildState } from './build';
 
 const AX = BALANCE.provisional.absorb;
 
@@ -96,11 +96,11 @@ export function attackFamilyOf(id: string): string | null {
   return t.kind === 'skill' && t.role === 'attack' ? (t.family ?? null) : null;
 }
 
-/** 장착한 공격 특성의 계열 모음 (GDD 18-8 ③) */
+/** 착용한 흡수 블록의 계열 모음 (GDD 18-8 ③) — 처음부터 가진 노멀은 빼고 */
 export function equippedAttackFamilies(build: BuildState): Set<string> {
   const out = new Set<string>();
   for (const id of build.slots) {
-    const f = id ? attackFamilyOf(id) : null;
+    const f = id && (id === build.main || !isBasicBlockTrait(id)) ? attackFamilyOf(id) : null;
     if (f) out.add(f);
   }
   return out;
@@ -167,7 +167,7 @@ function mixAttackFamilies(rng: Rng, candidates: string[], pool: TraitDef[], bui
       else candidates[at] = t.id;
     }
   }
-  const firstAbsorb = !build.slots.some((id) => id && getTrait(id).kind === 'skill');
+  const firstAbsorb = heldBlockIds(build).length === 0;
   if (firstAbsorb) {
     const have = new Set(candidates.map(attackFamilyOf).filter((f): f is string => f !== null));
     const list = fresh().filter((t) => !have.has(t.family!));

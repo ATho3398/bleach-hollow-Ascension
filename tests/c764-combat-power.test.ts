@@ -13,9 +13,11 @@ import { BALANCE } from '../src/config/balance';
 const uni = (v: number): Stats => Object.fromEntries(STAT_IDS.map((k) => [k, v])) as unknown as Stats;
 
 describe('전투력 (C.764)', () => {
-  it('1단계 기준 몸 = 1000, 두 종족 새 몸도 1000', () => {
+  it('1단계 기준 몸 = 1000, 새 몸은 노멀 블록 셋의 블록 속도만큼 높고 두 종족이 같다', () => {
     expect(combatPower(defaultCombatParams())).toBe(BALANCE.provisional.combatPower.scale);
-    for (const f of ['hollow', 'shinigami']) expect(combatPowerOfSave(newSaveData(f, 1))).toBe(1000);
+    const [h, s] = ['hollow', 'shinigami'].map((f) => combatPowerOfSave(newSaveData(f, 1)));
+    expect(h).toBe(s);
+    expect(h).toBeGreaterThan(1000);
   });
 
   it('능력치 하나만 올려도 단조 증가 (7종 모두)', () => {

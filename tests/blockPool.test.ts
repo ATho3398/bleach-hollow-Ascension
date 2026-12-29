@@ -4,7 +4,7 @@ import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { getFaction } from '../src/data/factions';
 import { TRAITS } from '../src/data/traits';
-import { buildCombatParams, gainTrait, newBuild } from '../src/engine/absorb';
+import { buildCombatParams, gainTrait, isBasicBlockTrait, newBuild } from '../src/engine/absorb';
 import {
   basicSources, BASIC_GUARD_ID, BASIC_HEAL_ID, BASIC_SKILL_ID, blockPoolOf, createCombat, isBasicBlockId, spawnRatesOf, spawnTableOf, step, type CombatParams, type CombatState,
 } from '../src/engine/combat';
@@ -22,6 +22,7 @@ const paramsOf = (p: Partial<CombatParams>) => createCombat(1, { enemy: getEnemy
 const long = (seed: number, p: Partial<CombatParams>) => createCombat(seed, { enemy: getEnemy('test-a'), params: { ...p, timeLimitSeconds: 1e9 } });
 const chance = (p: CombatParams, pred: (id: string, family: string | null) => boolean) =>
   blockPoolOf(p).filter((e) => pred(e.source.id, e.family)).reduce((a, e) => a + e.chance, 0);
+const normalShare = (p: CombatParams) => spawnTableOf(p).entries.filter((e) => e.source && isBasicBlockTrait(e.source.id)).reduce((a, e) => a + e.chance, 0) / spawnTableOf(p).entries.filter((e) => e.source).reduce((a, e) => a + e.chance, 0);
 const sum = (p: CombatParams) => chance(p, () => true);
 
 /** 블록 n 개가 나올 때까지 돌린다 (쓰지 않으니 바가 차면 비우고 센다) */
@@ -41,9 +42,9 @@ function spawned(s: CombatState, n: number): { traitId: string | null; family: s
 describe('기본 블록 풀 (GDD 44장 2번)', () => {
   it('기본 블록 풀 = 공격 3계열 각 1/3 (C.174 GDD 105장: 막기·회복은 버튼, 흡수 칸과 상관없다)', () => {
     const fams = getFaction(FACTION).families.map((f) => f.id);
-    for (const [p, on] of [[paramsOf(build()), fams], [paramsOf(build('t-poison-c')), fams.slice(1)]] as const) { // 계열 없는 독 블록 = 첫 노멀 자리를 덮는다
+    for (const [p, on] of [[paramsOf(build()), fams], [paramsOf(build('t-poison-c')), fams.slice(1)]] as const) { // 계열 없는 독 블록 = 첫 노멀과 자리를 바꾼다
       expect(blockPoolOf(p)).toHaveLength(on.length);
-      for (const f of on) expect(chance(p, (id, fam) => id === BASIC_SKILL_ID && fam === f)).toBeCloseTo(1 / on.length);
+      for (const f of on) expect(chance(p, (id, fam) => isBasicBlockTrait(id) && fam === f)).toBeCloseTo(1 / on.length);
       expect(chance(p, (id) => id === BASIC_GUARD_ID || id === BASIC_HEAL_ID)).toBe(0);
       expect(sum(p)).toBeCloseTo(1);
     }
@@ -51,42 +52,40 @@ describe('기본 블록 풀 (GDD 44장 2번)', () => {
 
   it('흡수 0칸이면 기본 블록만 나온다', () => {
     const out = spawned(long(2, build()), 300);
-    expect(out.every((b) => isBasicBlockId(b.traitId))).toBe(true);
+    expect(out.every((b) => isBasicBlockTrait(b.traitId!))).toBe(true);
   });
 
   it('독 탄 1칸: 독 탄이 나오고 덮이지 않은 노멀 2계열도 함께 나온다 (막기·회복 블록은 없다, C.174)', () => {
     const p = build('t-poison-c');
-    const r = spawnRatesOf(paramsOf(p));
     const out = spawned(long(4, p), 2000);
-    const atk = out.filter((b) => b.traitId !== BASIC_GUARD_ID && b.traitId !== BASIC_HEAL_ID); // C.136: absorbedShare = 공격 블록 중 몫
+    const atk = out.filter((b) => b.traitId !== BASIC_GUARD_ID && b.traitId !== BASIC_HEAL_ID); // C.136: 공격 블록 중 몫
     const rate = (pred: (b: { traitId: string | null }) => boolean) => atk.filter(pred).length / atk.length;
-    expect(rate((b) => b.traitId === 't-poison-c')).toBeGreaterThan(r.absorbedShare - 0.05);
-    expect(rate((b) => b.traitId === 't-poison-c')).toBeLessThan(r.absorbedShare + 0.05);
+    expect(rate((b) => b.traitId === 't-poison-c')).toBeGreaterThan(1 / 3 - 0.05);
+    expect(rate((b) => b.traitId === 't-poison-c')).toBeLessThan(1 / 3 + 0.05);
     for (const id of [BASIC_GUARD_ID, BASIC_HEAL_ID]) expect(out.some((b) => b.traitId === id)).toBe(false);
-    expect(new Set(out.filter((b) => b.traitId === BASIC_SKILL_ID).map((b) => b.family))).toEqual(new Set(['family-b', 'family-c'])); // 덮은 자리(family-a)의 노멀은 안 나온다
+    expect(new Set(out.filter((b) => isBasicBlockTrait(b.traitId!)).map((b) => b.family))).toEqual(new Set(['family-b', 'family-c'])); // 덮은 자리(family-a)의 노멀은 안 나온다
   });
 });
 
 describe('생성 간격과 흡수 칸 (GDD 44-1 B안)', () => {
-  it('총 간격 = 찬 칸 수 표 filledSpawnSeconds (0칸 = basicSpawnSeconds), 블록 가속은 총 간격을 나눈다 · 칸이 찰수록 빨라진다', () => {
+  it('총 간격 = 착용 칸 수 표 filledSpawnSeconds — 서브 3칸은 늘 차 있어 무엇을 껴도 같다, 블록 가속은 총 간격을 나눈다', () => {
     const at = (p: CombatParams) => spawnTableOf(p).seconds;
     const freed = 1 - (BP.freedRoleShare ?? 0);
-    expect(at(paramsOf(build()))).toBeCloseTo(BP.basicSpawnSeconds * freed);
-    for (let n = 1; n <= 3; n++) expect(at(paramsOf(build(...['t-fire-a', 't-earth-c', 't-thunder-b'].slice(0, n))))).toBeCloseTo(BP.filledSpawnSeconds[n - 1]! * freed);
+    for (let n = 0; n <= 3; n++) expect(at(paramsOf(build(...['t-fire-a', 't-earth-c', 't-thunder-b'].slice(0, n))))).toBeCloseTo(BP.filledSpawnSeconds[2]! * freed);
     expect(at(paramsOf({ ...build('t-poison-c'), blockSpawnMultiplier: 2 }))).toBeCloseTo(at(paramsOf(build('t-poison-c'))) / 2);
     [BP.basicSpawnSeconds, ...BP.filledSpawnSeconds].reduce((a, b) => { expect(b).toBeLessThan(a); return b; });
   });
 
-  it('흡수 칸이 늘수록 흡수 블록 비율이 오르고 기본 블록 비율이 줄어든다', () => {
+  it('흡수 칸이 늘수록 노멀 비율이 줄어든다', () => {
     const ids = ['t-fire-a', 't-earth-c', 't-thunder-b'];
-    const shares = [0, 1, 2, 3].map((n) => spawnRatesOf(paramsOf(build(...ids.slice(0, n)))).absorbedShare);
-    expect(shares[0]).toBe(0);
+    const shares = [0, 1, 2, 3].map((n) => 1 - normalShare(paramsOf(build(...ids.slice(0, n)))));
+    expect(shares[0]).toBeCloseTo(0);
     for (let n = 1; n <= 3; n++) expect(shares[n]!).toBeGreaterThan(shares[n - 1]!);
   });
 
-  it('독 탄 1칸 몸에서 실제로 나온 블록 중 노멀이 약 2/3 (비어 있는 노멀 자리 2 + 끼운 블록 1)', () => {
+  it('독 탄 1칸 몸에서 실제로 나온 블록 중 노멀이 약 2/3 (남은 노멀 2 + 흡수 블록 1)', () => {
     const out = spawned(long(5, build('t-poison-c')), 400);
-    expect(Math.abs(out.filter((b) => isBasicBlockId(b.traitId)).length / out.length - 2 / 3)).toBeLessThanOrEqual(0.08);
+    expect(Math.abs(out.filter((b) => isBasicBlockTrait(b.traitId!)).length / out.length - 2 / 3)).toBeLessThanOrEqual(0.08);
   });
 });
 
@@ -140,12 +139,9 @@ describe('성향 특성 보정 (GDD 44장 4번, 44-1)', () => {
     expect(filled(['atk'])).toBeLessThan(base);
   });
 
-  it('속도 → 흡수 특성 타이머가 빨라져 흡수 블록 비율이 오른다 (0칸이면 변화 없음)', () => {
-    const p = withDisp(['aspd'], ['t-poison-c']);
-    const k = BP.temperament.aspd!.absorbedSpawn!;
-    expect(spawnRatesOf(p).absorbedShare).toBeCloseTo(k / (k + 2)); // 끼운 블록 1 + 흐린 노멀 2
-    expect(spawnRatesOf(p).absorbedShare).toBeGreaterThan(spawnRatesOf(withDisp([], ['t-poison-c'])).absorbedShare);
-    expect(spawnRatesOf(withDisp(['aspd'])).absorbedShare).toBe(0);
+  it('속도 → 착용 블록 몫 보정은 모두 같이 받는다: 노멀·흡수 블록 몫이 그대로 (노멀도 보통 블록)', () => {
+    expect(normalShare(withDisp(['aspd'], ['t-poison-c']))).toBeCloseTo(2 / 3);
+    expect(normalShare(withDisp(['aspd']))).toBeCloseTo(1);
   });
 
   it('진화 상태의 성향이 전투 파라미터로 들어간다', () => {
@@ -156,8 +152,8 @@ describe('성향 특성 보정 (GDD 44장 4번, 44-1)', () => {
 });
 
 describe('흡수 조건 "장착 기술 없음" 뜻 유지 (GDD 44장 6번)', () => {
-  it('기본 블록 5종이 나와도 params.skills 는 장착 흡수 특성만이다', () => {
-    expect(paramsOf(build()).skills).toEqual([]);
-    expect(paramsOf(build('t-poison-c')).skills.map((x) => x.id)).toEqual(['t-poison-c']);
+  it('params.skills = 착용한 블록 전부 (노멀 포함)', () => {
+    expect(paramsOf(build()).skills.map((x) => x.id)).toEqual(['t-normal-a', 't-normal-b', 't-normal-c']);
+    expect(paramsOf(build('t-poison-c')).skills.map((x) => x.id)).toEqual(['t-poison-c', 't-normal-b', 't-normal-c']);
   });
 });

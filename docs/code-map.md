@@ -216,7 +216,7 @@
 
 | 고칠 것 | 파일 |
 |---|---|
-| 칸 종류(메인·노멀 자리·착용 불가·빈 블록)·자동 배치·끼우기 규칙 | `src/engine/absorb/build.ts` (slotKind·autoPlace·setBlank) |
+| 칸 종류(메인·블록·착용 불가·빈 블록)·노멀 셋 채우기·자동 배치·맞바꾸기 규칙 | `src/engine/absorb/build.ts` (slotKind·tidySlots·autoPlace·setSlot·setBlank) |
 | 서브 칸 수(3) / 넘친 블록 옮기기 / 메인 칸 열고 닫기 | `src/config/balance/confirmed.ts` absorb.slotCount / `src/engine/absorb/build.ts` fitSlots / `src/engine/evolution/formBlock.ts` syncFormMain |
 | 출현표(메인 40%·노멀 진화체 50%·서브 몫·메인 블록 확률·상한 100%) | `src/engine/combat/core/pool.ts` (spawnTableOf·mainBaseShareOf) · 수치 = `src/config/balance/combat.ts` blockPool (mainShare·mainShareNormal·mainShareMax) |
 | 칸마다 등장 % (화면·끼우기 전후 비교) · 메인 확률 옵션 설명 줄 | `src/blockShares.ts` |

@@ -1,15 +1,15 @@
 // 블록 칸 표기 하나 (GDD 8-3): 가방·흡수·모험·내 상태 화면이 같은 이름과 같은 이유 문구를 쓴다
 import { BLANK_BLOCK } from '../game';
 import { MAX_TIER_INDEX } from '../engine/evolution';
-import { isMainSlot, seatTraitId, slotKind, type SlotKind, type SlotView } from '../engine/absorb';
+import { isMainSlot, slotKind, type SlotKind, type SlotView } from '../engine/absorb';
 import type { FactionConfig } from '../engine/faction';
 
 export interface BlockCell {
   index: number;
   kind: SlotKind;
-  /** '메인' 또는 서브 칸 번호 'n번' (1~3번 = 노멀 자리) */
+  /** '메인' 또는 서브 칸 번호 'n번' (1~3번) */
   no: string;
-  /** 이 칸에서 나오는 블록 id — 흐린 노멀 블록 포함, 안 나오면 null */
+  /** 이 칸에 착용한 블록 id — 빈 블록·착용 불가면 null */
   id: string | null;
   /** 착용 불가·빈 블록 칸의 짧은 글 */
   text: string;
@@ -21,16 +21,10 @@ export function blockCells(b: SlotView): BlockCell[] {
     const kind = slotKind(b, index);
     return {
       index, kind, no: kind === 'main' ? '메인' : `${index + shift}번`,
-      id: kind === 'main' || kind === 'block' ? slot : kind === 'basic' ? seatTraitId(b, index) : null,
+      id: kind === 'locked' ? null : slot,
       text: kind === 'locked' ? '착용 불가' : kind === 'blank' ? BLANK_BLOCK.name : '',
     };
   });
-}
-
-/** 끼운 블록 수 / 끼울 수 있는 칸 수 (착용 불가 칸은 안 센다, 빈 블록은 끼운 것으로) */
-export function cellCountText(b: SlotView): string {
-  const cells = blockCells(b).filter((c) => c.kind !== 'locked');
-  return `${cells.filter((c) => c.kind === 'main' || c.kind === 'block' || c.kind === 'blank').length} / ${cells.length}`;
 }
 
 /** 착용 불가 칸의 까닭 */

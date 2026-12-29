@@ -6,7 +6,7 @@ import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { FACTIONS } from '../src/data/factions';
 import { buildCombatParams, gainTrait, newBuild } from '../src/engine/absorb';
-import { createCombat, spawnRatesOf, type CombatParams } from '../src/engine/combat';
+import { createCombat, spawnTableOf, type CombatParams } from '../src/engine/combat';
 import { currentStats } from '../src/engine/evolution';
 import { abortExpedition, advance, canAbort, createExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
 import { applyStartLook, migrateSave, newSaveData, recordExpedition } from '../src/game';
@@ -47,7 +47,7 @@ describe('78장 시작 외형 = 그림만, 능력치 편향 없음', () => {
 });
 
 // GDD 7-6 (사용자 2026-12-24 "블록 서브 슬롯에 뭐 끼우면, 그 블록으로 대체되는거로"): 옛 기본 몫 표 45·25·15% 대신 보이는 칸이 똑같이 나눈다
-describe('노멀 블록 몫 = 비어 있는 노멀 자리 수', () => {
+describe('노멀 블록 몫 = 착용한 노멀 수', () => {
   const IDS = ['t-poison-c', 't-earth-a', 't-thunder-b']; // C.136: 막기·회복 속성 특성 삭제
   const paramsOf = (n: number): CombatParams => {
     const b = newBuild();
@@ -58,8 +58,8 @@ describe('노멀 블록 몫 = 비어 있는 노멀 자리 수', () => {
     const want = [1, 2 / 3, 1 / 3, 0];
     for (let n = 0; n <= 3; n++) {
       const p = paramsOf(n);
-      expect(p.skills).toHaveLength(n);
-      expect(1 - spawnRatesOf(p).absorbedShare).toBeCloseTo(want[n]!, 2);
+      expect(p.skills).toHaveLength(3);
+      expect(spawnTableOf(p).entries.filter((e) => e.source?.element === 'normal').reduce((a, e) => a + e.chance, 0) / spawnTableOf(p).entries.filter((e) => e.source).reduce((a, e) => a + e.chance, 0)).toBeCloseTo(want[n]!, 2);
     }
   });
   it('체인 보상 수치는 그대로 (66장)', () => {

@@ -198,8 +198,8 @@ export function wearItemActions(o: WearActionsSpec): ItemDialogSpec['actions'] {
   ];
 }
 
-/** 끌어다 놓기: 카드 → 칸 = 착용, 칸 → 오른쪽 바둑판 = 해제, 칸 → 다른 칸 = 옮기기(onMove 가 있을 때) */
-export function wearDrag(o: { page: HTMLElement; roots: readonly HTMLElement[]; locked: boolean; worn: (slot: string) => boolean; slots: readonly string[]; onWear: (id: string, slot: string) => void; onTakeOff: (slot: string) => void; onMove?: (from: string, to: string) => void }): void {
+/** 끌어다 놓기: 카드 → 칸 = 착용, 칸 → 오른쪽 바둑판 = 해제(onTakeOff 가 있을 때), 칸 → 다른 칸 = 옮기기(onMove 가 있을 때) */
+export function wearDrag(o: { page: HTMLElement; roots: readonly HTMLElement[]; locked: boolean; worn: (slot: string) => boolean; slots: readonly string[]; onWear: (id: string, slot: string) => void; onTakeOff?: (slot: string) => void; onMove?: (from: string, to: string) => void }): void {
   for (const root of o.roots) enableDrag<{ slot?: string; id?: string }>({
     root,
     scope: () => o.page,
@@ -213,7 +213,7 @@ export function wearDrag(o: { page: HTMLElement; roots: readonly HTMLElement[]; 
       const to = target?.dataset.slot;
       if (src.id && to && o.slots.includes(to)) o.onWear(src.id, to);
       else if (src.slot && to && o.slots.includes(to)) o.onMove?.(src.slot, to);
-      else if (src.slot && target?.classList.contains('bha-eqright')) o.onTakeOff(src.slot);
+      else if (src.slot && target?.classList.contains('bha-eqright')) o.onTakeOff?.(src.slot);
     },
   });
 }

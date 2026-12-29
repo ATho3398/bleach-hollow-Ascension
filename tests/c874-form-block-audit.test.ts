@@ -61,11 +61,11 @@ describe('노멀 진화체: 그 계열 기본 공격 블록 = 1번 칸 고유 �
     expect(applyInput(c, { type: 'use', cell: 0 })).toBe(true);
     expect(c.tray).toHaveLength(0); // 2체인으로 한 번에 쓰였다
   });
-  it('속성 진화체는 비어 있는 노멀 자리마다 기본 공격 블록 (메인 + 서브 3 → 3개)', () => {
+  it('속성 진화체는 서브에 노멀 블록 셋 (메인 + 서브 3 → 3개)', () => {
     const b = newBuild();
     syncFormMain(b, 't4:fire:physical', 'hollow');
     const c = createCombat(1, { enemy: ENEMIES[1]!, params: buildCombatParams(b, 'hollow') });
-    const basic = spawnTableOf(c.params).entries.filter((e) => e.kind === 'skill' && e.source!.element === null);
+    const basic = spawnTableOf(c.params).entries.filter((e) => e.kind === 'skill' && e.source!.element === 'normal');
     expect(basic).toHaveLength(3);
   });
 });

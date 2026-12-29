@@ -1,11 +1,11 @@
 // 가방 [블록] 탭 (GDD 8-3): 장비 탭·각인·펫 화면과 같은 착용 틀(bha/wear.ts) — 왼쪽 = 메인 칸(고정) + 서브 칸 3, 오른쪽 = 분류 탭·정렬 + 가진 블록 4열,
-// 아래 줄 = 고른 블록의 위력 지금 칸 → 새 값 · 등장 확률 전 → 후 · [상세] [착용]/[해제].
+// 아래 줄 = 고른 블록의 위력 지금 칸 → 새 값 · 등장 확률 전 → 후 · [상세] [착용]. 해제는 없다 — 착용 = 고른 칸의 블록과 바꾸기.
 // 칸·착용 규칙은 engine/absorb, 놓기·옮기기는 buildPanel(placeTrait), 등장 확률은 blockShares. 종족 무관 — 계열·칸 이름은 종족 설정.
 import { cellShares } from '../blockShares';
 import { ELEMENT_IDS, elementName } from '../data/elements';
 import { numLine } from '../data/help/textFormat';
 import { getTrait, traitAbbr, traitDescription } from '../data/traits';
-import { blockPowerInAttacks, cloneBuild, enhanceLevel, isMainSlot, type BuildState } from '../engine/absorb';
+import { blockPowerInAttacks, cloneBuild, enhanceLevel, isBasicBlockTrait, isMainSlot, wearableBlocks, type BuildState } from '../engine/absorb';
 import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import type { FactionConfig } from '../engine/faction';
 import { BLANK_BLOCK, hasBlankBlock, type SaveData } from '../game';
@@ -15,9 +15,9 @@ import { elementDot, paintElement } from './bha/element';
 import { itemDialog } from './bha/itemUi';
 import { lazyGrid } from './bha/lazyGrid';
 import { showToast } from './bha/nest';
-import { blockButton, pickWearSlot, sortButton, wearCard, wearCol, wearDrag, wearFoot, wearKeys, wearLeft, wearRestore, wearRight, wearSlot } from './bha/wear';
-import { blockCells, cellCountText, LOCKED_SEAT_NOTE, mainLockText, type BlockCell } from './blockCells';
-import { BLANK_ID, blockPowerText, canPlace, clearCell, idAt, placeTrait, traitBlockName, traitBlockTile, traitIconId, traitNumberLines, type SlotCell } from './buildPanel';
+import { blockButton, sortButton, wearCard, wearCol, wearDrag, wearFoot, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, wearVersus } from './bha/wear';
+import { blockCells, LOCKED_SEAT_NOTE, mainLockText, type BlockCell } from './blockCells';
+import { BLANK_ID, blockPowerText, canPlace, idAt, placeTrait, traitBlockName, traitBlockTile, traitIconId, traitNumberLines, type SlotCell } from './buildPanel';
 import { plainText } from './displayName';
 
 export type BlockSort = 'power' | 'enhance' | 'element';
@@ -105,11 +105,11 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
   const cellOf = (index: number): SlotCell => ({ area: 'body', index });
   const usable = subs.filter((c) => canPlace(build, cellOf(c.index)));
   const ownsBlank = hasBlankBlock(save);
-  const owned = build.owned.filter((id) => id !== build.main);
+  const owned = wearableBlocks(build);
   const wornAt = (id: string): BlockCell | undefined => subs.find((c) => idAt(build, cellOf(c.index)) === id);
 
-  // 고른 칸은 늘 하나 (처음 = 비어 있는 첫 칸, 없으면 첫 칸)
-  if (!usable.some((c) => c.index === state.slot)) state.slot = (usable.find((c) => c.kind === 'basic') ?? usable[0])?.index;
+  // 고른 칸은 늘 하나 (처음 = 노멀 블록을 착용한 첫 칸, 없으면 첫 칸)
+  if (!usable.some((c) => c.index === state.slot)) state.slot = (usable.find((c) => c.id !== null && isBasicBlockTrait(c.id)) ?? usable[0])?.index;
   if (state.pick && !(state.pick === BLANK_ID || owned.includes(state.pick))) state.pick = null;
   const slot = cells[state.slot ?? -1];
   const sort = state.sort ?? 'power';
@@ -117,6 +117,11 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
   const nameOf = (id: string): string => (id === BLANK_ID ? BLANK_BLOCK.name : traitBlockName(faction, id, tierIndex, formId));
   const shortOf = (id: string): string => (id !== BLANK_ID && getTrait(id).boss ? traitAbbr(id, faction.id) ?? nameOf(id) : nameOf(id));
   const powerOf = (id: string | null): number => (id === null || id === BLANK_ID ? 0 : blockPowerInAttacks(build, id));
+  /** 고른 칸의 블록과 비교한 위력 변화 (글자 자리까지 같으면 null) */
+  const powerChange = (id: string): HTMLElement | null => {
+    const [a, b] = [powerOf(slot ? idAt(build, cellOf(slot.index)) : null), powerOf(id)].map((x) => Math.round(x * 10) / 10) as [number, number];
+    return changeMark(b - a, blockPowerText(Math.abs(b - a)));
+  };
   const raw = cellShares(save); // null = 전용 블록만 쓰는 초월자 몸
   const shares = raw && sharePercents(raw);
   const familyName = (id: string): string => faction.families.find((f) => f.id === getTrait(id).family)?.abbr ?? '';
@@ -125,23 +130,15 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
   const look = (focus: string): void => { state.focus = focus; hd.redraw(); };
   const wear = (id: string, index: number): void => {
     if (id === BLANK_ID && !ownsBlank) return;
-    const from = wornAt(id);
-    if (!canPlace(build, cellOf(index)) || !placeTrait(build, cellOf(index), id, from ? cellOf(from.index) : null).ok) return;
+    if (!placeTrait(build, cellOf(index), id).ok) return;
     state.slot = index;
     state.pick = id;
-    change(`slot:${index}`);
-  };
-  const takeOff = (index: number): void => {
-    clearCell(build, cellOf(index)); // 빈 블록도 같이 빠진다 (setSlot)
-    state.slot = index;
-    state.pick = null;
     change(`slot:${index}`);
   };
   /** 이 칸에 놓은 뒤의 칸별 등장 % */
   const sharesAfter = (id: string, index: number): number[] | null => {
     const next = cloneBuild(build);
-    const from = wornAt(id);
-    if (!placeTrait(next, cellOf(index), id, from ? cellOf(from.index) : null).ok) return null;
+    if (!placeTrait(next, cellOf(index), id).ok) return null;
     const s = cellShares(save, next);
     return s && sharePercents(s);
   };
@@ -152,19 +149,15 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     const shareLine = at && shares ? [numLine('등장 확률', pct(shares[at.index]!))] : [];
     const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
     let close: () => void = () => {};
-    const worn = at && (at.kind === 'block' || at.kind === 'blank');
     const locked = id === BLANK_ID && !ownsBlank;
-    if (worn) {
-      const others = usable.filter((c) => c.index !== at.index);
-      actions.push({ key: 'unequip', label: () => '해제', variant: 'ghost', onClick: () => { close(); takeOff(at.index); } });
-      if (others.length) actions.push({ key: 'move', label: () => '다른 칸으로', variant: 'primary', onClick: () => {
-        close();
-        pickWearSlot(hd.scope(), others.map((c) => subCol.querySelector<HTMLElement>(`[data-slot="${c.index}"]`)!), (s) => wear(id, Number(s)));
-      } });
-    } else if (!at && !locked && slot) actions.push({ key: 'equip', label: () => '착용', variant: 'primary', onClick: () => { close(); wear(id, slot.index); } });
+    const here = slot ? idAt(build, cellOf(slot.index)) : null;
+    // 상세 창 버튼은 [착용] 하나 — 이미 착용한 블록은 '착용 중' (해제 없음)
+    if (at && at.kind !== 'main') actions.push({ key: 'equip', label: () => '착용 중', variant: 'primary', disabled: true, onClick: () => {} });
+    else if (!at && !locked && slot) actions.push({ key: 'equip', label: () => '착용', variant: 'primary', onClick: () => { close(); wear(id, slot.index); } });
+    const extra = !at && !locked && slot && here ? wearVersus(`${slot.no} 칸`, nameOf(here), [{ label: '위력', mark: powerChange(id) }]) : undefined;
     if (id === BLANK_ID) {
       close = itemDialog({
-        heading, name: BLANK_BLOCK.name, art: blockArt(faction, id, 'sm'), actions,
+        heading, name: BLANK_BLOCK.name, art: blockArt(faction, id, 'sm'), actions, extra,
         desc: [BLANK_BLOCK.description, ownsBlank ? '강화·판매·합성하지 않는 블록입니다' : `얻는 조건: ${BLANK_BLOCK.condition.text}`].join('\n'),
       });
       return;
@@ -176,10 +169,10 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     const text = fb ? [`진화체 고유 블록 · 원래 ${traitBlockName(faction, id, tierIndex, null)}`, ...(fb.description ? [plainText(fb.description)] : [])]
       : [plainText(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n')];
     close = itemDialog({
-      heading: `${heading}${main ? ' · 진화체 메인 블록' : ''}`, name: nameOf(id), art: blockArt(faction, id, 'sm'), actions,
+      heading: `${heading}${main ? ' · 진화체 메인 블록' : ''}`, name: nameOf(id), art: blockArt(faction, id, 'sm'), actions, extra,
       desc: [
         [t.boss ? '보스' : '', faction.families.find((f) => f.id === t.family)?.name ?? '공격', `${elementName(t.element, faction.id)} 속성`].filter(Boolean).join(' · '),
-        main ? '진화체가 바뀔 때까지 해제할 수 없습니다' : at?.kind === 'basic' ? '이 칸에 다른 블록을 착용하면 이 블록은 나오지 않습니다' : '',
+        main ? '진화체가 바뀔 때까지 바꿀 수 없습니다' : '',
         ...text, ...traitNumberLines(faction, build, id), ...shareLine,
       ].filter(Boolean).join('\n'),
     });
@@ -204,7 +197,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
   const shareEl = (index: number): HTMLElement => {
     const s = h('small', 'bha-blkslot__share bha-num', shares ? pct(shares[index]!) : '');
     if (shares && after && after[index] !== shares[index]) {
-      s.textContent = `${pct(shares[index]!)}→${pct(after[index]!)}`;
+      s.textContent = `${isMainSlot(build, index) ? pct(shares[index]!) : ''}→${pct(after[index]!)}`; // 서브 칸은 좁아 새 값만 — 지금 값은 아래 줄에
       s.classList.add('is-next');
     }
     return s;
@@ -218,7 +211,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
       slot: String(c.index), label: c.text, icon: 'i-minus', locked: c.kind === 'locked', fixed: main, on: !main && c.index === state.slot,
       ...(id ? { name, art: blockArt(faction, id, main ? 'lg' : 'sm') } : {}),
       cls: `bha-blkslot bha-blkslot--${c.kind}${boss ? ' is-boss' : ''}`,
-      aria: `${faction.slotName} ${c.no} 칸 ${id ? nameOf(id) : c.text}${c.kind === 'basic' ? ' (기본)' : ''}${main ? ' · 고정' : ''}${shares && c.kind !== 'locked' ? ` · 등장 ${pct(shares[c.index]!)}` : ''}`,
+      aria: `${faction.slotName} ${c.no} 칸 ${id ? nameOf(id) : c.text}${main ? ' · 고정' : ''}${shares && c.kind !== 'locked' ? ` · 등장 ${pct(shares[c.index]!)}` : ''}`,
       title: id ? nameOf(id) : c.text,
       onClick: () => {
         if (main) return openDetail(id!, c);
@@ -244,7 +237,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
   };
   const mainCol = wearCol([cells[0] && isMainSlot(build, 0) ? slotEl(cells[0]) : mainLock()], '메인 · 고정');
   const subCol = wearCol(subs.map(slotEl), '블록 착용');
-  subCol.setAttribute('aria-label', `${faction.slotName} ${cellCountText(build)}`);
+  subCol.setAttribute('aria-label', faction.slotName);
   const { left, doll } = wearLeft(mainCol, h('span'), subCol);
   doll.classList.add('bha-blkdoll');
   doll.replaceChildren(mainCol, subCol); // 가운데 대상 그림 없음 — 메인 칸이 그 자리
@@ -256,7 +249,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     const t = blank ? null : getTrait(id);
     const lock = blank && !ownsBlank;
     const el = wearCard({
-      id, name: shortOf(id), art: blockArt(faction, id, 'md'), drag: 'block', grade: 'normal',
+      id, name: shortOf(id), art: blockArt(faction, id, 'sm'), drag: 'block', grade: 'normal',
       badge: t?.boss ? `보스${at ? ` ${at.no}` : ''}` : at ? `${at.no} 착용` : undefined, state: lock ? 'locked' : at ? 'worn' : undefined,
       foot: t ? `위력 ${blockPowerText(powerOf(id))}` : lock ? '잠김' : '등장 0%',
       nums: t ? [`${enhanceLevel(build, t.element)}강`] : undefined,
@@ -291,7 +284,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     state.pick = null;
     state.top = 0;
     hd.redraw();
-  }, '블록 분류', lazy.grid, hd.signal);
+  }, '블록 분류', slot ? `${slot.no} 칸` : null, lazy.grid, hd.signal);
   const bar = h('div', 'bha-blkbar');
   tabRow.replaceWith(bar);
   bar.append(tabRow, sortButton(sort, (next) => { state.sort = next; state.top = 0; look('act:sort'); }, BLOCK_SORT_NAMES));
@@ -305,14 +298,14 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
   };
   if (seen !== null) {
     info.append(h('b', 'bha-blkinfo__name', nameOf(seen)));
-    if (seen === BLANK_ID) info.append(h('small', '', locked ? '잠김' : '등장 안 함'));
+    if (seen === BLANK_ID) { if (locked) info.append(h('small', '', '잠김')); }
     else {
       info.append(h('small', '', [elementName(getTrait(seen).element, faction.id), familyName(seen)].filter(Boolean).join(' · ')));
       if (!candidate) info.append(part('위력', h('b', 'bha-num', blockPowerText(powerOf(seen)))));
     }
     if (candidate && slot) {
       const [a, b] = [powerOf(slot.id), powerOf(seen)].map((x) => Math.round(x * 10) / 10) as [number, number];
-      const mark = changeMark(b - a, blockPowerText(Math.abs(b - a)));
+      const mark = powerChange(seen);
       info.append(part('위력', h('b', 'bha-num', `${blockPowerText(a)} → ${blockPowerText(b)}`), ...(mark ? [mark] : [])));
       if (shares && after) for (const c of cells) {
         if ((c === slot || c.kind === 'main') && after[c.index] !== shares[c.index]) info.append(part(`${c.no} 등장`, h('b', 'bha-num', `${pct(shares[c.index]!)} → ${pct(after[c.index]!)}`)));
@@ -321,18 +314,17 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
   }
   const detail = button({ label: '상세', size: 'small', variant: 'ghost', disabled: seen === null, onClick: () => openDetail(seen!, seenAt) });
   detail.dataset.act = 'detail';
-  const on = seenAt && seenAt.kind !== 'basic';
-  const act = button({ label: on ? '해제' : '착용', size: 'small', variant: on ? 'ghost' : 'primary', onClick: () => (on ? takeOff(seenAt.index) : slot && wear(seen!, slot.index)) });
-  act.dataset.act = on ? 'unequip' : 'equip';
-  if (!on) blockButton(act, locked ? BLANK_BLOCK.condition.text : !candidate ? '착용할 블록을 고르세요' : null, (reason) => showToast({ eyebrow: '블록', title: locked ? '잠겨 있습니다' : '착용', meta: reason }, 0, 2400));
+  const act = button({ label: seenAt ? '착용 중' : '착용', size: 'small', variant: 'primary', disabled: !!seenAt, onClick: () => slot && wear(seen!, slot.index) });
+  act.dataset.act = 'equip';
+  if (locked) blockButton(act, BLANK_BLOCK.condition.text, (reason) => showToast({ eyebrow: '블록', title: '잠겨 있습니다', meta: reason }, 0, 2400));
   const foot = wearFoot({ text: info, aria: info.textContent ?? '' }, [detail, act]);
   foot.classList.add('bha-blkfoot');
 
   // ── 끌어다 놓기 · 좌우 키 ──
   wearDrag({
     page: hd.scope(), roots: [left, right], locked: false, slots: usable.map((c) => String(c.index)),
-    worn: (s) => { const c = subs.find((x) => String(x.index) === s); return !!c && (c.kind === 'block' || c.kind === 'blank'); },
-    onWear: (id, s) => wear(id, Number(s)), onTakeOff: (s) => takeOff(Number(s)),
+    worn: (s) => usable.some((c) => String(c.index) === s),
+    onWear: (id, s) => wear(id, Number(s)),
     onMove: (a, b) => { const id = idAt(build, cellOf(Number(a))); if (id && a !== b) wear(id, Number(b)); },
   });
   wearKeys({ scope: hd.scope, doll, leftCount: 1, tabs: tabRow, grid: lazy.grid, signal: hd.signal });

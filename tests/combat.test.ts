@@ -142,7 +142,7 @@ describe('블록 생성과 블록 바 (일자 8칸)', () => {
     const ids = table.entries.map((e) => e.source?.id ?? 'void');
     expect(ids).toContain('t-fire-a');
     expect(ids).toContain('t-earth-c');
-    expect(ids).toContain(BASIC_SKILL_ID);
+    expect(ids).toContain('t-normal-b'); // 남은 노멀 블록
     expect(table.entries.reduce((a, e) => a + e.chance, 0)).toBeCloseTo(1);
     expect(typeof s.spawnTimer).toBe('number');
   });

@@ -14,7 +14,7 @@ import { formCategoryOf, type FormDef } from '../../src/data/schema';
 import { NORMAL_FORM_ELEMENT_IDS } from '../../src/data/elements';
 import { PETS } from '../../src/data/pets';
 import { getFaction } from '../../src/data/factions';
-import { addEnhance, buildCombatParams, gainTrait, isBasicBlockTrait, newBuild } from '../../src/engine/absorb';
+import { addEnhance, buildCombatParams, gainTrait, isBasicBlockTrait, newBuild, tidySlots } from '../../src/engine/absorb';
 import { createCombat, elapsedSeconds, liberationStartGaugeOf, playCombatHuman, uniformStats, type CombatParams } from '../../src/engine/combat';
 import { abilityFor, applyEvolutionToParams, evoEffortOf, evoIntervalEffortOf, newEvolution, refStatOf, STAT_MAX, statAttackSecondsOf, zeroStats, type EvolutionState } from '../../src/engine/evolution';
 import type { StatId } from '../../src/data/schema';
@@ -103,7 +103,8 @@ export function evoBodyParams(t: EvoBalTarget, on: boolean, ascended: boolean, s
   if (invest.skills > 0 && own && isFormOnlyTrait(own)) {
     syncFormMain(b, t.formId, t.factionId);
     // 블록 수는 다른 몸과 같게(표준 빌드 칸 수) — 넘치면 뒤 칸부터 뺀다
-    for (let i = b.slots.length - 1; i > 0 && b.slots.filter(Boolean).length > invest.skills; i--) b.slots[i] = null;
+    for (let i = b.slots.length - 1; i > 0 && b.slots.filter((x) => x && !isBasicBlockTrait(x)).length > invest.skills; i--) if (b.slots[i] && !isBasicBlockTrait(b.slots[i]!)) b.slots[i] = null;
+    tidySlots(b); // 뺀 자리는 노멀 블록
   }
   if (invest.skills > 0 && invest.enhance > 0) for (const el of new Set(t.element === 'normal' ? EVO_BAL_NEUTRAL_ELEMENTS : [t.element])) for (let i = 0; i < invest.enhance; i++) addEnhance(b, el);
   const params = buildCombatParams(b, t.factionId);

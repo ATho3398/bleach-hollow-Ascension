@@ -2,7 +2,7 @@
 // 세이브 전체를 바꾸는 일(초기화·남김·보상·런 로그)은 game.ts performRebirth 가 이 모듈을 써서 한다. 문구는 종족 설정 rebirth.
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type Stats } from '../data/schema';
-import { isBasicBlockTrait, isMainSlot, type BuildState } from './absorb/build';
+import { isBasicBlockTrait, isMainSlot, tidySlots, type BuildState } from './absorb/build';
 import { isFormOnlyTrait } from '../data/traits';
 import { evCapsOf, zeroStats, type EvolutionState } from './evolution';
 
@@ -111,7 +111,7 @@ export function rebirthStars(count: number): string {
   return count < RB.starsUpTo ? '★'.repeat(count) : `★${count}`;
 }
 
-/** 이어지는 블록인가: 진화체 전용·노멀 메인 블록(C.798·C.808)은 이어받지 않는다 */
+/** 이어지는 블록인가: 진화체 전용(C.808)·노멀 블록(새 몸도 처음부터 가진다)은 옮겨 적지 않는다 */
 function inheritable(id: string): boolean {
   return !isFormOnlyTrait(id) && !isBasicBlockTrait(id);
 }
@@ -133,11 +133,13 @@ export function rebirthBuild(build: BuildState): BuildState {
   const slots: (string | null)[] = Array.from({ length: n }, (_, i) => (subs[i] && equipped.includes(subs[i]!) ? subs[i]! : null));
   for (const id of equipped) if (!slots.includes(id)) slots[slots.indexOf(null)] = id;
   const blank = build.blank === undefined ? undefined : build.blank - (subs === build.slots ? 0 : 1); // 빈 블록은 환생해도 그 자리 (1단계 칸 안이고 비었을 때)
-  return {
+  const out: BuildState = {
     owned: build.owned.filter(inheritable),
     slots,
     equipOrder: (build.equipOrder ?? []).filter((id) => equipped.includes(id)),
     enhance: { ...(build.enhance ?? {}) },
     ...(blank !== undefined && slots[blank] === null ? { blank } : {}),
   };
+  tidySlots(out); // 남는 서브 칸은 노멀 블록으로
+  return out;
 }

@@ -63,7 +63,7 @@ export function botPickTrait(exp: ExpeditionState): { traitId: string | null; re
   let worst = 0;
   let worstScore = Infinity;
   exp.build.slots.forEach((id, i) => {
-    if (slotKind(exp.build, i) !== 'block') return; // 메인·착용 불가·빈 블록 칸은 바꾸지 않는다
+    if (slotKind(exp.build, i) !== 'block') return; // 메인·착용 불가·빈 블록 칸은 바꾸지 않는다 (여기 오면 노멀은 이미 다 밀려났다)
     const t = getTrait(id!);
     const sc = (elementCounts(exp.build)[t.element] ?? 0) * 10 + KIND_SCORE[t.kind];
     if (sc < worstScore) {
@@ -71,7 +71,7 @@ export function botPickTrait(exp: ExpeditionState): { traitId: string | null; re
       worst = i;
     }
   });
-  const trial = { owned: exp.build.owned, slots: exp.build.slots.map((x, i) => (i === worst ? null : x)) };
+  const trial = { owned: exp.build.owned, main: exp.build.main, slots: exp.build.slots.map((x, i) => (i === worst ? null : x)) };
   if (worstScore === Infinity) return { traitId: null, replaceSlot: null };
   return traitScore(trial, best) > worstScore ? { traitId: best, replaceSlot: worst } : { traitId: null, replaceSlot: null };
 }

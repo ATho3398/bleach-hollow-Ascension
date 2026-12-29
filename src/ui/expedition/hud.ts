@@ -61,7 +61,7 @@ export function setupHud(ctx: ExpeditionCtx): void {
     line.append(icon('i-slot', 'sm'), el('span', '', faction.slotName));
     for (const c of blockCells(exp.build)) {
       if (c.id) {
-        const m = paintElement(el('span', `bha-lin${c.kind === 'basic' ? ' bha-exp__slot--basic' : ''}`), getTrait(c.id).element);
+        const m = paintElement(el('span', 'bha-lin'), getTrait(c.id).element);
         m.append(elementDot(getTrait(c.id).element, faction.id), traitName(c.id, faction.id));
         line.append(m);
       } else line.append(el('span', 'bha-faint', c.text));
@@ -80,7 +80,6 @@ export function setupHud(ctx: ExpeditionCtx): void {
     for (const c of cells) {
       if (c.id) {
         const d = elementDot(getTrait(c.id).element, faction.id);
-        if (c.kind === 'basic') d.classList.add('bha-exp__slot--basic');
         d.title = traitName(c.id, faction.id);
         dots.append(d);
       } else {
@@ -90,7 +89,7 @@ export function setupHud(ctx: ExpeditionCtx): void {
       }
     }
     box.append(head, dots);
-    const say = cells.map((c) => (c.id ? `${traitName(c.id, faction.id)}${c.kind === 'basic' ? '(기본)' : ''}` : c.text)).join(', ');
+    const say = cells.map((c) => (c.id ? `${traitName(c.id, faction.id)}` : c.text)).join(', ');
     box.setAttribute('aria-label', `${faction.slotName}: ${say}`);
     box.title = say;
     return box;

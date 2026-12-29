@@ -1,5 +1,5 @@
 // C.95 QA 2차 후속 (GDD 42장): 스토리 흡수 목표 화의 흡수 화면 · 테스트 모드 기본 특성 · 컨디션 바퀴당 하한 · 넘친 먹이 → 골드
-import { slotKind } from '../src/engine/absorb';
+import { isBasicBlockTrait, slotKind } from '../src/engine/absorb';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getTrait } from '../src/data/traits';
@@ -51,8 +51,8 @@ describe('C.95 ② 테스트 모드 기본 특성 (GDD 42장 2번)', () => {
   for (const fid of ['hollow', 'shinigami']) {
     it(`${fid}: 전체 해금 새 세이브는 칸을 공격 특성으로 채운다 (C.136: 막기·회복 속성 특성 삭제 — GDD 84장 7번)`, () => {
       const save = newTestSave(fid, 1);
-      // C.184 (GDD 111장 1): 노멀 몸이면 기본 블록이 그 역할이라 비워 둔다 — 불 몸으로 채운다
-      expect(save.build.slots.slice(1).every((x) => x === null)).toBe(true); // C.798: 1번 칸 = 노멀 메인 블록 잠금
+      // C.184 (GDD 111장 1): 노멀 몸이면 기본 블록이 그 역할이라 노멀 그대로 — 불 몸으로 채운다
+      expect(save.build.slots.slice(1).every((x) => x === null || isBasicBlockTrait(x))).toBe(true); // C.798: 1번 칸 = 노멀 메인 블록 잠금
       expect(save.build.slots[0]).toBe(save.build.main);
       const fire = FORM_TABLE.find((f) => f.elements?.[0] === 'fire')!;
       save.evolution.formId = fire.id;
@@ -67,7 +67,7 @@ describe('C.95 ② 테스트 모드 기본 특성 (GDD 42장 2번)', () => {
     const save = newSaveData('hollow', 1);
     save.build.slots[0] = 't-water-a';
     expect(fillDefaultTraits(save)).toBe(0);
-    expect(save.build.slots).toEqual(['t-water-a', null, null]);
+    expect(save.build.slots).toEqual(['t-water-a', 't-normal-b', 't-normal-c']);
   });
 });
 

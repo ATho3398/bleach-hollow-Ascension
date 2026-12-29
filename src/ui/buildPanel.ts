@@ -3,8 +3,7 @@ import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
 import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import { getTrait, traitDescription, traitName } from '../data/traits';
-import { basicAttackMultiplier, blockPowerInAttacks, enhanceAttackBonus, enhanceAttackMultiplier, enhanceLevel, isBasicBlockTrait, normalCellCount, setBlank, setSlot, slotKind, type BuildResult, type BuildState } from '../engine/absorb';
-import { NORMAL_ELEMENT } from '../data/elements';
+import { blockPowerInAttacks, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, setBlank, setSlot, slotKind, type BuildResult, type BuildState } from '../engine/absorb';
 import { numLine } from '../data/help/textFormat';
 import type { FactionConfig } from '../engine/faction';
 import { blockTileEl } from './bha/blockTile';
@@ -23,23 +22,11 @@ export interface SlotCell {
 /** 집어 든 것이 빈 블록('등장 안 함' 블록, GDD 8-3)일 때의 id — 블록 데이터에는 없다 */
 export const BLANK_ID = 'blank';
 
-/** 칸에 끼운 것 (빈 블록 포함, 흐린 노멀 블록은 끼운 것이 아니다) */
+/** 칸에 착용한 것 (빈 블록 포함) */
 export const idAt = (b: BuildState, c: SlotCell): string | null => (slotKind(b, c.index) === 'blank' ? BLANK_ID : b.slots[c.index] ?? null);
-const putAt = (b: BuildState, index: number, id: string): BuildResult => (id === BLANK_ID ? setBlank(b, index) : setSlot(b, index, id));
 
-/** 특성을 칸에 놓는다 (끌어놓기·고르기 공용). from 이 있으면 그 칸에서 옮기는 것: 자리를 바꾼다 */
-export function placeTrait(b: BuildState, to: SlotCell, id: string, from: SlotCell | null = null): BuildResult {
-  const prev = idAt(b, to);
-  const r = putAt(b, to.index, id);
-  if (!r.ok) return r;
-  if (from && prev && prev !== id) putAt(b, from.index, prev);
-  return { ok: true };
-}
-
-/** 칸을 비운다 (빼기). 빠진 특성은 보유 목록에 그대로 남는다 */
-export function clearCell(b: BuildState, c: SlotCell): BuildResult {
-  return setSlot(b, c.index, null);
-}
+/** 블록을 칸에 착용한다 = 그 칸의 블록과 바꾼다 (다른 칸에 있던 블록이면 자리 바꿈) */
+export const placeTrait = (b: BuildState, to: SlotCell, id: string): BuildResult => (id === BLANK_ID ? setBlank(b, to.index) : setSlot(b, to.index, id));
 
 /** 이 칸에 놓을 수 있나 */
 export function canPlace(b: BuildState, to: SlotCell): boolean {
@@ -85,8 +72,6 @@ export function traitBrief(faction: FactionConfig, id: string, formId: string | 
   // 오리지널 블록으로 바뀐 블록(C.532): 그 특수 블록 설명
   const original = formBlockOfTrait(formId, faction.id, id); // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 속성·계열 대응표)
   if (original?.description) return original.description;
-  // C.185 (GDD 111장 후속): 노멀 skill 특성 = 기본 블록 — 위력 대신 '고르면 노멀 강화 +1'
-  if (isBasicBlockTrait(id)) return `고르면 ${elementName(t.element, faction.id)} 강화 +1`;
   if (t.kind !== 'skill' || t.powerInAttacks === undefined) return plainDesc(traitDescription(id, faction.id));
   const kind = t.role === 'guard' ? '막기' : t.role === 'heal' ? '회복' : faction.families.find((f) => f.id === t.family)?.name ?? '공격';
   return `${kind} · 위력 ${t.powerInAttacks}회분`;
@@ -109,7 +94,7 @@ export function traitBlockTile(faction: FactionConfig, id: string, size: 'sm' | 
 export const blockPowerText = (power: number): string => String(Math.round(power * 10) / 10);
 
 /** 블록 상세 수치 줄 (GDD 158장 5): 흡수 화면에서 뺀 위력·강화 효과 수치를 가방 블록 상세에서 보인다. 문구 형식 = text-style 3장 수치 줄 */
-export function traitNumberLines(faction: FactionConfig, build: Pick<BuildState, 'enhance' | 'slots' | 'main' | 'blank'>, id: string): string[] {
+export function traitNumberLines(faction: FactionConfig, build: Pick<BuildState, 'enhance'>, id: string): string[] {
   const t = getTrait(id);
   const lv = enhanceLevel(build, t.element);
   const max = BALANCE.provisional.absorb.enhance.max;
@@ -117,32 +102,24 @@ export function traitNumberLines(faction: FactionConfig, build: Pick<BuildState,
   const lines: string[] = [];
   if (t.kind === 'skill' && t.role === 'attack' && t.powerInAttacks !== undefined) {
     lines.push(numLine('위력', `일반 공격 ${blockPowerText(blockPowerInAttacks(build, id))}회분`, '강화 포함'));
-    if (!isBasicBlockTrait(id)) lines.push(numLine(faction.chainName, '같은 속성·같은 계열 블록이 붙으면 함께 발동'));
+    lines.push(numLine(faction.chainName, '같은 속성·같은 계열 블록이 붙으면 함께 발동'));
   }
-  // 속성 강화: 노멀 = 기본 공격 블록 배율(노멀 블록이 나오는 칸 몫 포함, GDD 8-3), 그 밖 = 그 속성 공격 블록
-  const bonus = t.element === NORMAL_ELEMENT ? basicAttackMultiplier(build) - 1 : enhanceAttackBonus(lv);
-  lines.push(numLine('속성 강화', `${lv}/${max}`, `${t.element === NORMAL_ELEMENT ? '일반 공격 블록' : '공격 블록'} ${pct(bonus)}`));
+  lines.push(numLine('속성 강화', `${lv}/${max}`, `공격 블록 ${pct(enhanceAttackBonus(lv))}`));
   return lines;
 }
 
 /** 흡수 후보 카드 설명 (GDD 8-3 v6.530, C.807 — 마스터 지시 2026-12-10 '카드 아래 = 블록 설명 + 위력 n회분 · 강화면 지금 → 다음'):
  *  desc = 가방 블록 상세와 같은 설명(진화체 고유 블록이면 그 기술 설명, 데이터 위력 줄은 수치 줄과 겹쳐 뺌) · lines = 위력(공격 블록) · 속성 강화 지금 → 고른 뒤 */
-export function absorbCardDetail(faction: FactionConfig, build: Pick<BuildState, 'enhance' | 'slots' | 'main' | 'blank'>, id: string, formId: string | null = null): { desc: string; lines: string[] } {
+export function absorbCardDetail(faction: FactionConfig, build: Pick<BuildState, 'enhance'>, id: string, formId: string | null = null): { desc: string; lines: string[] } {
   const t = getTrait(id);
   const fb = formBlockOfTrait(formId, faction.id, id);
   const desc = fb?.description ? plainDesc(fb.description) : plainDesc(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n');
   const lines: string[] = [];
-  if (t.kind === 'skill' && t.role === 'attack' && t.powerInAttacks !== undefined && !isBasicBlockTrait(id)) lines.push(`위력 ${t.powerInAttacks}회분`);
+  if (t.kind === 'skill' && t.role === 'attack' && t.powerInAttacks !== undefined) lines.push(`위력 ${t.powerInAttacks}회분`);
   const max = BALANCE.provisional.absorb.enhance.max;
   const lv = enhanceLevel(build, t.element);
   const pct = (x: number) => `+${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
-  const bonusAt = (n: number): number => {
-    return t.element === NORMAL_ELEMENT ? enhanceAttackMultiplier({ enhance: { ...build.enhance, [NORMAL_ELEMENT]: n } }, NORMAL_ELEMENT) - 1 : enhanceAttackBonus(n);
-  };
   // 짧게 (카드 3장 폭 — 강화 n/100 은 카드 위 줄에 있다): '강화 효과 +0% → +5%' · 최대면 '강화 효과 +500% 최대'
-  lines.push(lv >= max ? `강화 효과 ${pct(bonusAt(max))} 최대` : `강화 효과 ${pct(bonusAt(lv))} → ${pct(bonusAt(lv + 1))}`);
-  // 노멀은 노멀 블록이 나오는 칸마다 더 세진다 — 강화 몫과 섞어 적으면 칸을 채울 때 줄어드는 것처럼 보인다
-  const empty = t.element === NORMAL_ELEMENT ? normalCellCount(build) : 0;
-  if (empty > 0) lines.push(`노멀 칸 ${empty}개 몫 ${pct(BALANCE.provisional.absorb.enhance.basicPerEmptySlot * empty)}`);
+  lines.push(lv >= max ? `강화 효과 ${pct(enhanceAttackBonus(max))} 최대` : `강화 효과 ${pct(enhanceAttackBonus(lv))} → ${pct(enhanceAttackBonus(lv + 1))}`);
   return { desc, lines };
 }

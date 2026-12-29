@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { getFaction } from '../src/data/factions';
 import { gainTrait, newBuild, type BuildState } from '../src/engine/absorb';
-import { canPlace, clearCell, placeTrait, traitBlockName, traitBlockShort, traitBrief, traitIconId } from '../src/ui/buildPanel';
+import { canPlace, placeTrait, traitBlockName, traitBlockShort, traitBrief, traitIconId } from '../src/ui/buildPanel';
 import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -15,21 +15,14 @@ const make = (): BuildState => {
 };
 
 describe('C.149 칸 배치', () => {
-  it('끌어다 놓기: 보유 카드 → 빈 본체 칸에 장착, 칸 → 칸은 자리를 바꾼다', () => {
+  it('끌어다 놓기: 보유 카드 → 칸의 블록과 교체, 칸 → 칸은 자리를 바꾼다', () => {
     const b = newBuild();
     for (const id of ['t-water-a', 't-fire-a']) gainTrait(b, id, 0);
-    b.slots = ['t-water-a', 't-fire-a', null];
-    expect(placeTrait(b, { area: 'body', index: 2 }, 't-water-a', { area: 'body', index: 0 }).ok).toBe(true);
-    expect(b.slots).toEqual([null, 't-fire-a', 't-water-a']);
-    placeTrait(b, { area: 'body', index: 1 }, 't-water-a', { area: 'body', index: 2 });
-    expect(b.slots).toEqual([null, 't-water-a', 't-fire-a']);
-  });
-  it('칸 → 목록(빼기): 특성은 보유에 남고 칸만 빈다', () => {
-    const b = make();
-    const id = b.slots.find(Boolean)!;
-    clearCell(b, { area: 'body', index: b.slots.indexOf(id) });
-    expect(b.slots.includes(id)).toBe(false);
-    expect(b.owned).toContain(id);
+    b.slots = ['t-water-a', 't-fire-a', 't-normal-c'];
+    expect(placeTrait(b, { area: 'body', index: 2 }, 't-water-a').ok).toBe(true);
+    expect(b.slots).toEqual(['t-normal-c', 't-fire-a', 't-water-a']);
+    placeTrait(b, { area: 'body', index: 1 }, 't-water-a');
+    expect(b.slots).toEqual(['t-normal-c', 't-water-a', 't-fire-a']);
   });
   it('해방 칸은 없다 (C.167, GDD 98장 B): 놓을 수 있는 곳은 본체 칸뿐', () => {
     const b = make();
@@ -69,10 +62,10 @@ describe('C.149 블록 이름·아이콘·문구', () => {
     expect(src).not.toContain('viewTitle');
     expect(src).toContain("mode === 'pet' ? all.filter((e) => e.category === 'pet')");
   });
-  it('끌어놓기는 공용 dragdrop, 착용·해제는 기존 엔진 함수만', () => {
+  it('끌어놓기는 공용 dragdrop, 착용은 기존 엔진 함수만', () => {
     const src = read('src/ui/buildPanel.ts');
     expect(read('src/ui/blockWear.ts')).toContain('wearDrag({'); // 착용 화면 공용 끌기 (bha/wear.ts)
-    expect(src).toMatch(/putAt\(b, to\.index, id\)/);
+    expect(src).toContain('setSlot(b, to.index, id)');
     expect(read('src/ui/bha/dragdrop.ts')).toContain('HOLD_MS = 200');
   });
 });

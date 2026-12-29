@@ -23,7 +23,7 @@ import { sanitizeEnemyDex } from '../engine/enemyDex';
 import { newTickets } from '../engine/specialDungeon';
 import { FREE_COSMETICS, skinItemId, type WearCategory } from '../data/shop';
 import { LEGACY_MIGRATION_FLOOR, SAVE_FORMAT_VERSION, SAVE_KEY, saveFormatGate } from './version';
-import type { BuildState } from '../engine/absorb';
+import { ownsTraitBlock, tidySlots, type BuildState } from '../engine/absorb';
 import type { SaveData, StrandedTrack, TrackData, WearState } from './types';
 import { isRec } from './util';
 import { earliestStamp, freeCosmeticIds, newHogyokuState, newSharedState, sanitizeBossDex, sanitizeMachine, sanitizeShared } from './account';
@@ -356,7 +356,8 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
     if (isRec(t.build) && Array.isArray(t.build.owned) && Array.isArray(t.build.slots)) {
       const b = t.build as unknown as BuildState;
       repairBuild(b);
-      b.slots = b.slots.map((id) => (id === null || id === b.main || b.owned.includes(id) ? id : null));
+      b.slots = b.slots.map((id) => (id === null || id === b.main || ownsTraitBlock(b, id) ? id : null));
+      tidySlots(b);
     }
     return isTrackShape(t);
   };

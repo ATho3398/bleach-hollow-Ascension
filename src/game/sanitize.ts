@@ -4,7 +4,7 @@ import { sanitizeDays } from '../engine/dayStamp';
 import { T4_PREFIX, traitPoolDef } from '../engine/evolution/traitPool';
 import { getDetachTrait } from '../engine/traitShop';
 import { BALANCE } from '../config/balance';
-import { dropBasicBlockTraits, newBuild, tidySlots, type BuildState } from '../engine/absorb';
+import { dropBasicBlockTraits, isBasicBlockTrait, newBuild, tidySlots, type BuildState } from '../engine/absorb';
 import { CARE_ACTIONS, newNest, homeHpOf, type CareAction, type NestState } from '../engine/nest';
 import { zeroStats, TRANSCENDENT_BASIS, type CombatBasisBuild, type EvolutionState } from '../engine/evolution';
 import { tryGetForm } from '../data/evolution';
@@ -109,7 +109,7 @@ export function repairBuild(b: BuildState): void {
   b.enhance = Object.fromEntries(Object.entries(en).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0).map(([k, v]) => [k, Math.floor(v as number)]));
   // 해방 블록 슬롯은 C.167(GDD 98장 B)에 폐지 — 남아 있으면 지운다
   delete (b as unknown as Record<string, unknown>).liberation;
-  // 노멀 skill 특성은 기본 블록이 그 역할 (C.184, GDD 111장 2) — 보유·슬롯에 남아 있으면 지운다
+  // 노멀 블록은 보유 목록에 적지 않는다 (처음부터 가진 블록) — 남아 있으면 지운다
   dropBasicBlockTraits(b);
 }
 
@@ -377,8 +377,8 @@ function coreValuesProblem(factionId: string, evo: Record<string, unknown>, b: R
   const slots = b.slots as unknown[];
   // 슬롯은 최소 slotCount 칸 — 넘치는 칸은 syncTrackFormMain(fitSlots)이 줄인다
   if (slots.length < BALANCE.absorb.slotCount) return `블록 칸 수가 모자랍니다(${slots.length}/${BALANCE.absorb.slotCount})`;
-  const main = typeof b.main === 'string' && slots[0] === b.main && TRAITS.some((x) => x.id === b.main) ? b.main : null; // 노멀 메인 블록(1번 칸 잠금, C.798)은 보유 목록에 없다
-  const badSlot = slots.find((id, i) => !(id === null || (typeof id === 'string' && (owned.includes(id) || (i === 0 && id === main)))));
+  const main = typeof b.main === 'string' && slots[0] === b.main && TRAITS.some((x) => x.id === b.main) ? b.main : null; 
+  const badSlot = slots.find((id, i) => !(id === null || (typeof id === 'string' && (owned.includes(id) || isBasicBlockTrait(id) || (i === 0 && id === main)))));
   if (badSlot !== undefined) return `블록 칸에 보유하지 않은(모르는) 블록 id(${String(badSlot)})`;
   return null;
 }

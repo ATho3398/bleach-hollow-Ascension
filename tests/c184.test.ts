@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TRAITS } from '../src/data/traits';
 import { NORMAL_ELEMENT } from '../src/data/elements';
-import { addEnhance, basicAttackMultiplier, buildCombatParams, dropBasicBlockTraits, enhanceLevel, gainTrait, isBasicBlockTrait, newBuild, ownsTraitBlock } from '../src/engine/absorb';
+import { addEnhance, buildCombatParams, dropBasicBlockTraits, enhanceLevel, gainTrait, isBasicBlockTrait, newBuild, ownsTraitBlock } from '../src/engine/absorb';
 import { BALANCE } from '../src/config/balance';
 import { advance, chooseAbsorb, createExpedition, finishBattle, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { dominantElement, evolutionCandidates, judgeElementCounts, tier3Element } from '../src/engine/evolution/judge';
@@ -43,7 +43,7 @@ describe('111장 1: 노멀 skill 특성 = 기본 블록', () => {
     expect(isBasicBlockTrait('없는-특성')).toBe(false);
     expect(ownsTraitBlock(b, 't-water-a')).toBe(false);
     expect(b.owned).toEqual([]);
-    expect(b.slots.every((x) => x === null)).toBe(true);
+    expect(b.slots).toEqual(['t-normal-a', 't-normal-b', 't-normal-c']);
   });
 
   it('노멀 후보를 고르면 보유·슬롯 그대로 + 노멀 강화 +1 만 (슬롯이 가득이어도 교체 없음)', () => {
@@ -74,14 +74,14 @@ describe('111장 1: 노멀 skill 특성 = 기본 블록', () => {
     expect(read('src/engine/expedition/expedition.ts')).toContain('if (!ownsTraitBlock(exp.build, traitId)) {');
   });
 
-  it('테스트 모드: 노멀 몸 기본 특성 채우기는 비워 두고, 특성 고르기에서 노멀 skill 특성은 빈칸', () => {
+  it('테스트 모드: 노멀 몸 기본 특성 채우기는 노멀 셋 그대로, 특성 고르기에서 빈칸은 노멀', () => {
     const save = newTestSave('hollow', 1);
-    // C.798 (GDD 8-7): 노멀+물리 몸 = 1번 칸에 그 계열 노멀 블록(메인 블록 잠금, 보유 목록엔 없음) — 나머지 칸은 비어 있다
-    expect(save.build.slots).toEqual(['t-normal-a', null, null, null]); // 메인 + 서브 3 (C.982)
+    // C.798 (GDD 8-7): 노멀+물리 몸 = 1번 칸에 그 계열 노멀 블록(메인 블록 잠금, 보유 목록엔 없음) — 나머지 칸은 노멀
+    expect(save.build.slots).toEqual(['t-normal-a', null, 't-normal-b', 't-normal-c']); // 메인 + 서브 3 (C.982)
     expect(save.build.main).toBe('t-normal-a');
     expect(fillDefaultTraits(save)).toBe(0);
-    expect(setTraitSlots(save, ['t-normal-a', 't-water-a', 't-normal-b'])).toEqual(['t-normal-a', null, null, null]); // 2번째 칸 = 메인으로 옮겨 간 노멀 자리(착용 불가, GDD 8-3)
-    expect(setTraitSlots(save, ['t-normal-a', null, 't-water-a'])).toEqual(['t-normal-a', null, 't-water-a', null]);
+    expect(setTraitSlots(save, ['t-normal-a', 't-water-a', 't-normal-b'])).toEqual(['t-normal-a', null, 't-normal-b', 't-normal-c']); // 2번째 칸 = 메인으로 옮겨 간 노멀 자리(착용 불가, GDD 8-3)
+    expect(setTraitSlots(save, ['t-normal-a', null, 't-water-a'])).toEqual(['t-normal-a', null, 't-water-a', 't-normal-c']);
     expect(save.build.owned.some(isBasicBlockTrait)).toBe(false);
     // C.755 (GDD 8-3 v6.485): 목록 = 얻을 수 있는 블록만(testBlockIds — 노멀·적 전용·패시브·파츠 뺌). 옛 기대 = 'TRAITS.filter((t) => !isBasicBlockTrait(t.id) && isPlayerTrait(t))'
     expect(read('src/ui/testModePanel.ts')).toContain('const ids = testBlockIds();');
@@ -95,20 +95,6 @@ describe('111장 1: 노멀 skill 특성 = 기본 블록', () => {
     expect(evolutionCandidates(e, { factionId: 'hollow', build: b, hunger: 20, condition: 80 }).forced).not.toBeNull();
     b.enhance = { [NORMAL_ELEMENT]: 1 };
     expect(evolutionCandidates(e, { factionId: 'hollow', build: b, hunger: 20, condition: 80 }).forced).toBeNull();
-  });
-});
-
-describe('111장 3: 빈 칸 몫', () => {
-  it('노멀 강화 1↑이면 빈 본체 칸마다 기본 공격 블록 +basicPerEmptySlot (노멀 강화 0 이면 없음)', () => {
-    const EH = BALANCE.provisional.absorb.enhance;
-    const b = newBuild();
-    expect(buildCombatParams(b, 'hollow').basicAttackEnhance).toBe(1);
-    addEnhance(b, NORMAL_ELEMENT);
-    expect(basicAttackMultiplier(b)).toBeCloseTo((1 + EH.earlyPerLevel) * (1 + EH.basicPerEmptySlot * 3));
-    gainTrait(b, 't-water-a');
-    expect(buildCombatParams(b, 'hollow').basicAttackEnhance).toBeCloseTo((1 + EH.earlyPerLevel) * (1 + EH.basicPerEmptySlot * 2));
-    // C.236 (GDD 158장 4·5): 효과 % 는 흡수 화면에서 빼고 가방 블록 상세 수치 줄에서
-    expect(read('src/ui/buildPanel.ts')).toContain('basicAttackMultiplier(build) - 1');
   });
 });
 
@@ -141,10 +127,10 @@ describe('111장 후속 결정 ②: 바스트로데 속성 — 노멀 강화 1�
 
 describe('111장 2: 옛 노멀 특성 정리 (마이그레이션 없음)', () => {
   it('형식·문턱 51 같이 올림', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([158, 87]); // C.919 형식 142 // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([159, 87]); // C.919 형식 142 // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188
   });
   // C.755: 노멀 패시브는 지워졌다(형식 127 이 노멀 강화 +1 로 바꾼다 — c755 테스트) → 다른 특성만 남는지 본다
-  it('불러올 때 보유·슬롯·장착 순서의 노멀 skill 특성을 지운다(다른 특성·강화는 그대로)', () => {
+  it('불러올 때 보유 목록의 노멀 블록만 지운다 — 착용한 칸은 그대로(다른 특성·강화는 그대로)', () => {
     const s = newSaveData('hollow');
     s.build.owned = ['t-normal-a', 't-water-a', 't-normal-b'];
     s.build.slots = ['t-normal-a', 't-water-a', 't-normal-b'];
@@ -152,8 +138,8 @@ describe('111장 2: 옛 노멀 특성 정리 (마이그레이션 없음)', () =>
     s.build.enhance = { normal: 4 };
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m.build.owned).toEqual(['t-water-a']);
-    expect(m.build.slots).toEqual([null, 't-water-a', null]);
-    expect(m.build.equipOrder).toEqual(['t-water-a']);
+    expect(m.build.slots).toEqual(['t-normal-a', 't-water-a', 't-normal-b']);
+    expect(m.build.equipOrder).toContain('t-water-a');
     expect(m.build.enhance).toEqual({ normal: 4 });
   });
   it('dropBasicBlockTraits: 알 수 없는 id 는 건드리지 않는다(검증이 따로 거른다)', () => {
@@ -162,6 +148,6 @@ describe('111장 2: 옛 노멀 특성 정리 (마이그레이션 없음)', () =>
     b.slots = ['nope', 't-normal-c', null];
     dropBasicBlockTraits(b);
     expect(b.owned).toEqual(['nope']);
-    expect(b.slots).toEqual(['nope', null, null]);
+    expect(b.slots).toEqual(['nope', 't-normal-c', null]);
   });
 });

@@ -11,10 +11,6 @@
 .bha-blkslot__share.is-next { color: var(--bha-text-1); }
 .bha-blkslot__no { position: absolute; top: var(--bha-sp-2); left: var(--bha-sp-2); font-size: var(--bha-fs-xs); line-height: 1; color: var(--bha-text-3); }
 .bha-blkslot > .bha-eldot, .bha-blkcard > .bha-eldot { position: absolute; top: var(--bha-sp-2); right: var(--bha-sp-2); }
-/* 비어서 나오는 노멀 블록 = 점선·흐리게 */
-.bha-blkslot--basic:not(.is-on) { outline: 1px dashed var(--bha-line-2); outline-offset: -3px; }
-.bha-equip-page.bha-app .bha-blkdoll .bha-blkslot--basic:not(.is-on) { --g: transparent; }
-.bha-blkslot--basic > :is(.bha-blkart, .bha-eldot, .bha-eqslot__name) { opacity: .5; }
 /* 메인 칸: 위에서 아래로 그림 · 이름 · 등장 % */
 .bha-equip-page.bha-app .bha-blkdoll .bha-blkslot--main { display: flex; flex-direction: column; justify-content: center; gap: var(--bha-sp-3); }
 .bha-blkslot--main > .bha-eqslot__name { flex: none; white-space: normal; text-align: center; }
@@ -40,8 +36,9 @@
 .bha-blkbar > .bha-btn { flex: none; padding: 0 var(--bha-sp-3); }
 .bha-itemgrid--equip.bha-blkgrid { flex: 1 1 0; grid-auto-rows: calc((100% - var(--bha-sp-5)) / 2); gap: var(--bha-sp-5); padding-bottom: 0; }
 .bha-blkgrid .bha-blkcard { justify-content: flex-end; gap: 0; padding: var(--bha-sp-2) var(--bha-sp-1); }
-.bha-blkgrid .bha-blkcard > .bha-itemcard__nums, .bha-blkgrid .bha-blkcard > .bha-eldot { top: var(--bha-sp-4); }
+.bha-blkgrid .bha-blkcard > .bha-itemcard__nums, .bha-blkgrid .bha-blkcard > .bha-eldot { top: var(--bha-sp-5); }
 .bha-blkgrid .bha-itemcard.bha-blkcard > .bha-itemcard__art { margin: 0; }
+.bha-blkgrid .bha-blkcard > .bha-itemcard__nums { left: var(--bha-sp-1); }
 .bha-blkgrid .bha-blkcard > .bha-itemcard__art { flex: none; width: auto; height: auto; }
 .bha-blkgrid .bha-blkcard > .bha-itemcard__name { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; flex: none; }
 .bha-blkgrid .bha-blkcard > .bha-itemcard__foot { flex: none; margin-top: 0; line-height: 1.2; }

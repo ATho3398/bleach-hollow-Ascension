@@ -1,5 +1,5 @@
 // 블록 칸 구성 비교 (GDD 7-6·8-3, C.980): 같은 몸·같은 스테이지에서 칸 구성만 바꿔 승률·전투 시간·메인 등장 % 를 잰다 — 나오는 블록 종류가 가장 적은 조합(노멀 진화체 + 빈 블록 + 메인 블록 확률)이 얼마나 센지.
-// 실행: npx vite-node scripts/block-mix.ts -- --dir=<story-sweep bodies 폴더> [--stages=8-3,8-6,8-9 --k=2 --diff=hard --mixes=비움,1칸,2칸,3칸 --seat=0.1 --fam=0.3 (노멀 칸 배율·계열 겹침을 측정에만 덮어씀)]
+// 실행: npx vite-node scripts/block-mix.ts -- --dir=<story-sweep bodies 폴더> [--stages=8-3,8-6,8-9 --k=2 --diff=hard --mixes=노멀만,1칸,2칸,3칸 --fam=0.3 (계열 겹침을 측정에만 덮어씀)]
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,20 +20,19 @@ const arg = (k: string, d = ''): string => argv.find((a) => a.startsWith(`--${k}
 const DIR = arg('dir'), K = Number(arg('k', '2')), STAGES = arg('stages', '8-3,8-6,8-9').split(','), WORKERS = 4;
 const FORMS = arg('forms', 't4:fire:physical,t4:water:special,t4:thunder:mixed,t4:earth:physical,t4:normal:physical,t4:normal:special').split(',');
 const diff = arg('diff', 'normal') as 'normal' | 'hard';
-if (arg('seat')) (BALANCE.provisional.absorb.enhance as { basicPerEmptySlot: number }).basicPerEmptySlot = Number(arg('seat'));
 if (arg('fam')) (BALANCE.provisional.combat as { familySpawnSlowdown: number }).familySpawnSlowdown = Number(arg('fam'));
 const BONUS = Number(arg('bonus', '0.2')); // 코등이 +100 = 10%p + 장신구·각인석
 const ELS = ['fire', 'water', 'thunder', 'earth'];
 const FAM = [...new Set(TRAITS.map((t) => t.family).filter((f): f is string => !!f))].sort();
 const blockOf = (el: string, fam: string): string => TRAITS.find((t) => t.kind === 'skill' && !t.boss && t.role === 'attack' && t.element === el && t.family === fam)!.id;
 
-/** 칸 구성: 메인 계열 m · 메인 속성 el → 끼울 블록 (같은 블록은 한 칸에만). '종류 최소' = 노멀 자리 하나를 빈 블록으로 막고 나머지를 비움 + 메인 블록 확률 +BONUS */
+/** 칸 구성: 메인 계열 m · 메인 속성 el → 끼울 블록 (같은 블록은 한 칸에만). '종류 최소' = 노멀 하나를 빈 블록으로 막고 나머지는 노멀 그대로 + 메인 블록 확률 +BONUS */
 function mixes(el: string, m: string): Record<string, { ids: string[]; blank?: boolean; bonus?: number; main?: number }> {
   const others = FAM.filter((f) => f !== m), rest = ELS.filter((e) => e !== el), own = el === 'normal' ? 'fire' : el;
   // 채우는 순서 = 자기 속성 다른 계열 둘 → 다른 속성 메인 계열 (노멀 진화체는 착용 불가 자리가 있어 2칸이 끝)
   const three = [blockOf(own, others[0]!), blockOf(own, others[1]!), blockOf(rest[0]!, m)];
   return {
-    '비움': { ids: [] },
+    '노멀만': { ids: [] },
     '1칸': { ids: three.slice(0, 1) },
     '2칸': { ids: three.slice(0, 2) },
     '3칸': { ids: three },
@@ -74,7 +73,7 @@ if (!arg('shard')) {
         for (const e of [...ELS, 'normal']) (t.build.enhance ??= {})[e] = Math.round(top / 2); // 속성 강화 차이를 없애 구성만 비교
         syncTrackFormMain(t);
         for (const id of ids) gainTrait(t.build, id);
-        if (blank) setBlank(t.build, t.build.slots.findIndex((_, i) => slotKind(t.build, i) === 'basic'));
+        if (blank) setBlank(t.build, t.build.slots.findIndex((_, i) => slotKind(t.build, i) === 'block'));
         const gear = { ...emptyCarry(), ...structuredClone(loadoutCarry(t) ?? {}) };
         const shareNow = (): number => mainShareOf(spawnTableOf(withCarry(bodyParamsOf(t), gear)).entries);
         gear.blockShare = (gear.blockShare ?? 0) + (bonus ?? 0);

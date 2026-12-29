@@ -29,7 +29,7 @@ describe('① 블록 칸·보유 = 공격 블록만 (패시브·파츠 삭제)',
     const b = newBuild();
     b.owned.push('t-poison-part');
     expect(setSlot(b, 0, 't-poison-part').ok).toBe(false);
-    expect(b.slots[0]).toBeNull();
+    expect(b.slots[0]).toBe('t-normal-a');
     expect(gainTrait(b, 't-water-a').ok).toBe(true);
     expect(b.slots[0]).toBe('t-water-a');
   });
@@ -61,7 +61,7 @@ describe('② 옛 세이브 128 → 129: 패시브·파츠 → 그 속성 강화
     raw.meta.format = 128;
     const m = migrateSave(raw)!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(m.build.slots).toEqual([null, null, null]); // C.982: 서브 3칸
+    expect(m.build.slots).toEqual(['t-normal-a', 't-normal-b', 't-normal-c']); // C.982: 서브 3칸
     expect(m.build.owned).toEqual([]);
     expect(m.build.enhance).toEqual({ blood: 4, poison: 1, normal: 1 });
     expect((m.runLog.absorbs.at(-1) as { traitId?: string }).traitId).toBe('t-blood-part');
@@ -100,9 +100,9 @@ describe('③ 테스트 블록 탭', () => {
     expect(p).toContain("group: t.boss ? '보스 블록' : `${elementName(t.element, fid)} 속성`");
     expect(p).not.toContain("group: t.boss ? '보스' : t.kind");
   });
-  it('칸에 패시브·파츠 id 를 넣어도 빈칸 · 속성 강화 0~100 · 모두 보유(중복 없음, 칸 그대로) · 칸 모두 비우기(보유 그대로)', () => {
+  it('칸에 패시브·파츠 id 를 넣어도 빈칸 · 속성 강화 0~100 · 모두 보유(중복 없음, 칸 그대로) · 칸 모두 노멀로(보유 그대로)', () => {
     const s = newTestSave('hollow', 1);
-    expect(setTraitSlots(s, ['t-poison-part', 't-normal-passive', 't-water-a', null])).toEqual(['t-normal-a', null, 't-water-a', null]); // 메인 칸 잠금 · 2번째 칸 = 착용 불가(GDD 8-3)
+    expect(setTraitSlots(s, ['t-poison-part', 't-normal-passive', 't-water-a', null])).toEqual(['t-normal-a', null, 't-water-a', 't-normal-c']); // 메인 칸 잠금 · 2번째 칸 = 착용 불가(GDD 8-3)
     expect(setTestEnhance(s, 'water', 140)).toBe(100);
     expect(setTestEnhance(s, 'fire', -3)).toBe(0);
     expect(s.build.enhance).toMatchObject({ water: 100, fire: 0 });
@@ -110,9 +110,9 @@ describe('③ 테스트 블록 탭', () => {
     expect(n).toBe(testBlockIds().length - 1);
     expect(ownAllTestBlocks(s)).toBe(0);
     expect(new Set(s.build.owned).size).toBe(s.build.owned.length);
-    expect(s.build.slots).toEqual(['t-normal-a', null, 't-water-a', null]);
+    expect(s.build.slots).toEqual(['t-normal-a', null, 't-water-a', 't-normal-c']);
     clearTestSlots(s);
-    expect(s.build.slots).toEqual(['t-normal-a', null, null, null]); // C.798: 메인 블록(1번 칸 잠금)은 남긴다
+    expect(s.build.slots).toEqual(['t-normal-a', null, 't-normal-b', 't-normal-c']); // C.798: 메인 블록(1번 칸 잠금)은 남긴다
     expect(s.build.owned).toContain('t-water-a');
   });
 });

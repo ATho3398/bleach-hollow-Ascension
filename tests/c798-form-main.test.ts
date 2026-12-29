@@ -14,7 +14,7 @@ describe('진화 판정 = 가진 블록 전부 (칸 + 가방)', () => {
     gainTrait(b, 't-water-a');
     gainTrait(b, 't-fire-a', 'owned');
     gainTrait(b, 't-fire-b', 'owned');
-    expect(b.slots.filter(Boolean)).toEqual(['t-water-a']);
+    expect(b.slots).toEqual(['t-water-a', 't-normal-b', 't-normal-c']);
     expect(heldBlockIds(b).sort()).toEqual(['t-fire-a', 't-fire-b', 't-water-a']);
     expect(dominantElement(b)).toBe('fire'); // 옛 '장착 최다'면 물
     expect(dominantCategory(b, 'hollow')).toBe('physical'); // 호로 a = 물리 2(물 a·불 a) vs 혼합 1
@@ -40,7 +40,7 @@ describe('1번 칸 잠금 (syncFormMain)', () => {
     gainTrait(b, 't-fire-a', 'owned');
     const r = syncFormMain(b, 't4:fire:physical', 'hollow');
     expect(r).toEqual({ main: 't-fire-a', granted: false }); // 메인 칸이 앞에 들어오고 서브 칸은 자기 자리 그대로 (GDD 8-3)
-    expect(b.slots).toEqual(['t-fire-a', 't-water-a', null, null]);
+    expect(b.slots).toEqual(['t-fire-a', 't-water-a', 't-normal-b', 't-normal-c']);
     expect(isMainSlot(b, 0)).toBe(true);
     expect(syncFormMain(b, 't4:fire:physical', 'hollow')).toEqual({ main: 't-fire-a', granted: false }); // 여러 번 불러도 같다
   });
@@ -54,7 +54,6 @@ describe('1번 칸 잠금 (syncFormMain)', () => {
   it('빼기·바꾸기·흡수 교체 불가, 다른 칸은 그대로', () => {
     const b = newBuild();
     syncFormMain(b, 't4:fire:physical', 'hollow');
-    expect(setSlot(b, 0, null)).toEqual({ ok: false, reason: MAIN_LOCKED });
     gainTrait(b, 't-water-a', 'owned');
     expect(setSlot(b, 0, 't-water-a')).toEqual({ ok: false, reason: MAIN_LOCKED });
     expect(setSlot(b, 1, 't-fire-a')).toEqual({ ok: false, reason: MAIN_LOCKED });
@@ -64,19 +63,19 @@ describe('1번 칸 잠금 (syncFormMain)', () => {
     expect(gainTrait(b, 't-thunder-a', 2)).toEqual({ ok: true });
     expect(b.slots[0]).toBe('t-fire-a');
   });
-  it('메인 블록 없는 몸이 되면 잠금만 풀린다 (흡수 블록은 칸에 남고, 노멀 메인은 빠진다)', () => {
+  it('메인 블록 없는 몸이 되면 잠금만 풀린다 (흡수 블록은 칸에 남고, 노멀 메인은 서브로)', () => {
     const b = newBuild();
     syncFormMain(b, 't4:fire:physical', 'hollow');
     syncFormMain(b, 't3:fire', 'hollow');
     expect(b.main).toBeUndefined();
     expect(b.slots[0]).toBe('t-fire-a');
-    expect(setSlot(b, 0, null)).toEqual({ ok: true });
+    expect(setSlot(b, 0, 't-normal-a')).toEqual({ ok: true });
     const n = newBuild();
     syncFormMain(n, 't4:normal:physical', 'hollow');
     expect(n.slots[0]).toBe('t-normal-a');
     expect(n.owned).not.toContain('t-normal-a'); // 기본 블록 = 보유 목록엔 없다
     syncFormMain(n, null, 'hollow');
-    expect(n.slots[0]).toBeNull();
+    expect(n.slots).toEqual(['t-normal-a', 't-normal-b', 't-normal-c']);
   });
 });
 
@@ -101,7 +100,7 @@ describe('진화·세이브', () => {
     expect(s.build.slots[0]).toBe('t-fire-c');
   });
   it('형식 134: 133 → 134 = 1번 칸에 메인 블록, 있던 블록은 빈 칸으로 (옛 블록 그대로 남음)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(158) // C.919 형식 142 (옛 141) // C.915 형식 141;
+    expect(SAVE_FORMAT_VERSION).toBe(159) // C.919 형식 142 (옛 141) // C.915 형식 141;
     const s = newSaveData('hollow', 0);
     s.evolution.tierIndex = 3;
     s.evolution.formId = 't4:water:mixed';

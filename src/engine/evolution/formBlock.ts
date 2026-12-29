@@ -124,9 +124,9 @@ export interface FormMainSync {
 /**
  * 가운데 메인 칸(slots[0])을 진화체 메인 블록으로 맞춘다 (GDD 8-3·8-7). 진화·환생·불러오기·테스트 진화체 바꾸기 뒤에 부른다 — 여러 번 불러도 같다.
  * - 메인이 새로 생기면: 맨 앞에 메인 칸이 하나 들어온다. 서브 칸 셋은 그대로다.
- * - 메인이 없어지면: 메인 칸이 빠진다. 옛 메인 블록은 빈 서브 칸으로, 없으면 보유에만(노멀·진화체 전용이면 사라짐).
+ * - 메인이 없어지면: 메인 칸이 빠진다. 옛 메인 블록은 노멀을 착용한 서브 칸으로, 없으면 보유에만(노멀·진화체 전용이면 사라짐).
  * - 노멀 진화체: 원래 노멀 자리는 착용 불가 — 거기 낀 블록은 보유로 돌려준다.
- * - 칸 수는 늘 서브 3(+ 메인 1)로 맞춘다(fitSlots).
+ * - 칸 수는 늘 서브 3(+ 메인 1)로 맞추고 빈 자리는 노멀 블록으로 채운다(fitSlots).
  */
 export function syncFormMain(b: BuildState, formId: string | null | undefined, factionId: string): FormMainSync {
   const id = formMainTraitId(formId, factionId);
@@ -154,7 +154,7 @@ export function syncFormMain(b: BuildState, formId: string | null | undefined, f
       b.main = id;
       shiftBlank(1);
     } else if (b.slots[0] !== id) {
-      // 칸을 통째로 비우거나 바꾼 뒤: 메인 칸만 되돌리고 거기 있던 블록은 빈 서브 칸으로
+      // 칸을 통째로 비우거나 바꾼 뒤: 메인 칸만 되돌리고 거기 있던 블록은 노멀을 착용한 서브 칸으로
       if (b.slots[0]) freed.push(b.slots[0]);
       b.slots = [id, ...b.slots.slice(1)];
     }

@@ -78,10 +78,10 @@ export function stageEnemyScale(R: number, A = 1, cls?: 'normal' | 'elite' | 'bo
   if (r <= R4) {
     const s = starScale(r / W);
     let eh = 1, ea = 1;
-    if (elite) {
-      // ★ 점(★1~★4)마다 eliteEase(없으면 1), 사이는 로그 보간 — ★ 점 위에서는 보간 u = 0 이라 정확히 그 ★ 값
+    if (elite || cls === 'normal') {
+      // ★ 점(★1~★4)마다 강적 eliteEase·일반 normalEase(없으면 1), 사이는 로그 보간 — ★ 점 위에서는 보간 u = 0 이라 정확히 그 ★ 값
       const pts = Array.from({ length: MAX_DIFFICULTY }, (_, i) => refStatOf(i));
-      const ease = pts.map((_, i) => DX.eliteEase[i + 1] ?? { hp: 1, attack: 1 });
+      const ease = pts.map((_, i) => (elite ? DX.eliteEase : DX.normalEase)[i + 1] ?? { hp: 1, attack: 1 });
       let i = 0;
       while (i < pts.length - 2 && r >= pts[i + 1]!) i++;
       const lo = pts[i]!, hi = pts[i + 1]!;

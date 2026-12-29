@@ -155,17 +155,17 @@ describe('66장 2번 완전히 같은 블록끼리만 체인 (보상 수치는 �
     expect(chainGroup(t, 3, 3)).toEqual([2, 3]);
   });
 
-  it('생성된 블록은 속성을 가진다: 흡수 특성 블록은 그 특성 속성, 기본 블록은 물공 속성(없으면 null)', () => {
+  it('생성된 블록은 속성을 가진다: 흡수 특성 블록은 그 특성 속성, 노멀 블록은 노멀', () => {
     const s = createCombat(3, { enemy: normal, params: { ...build('t-thunder-c'), voidChance: 0, voidChanceMax: 0 } });
     s.player.hp = 1e9;
     s.enemy.hp = s.enemy.maxHp = 1e12;
     for (let i = 0; i < 400 && s.tray.length < 8; i++) step(s);
     const trait = s.tray.filter((b) => b.traitId === 't-thunder-c');
-    const basic = s.tray.filter((b) => b.traitId === BASIC_SKILL_ID);
+    const basic = s.tray.filter((b) => b.traitId?.startsWith('t-normal'));
     expect(trait.length).toBeGreaterThan(0);
     expect(basic.length).toBeGreaterThan(0);
     for (const b of trait) expect(b.element).toBe('thunder');
-    for (const b of basic) expect(b.element).toBeNull();
+    for (const b of basic) expect(b.element).toBe('normal');
   });
 
   it('체인 보상 수치는 바꾸지 않았다 (사용자 11:22)', () => {

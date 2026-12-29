@@ -43,7 +43,7 @@ describe('넘치는 칸 옮기기 (fitSlots)', () => {
     expect([b.slots, b.blank]).toEqual([[null, 't-fire-b', 't-fire-c'], 0]);
     const far = build([null, null, null, null, null], { blank: 4 });
     fitSlots(far);
-    expect([far.slots, far.blank]).toEqual([[null, null, null], undefined]);
+    expect([far.slots, far.blank]).toEqual([['t-normal-a', 't-normal-b', 't-normal-c'], undefined]);
   });
 });
 
@@ -83,7 +83,7 @@ describe('형식 157 → 158', () => {
       const e = (t.activeExpedition as unknown as { exp: typeof exp }).exp;
       expect(e.build.slots).toEqual(['t-fire-a', 't-fire-b', 't-fire-c']);
       expect(e.build.owned).toContain('t-water-a');
-      expect(e.lapStartSlots).toEqual(['t-fire-a', 't-water-a', null]);
+      expect(e.lapStartSlots).toEqual(['t-fire-a', 't-water-a', 't-normal-c']);
       expect('lapStartBlank' in e).toBe(false);
     }
     const b = (s.otherTracks[0]!.evolution as unknown as { basis: { builds: Record<string, { build: BuildState }> } }).basis.builds.hollow!.build;

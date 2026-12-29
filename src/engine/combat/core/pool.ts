@@ -57,7 +57,7 @@ export function temperamentOf(p: CombatParams): { attack: number; guard: number;
   return m;
 }
 
-/** 노멀 블록이 나오는 자리의 계열 (GDD 7-6): 비어 있는 노멀 자리. 빌드를 거치지 않은 전투(각본·시험)는 종족 계열 전부 */
+/** 빌드를 거치지 않은 전투(각본·시험)에 나오는 기본 블록의 계열 = 종족 계열 전부. 빌드가 있으면 없음 — 노멀 블록도 skills 로 들어온다 */
 export function basicFamiliesOf(p: CombatParams): (string | null)[] {
   if (p.basicFamilies) return [...p.basicFamilies];
   const fams = Object.keys(p.families);
@@ -71,15 +71,13 @@ export function filledSpawnSecondsOf(p: CombatParams): number {
   return n <= 0 ? p.blockPool.basicSpawnSeconds : t[Math.min(n, t.length) - 1]!;
 }
 
-/**
- * 기본 블록 풀 (GDD 44장): 충전(뇌 특성)처럼 '노멀 블록 하나'를 뽑을 때 쓴다 (합 1). 지금 나오는 노멀 블록 — 흐린 자리마다 하나 + 노멀 진화체 메인 — 이 고르게.
- * 노멀 블록을 모두 덮은 몸·메인 100% 인 몸은 빈 목록(노멀 메인은 남는다)
- */
+/** 충전(뇌 특성)처럼 '노멀 블록 하나'를 뽑을 때 쓰는 풀 (합 1): 착용한 노멀 블록(메인 포함)이 고르게. 노멀을 모두 밀어낸 몸은 빈 목록, 메인 100% 면 서브는 빠진다 */
 export function blockPoolOf(p: CombatParams): PoolEntry[] {
   const atk = basicSources(p)[0]!;
+  const subs = mainShareOf(spawnTableOf(p).entries) < 1 - 1e-9; // 메인 100% 면 서브는 충전으로도 안 나온다
   const list: { source: CombatSkill; family: string | null }[] = [
-    ...p.skills.filter((x) => x.role === 'attack' && x.element === NORMAL_ELEMENT).map((x) => ({ source: x, family: x.family ?? null })),
-    ...(mainShareOf(spawnTableOf(p).entries) >= 1 - 1e-9 ? [] : basicFamiliesOf(p)).map((family) => ({ source: atk, family })), // 메인 100% 면 서브는 충전으로도 안 나온다
+    ...p.skills.filter((x) => x.role === 'attack' && x.element === NORMAL_ELEMENT && (x.main || subs)).map((x) => ({ source: x, family: x.family ?? null })),
+    ...(subs ? basicFamiliesOf(p) : []).map((family) => ({ source: atk, family })),
   ];
   return list.map((x) => ({ ...x, chance: 1 / list.length }));
 }

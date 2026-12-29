@@ -60,7 +60,7 @@ describe('사람형 봇', () => {
     const run = (kind: 'h' | 'h07') => {
       let hits = 0, guarded = 0, missedWithCharge = 0;
       for (let seed = 1; seed <= 60; seed++) {
-        const s = createCombat(seed, { enemy: { ...heavy, hpInAttacks: 80 }, params: two }); // C.118: 적 체력 배율 0.5 라 강공격 착탄 수(100 이상)를 유지하려고 40 → 80
+        const s = createCombat(seed, { enemy: { ...heavy, hpInAttacks: 100 }, params: two }); // C.118: 적 체력 배율 0.5 라 강공격 착탄 수(100 이상)를 유지하려고 40 → 80 → 100
         s.player.hp = s.player.maxHp = 1e9;
         let chargeAtCast = 0;
         const push = s.events.push.bind(s.events);
@@ -140,7 +140,7 @@ describe('사람형 봇', () => {
 });
 
 describe('사람형 봇 목표 곡선(작은 표본): 일반 적은 이기고 흡수 특성을 장착하면 더 빨리 처치한다', () => {
-  it('일반 적은 90% 이상, 공격 특성 1개 빌드가 빈 슬롯보다 일반 적을 빨리 처치한다', () => {
+  it('일반 적은 90% 이상, 상성이 유리한 블록을 착용하면 노멀 셋보다 빨리 처치한다', () => {
     const rate = (params: ReturnType<typeof build> | undefined, enemyId: string) => {
       let w = 0;
       for (let seed = 1; seed <= 40; seed++) if ((playCombatHuman(createCombat(seed, { enemy: getEnemy(enemyId), params })) as CombatState).status === 'won') w++;
@@ -154,6 +154,6 @@ describe('사람형 봇 목표 곡선(작은 표본): 일반 적은 이기고 �
       for (let seed = 1; seed <= 40; seed++) t += elapsedSeconds(playCombatHuman(createCombat(seed, { enemy: getEnemy(enemyId), params })));
       return t / 40;
     };
-    expect(secs(build('t-thunder-c'), 'fire-sturdy')).toBeLessThan(secs(build(), 'fire-sturdy')); // 비교 = 빈 빌드(노멀 자리 3곳). params 없는 몸은 계열이 없어 늘 체인이 붙는다
+    expect(secs(build('t-water-a'), 'fire-sturdy')).toBeLessThan(secs(build(), 'fire-sturdy')); // 비교 = 새 몸(노멀 블록 셋). params 없는 몸은 계열이 없어 늘 체인이 붙는다
   });
 });
