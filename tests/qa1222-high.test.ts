@@ -69,7 +69,7 @@ describe('화면 연결', () => {
   it('8번 장비 안내가 실제 [착용] 버튼을 가리킨다', () => {
     const targets = GUIDES['unlock-gear'].find((x) => x.id === 'wear')!.stages!.at(-1)!.targets;
     expect(targets).toContain('@.bha-itemdialog [data-act="equip"]');
-    expect(readFileSync('src/ui/equipView.ts', 'utf8')).toContain("key: 'equip'");
+    expect(readFileSync('src/ui/bha/wear.ts', 'utf8')).toContain("key: 'equip'");
     expect(readFileSync('src/ui/bha/modalFocus.ts', 'utf8')).toMatch(/classList\.contains\('bha-tut'\)\) continue/); // 창이 떠도 [건너뛰기]가 눌린다
   });
 });

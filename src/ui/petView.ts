@@ -19,8 +19,8 @@ import { iconArt, itemDialog } from './bha/itemUi';
 import { lazyGrid } from './bha/lazyGrid';
 import { showToast } from './bha/nest';
 import type { PetArtFaction } from './bha/pet';
-import { blockButton, openWearPage, sortButton, wearCard, wearCol, wearDrag, wearFigure, wearFoot, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, type WearSort } from './bha/wear';
-import { goPetTraitShop, normalTraitSale, openTrait, petTraitArt, traitSlotIndex, traitSlotKey, type TraitHost } from './petTraitPick';
+import { blockButton, openWearPage, sortButton, wearCard, wearCol, wearDrag, wearFigure, wearFoot, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, wearTarget, type WearSort } from './bha/wear';
+import { goPetTraitShop, normalTraitSale, openTrait, petTraitArt, traitCompareRows, traitSlotIndex, traitSlotKey, traitSlotName, type TraitHost } from './petTraitPick';
 
 const PX = BALANCE.provisional.pets;
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
@@ -72,12 +72,14 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
     id: 'pet', title: petName(id, faction), chips: () => [currencyChip('trade', save.shared.tradeCoins)],
     build: (page, signal) => {
       const carry: PetCarryUp = { id, level: affinityOf(o.laps), up: o.up };
+      // 착용할 칸은 늘 하나 골라져 있다 (처음 = 빈 칸 → 첫 칸)
+      const picked = ui.slot = wearTarget([ui.slot], Array.from({ length: PX.common.slots }, (_, i) => traitSlotKey(i)), (s) => !o.slots[traitSlotIndex(s)]);
       const redraw = (focus: string | null): void => { ui.focus = focus; page.draw(); };
       const saved = (focus: string | null): void => { changed(); redraw(focus); };
       const wear = (s: string, uid: string | null): void => {
         const r = equipPetTrait(save, id, traitSlotIndex(s), uid);
         if (!r.ok) return fail(r.reason);
-        ui.slot = null;
+        ui.slot = s;
         saved(`slot:${s}`);
       };
       const enhance = (): void => openPetBulk(faction, save, id, art, () => saved('act:pet-enhance'));
@@ -110,10 +112,10 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
         const t = ps.traits.find((x) => x.uid === o.slots[i]);
         const key = traitSlotKey(i);
         return wearSlot({
-          slot: key, label: `공통 특성 ${i + 1}`, icon: 'i-care-pet', on: ui.slot === key,
+          slot: key, label: traitSlotName(key), icon: 'i-care-pet', on: picked === key,
           ...(t ? { name: petTraitName(t.kind, faction.id), art: petTraitArt(t.kind, faction.id, true), grade: petTraitTier(t.kind), plus: `+${t.plus}` } : {}),
           aria: `공통 특성 ${i + 1}: ${t ? `${petTraitName(t.kind, faction.id)} +${t.plus}` : '비어 있음'}`,
-          onClick: () => { ui.slot = ui.slot === key ? null : key; ui.tab = 'all'; redraw(`slot:${key}`); },
+          onClick: () => { ui.slot = key; ui.tab = 'all'; redraw(`slot:${key}`); },
         });
       }), '착용');
       const pic = h('span', 'bha-eqfigure__art');
@@ -127,7 +129,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
 
       // ── 오른쪽: 가진 공통 특성 ──
       const host = (): TraitHost => ({
-        page: page.app, petId: id, picked: ui.slot, locked, onWear: (uid, s) => wear(s, uid), onTakeOff: (s) => wear(s, null),
+        petId: id, picked, locked, onWear: (uid, s) => wear(s, uid), onTakeOff: (s) => wear(s, null),
         onEnhanced: (uid) => { saved(`item:${uid}`); reopen(uid); },
       });
       reopen = (uid) => openTrait(faction, save, uid, host(), true);
@@ -141,17 +143,20 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
       };
       const at = (uid: string): number => o.slots.indexOf(uid);
       const list = ps.traits.filter((t) => ui.tab === 'all' || traitTabOf(t.kind) === ui.tab).sort((a, b) => Number(at(b.uid) >= 0) - Number(at(a.uid) >= 0) || sorts[ui.sort](a, b));
+      const curTrait = ps.traits.find((x) => x.uid === o.slots[traitSlotIndex(picked)]);
       const cards = list.map((t) => ({ key: t.uid, make: () => {
+        // 효과가 한 가지로 견줄 수 있을 때만(빈 칸이거나 같은 종류) 카드에 ▲▼ — 종류가 다르면 상세 창에 둘 다 적는다
+        const rows = traitCompareRows(curTrait, t, faction.id);
         const mine = at(t.uid), other = mine < 0 ? petWearingTrait(ps, t.uid) : null;
         return wearCard({
           id: t.uid, name: `${petTraitName(t.kind, faction.id)} +${t.plus}`, art: petTraitArt(t.kind, faction.id, true), grade: petTraitTier(t.kind), nums: mine >= 0 ? [] : [`×${petTraitCount(ps, t.kind)}`], drag: 'trait',
-          badge: mine >= 0 ? `${mine + 1}번 착용` : other ? petName(other, faction) : undefined, state: mine >= 0 ? 'worn' : undefined,
+          badge: mine >= 0 ? `${mine + 1}번 착용` : other ? petName(other, faction) : undefined, state: mine >= 0 ? 'worn' : undefined, ...(mine < 0 && rows.length === 1 ? { change: { delta: rows[0]!.delta, text: rows[0]!.change } } : {}),
           onClick: () => openTrait(faction, save, t.uid, host()),
         });
       } }));
       const shopName = marketOf(faction).props.traitShop;
       const lazy = lazyGrid(cards, ps.traits.length === 0 ? `공통 특성이 없습니다. ${shopName}에서 얻습니다.` : '비어 있음');
-      const { right, tabs } = wearRight(TRAIT_TABS.map(([t, label]) => ({ id: t, label, count: ps.traits.filter((x) => t === 'all' || traitTabOf(x.kind) === t).length })), ui.tab, (t) => { ui.tab = t as TraitTab; redraw(null); }, '공통 특성 분류', lazy.grid, signal);
+      const { right, tabs } = wearRight(TRAIT_TABS.map(([t, label]) => ({ id: t, label, count: ps.traits.filter((x) => t === 'all' || traitTabOf(x.kind) === t).length })), ui.tab, (t) => { ui.tab = t as TraitTab; redraw(null); }, '공통 특성 분류', traitSlotName(picked), lazy.grid, signal);
 
       // ── 아래 줄 ──
       const buttons: HTMLButtonElement[] = [];

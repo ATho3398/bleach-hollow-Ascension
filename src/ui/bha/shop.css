@@ -315,14 +315,6 @@
 .bha-lginfo__grades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bha-sp-1) var(--bha-sp-5); padding: var(--bha-sp-2) var(--bha-sp-4); background: var(--bha-bg-1); }
 .bha-lginfo__grades[hidden] { display: none; }
 .bha-lginfo__grade { display: flex; justify-content: space-between; gap: var(--bha-sp-3); font-size: var(--bha-fs-xs); }
-/* C.772 (GDD 9-3): 누른 칸 = 선택 표시 · 칸 고르기 상태(장신구 [착용]) — 화면을 덮개로 어둡게, 고를 칸만 덮개 위에서 반짝 */
-.bha-eqslot.is-on { box-shadow: inset 0 0 0 2px var(--bha-focus), inset 0 1px 0 var(--bha-hi); }
-.bha-slotpick { position: absolute; inset: 0; z-index: var(--bha-z-float); background: var(--bha-scrim); backdrop-filter: grayscale(1) brightness(.6); display: flex; align-items: flex-start; justify-content: center; padding-top: var(--bha-sp-2); }
-.bha-slotpick__hint { padding: var(--bha-sp-1) var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); font-size: var(--bha-fs-sm); box-shadow: inset 0 0 0 1px var(--bha-line-2); }
-.is-slotpick .bha-eqdoll, .is-slotpick .bha-eqcol, .is-slotpick .bha-eqleft { z-index: auto; }
-.is-slotpick .bha-eqslot.is-pickable { position: relative; z-index: calc(var(--bha-z-float) + 1); animation: bha-slotpick var(--bha-dur-5) var(--bha-ease-linear) infinite; box-shadow: inset 0 0 0 2px var(--bha-focus), inset 0 1px 0 var(--bha-hi); }
-@keyframes bha-slotpick { 0%, 100% { filter: none; } 50% { filter: brightness(1.6); } }
-@media (prefers-reduced-motion: reduce) { .is-slotpick .bha-eqslot.is-pickable { animation: none; filter: brightness(1.3); } }
 
 /* ═════ [판매] 탭 일괄 판매 (GDD 5-7, C.773): 칩 줄 오른쪽 [일괄 판매] · 등급 체크칸 줄(오른쪽 = 선택 n개 · 골드 · [취소][판매]) · 고른 카드 표시 — 토큰만 ═════ */
 .bha-shop__sellhead { flex: none; align-items: center; gap: var(--bha-sp-3); min-width: 0; }
@@ -509,3 +501,27 @@
 .bha-equip-page.bha-app .bha-eqcol:has(> .bha-eqcol__cap) > .bha-eqslot > .bha-icon { flex: 1 1 0; width: 100%; height: auto; min-height: 0; object-fit: contain; }
 .bha-wearlayer .bha-lcdpage__aside .bha-seg { height: var(--bha-btn-h-sm); }
 .bha-wearlayer .bha-lcdpage__aside .bha-seg__item { min-height: 0; height: 100%; }
+/* 착용할 칸 = 굵은 밝은 테두리(글자색 — 등급 색 넷과 안 겹친다) (칸 바깥 — 칸 안 등급 테두리·글자를 안 가린다) + 밝은 바탕 + '선택' (사용자 2026-12-29 "어느칸 장착할건지 눌러도 안보이니까 헷갈림"). 픽셀 스킨의 칸 규칙보다 세게 */
+html .bha-equip-page.bha-app .bha-eqslot.is-on.is-on { background: var(--bha-bg-3); clip-path: none; box-shadow: 0 0 0 3px var(--bha-text-1), inset 0 0 0 2px var(--g); color: var(--bha-text-1); }
+.bha-eqslot__on { position: absolute; top: 0; left: 0; z-index: 1; padding: var(--bha-sp-1) var(--bha-sp-2); background: var(--bha-text-1); color: var(--bha-bg-0); font-size: var(--bha-fs-xs); line-height: 1; }
+/* 오른쪽 목록 머리: '장신구 2에 착용' — 탭과 바둑판 사이 틈 자리 */
+.bha-equip-page .bha-eqright:has(> .bha-eqright__head) { gap: var(--bha-sp-1); }
+.bha-eqright__head { flex: none; padding-left: var(--bha-sp-2); font-size: var(--bha-fs-sm); line-height: 1.2; color: var(--bha-text-1); }
+/* 착용 중 카드: 테두리는 늘 등급 색, 착용 중은 밝은 배지로만 (금색 = 전설과 헷갈림) */
+.bha-itemgrid--equip .bha-itemcard { --g: var(--bha-line-2); }
+.bha-itemgrid--equip .bha-itemcard.is-grade-rare { --g: var(--bha-heal); }
+.bha-itemgrid--equip .bha-itemcard.is-grade-epic { --g: var(--bha-seal); }
+.bha-itemgrid--equip .bha-itemcard.is-grade-legendary { --g: var(--bha-rare); }
+html .bha-itemgrid.bha-itemgrid--equip .bha-itemcard.is-worn { box-shadow: inset 0 0 0 2px var(--g), inset 0 4px 0 var(--bha-hi), inset 0 -4px 0 var(--bha-lo); }
+.bha-itemgrid--equip .bha-itemcard.is-worn > .bha-itemcard__badge.bha-itemcard__badge { background: var(--bha-text-1); border-color: var(--bha-text-1); color: var(--bha-bg-0); }
+/* 배지가 카드 윗변에 걸쳐 바둑판 윗변에서 글자가 잘렸다 */
+.bha-eqright > .bha-itemgrid--equip { padding-top: var(--bha-sp-4); }
+.bha-itemgrid--equip .bha-itemcard > .bha-itemcard__badge.bha-itemcard__badge { line-height: 1.2; }
+/* 카드의 도트 아이콘 = 그림 자리에 들어가는 16px 의 정수 배 (이름이 두 줄이면 낮아져 32) — 공용 격자의 64px 이 그림 자리를 넘쳐 위아래가 잘렸다 */
+.bha-itemgrid--equip .bha-itemcard__art > .bha-itemart--fiticon { container-type: size; }
+.bha-itemgrid.bha-itemgrid--equip > .bha-itemcard > .bha-itemcard__art > .bha-itemart--fiticon > .bha-icon.bha-icon.bha-icon { width: 32px; height: 32px; }
+@container (min-height: 48px) { .bha-itemgrid.bha-itemgrid--equip > .bha-itemcard > .bha-itemcard__art > .bha-itemart--fiticon > .bha-icon.bha-icon.bha-icon { width: 48px; height: 48px; } }
+/* 상세 창: 고른 칸에 착용 중인 것과 비교한 한 줄 */
+.bha-wearvs { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--bha-sp-1) var(--bha-sp-3); margin: 0; padding: var(--bha-sp-2) var(--bha-sp-3); background: var(--bha-bg-1); font-size: var(--bha-fs-sm); line-height: 1.25; color: var(--bha-text-2); word-break: keep-all; }
+.bha-wearvs__slot { color: var(--bha-text-1); }
+.bha-wearvs__mark { display: inline-flex; align-items: center; gap: var(--bha-sp-2); white-space: nowrap; }

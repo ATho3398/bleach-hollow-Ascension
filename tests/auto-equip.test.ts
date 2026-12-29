@@ -1,8 +1,8 @@
 // 자동 착용 = 전투력이 가장 높은 조합 (GDD 9-3, 사용자 2026-12-23 가방 카드 ▲▼ 와 같은 기준)
 import { describe, expect, it } from 'vitest';
 import { autoEquipPlan } from '../src/autoEquip';
-import { GEAR_LEGENDS } from '../src/data/gear';
-import { grantGear, legendRoll, rollGear, type GearItem } from '../src/engine/gear';
+import { GEAR_LEGENDS, slotsForKind } from '../src/data/gear';
+import { equippedSlotOf, grantGear, legendRoll, rollGear, type GearItem } from '../src/engine/gear';
 import { createRng, nextFloat } from '../src/engine/rng';
 import { newTestSave } from '../src/engine/testMode';
 import { newSaveData, type SaveData } from '../src/game';
@@ -18,7 +18,9 @@ function bag(fid: string, n: number, seed: number, legends = false): SaveData {
   for (let i = 0; i < n; i++) grantGear(s.shared.gear, legends ? legendRoll(GEAR_LEGENDS[Math.floor(rand() * GEAR_LEGENDS.length)]!, 3, rand) : rollGear({ grade: GR[Math.floor(rand() * GR.length)]!, star: 4 }, rand), 1);
   return s;
 }
-const upsLeft = (s: SaveData): string[] => { const p = gearPowerProbe(s); return s.shared.gear.items.filter((i) => (p.best(i)?.delta ?? 0) > 0).map((i) => `${i.legend ?? i.opt} +${p.best(i)!.delta}`); };
+/** 착용 안 한 장비를 어느 칸에든 착용했을 때 가장 많이 오르는 양 */
+const bestGain = (s: SaveData, it: GearItem): number => { const p = gearPowerProbe(s); return Math.max(...slotsForKind(it.kind).map((x) => p.at(it, x))) - p.now; };
+const upsLeft = (s: SaveData): string[] => s.shared.gear.items.filter((i) => !equippedSlotOf(s.shared.gear, i.uid) && bestGain(s, i) > 0).map((i) => `${i.legend ?? i.opt} +${bestGain(s, i)}`);
 /** 방어구 1 + 장신구 3 전부 세기 */
 function bruteForce(s: SaveData): number {
   const { powerOf } = gearPowerProbe(s), { items } = s.shared.gear;
@@ -61,7 +63,7 @@ describe('자동 착용', () => {
   it('끼면 전투력이 내려가는 장비로 빈 칸을 채우지 않는다', () => {
     const s = bag('hollow', 0, 1);
     const it = grantGear(s.shared.gear, { ...legendRoll(GEAR_LEGENDS.find((l) => l.id === 'lg-chinei-yaku')!, 3, () => 0), stats: {} }, 1)!;
-    expect(gearPowerProbe(s).best(it)!.delta).toBeLessThan(0);
+    expect(bestGain(s, it)).toBeLessThan(0);
     expect(autoEquipPlan(s)).toEqual([]);
   });
 });

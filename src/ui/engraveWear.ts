@@ -12,14 +12,14 @@ import { engravePowerProbe, type EngravePowerProbe } from '../gearPower';
 import { numText } from '../numText';
 import { enhanceEngrave, engraveEffectText, engraveGradeName, engraveOrder, setEngrave, withWeapon } from '../weapon';
 import { artIcon, artSrc } from './bha/artIcon';
-import { openCompare, type CompareRow, type CompareSide } from './bha/compareBox';
+import { openCompare, powerMark, type CompareRow, type CompareSide } from './bha/compareBox';
 import { currencyChip } from './bha/corner';
 import { costBody, goldCard } from './bha/costCards';
 import { button, h, icon, seg } from './bha/dom';
 import { itemArtKey } from './bha/itemArt';
 import { fitArt, iconArt, itemDialog } from './bha/itemUi';
 import { lazyGrid } from './bha/lazyGrid';
-import { openWearPage, sortButton, wearCard, wearCol, wearDrag, wearFigure, wearFoot, wearItemActions, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, type WearSort } from './bha/wear';
+import { openWearPage, sortButton, wearCard, wearCol, wearDrag, wearFigure, wearFoot, wearItemActions, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, wearTarget, wearVersus, type WearSort } from './bha/wear';
 import { openEngraveFuse } from './engraveView';
 import { formLookOf, katanaLayers, lookMainArtKey, metaOf, partArtKey, weaponPartName } from './weaponView';
 
@@ -79,6 +79,7 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
   /** 지금 그림의 상세 창 열기 (강화 뒤 다시 열 때 옛 그림의 셈을 쓰지 않게) */
   let reopen: (at: string) => void = () => {};
   const nameOf = (id: string): string => engraveEffectText(id, faction.id);
+  const nameWithPlus = (id: string): string => `${nameOf(id)}${plusText(id) ? ` (${plusText(id)})` : ''}`;
   /** 칸·카드·탭 이름: 좁은 칸에 두 줄 안으로 ('메인 블록 확률 +2%p' → '메인 블록 +2%p') */
   const short = (text: string): string => text.replace('메인 블록 확률', '메인 블록');
 
@@ -101,15 +102,20 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
     },
     build: (pg, signal) => {
       const w = save.weapon;
+      // 착용할 칸은 늘 하나 골라져 있다 (처음 = 빈 칸 → 첫 칸)
+      const picked = ui.slot = wearTarget([ui.slot], w.engraves.map((_, i) => slotKey(i)), (s) => w.engraves[slotIndex(s)] === null);
+      const slotName = (s: string): string => `각인 ${slotIndex(s) + 1}`;
       const redraw = (focus: string | null): void => { ui.focus = focus; pg.draw(); };
       const changed = (focus: string): void => { hd.changed(); redraw(focus); };
       const wear = (slot: string, id: string | null): void => {
         if (!setEngrave(save, slotIndex(slot), id)) return;
-        ui.slot = null;
+        ui.slot = slot;
         changed(`slot:${slot}`);
       };
       let probeMemo: EngravePowerProbe | null = null;
       const probe = (): EngravePowerProbe => (probeMemo ??= engravePowerProbe(save));
+      /** 고른 칸에 착용했을 때 전투력 변화 */
+      const powerChange = (id: string): number => probe().at(id, slotIndex(picked)) - probe().now;
 
       // ── 상세 창 ── at = 'slot:0'(착용 중) · 'bag:<id>'
       const openStone = (at: string, instant = false): void => {
@@ -118,7 +124,8 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
         if (!id) return;
         const p = parseEngraveId(id)!;
         const cost = engravePlusCost(id), next = engravePlusNext(id);
-        const slots = w.engraves.map((cur, i) => (cur === id ? null : slotKey(i))).filter((s): s is string => s !== null);
+        const cur = w.engraves[slotIndex(picked)] ?? null;
+        const same = cur === id ? '고른 칸에 같은 각인석을 착용 중입니다' : null;
         const lines = [
           `${engraveGradeName(id)} · 강화 +${p.plus}/${ENGRAVE_PLUS_MAX} · ${worn !== null ? `${worn + 1}번 착용 중` : `보유 ${root.shared.engraves[id] ?? 0}개`}`,
           ...(p.effect === 'blockShare' ? [mainShareNote(save)] : []),
@@ -126,12 +133,9 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
         ];
         const stop = !cost ? '더 강화할 수 없습니다' : worn !== null && locked ? '모험 중에는 착용한 각인석을 강화할 수 없습니다' : root.shared.tradeCoins < cost.gold ? '골드 모자람' : root.shared.refineStones < cost.stones ? `${faction.refineStoneName} 모자람` : null;
         let close: () => void = () => {};
-        const compareWith = slots.filter((s) => w.engraves[slotIndex(s)] !== null);
         const actions = wearItemActions({
-          page: pg.app, worn: worn !== null ? slotKey(worn) : null, slots, picked: ui.slot, full: w.engraves.every((s) => s !== null),
-          why: locked ?? (slots.length === 0 ? '모든 칸에 같은 각인석이 있습니다' : null), close: () => close(),
-          onWear: (s) => wear(s, id), onTakeOff: (s) => wear(s, null),
-          ...(worn === null && compareWith.length ? { onCompare: () => { openStoneCompare(id, slots, compareWith, () => close()); } } : {}),
+          worn: worn !== null, full: cur !== null, why: locked ?? (worn === null ? same : null), compareWhy: same, close: () => close(),
+          onWear: () => wear(picked, id), onTakeOff: () => wear(slotKey(worn!), null), onCompare: () => openStoneCompare(id, () => close()),
         });
         actions.push({
           key: 'engrave-plus', label: () => (cost ? `강화 +${p.plus + 1}` : '최대 강화'), variant: 'primary', disabled: stop !== null, note: stop ?? undefined,
@@ -145,19 +149,20 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
           },
         });
         close = itemDialog({
-          heading: title, id: 'engrave-stone', name: `${nameOf(id)}${p.plus > 0 ? ` (+${p.plus})` : ''}`, desc: lines.join('\n'), art: stoneArt(id), instant, actions,
+          heading: title, id: 'engrave-stone', name: nameWithPlus(id), desc: lines.join('\n'), art: stoneArt(id), instant, actions,
+          ...(worn === null ? { extra: wearVersus(slotName(picked), cur && nameWithPlus(cur), [{ label: '전투력', mark: powerMark(powerChange(id)) }]) } : {}),
           ...(cost ? { content: costBody(lines, [{ key: 'refine', name: faction.refineStoneName, art: iconArt('v2-refine'), have: root.shared.refineStones, need: cost.stones }, goldCard(root.shared.tradeCoins, cost.gold)]) } : {}),
         });
       };
       reopen = (at) => openStone(at, true);
-      const openStoneCompare = (id: string, slots: readonly string[], filled: readonly string[], done: () => void): void => {
-        const side = (x: string): CompareSide => ({ name: `${nameOf(x)}${plusText(x) ? ` (${plusText(x)})` : ''}`, grade: parseEngraveId(x)!.grade, gradeName: engraveGradeName(x), art: stoneArt(x) });
+      const openStoneCompare = (id: string, done: () => void): void => {
+        const slots = w.engraves.flatMap((x, i) => (x === id ? [] : [slotKey(i)]));
+        const side = (x: string): CompareSide => ({ name: nameWithPlus(x), grade: parseEngraveId(x)!.grade, gradeName: engraveGradeName(x), art: stoneArt(x) });
         const curOf = (s: string): string | null => w.engraves[slotIndex(s)] ?? null;
-        const best = slotKey(probe().best(id)?.slot ?? 0);
         openCompare({
           heading: '각인석 비교', id: 'engrave-compare', nextTag: '보고 있는 각인석',
-          slots: slots.map((s) => ({ id: s, name: `각인 ${slotIndex(s) + 1}` })),
-          slot: ui.slot && slots.includes(ui.slot) ? ui.slot : filled.includes(best) ? best : filled[0]!,
+          slots: slots.map((s) => ({ id: s, name: slotName(s) })),
+          slot: picked,
           next: () => side(id), cur: (s) => { const c = curOf(s); return c ? side(c) : undefined; },
           power: { now: probe().now, at: (s) => probe().at(id, slotIndex(s)) },
           rows: (s) => {
@@ -181,11 +186,11 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
         aria: `${weaponPartName(faction, p)} +${w.parts[p]} 강화`, onClick: () => { page.close(); hd.onPart(p); },
       })), '강화');
       const colR = wearCol(w.engraves.map((id, i) => wearSlot({
-        slot: slotKey(i), label: `각인 ${i + 1}`, icon: 'i-rare', on: ui.slot === slotKey(i),
+        slot: slotKey(i), label: `각인 ${i + 1}`, icon: 'i-rare', on: picked === slotKey(i),
         ...(id ? { name: short(nameOf(id)), art: stoneArt(id), grade: parseEngraveId(id)!.grade, plus: plusText(id) } : {}),
         aria: `각인 ${i + 1}: ${id ? `${nameOf(id)} (${engraveGradeName(id)})` : '비어 있음'}`,
         title: id ? nameOf(id) : '비어 있음 — 오른쪽에서 골라 착용',
-        onClick: () => { ui.slot = ui.slot === slotKey(i) ? null : slotKey(i); ui.tab = 'all'; redraw(`slot:${slotKey(i)}`); },
+        onClick: () => { ui.slot = slotKey(i); ui.tab = 'all'; redraw(`slot:${slotKey(i)}`); },
       })), '착용');
       const { left, doll } = wearLeft(colL, wearFigure(weaponStand(faction, save), locked ? [] : [h('b', '', faction.weaponName)]), colR, locked && '모험 중에는 각인을 바꿀 수 없습니다.');
 
@@ -204,10 +209,10 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
         id: e.at, name: short(nameOf(e.id)), art: stoneArt(e.id), grade: parseEngraveId(e.id)!.grade, drag: 'engrave',
         nums: [plusText(e.id), e.worn === null ? `×${e.n}` : undefined].filter((x): x is string => x !== undefined),
         badge: e.worn !== null ? `${e.worn + 1}번 착용` : undefined, state: e.worn !== null ? 'worn' : undefined,
-        power: e.worn !== null ? 0 : probe().best(e.id)?.delta ?? 0, onClick: () => openStone(e.at),
+        power: e.worn !== null ? 0 : powerChange(e.id), onClick: () => openStone(e.at),
       }) }));
       const lazy = lazyGrid(cards, ui.tab === 'all' ? '각인석이 없습니다. 강적·보스·우라하라에게서 얻습니다.' : '비어 있음');
-      const { right, tabs } = wearRight([{ id: 'all', label: '전체', count: countOf('all') }, ...ENGRAVE_EFFECTS.map((e) => ({ id: e, label: short(effectName(e, faction.id)), count: countOf(e) }))], ui.tab, (id) => { ui.tab = id as EngraveEffect | 'all'; redraw(null); }, '각인석 분류', lazy.grid, signal);
+      const { right, tabs } = wearRight([{ id: 'all', label: '전체', count: countOf('all') }, ...ENGRAVE_EFFECTS.map((e) => ({ id: e, label: short(effectName(e, faction.id)), count: countOf(e) }))], ui.tab, (id) => { ui.tab = id as EngraveEffect | 'all'; redraw(null); }, '각인석 분류', slotName(picked), lazy.grid, signal);
 
       // ── 아래 줄 ──
       const fuse = button({ label: '각인 합성', icon: 'i-swap', size: 'small', onClick: () => { openEngraveFuse(faction, root, () => { hd.changed(); pg.draw(); }); } });

@@ -2342,3 +2342,12 @@ C.968 에서 남긴 두 가지. 밸런스 306 = 전투 계산만(수치 표·적
 - 제련석: 가방만 `item-refine-stone` 파일을 찾았다 → `ITEM_ICON_IDS`(itemArt.ts)로 상점·보상 창의 그림 아이콘(`v2-refine` = icon-refine.png)을 가리킨다. 그림 도구도 같은 파일. 설계도도 같은 증상이라 대장간과 같은 장비 그림으로.
 - 요루이치: `place.json` `idleFacing` + `faceIdleDirection`(방만 부름). 모험 화면·전투는 적·걷는 쪽 그대로.
 - 테스트 `tests/c992.test.ts`, c869 갱신. 캡처 `docs/captures/c992/`(`scripts/c992-capture.cjs`).
+
+## C.993 — 착용할 칸 고르기·착용 장비와 비교 (장비·각인·펫 특성 공용, GDD 9-3 v6.707, S-23)
+
+- 사용자 2026-12-29 "비교할 땐 지금 내가 낀 장비랑 비교해서 수치가 떠야지;" · "장비 비교 버튼 어디감?" · "장비창, 각인이랑 펫특성도 내가 지금 어느칸 장착할건지 눌러도 안보이니까 헷갈림".
+- 원인: 비교 버튼 = `canCompareGear`(각인·펫도 같은 조건)가 같은 종류 칸이 전부 비면 숨김. 칸 강조 = `.bha-eqslot.is-on` 이 픽셀 스킨의 `html[…] .bha-eqslot` 규칙에 져서 안 보임. 카드 ▲▼ = `best()`(가장 오르는 칸).
+- `wear.ts`: `wearTarget`(고른 칸 → 마지막 칸 → 빈 칸 → 첫 칸) · `wearVersus`(상세 창 비교 줄) · `wearItemActions` 를 장비도 같이 씀. `pickWearSlot`·`pickGearSlot`(칸 고르기 상태)·`best`·`canCompareGear` 삭제. `itemDialog` 에 `extra` 줄.
+- 펫 특성은 전투력 식에 없어 효과 차이(`traitCompareRows`)로 표시. 부활이 다른 칸에 있으면 [착용] 흐림 + 이유.
+- 카드 도트 아이콘이 그림 자리를 넘쳐 잘리던 것(공용 격자 64px) → 16px 의 정수 배(32·48).
+- 테스트 `tests/wear-pick.test.ts`, 실측 `scripts/wear-pick-proof.cjs`, 캡처 `docs/captures/c993/`.

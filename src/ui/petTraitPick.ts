@@ -6,16 +6,16 @@ import { GEAR_GRADE_NAMES } from '../data/gear';
 import { numText } from '../numText';
 import { PET_TRAIT_ICONS } from '../data/shop';
 import type { FactionConfig } from '../engine/faction';
-import { petTraitCount, petTraitEnhanceCost, petTraitGroup, petTraitMaterials, petTraitTier, petTraitValue, petWearingTrait } from '../engine/pet';
+import { PET_TRAIT_UNIQUE_GROUPS, petTraitCount, petTraitEnhanceCost, petTraitGroup, petTraitMaterials, petTraitTier, petTraitValue, petWearingTrait, type PetTraitItem } from '../engine/pet';
 import type { SaveData } from '../game';
 import { enhancePetTraitWithGold, petName, petTraitBrief, petTraitName, petTraitText } from '../inventory';
 import { bulkSellSummary, normalPetTraitRows, sellBulk } from '../sell';
-import { openCompare, type CompareSide } from './bha/compareBox';
+import { changeMark, openCompare, type CompareRow, type CompareSide } from './bha/compareBox';
 import { costBody, goldCard } from './bha/costCards';
 import { h } from './bha/dom';
 import { ELEMENT_LOGO_IDS, elementDot } from './bha/element';
 import { iconArt, itemDialog } from './bha/itemUi';
-import { wearItemActions } from './bha/wear';
+import { wearItemActions, wearVersus } from './bha/wear';
 import { confirmDialog } from './confirmDialog';
 
 /** 공통 특성 그림: 속성 피해 = 속성 로고, 나머지 = 아이콘 (data/shop/gacha.json petTraitIcons). fit = 착용 칸·카드처럼 남는 칸에 맞춤 */
@@ -42,11 +42,12 @@ const PC = BALANCE.provisional.pets.common;
 export const traitSlotKey = (i: number): string => `trait${i}`;
 export const traitSlotIndex = (s: string): number => Number(s.slice('trait'.length));
 
+export const traitSlotName = (s: string): string => `공통 특성 ${traitSlotIndex(s) + 1}`;
+
 export interface TraitHost {
-  page: HTMLElement;
   petId: string;
-  /** 미리 눌러 둔 칸 */
-  picked: string | null;
+  /** 착용할 칸 (늘 골라져 있다) */
+  picked: string;
   locked: string | null;
   onWear: (uid: string, slot: string) => void;
   onTakeOff: (slot: string) => void;
@@ -60,7 +61,6 @@ export function openTrait(faction: FactionConfig, save: SaveData, uid: string, h
   const t = ps.traits.find((x) => x.uid === uid);
   const own = ps.owned[hd.petId]?.slots ?? [];
   if (!t) return;
-  const slots = Array.from({ length: PC.slots }, (_, i) => traitSlotKey(i));
   const at = own.indexOf(uid);
   const other = at < 0 ? petWearingTrait(ps, uid) : null;
   const name = petTraitName(t.kind, faction.id);
@@ -74,11 +74,12 @@ export function openTrait(faction: FactionConfig, save: SaveData, uid: string, h
     cost === null ? '최대 강화' : `강화 +${t.plus + 1}: ${petTraitText(t.kind, t.plus + 1, faction.id)}`,
   ];
   let close: () => void = () => {};
-  const wornSlots = slots.filter((_, i) => own[i]);
+  const cur = ps.traits.find((x) => x.uid === own[traitSlotIndex(hd.picked)]);
+  // 부활은 한 펫에 하나 — 다른 칸에 이미 있으면 고른 칸에 못 넣는다 (setPetTrait 과 같은 판정)
+  const dup = at < 0 && PET_TRAIT_UNIQUE_GROUPS.includes(petTraitGroup(t.kind)) && own.some((u, i) => u && i !== traitSlotIndex(hd.picked) && petTraitGroup(ps.traits.find((x) => x.uid === u)?.kind ?? '') === petTraitGroup(t.kind));
   const actions = wearItemActions({
-    page: hd.page, worn: at >= 0 ? traitSlotKey(at) : null, slots, picked: hd.picked, full: wornSlots.length === slots.length, why: hd.locked, close: () => close(),
-    onWear: (s) => hd.onWear(uid, s), onTakeOff: hd.onTakeOff,
-    ...(at < 0 && wornSlots.length ? { onCompare: () => compareTrait(faction, save, uid, slots, wornSlots, hd, () => close()) } : {}),
+    worn: at >= 0, full: cur !== undefined, why: hd.locked ?? (dup ? '한 펫에 1개만 착용할 수 있습니다' : null), close: () => close(),
+    onWear: () => hd.onWear(uid, hd.picked), onTakeOff: () => hd.onTakeOff(traitSlotKey(at)), onCompare: () => compareTrait(faction, save, uid, hd, () => close()),
   });
   actions.push({
     key: 'pet-trait-enhance', label: () => (cost === null ? '최대 강화' : `강화 +${t.plus + 1}`), variant: 'primary', disabled: stop !== null, note: stop ?? undefined,
@@ -90,28 +91,32 @@ export function openTrait(faction: FactionConfig, save: SaveData, uid: string, h
   });
   close = itemDialog({
     heading: '공통 특성', id: 'pet-trait', name: `${name} +${t.plus}`, desc: lines.join('\n'), art: petTraitArt(t.kind, faction.id, true), hero: true, instant, actions,
+    ...(at < 0 ? { extra: wearVersus(traitSlotName(hd.picked), cur ? `${petTraitName(cur.kind, faction.id)} +${cur.plus}` : null, traitCompareRows(cur, t, faction.id).map((r) => ({ label: r.label, mark: changeMark(r.delta, r.change) }))) } : {}),
     ...(cost !== null ? { content: costBody(lines, [{ key: 'trait', name, art: petTraitArt(t.kind, faction.id), have, need: PC.enhanceSame }, goldCard(save.shared.tradeCoins, cost)]) } : {}),
   });
 }
 
-function compareTrait(faction: FactionConfig, save: SaveData, uid: string, slots: readonly string[], worn: readonly string[], hd: TraitHost, done: () => void): void {
+/** 특성 두 개의 효과 차이: 종류마다 한 줄 (한쪽에만 있으면 다른 쪽 0). 전투력은 펫 몫을 셈하지 않아 효과 수치로 비교한다 */
+export function traitCompareRows(cur: PetTraitItem | undefined, next: PetTraitItem, factionId: string): CompareRow[] {
+  return [...new Set([cur?.kind, next.kind].filter((k): k is string => k !== undefined))].map((k) => {
+    const cell = (x: PetTraitItem | undefined) => (x?.kind === k ? petTraitBrief(k, x.plus, factionId) : '0');
+    const v = (x: PetTraitItem | undefined): number => (x?.kind === k ? petTraitValue(k, x.plus) : 0);
+    const d = Math.round((v(next) - v(cur)) * 10000) / 10000;
+    return { key: k, label: petTraitName(k, factionId), cur: { main: cell(cur) }, next: { main: cell(next) }, delta: d, change: petTraitGroup(k) === 'flat' ? numText(Math.abs(d)) : `${Math.round(Math.abs(d) * 1000) / 10}%` };
+  });
+}
+
+function compareTrait(faction: FactionConfig, save: SaveData, uid: string, hd: TraitHost, done: () => void): void {
+  const slots = Array.from({ length: PC.slots }, (_, i) => traitSlotKey(i));
   const ps = save.shared.pets;
   const find = (u: string | null | undefined) => ps.traits.find((x) => x.uid === u);
   const next = find(uid)!;
   const curOf = (s: string) => find(ps.owned[hd.petId]!.slots[traitSlotIndex(s)]);
   const side = (x: typeof next): CompareSide => ({ name: `${petTraitName(x.kind, faction.id)} +${x.plus}`, grade: petTraitTier(x.kind), gradeName: GEAR_GRADE_NAMES[petTraitTier(x.kind)], art: petTraitArt(x.kind, faction.id) });
   openCompare({
-    heading: '특성 비교', id: 'pet-trait-compare', nextTag: '보고 있는 특성', slots: slots.map((s, i) => ({ id: s, name: `공통 특성 ${i + 1}` })),
-    slot: hd.picked && slots.includes(hd.picked) ? hd.picked : worn[0]!, next: () => side(next), cur: (s) => { const c = curOf(s); return c && side(c); },
-    rows: (s) => {
-      const cur = curOf(s);
-      return [...new Set([cur?.kind, next.kind].filter((k): k is string => k !== undefined))].map((k) => {
-        const cell = (x: typeof next | undefined) => (x?.kind === k ? petTraitBrief(k, x.plus, faction.id) : '0');
-        const v = (x: typeof next | undefined): number => (x?.kind === k ? petTraitValue(k, x.plus) : 0);
-        const d = Math.round((v(next) - v(cur)) * 10000) / 10000;
-        return { key: k, label: petTraitName(k, faction.id), cur: { main: cell(cur) }, next: { main: cell(next) }, delta: d, change: petTraitGroup(k) === 'flat' ? numText(Math.abs(d)) : `${Math.round(Math.abs(d) * 1000) / 10}%` };
-      });
-    },
+    heading: '특성 비교', id: 'pet-trait-compare', nextTag: '보고 있는 특성', slots: slots.map((s) => ({ id: s, name: traitSlotName(s) })),
+    slot: hd.picked, next: () => side(next), cur: (s) => { const c = curOf(s); return c && side(c); },
+    rows: (s) => traitCompareRows(curOf(s), next, faction.id),
     why: hd.locked, onWear: (s) => { done(); hd.onWear(uid, s); },
   });
 }

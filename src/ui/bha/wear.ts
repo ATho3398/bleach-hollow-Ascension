@@ -3,7 +3,7 @@
 // 종족·물건 무관 — 이름·그림·동작은 부르는 쪽이 준다.
 import { numText } from '../../numText';
 import { shownName } from '../displayName';
-import { powerMark } from './compareBox';
+import { changeMark, powerMark } from './compareBox';
 import { button, h, icon } from './dom';
 import { enableDrag } from './dragdrop';
 import { enableDragScroll, revealInRow } from './dragScroll';
@@ -41,7 +41,7 @@ export interface WearSlotSpec {
   locked?: boolean;
   /** 바꿀 수 없는 칸 (강화만) — 끌기·칸 고르기 대상이 아니다 */
   fixed?: boolean;
-  /** 누른 칸 표시 */
+  /** 착용할 칸으로 고름 — 굵은 테두리 + 밝은 바탕 + '선택' */
   on?: boolean;
   cls?: string;
   /** aria-label 전체 (없으면 '칸 이름: 이름') */
@@ -59,6 +59,8 @@ export function wearSlot(s: WearSlotSpec): HTMLButtonElement {
   if (!s.locked && !s.fixed) b.dataset.drag = 'slot';
   b.append(s.locked ? icon('i-lock') : full && s.art ? s.art : icon(s.icon), h('span', 'bha-eqslot__name', full ? shownName(s.name!) : s.label));
   if (full && s.plus) b.append(h('b', 'bha-eqslot__plus', s.plus));
+  if (s.on !== undefined) b.setAttribute('aria-pressed', String(s.on));
+  if (s.on) b.append(h('span', 'bha-eqslot__on', '선택'));
   b.setAttribute('aria-label', s.aria ?? `${s.label}: ${s.locked ? '잠김' : full ? s.name! : '비어 있음'}`);
   if (s.title) b.title = s.title;
   b.onclick = s.onClick;
@@ -92,8 +94,8 @@ export function wearLeft(colL: HTMLElement, figure: HTMLElement, colR: HTMLEleme
   return { left, doll };
 }
 
-/** 오른쪽 반: 분류 탭(좁히지 않고 가로로 끌어 본다 · 넘친 쪽 화살표) + 바둑판 */
-export function wearRight(specs: TabSpec[], current: string, onPick: (id: string) => void, label: string, grid: HTMLElement, signal: AbortSignal): { right: HTMLElement; tabs: HTMLElement } {
+/** 오른쪽 반: 분류 탭(좁히지 않고 가로로 끌어 본다 · 넘친 쪽 화살표) + 고른 칸 한 줄('장신구 2에 착용') + 바둑판. slotName = 고른 칸 이름 (없으면 줄 없음) */
+export function wearRight(specs: TabSpec[], current: string, onPick: (id: string) => void, label: string, slotName: string | null, grid: HTMLElement, signal: AbortSignal): { right: HTMLElement; tabs: HTMLElement } {
   const tabs = categoryTabs(specs, current, onPick, label);
   enableDragScroll(tabs, signal);
   requestAnimationFrame(() => {
@@ -104,7 +106,9 @@ export function wearRight(specs: TabSpec[], current: string, onPick: (id: string
   });
   grid.classList.add('bha-itemgrid--equip');
   const right = h('div', 'bha-eqright');
-  right.append(tabs, grid);
+  right.append(tabs);
+  if (slotName) right.append(h('b', 'bha-eqright__head', `${slotName}에 착용`));
+  right.append(grid);
   return { right, tabs };
 }
 
@@ -118,41 +122,25 @@ export function wearFoot(count: { text: string | Node; aria: string }, buttons: 
   return foot;
 }
 
-/** 칸 고르기 상태: 화면을 어둡게 덮고 고를 수 있는 칸(targets)만 위로 올려 반짝인다. 칸 누름(기기 ▲▼·✓ 도) = onPick, 다른 곳·뒤로(◀·Esc) = 취소 */
-export function pickWearSlot(page: HTMLElement, targets: readonly HTMLElement[], onPick: (slot: string) => void): void {
-  const veil = h('div', 'bha-slotpick');
-  veil.dataset.slotPick = '';
-  veil.append(h('b', 'bha-slotpick__hint', '착용할 칸을 고르세요'));
-  let done = false;
-  const end = () => {
-    if (done) return;
-    done = true;
-    unreg();
-    veil.remove();
-    page.classList.remove('is-slotpick');
-    for (const t of targets) { t.classList.remove('is-pickable'); t.removeAttribute('data-pick'); }
-    page.removeEventListener('click', onClick, true);
-    page.removeEventListener('pointerdown', onDown, true);
-    window.removeEventListener('keydown', onKey, true);
-  };
-  const onDown = (e: Event) => { if (!(e.target as Element).closest('.bha-eqslot.is-pickable')) e.stopPropagation(); }; // 끌기 시작 막기
-  const onClick = (e: Event) => {
-    e.stopPropagation();
-    e.preventDefault();
-    const t = (e.target as Element).closest<HTMLElement>('.bha-eqslot.is-pickable');
-    end();
-    if (t?.dataset.slot) onPick(t.dataset.slot);
-  };
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); end(); } };
-  page.classList.add('is-slotpick');
-  for (const t of targets) { t.classList.add('is-pickable'); t.dataset.pick = ''; }
-  page.append(veil);
-  page.addEventListener('click', onClick, true);
-  page.addEventListener('pointerdown', onDown, true);
-  window.addEventListener('keydown', onKey, true);
-  // 기기 선택 버튼: 고를 칸들의 세로줄을 레이어로 등록(▲▼ = 칸 사이, ✓ = 누름, ◀ = 취소)
-  const unreg = registerLayer(targets[0]!.parentElement!, end);
-  targets[0]!.focus({ preventScroll: true });
+/** 착용할 칸 (GDD 9-3): 고른 칸이 이 종류를 받으면 그 칸, 아니면 빈 칸 → 앞 칸. picked = 먼저 볼 순서 (지금 고른 칸 · 이 종류에서 마지막으로 고른 칸) */
+export function wearTarget<S extends string>(picked: readonly (string | null | undefined)[], slots: readonly S[], empty: (s: S) => boolean): S {
+  for (const p of picked) if (slots.includes(p as S)) return p as S;
+  return slots.find(empty) ?? slots[0]!;
+}
+
+/** 상세 창 한 줄: 고른 칸에 지금 착용한 것과 비교한 변화 ('장신구 2 | 착용 중: 영웅 힘 장신구 대비 | 전투력 ▲ +120'). cur = 착용 중인 이름(빈 칸 = null) */
+export function wearVersus(slotName: string, cur: string | null, marks: readonly { label: string; mark: HTMLElement | null }[]): HTMLElement {
+  const p = h('p', 'bha-wearvs');
+  p.dataset.wearVs = '';
+  p.append(h('b', 'bha-wearvs__slot', slotName), h('span', '', cur === null ? '빈 칸 대비' : `착용 중: ${shownName(cur)} 대비`));
+  const changed = marks.filter((m) => m.mark !== null);
+  if (!changed.length) p.append(h('span', 'bha-wearvs__mark', '변화 없음'));
+  for (const m of changed) {
+    const s = h('span', 'bha-wearvs__mark', m.label);
+    s.append(m.mark!);
+    p.append(s);
+  }
+  return p;
 }
 
 export interface WearCardSpec extends ItemCardSpec {
@@ -160,8 +148,10 @@ export interface WearCardSpec extends ItemCardSpec {
   drag: string;
   /** 왼쪽 위 작은 숫자 줄들 (강화 단계 '+3' · 가진 수 '×4') */
   nums?: readonly string[];
-  /** 착용했을 때 전투력 변화 (0 = 표시 없음) */
+  /** 고른 칸에 착용했을 때 전투력 변화 (0 = 표시 없음) */
   power?: number;
+  /** 전투력이 아닌 변화 (펫 특성: 같은 종류끼리의 효과 차이) */
+  change?: { delta: number; text: string };
 }
 /** 바둑판 카드: 그림 · 이름 · 등급 테두리 · 위 배지('n번 착용') · 왼쪽 위 숫자 · 오른쪽 위 전투력 ▲▼ */
 export function wearCard(s: WearCardSpec): HTMLElement {
@@ -174,44 +164,38 @@ export function wearCard(s: WearCardSpec): HTMLElement {
     card.append(n);
     aria += ` ${s.nums.join(' ')}`;
   }
-  const mark = powerMark(s.power ?? 0, 'bha-itemcard__power');
+  const mark = s.change ? changeMark(s.change.delta, s.change.text, 'bha-itemcard__power') : powerMark(s.power ?? 0, 'bha-itemcard__power');
   if (mark) {
     card.append(mark);
-    aria += ` 전투력 ${s.power! > 0 ? '+' : '−'}${numText(Math.abs(s.power!))}`;
+    aria += s.change ? ` 효과 ${s.change.delta > 0 ? '+' : '−'}${s.change.text}` : ` 전투력 ${s.power! > 0 ? '+' : '−'}${numText(Math.abs(s.power!))}`;
   }
   card.setAttribute('aria-label', aria);
   return card;
 }
 
 export interface WearActionsSpec {
-  page: HTMLElement;
-  /** 착용 중인 칸 (없으면 null) */
-  worn: string | null;
-  /** 착용할 수 있는 칸들 · 미리 눌러 둔 칸 */
-  slots: readonly string[];
-  picked: string | null;
-  /** 칸이 다 찼나 — 버튼 글자 '착용 (교체)' */
+  /** 착용 중인 것을 보고 있나 → [해제]만 */
+  worn: boolean;
+  /** 고른 칸에 다른 것이 있나 — 버튼 글자 '착용 (교체)' */
   full: boolean;
-  /** 막힌 이유 */
+  /** 못 바꾸는 이유 · 비교할 수 없는 이유 (버튼은 흐리게 남는다) */
   why: string | null;
+  compareWhy?: string | null;
+  compareLabel?: string;
   close: () => void;
-  onWear: (slot: string) => void;
-  onTakeOff: (slot: string) => void;
-  onCompare?: () => void;
+  onWear: () => void;
+  onTakeOff: () => void;
+  onCompare: () => void;
 }
-/** 상세 창 [착용]/[착용 (교체)]/[해제] · [착용 중인 것과 비교] — 장비 상세 창과 같은 순서. 칸을 먼저 눌러 두었으면 그 칸으로 바로, 아니면 칸 고르기 상태 */
+/** 상세 창 [착용]/[착용 (교체)]/[해제] · [착용한 것과 비교] — 장비·각인석·펫 특성이 같은 버튼. [착용] = 고른 칸에 바로, 비교 = 착용 중인 것을 볼 때만 없음 */
 export function wearItemActions(o: WearActionsSpec): ItemDialogSpec['actions'] {
   const lock = { disabled: o.why !== null, note: o.why ?? undefined };
-  if (o.worn !== null) return [{ key: 'unequip', label: () => '해제', variant: 'ghost', ...lock, onClick: () => { o.close(); o.onTakeOff(o.worn!); } }];
-  const out: ItemDialogSpec['actions'] = [{ key: 'equip', label: () => `착용${o.full ? ' (교체)' : ''}`, variant: 'primary', ...lock, onClick: () => {
-    o.close();
-    if (o.picked !== null && o.slots.includes(o.picked)) return o.onWear(o.picked);
-    if (o.slots.length === 1) return o.onWear(o.slots[0]!);
-    const targets = o.slots.map((s) => o.page.querySelector<HTMLElement>(`.bha-eqslot[data-slot="${s}"]`)).filter((t): t is HTMLElement => t !== null);
-    if (targets.length) pickWearSlot(o.page, targets, o.onWear);
-  } }];
-  if (o.onCompare) out.push({ key: 'compare', label: () => '착용한 것과 비교', variant: 'ghost', onClick: o.onCompare });
-  return out;
+  if (o.worn) return [{ key: 'unequip', label: () => '해제', variant: 'ghost', ...lock, onClick: () => { o.close(); o.onTakeOff(); } }];
+  const cmp = o.compareWhy ?? null;
+  return [
+    { key: 'equip', label: () => `착용${o.full ? ' (교체)' : ''}`, variant: 'primary', ...lock, onClick: () => { o.close(); o.onWear(); } },
+    { key: 'compare', label: () => o.compareLabel ?? '착용한 것과 비교', variant: 'ghost', disabled: cmp !== null, note: cmp ?? undefined, onClick: o.onCompare },
+  ];
 }
 
 /** 끌어다 놓기: 카드 → 칸 = 착용, 칸 → 오른쪽 바둑판 = 해제 */
@@ -270,7 +254,7 @@ export function wearKeys(o: WearKeysSpec): void {
   const { doll, tabs, grid, leftCount: nL } = o;
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    if (document.querySelector('.bha-itemdialog, .bha-confirm, [data-slot-pick]')) return;
+    if (document.querySelector('.bha-itemdialog, .bha-confirm')) return;
     const cur = o.scope().querySelector<HTMLElement>('.bha-sel');
     if (!cur || !(doll.contains(cur) || tabs.contains(cur) || grid.contains(cur))) return;
     const dir = e.key === 'ArrowRight' ? 1 : -1;
