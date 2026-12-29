@@ -96,14 +96,14 @@ export function ringHole({ gap = 19.5, gapW = 3, spokes = 4, spokeW = 3, off }, 
 
 export function drawTsuba(p, t, spec, dur = 2.4) {
   const M = MATERIALS[spec.mat].map(hex), IN = spec.inlay ? hex(spec.inlay) : M[6];
-  const edgeR = OUTLINES[spec.outline.family](spec.outline);
+  const edgeR = spec.edge ?? OUTLINES[spec.outline.family](spec.outline); // spec.edge = 세로로 돌린 외곽(tsuba.js rot, C.989)
   const rimW = spec.rim?.kind === "none" ? 0 : spec.rim?.w ?? 2.6;
   const pierce = spec.layers.filter((L) => L.tech === "pierce");
   const isHole = (x, y) => {
     const d = Math.hypot(x, y);
     if (d > edgeR(Math.atan2(y, x)) || nakago(x, y) || (spec.hitsu && hitsu(x, y))) return true;
     if (d < 14 || seppa(x, y) || d > edgeR(Math.atan2(y, x)) - rimW - 1) return false; // 투각은 바깥 문양대에서만, 테두리와 1px 떨어져
-    if (spec.outline.family === "ring" && ringHole(spec.outline, x, y)) return true;
+    if (spec.outline.family === "ring" && (spec.ringHole ? spec.ringHole(x, y) : ringHole(spec.outline, x, y))) return true;
     return pierce.some((L) => L.mask(x, y));
   };
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % dur, 0.3, 1.5));

@@ -1,0 +1,564 @@
+{
+ "_note": "코등이 v3 (provisional, 2026-12-29 사용자 체크 반영) — 번호는 catalog.json. rot = 세로로 길게(가로세로 바꿈), fill = 음양각 채움 무늬 번호(tsuba.js FILLS), drop = 폐기. 금 = 사신, 은 = 호로. assign = 진화체 × 종족 → 번호(칼마다 다른 코등이). 아직 게임 미반영.",
+ "provisional": true,
+ "items": {
+  "1": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "2": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "3": {
+   "mat": "gold",
+   "rot": true,
+   "use": "shinigami"
+  },
+  "4": {
+   "mat": "gold",
+   "rot": true,
+   "use": "shinigami"
+  },
+  "5": {
+   "mat": "gold",
+   "rot": true,
+   "use": "shinigami"
+  },
+  "6": {
+   "mat": "keep",
+   "matNote": "견본 은 국화형",
+   "use": "hollow"
+  },
+  "7": {
+   "mat": "gold",
+   "rot": true,
+   "use": "shinigami"
+  },
+  "8": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "9": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "10": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "11": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "12": {
+   "mat": "keep",
+   "matNote": "견본 청동 팔각",
+   "use": "shinigami"
+  },
+  "13": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "14": {
+   "mat": "gold",
+   "rot": true,
+   "use": "shinigami"
+  },
+  "15": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "16": {
+   "mat": "gold",
+   "rot": true,
+   "use": "shinigami"
+  },
+  "17": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "18": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "19": {
+   "mat": "silver",
+   "rot": true,
+   "use": "spare"
+  },
+  "20": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "21": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "22": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "23": {
+   "mat": "gold",
+   "fill": 0,
+   "use": "shinigami"
+  },
+  "24": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "25": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "26": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "27": {
+   "mat": "gold",
+   "rot": true,
+   "use": "shinigami"
+  },
+  "28": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "29": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "30": {
+   "drop": "사용자 X"
+  },
+  "31": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "32": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "33": {
+   "mat": "silver",
+   "rot": true,
+   "use": "hollow"
+  },
+  "34": {
+   "mat": "silver",
+   "rot": true,
+   "use": "hollow"
+  },
+  "35": {
+   "mat": "silver",
+   "rot": true,
+   "use": "hollow"
+  },
+  "36": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "37": {
+   "mat": "keep",
+   "matNote": "견본 흑요 불꽃",
+   "use": "hollow"
+  },
+  "38": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "39": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "40": {
+   "mat": "silver",
+   "rot": true,
+   "use": "hollow"
+  },
+  "41": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "42": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "43": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "44": {
+   "mat": "silver",
+   "rot": true,
+   "use": "hollow"
+  },
+  "45": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "46": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "47": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "48": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "49": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "50": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "51": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "52": {
+   "mat": "silver",
+   "rot": "tall",
+   "use": "hollow"
+  },
+  "53": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "54": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "55": {
+   "mat": "gold",
+   "rot": true,
+   "use": "shinigami"
+  },
+  "56": {
+   "drop": "사용자 X"
+  },
+  "57": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "58": {
+   "mat": "gold",
+   "fill": 1,
+   "use": "shinigami"
+  },
+  "59": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "60": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "61": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "62": {
+   "drop": "6번과 같은 그림(견본 중복)"
+  },
+  "63": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "64": {
+   "mat": "gold",
+   "fill": 2,
+   "use": "shinigami"
+  },
+  "65": {
+   "mat": "gold",
+   "fill": 3,
+   "use": "spare"
+  },
+  "66": {
+   "mat": "gold",
+   "fill": 4,
+   "use": "spare"
+  },
+  "67": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "68": {
+   "drop": "12번과 같은 그림(견본 중복)"
+  },
+  "69": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "70": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "71": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "72": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "73": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "74": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "75": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "76": {
+   "mat": "silver",
+   "rot": true,
+   "use": "spare"
+  },
+  "77": {
+   "mat": "gold",
+   "fill": 5,
+   "use": "spare"
+  },
+  "78": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "79": {
+   "mat": "gold",
+   "fill": 6,
+   "use": "shinigami"
+  },
+  "80": {
+   "mat": "gold",
+   "fill": 7,
+   "use": "spare"
+  },
+  "81": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "82": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "83": {
+   "mat": "gold",
+   "fill": 8,
+   "use": "spare"
+  },
+  "84": {
+   "mat": "gold",
+   "use": "spare"
+  },
+  "85": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "86": {
+   "mat": "silver",
+   "fill": 9,
+   "use": "hollow"
+  },
+  "87": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "88": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "89": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "90": {
+   "mat": "gold",
+   "use": "shinigami"
+  },
+  "91": {
+   "drop": "사용자 X"
+  },
+  "92": {
+   "mat": "silver",
+   "fill": 10,
+   "use": "hollow"
+  },
+  "93": {
+   "drop": "37번과 같은 그림(견본 중복)"
+  },
+  "94": {
+   "mat": "silver",
+   "fill": 11,
+   "use": "spare"
+  },
+  "95": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "96": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "97": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "98": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "99": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "100": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "101": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "102": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "103": {
+   "mat": "silver",
+   "fill": 12,
+   "use": "spare"
+  },
+  "104": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "105": {
+   "mat": "silver",
+   "fill": 13,
+   "use": "spare"
+  },
+  "106": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "107": {
+   "mat": "silver",
+   "fill": 14,
+   "use": "hollow"
+  },
+  "108": {
+   "mat": "silver",
+   "fill": 15,
+   "use": "spare"
+  },
+  "109": {
+   "mat": "silver",
+   "fill": 16,
+   "use": "spare"
+  },
+  "110": {
+   "mat": "silver",
+   "use": "spare"
+  },
+  "111": {
+   "mat": "silver",
+   "fill": 17,
+   "use": "hollow"
+  },
+  "112": {
+   "mat": "silver",
+   "use": "hollow"
+  },
+  "113": {
+   "mat": "silver",
+   "fill": 18,
+   "use": "spare"
+  }
+ },
+ "shinigami": {
+  "t2:base": 1,
+  "t3:normal": 58,
+  "t3:water": 61,
+  "t3:fire": 64,
+  "t3:earth": 67,
+  "t3:thunder": 70,
+  "h3:fail": 79,
+  "h3:passage": 29,
+  "t4:normal:physical": 2,
+  "t4:normal:special": 3,
+  "t4:normal:mixed": 4,
+  "t4:water:physical": 5,
+  "t4:water:special": 90,
+  "t4:water:mixed": 7,
+  "t4:fire:physical": 8,
+  "t4:fire:special": 9,
+  "t4:fire:mixed": 10,
+  "t4:earth:physical": 11,
+  "t4:earth:special": 12,
+  "t4:earth:mixed": 13,
+  "t4:thunder:physical": 14,
+  "t4:thunder:special": 15,
+  "t4:thunder:mixed": 16,
+  "t4:blood:physical": 17,
+  "t4:poison:special": 46,
+  "h4:fusion:water+earth": 20,
+  "h4:fusion:fire+thunder": 21,
+  "h4:complete": 22,
+  "h4:fail": 23,
+  "h4:awakened": 24,
+  "h4:frenzy": 25,
+  "h4:restraint": 26,
+  "h4:stable": 27,
+  "h4:hunter": 28,
+  "h4:void": 55
+ },
+ "hollow": {
+  "t2:base": 87,
+  "t3:normal": 88,
+  "t3:water": 34,
+  "t3:fire": 92,
+  "t3:earth": 97,
+  "t3:thunder": 98,
+  "h3:fail": 107,
+  "h3:passage": 47,
+  "t4:normal:physical": 86,
+  "t4:normal:special": 31,
+  "t4:normal:mixed": 32,
+  "t4:water:physical": 33,
+  "t4:water:special": 6,
+  "t4:water:mixed": 35,
+  "t4:fire:physical": 36,
+  "t4:fire:special": 37,
+  "t4:fire:mixed": 38,
+  "t4:earth:physical": 95,
+  "t4:earth:special": 40,
+  "t4:earth:mixed": 41,
+  "t4:thunder:physical": 42,
+  "t4:thunder:special": 43,
+  "t4:thunder:mixed": 44,
+  "t4:blood:physical": 45,
+  "t4:poison:special": 39,
+  "h4:fusion:water+earth": 48,
+  "h4:fusion:fire+thunder": 49,
+  "h4:complete": 50,
+  "h4:fail": 51,
+  "h4:awakened": 52,
+  "h4:frenzy": 53,
+  "h4:restraint": 54,
+  "h4:stable": 111,
+  "h4:hunter": 112,
+  "h4:void": 57
+ }
+}
