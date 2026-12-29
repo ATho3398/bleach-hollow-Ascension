@@ -1,0 +1,321 @@
+{
+ "_note": "손잡이(쓰카) 색 20종과 진화체 배정 (사용자 2026-12-29 \"손잡이는 형태는 아직 ㄱㅊ고 색만 달라지면 되고 색을 한 20개정도 뽑아서 랜덤 배열해. 단 불+물리 사신과 호로는 달라야해\"). ito = 손잡이 끈 색 6단(그늘 → 빛, pixelfx tsuka/katana 옵션). 같은 진화체의 사신·호로 색은 늘 다름. 무기는 4단계에 한 번 열리면 뒤 런의 낮은 단계에서도 보이므로 은퇴 아닌 진화체 전부. 아직 게임 미반영 — 코등이와 같이 넣는다.",
+ "provisional": true,
+ "seed": 20261229,
+ "colors": [
+  {
+   "id": "black",
+   "name": "먹",
+   "ito": [
+    "#060609",
+    "#111118",
+    "#1e1e29",
+    "#30303f",
+    "#4a4a5e",
+    "#6c6c86"
+   ]
+  },
+  {
+   "id": "crimson",
+   "name": "진홍",
+   "ito": [
+    "#1a0407",
+    "#35090e",
+    "#580e18",
+    "#841524",
+    "#bd1f34",
+    "#e25063"
+   ]
+  },
+  {
+   "id": "vermilion",
+   "name": "주홍",
+   "ito": [
+    "#1b0804",
+    "#360f08",
+    "#591a0d",
+    "#862613",
+    "#c0371b",
+    "#e6664c"
+   ]
+  },
+  {
+   "id": "orange",
+   "name": "주황",
+   "ito": [
+    "#1c0e03",
+    "#371b06",
+    "#5c2e0a",
+    "#8a440f",
+    "#c56216",
+    "#eb8e47"
+   ]
+  },
+  {
+   "id": "ochre",
+   "name": "황토",
+   "ito": [
+    "#191206",
+    "#32240c",
+    "#533b13",
+    "#7c591d",
+    "#b2802a",
+    "#d8aa5a"
+   ]
+  },
+  {
+   "id": "gold",
+   "name": "금빛",
+   "ito": [
+    "#1b1603",
+    "#362d07",
+    "#5b4b0b",
+    "#887011",
+    "#c3a118",
+    "#e9c949"
+   ]
+  },
+  {
+   "id": "olive",
+   "name": "올리브",
+   "ito": [
+    "#141608",
+    "#292c11",
+    "#444a1c",
+    "#666f2a",
+    "#929f3c",
+    "#bbc76b"
+   ]
+  },
+  {
+   "id": "lime",
+   "name": "연두",
+   "ito": [
+    "#0f1708",
+    "#1e2e0f",
+    "#314d19",
+    "#4a7326",
+    "#6aa437",
+    "#96cc66"
+   ]
+  },
+  {
+   "id": "green",
+   "name": "초록",
+   "ito": [
+    "#08170b",
+    "#0f2e17",
+    "#194d26",
+    "#267339",
+    "#37a452",
+    "#66cc80"
+   ]
+  },
+  {
+   "id": "teal",
+   "name": "청록",
+   "ito": [
+    "#071815",
+    "#0e2f2b",
+    "#174f48",
+    "#22776b",
+    "#31aa9a",
+    "#61d1c2"
+   ]
+  },
+  {
+   "id": "sky",
+   "name": "하늘",
+   "ito": [
+    "#061219",
+    "#0c2532",
+    "#133e53",
+    "#1d5c7c",
+    "#2a84b2",
+    "#5aaed8"
+   ]
+  },
+  {
+   "id": "navy",
+   "name": "군청",
+   "ito": [
+    "#060c19",
+    "#0c1732",
+    "#132653",
+    "#1d3a7c",
+    "#2a52b2",
+    "#5a80d8"
+   ]
+  },
+  {
+   "id": "indigo",
+   "name": "남색",
+   "ito": [
+    "#0a0816",
+    "#13112c",
+    "#201c4a",
+    "#302a6f",
+    "#453c9f",
+    "#736bc7"
+   ]
+  },
+  {
+   "id": "violet",
+   "name": "보라",
+   "ito": [
+    "#100817",
+    "#20102d",
+    "#351b4b",
+    "#4f2871",
+    "#7139a2",
+    "#9c68ca"
+   ]
+  },
+  {
+   "id": "magenta",
+   "name": "자주",
+   "ito": [
+    "#160816",
+    "#2c112c",
+    "#4a1c4a",
+    "#6f2a6f",
+    "#9f3c9f",
+    "#c76bc7"
+   ]
+  },
+  {
+   "id": "pink",
+   "name": "분홍",
+   "ito": [
+    "#280b17",
+    "#4f172e",
+    "#7e254a",
+    "#b6356b",
+    "#d36995",
+    "#e6a8c2"
+   ]
+  },
+  {
+   "id": "brown",
+   "name": "갈색",
+   "ito": [
+    "#150e09",
+    "#2a1c13",
+    "#462f20",
+    "#6a472f",
+    "#976544",
+    "#c09172"
+   ]
+  },
+  {
+   "id": "gray",
+   "name": "회색",
+   "ito": [
+    "#131416",
+    "#26282b",
+    "#414349",
+    "#60646c",
+    "#858a93",
+    "#b3b6bc"
+   ]
+  },
+  {
+   "id": "white",
+   "name": "은백",
+   "ito": [
+    "#38414d",
+    "#566376",
+    "#7a899f",
+    "#a6b0bf",
+    "#cdd2db",
+    "#f0f2f4"
+   ]
+  },
+  {
+   "id": "wine",
+   "name": "와인",
+   "ito": [
+    "#0b0406",
+    "#1b090d",
+    "#2e0f17",
+    "#491824",
+    "#6f2537",
+    "#a13650"
+   ]
+  }
+ ],
+ "shinigami": {
+  "t2:base": "navy",
+  "t3:normal": "sky",
+  "t3:water": "magenta",
+  "t3:fire": "crimson",
+  "t3:earth": "violet",
+  "t3:thunder": "green",
+  "h3:fail": "olive",
+  "h3:passage": "brown",
+  "t4:normal:physical": "white",
+  "t4:normal:special": "wine",
+  "t4:normal:mixed": "pink",
+  "t4:water:physical": "black",
+  "t4:water:special": "sky",
+  "t4:water:mixed": "orange",
+  "t4:fire:physical": "navy",
+  "t4:fire:special": "black",
+  "t4:fire:mixed": "indigo",
+  "t4:earth:physical": "wine",
+  "t4:earth:special": "ochre",
+  "t4:earth:mixed": "crimson",
+  "t4:thunder:physical": "teal",
+  "t4:thunder:special": "gray",
+  "t4:thunder:mixed": "green",
+  "t4:blood:physical": "lime",
+  "t4:poison:special": "pink",
+  "h4:fusion:water+earth": "gold",
+  "h4:fusion:fire+thunder": "olive",
+  "h4:complete": "gray",
+  "h4:fail": "lime",
+  "h4:awakened": "ochre",
+  "h4:frenzy": "magenta",
+  "h4:restraint": "brown",
+  "h4:stable": "white",
+  "h4:hunter": "orange",
+  "h4:void": "vermilion"
+ },
+ "hollow": {
+  "t2:base": "gold",
+  "t3:normal": "brown",
+  "t3:water": "lime",
+  "t3:fire": "gold",
+  "t3:earth": "olive",
+  "t3:thunder": "orange",
+  "h3:fail": "navy",
+  "h3:passage": "magenta",
+  "t4:normal:physical": "teal",
+  "t4:normal:special": "indigo",
+  "t4:normal:mixed": "sky",
+  "t4:water:physical": "violet",
+  "t4:water:special": "indigo",
+  "t4:water:mixed": "brown",
+  "t4:fire:physical": "ochre",
+  "t4:fire:special": "wine",
+  "t4:fire:mixed": "pink",
+  "t4:earth:physical": "black",
+  "t4:earth:special": "orange",
+  "t4:earth:mixed": "olive",
+  "t4:thunder:physical": "gray",
+  "t4:thunder:special": "pink",
+  "t4:thunder:mixed": "white",
+  "t4:blood:physical": "vermilion",
+  "t4:poison:special": "violet",
+  "h4:fusion:water+earth": "lime",
+  "h4:fusion:fire+thunder": "sky",
+  "h4:complete": "wine",
+  "h4:fail": "ochre",
+  "h4:awakened": "green",
+  "h4:frenzy": "teal",
+  "h4:restraint": "vermilion",
+  "h4:stable": "crimson",
+  "h4:hunter": "crimson",
+  "h4:void": "green"
+ }
+}
