@@ -44,10 +44,11 @@ describe('③ 같은 창 다시 열기 = 애니메이션 없음', () => {
     expect(read('src/ui/bha/itemUi.ts')).toContain("if (s.instant) layer.classList.add('is-instant');");
     expect(read('src/ui/bha/components/components.css')).toContain('.bha-itemdialog.is-instant, .bha-itemdialog.is-instant .bha-modal { animation: none; }');
   });
-  it('전설 장비·장비 강화·펫 창의 다시 열기는 instant', () => {
+  it('전설 장비·장비 강화·펫 특성·각인석 창의 다시 열기는 instant', () => {
     expect(read('src/ui/legendGearView.ts')).toContain('openLegendGear(faction, save, uid, changed, i, true)');
     expect(read('src/ui/equipView.ts')).toContain('openGear(faction, save, uid, changed, true)');
-    expect(read('src/ui/petView.ts')).toContain('openPetDetail(faction, save, id, art, changed, true)');
+    expect(read('src/ui/petView.ts')).toContain('openTrait(faction, save, uid, host(), true)');
+    expect(read('src/ui/engraveWear.ts')).toContain('reopen = (at) => openStone(at, true);');
   });
 });
 

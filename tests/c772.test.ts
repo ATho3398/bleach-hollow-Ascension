@@ -12,7 +12,7 @@ describe('C.772 버튼 모양', () => {
     expect(v).toContain("variant: a.variant === 'ghost' ? undefined : a.variant ?? 'primary'");
   });
   it('펫 [데리고 가기] = 주 버튼, 전설 [변환][세공] · 가방 창 [닫기] 블록', () => {
-    expect(read('src/ui/petView.ts')).toContain("variant: on ? 'ghost' : 'primary'");
+    expect(read('src/ui/petView.ts')).toContain("variant: on ? undefined : 'primary'");
     expect(read('src/ui/legendGearView.ts')).toContain("variant: act === 'optUp' ? 'primary' : undefined");
     for (const f of ['src/ui/evItemDialog.ts', 'src/ui/bha/healBag.ts', 'src/ui/pickDialog.ts']) expect(read(f)).not.toContain("label: '닫기', variant: 'ghost'");
   });
@@ -21,7 +21,7 @@ describe('C.772 버튼 모양', () => {
 describe('C.772 장비 칸', () => {
   const v = read('src/ui/equipView.ts');
   it('칸 = 그 분류 탭 + 선택 표시, 소모품 칸 = 고르기 창(빼기 포함), 상세 창 없음', () => {
-    expect(v).toContain("if (ui.slot === s && ui.tab === GEAR_SLOT_KIND[s]) b.classList.add('is-on')");
+    expect(v).toContain("on: ui.slot === s && ui.tab === GEAR_SLOT_KIND[s],");
     expect(v).not.toContain('function openBattleItem');
     expect(v).not.toMatch(/if \(bid\) return open/);
     expect(v).toContain("key: 'out', label: `빼기 · ");
@@ -30,7 +30,8 @@ describe('C.772 장비 칸', () => {
     expect(v).not.toContain('에 착용${cur');
     expect(v).toContain("key: 'equip', label: () => `착용${full ? ' (교체)' : ''}`");
     expect(v).toContain('pickGearSlot(faction, save, slots, (s) => { if (equipGearItem(save, uid, s)) changed(); })');
-    expect(v).toContain("page.classList.add('is-slotpick')");
+    expect(v).toContain('pickWearSlot(page, targets');
+    expect(read('src/ui/bha/wear.ts')).toContain("page.classList.add('is-slotpick')");
     expect(v).not.toMatch(/hollow|shinigami/);
   });
   it('칸 고르기 CSS = 토큰만', () => {

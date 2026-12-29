@@ -129,7 +129,8 @@ describe('화면 연결 (108장 1·5·6번)', () => {
   });
   it('조작: 좌우 키·끌어다 놓기·확인 창 기본값(자동 착용 = 예)', () => {
     const v = read('src/ui/equipView.ts');
-    expect(v).toMatch(/ArrowLeft/);
+    expect(v).toContain('wearKeys({'); // 조작 = 착용 화면 공용 부품 (bha/wear.ts)
+    expect(read('src/ui/bha/wear.ts')).toMatch(/ArrowLeft/);
     expect(v).toMatch(/enableDrag/);
     expect(v).not.toMatch(/일괄 판매'/); // C.773 가방 일괄 판매 버튼 삭제 — 상점 [판매] 탭에만
     expect(v).not.toMatch(/title: '자동 착용'[^\n]*danger/);

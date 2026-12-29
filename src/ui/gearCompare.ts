@@ -3,7 +3,6 @@
 import { getGearLegend, slotsForKind, type GearSlot } from '../data/gear';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { playerStatsOf } from '../engine/combat';
-import { powerText } from '../engine/combatPower';
 import type { FactionConfig } from '../engine/faction';
 import { findGear, gearStatsOf, GEAR_ELEMENT_IDS, isIntStat, type GearItem, type GearStat } from '../engine/gear';
 import type { SaveData } from '../game';
@@ -13,35 +12,14 @@ import { equipGearItem, gearGradeName, gearLineLabel, gearName, gearSlotName } f
 import { numText } from '../numText';
 import { statDisplay } from '../statDisplay';
 import { gateHint, gateOpen } from '../unlockGate';
-import { h } from './bha/dom';
-import { categoryTabs, itemDialog } from './bha/itemUi';
-import { shownName } from './displayName';
+import { openCompare, type CompareRow, type CompareSide } from './bha/compareBox';
 import { gearArt } from './equipView';
 import { uniqueFxLines } from './uniqueText';
 
-/** ▲ +120 / ▼ −80. text = 부호 뺀 수치. 변화 0 이면 null */
-export function changeMark(delta: number, text: string, cls = ''): HTMLElement | null {
-  if (delta === 0) return null;
-  const up = delta > 0;
-  const m = h('span', `bha-gearchg ${up ? 'is-up' : 'is-down'}${cls ? ` ${cls}` : ''}`);
-  const tri = h('i', 'bha-gearchg__tri', up ? '▲' : '▼');
-  tri.setAttribute('aria-hidden', 'true');
-  m.append(tri, h('b', 'bha-num', `${up ? '+' : '−'}${text}`));
-  return m;
-}
-export const powerMark = (delta: number, cls = ''): HTMLElement | null => changeMark(delta, powerText(Math.abs(delta)), cls);
+export { changeMark, powerMark } from './bha/compareBox'; // 옛 자리 (equipView 등)
 
-export interface GearCompareRow {
-  /** aspdMult = 공격속도 배율 (고유 효과 '공격속도 +n%' — 능력치가 아니라 공격 간격에 곱하는 몫) */
-  key: GearStat | 'aspdMult';
-  label: string;
-  /** 칸 글: 큰 값 + (능력치면) % */
-  cur: { main: string; pct?: string };
-  next: { main: string; pct?: string };
-  delta: number;
-  /** 부호 뺀 변화 수치 */
-  change: string;
-}
+/** key 'aspdMult' = 공격속도 배율 (고유 효과 '공격속도 +n%' — 능력치가 아니라 공격 간격에 곱하는 몫) */
+export interface GearCompareRow extends CompareRow { key: GearStat | 'aspdMult' }
 
 const ORDER: readonly string[] = [...STAT_IDS, 'aspdMult', 'crit', 'dodge', 'taken', 'block', 'motion', 'allElem', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`)];
 
@@ -96,82 +74,19 @@ export function openGearCompare(faction: FactionConfig, save: SaveData, uid: str
   if (!it) return;
   const probe = gearPowerProbe(save);
   const slots = slotsForKind(it.kind);
-  let slot: GearSlot = probe.best(it)?.slot ?? slots[0]!;
-  const box = h('div', 'bha-gearcmp');
-
-  const headOf = (tag: string, x: GearItem | undefined): HTMLElement => {
-    const c = h('div', `bha-gearcmp__item${x ? ` is-grade-${x.grade}` : ' is-empty'}`);
-    const txt = h('span', 'bha-gearcmp__who');
-    txt.append(h('small', '', tag), h('b', '', x ? shownName(gearName(x, faction)) : '비어 있음'), ...(x ? [h('small', `bha-lgv bha-lgv--${x.grade}`, gearGradeName(x))] : []));
-    if (x) {
-      const art = h('span', 'bha-gearcmp__art');
-      art.append(gearArt(x.kind, x.grade, x.legend, x.name, x.opt));
-      c.append(art);
-    }
-    c.append(txt);
-    return c;
-  };
-  const cell = (v: { main: string; pct?: string }, mark?: HTMLElement | null): HTMLElement => {
-    const c = h('span', 'bha-gearcmp__val');
-    const n = h('span', 'bha-gearcmp__num');
-    n.append(h('b', 'bha-num', v.main), ...(v.pct ? [h('small', 'bha-num', v.pct)] : []));
-    c.append(n, ...(mark ? [mark] : []));
-    return c;
-  };
-  const rowOf = (key: string, label: string, a: HTMLElement, b: HTMLElement): HTMLElement => {
-    const r = h('div', 'bha-gearcmp__row');
-    r.dataset.cmp = key;
-    r.append(h('span', 'bha-gearcmp__label', label), a, b);
-    return r;
-  };
-  const fxOf = (x: GearItem | undefined): HTMLElement => {
-    const c = h('span', 'bha-gearcmp__fx');
-    const lines = x?.legend ? uniqueFxLines(getGearLegend(x.legend)?.unique ?? [], faction, ownBlockOf(save)) : [];
-    c.append(...(lines.length ? lines : ['없음']).map((t) => h('span', '', t)));
-    return c;
-  };
-
-  /** 머리 줄 왼쪽 칸: 칸이 여럿인 종류(장신구)만 비교할 칸 번호 — 스탯 줄이 한 줄이라도 더 보이게 따로 줄을 쓰지 않는다 */
-  const slotPick = (): HTMLElement => {
-    const c = h('span', 'bha-gearcmp__label bha-gearcmp__slots');
-    if (slots.length < 2) return c;
-    const tabs = categoryTabs(slots.map((s, i) => ({ id: s, label: String(i + 1) })), slot, (id) => {
-      slot = id as GearSlot;
-      draw();
-      box.querySelector<HTMLElement>('[role="tab"].is-on')?.focus({ preventScroll: true });
-    }, '비교할 칸', true);
-    tabs.querySelectorAll('[role="tab"]').forEach((t, i) => t.setAttribute('aria-label', gearSlotName(slots[i]!, faction)));
-    c.append(h('small', '', '비교할 칸'), tabs);
-    return c;
-  };
-
-  const draw = (): void => {
-    const cur = g.equipped[slot] ? findGear(g, g.equipped[slot]!) : undefined;
-    const after = probe.at(it, slot);
-    const heads = h('div', 'bha-gearcmp__row bha-gearcmp__heads');
-    heads.append(slotPick(), headOf('착용 중', cur), headOf('보고 있는 장비', it));
-    const power = rowOf('power', '전투력', cell({ main: powerText(probe.now) }), cell({ main: powerText(after) }, powerMark(after - probe.now)));
-    power.classList.add('bha-gearcmp__power');
-    box.replaceChildren(
-      heads, power,
-      ...gearCompareRows(probe, slot, it, cur, faction, save).map((r) => rowOf(r.key, r.label, cell(r.cur), cell(r.next, changeMark(r.delta, r.change)))),
-      ...(it.legend || cur?.legend ? [rowOf('unique', '고유 효과', fxOf(cur), fxOf(it))] : []),
-    );
-  };
-  draw();
-
-  const why = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : it.kind === 'accessory' && !gateOpen(save, 'accessory') ? gateHint(faction, 'accessory') : null;
-  let close: () => void = () => {};
-  close = itemDialog({
-    heading: '장비 비교', id: `gear-compare-${uid}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt), cls: 'bha-gearcmpmodal',
-    desc: '', content: [box],
-    actions: [{
-      key: 'equip', label: () => '착용', variant: 'primary', disabled: why !== null, note: why ?? undefined,
-      onClick: () => {
-        const ok = equipGearItem(save, uid, slot) !== null;
-        close();
-        if (ok) onWorn();
-      },
-    }],
+  const itemAt = (s: string): GearItem | undefined => (g.equipped[s as GearSlot] ? findGear(g, g.equipped[s as GearSlot]!) : undefined);
+  const side = (x: GearItem): CompareSide => ({ name: gearName(x, faction), grade: x.grade, gradeName: gearGradeName(x), art: gearArt(x.kind, x.grade, x.legend, x.name, x.opt) });
+  const fxOf = (x: GearItem | undefined): string[] => (x?.legend ? uniqueFxLines(getGearLegend(x.legend)?.unique ?? [], faction, ownBlockOf(save)) : []);
+  openCompare({
+    heading: '장비 비교', id: `gear-compare-${uid}`, nextTag: '보고 있는 장비',
+    slots: slots.map((s) => ({ id: s, name: gearSlotName(s, faction) })),
+    slot: probe.best(it)?.slot ?? slots[0]!,
+    next: () => side(it),
+    cur: (s) => { const c = itemAt(s); return c && side(c); },
+    power: { now: probe.now, at: (s) => probe.at(it, s as GearSlot) },
+    rows: (s) => gearCompareRows(probe, s as GearSlot, it, itemAt(s), faction, save),
+    text: (s) => (it.legend || itemAt(s)?.legend ? { key: 'unique', label: '고유 효과', cur: fxOf(itemAt(s)), next: fxOf(it) } : null),
+    why: save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : it.kind === 'accessory' && !gateOpen(save, 'accessory') ? gateHint(faction, 'accessory') : null,
+    onWear: (s) => { if (equipGearItem(save, uid, s as GearSlot) !== null) onWorn(); },
   });
 }

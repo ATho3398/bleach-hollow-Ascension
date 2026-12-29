@@ -123,8 +123,8 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
 describe('화면', () => {
   it('장비 탭 3 + 3: 왼쪽 방어구·소모품·펫 / 오른쪽 장신구 1·2·3 · 전설 = 따로 된 전설 상세 창(GDD 9-1 v6.425 — legendGearView)', () => {
     const eq = read('src/ui/equipView.ts');
-    expect(eq).toContain("colL.append(...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn");
-    expect(eq).toContain("colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn));");
+    expect(eq).toContain("wearCol([...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn");
+    expect(eq).toContain("wearCol((['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn));");
     expect(eq).toContain('if (it.legend && it.opts) return openLegendGear(');
   });
   it('종족 분기 없음 (장비 엔진·데이터)', () => {

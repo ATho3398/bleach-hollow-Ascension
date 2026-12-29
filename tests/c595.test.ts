@@ -27,10 +27,10 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
   });
   it('장비 탭에 무기 칸·무기 능력 창 없음 (왼쪽 세로 = 방어구·소모품·펫 — C.657 3+3)', () => {
     expect(equip).not.toMatch(/openWeapon|bha-eqslot--weapon|weaponEnhanceCost/);
-    expect(equip).toContain("colL.append(...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn");
+    expect(equip).toContain("wearCol([...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn");
   });
-  it('장비·펫 카드에는 이름만 (itemCard 에 detail 없음 — 효과는 상세 창)', () => {
-    const cards = [...equip.matchAll(/itemCard\(\{[\s\S]*?\}\)/g)].map((m) => m[0]);
+  it('장비·펫 카드에는 이름만 (wearCard 에 detail 없음 — 효과는 상세 창)', () => {
+    const cards = [...equip.matchAll(/wearCard\(\{[\s\S]*?\}\)/g)].map((m) => m[0]);
     expect(cards.length).toBeGreaterThanOrEqual(1); // C.793: 펫 카드는 가방 [펫] 탭(lcdScreens itemsTab)
     for (const c of cards) expect(c).not.toMatch(/detail:/);
   });

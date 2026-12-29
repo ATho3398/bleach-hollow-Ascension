@@ -13,18 +13,18 @@ import { statName } from '../data/elements';
 import { getFaction } from '../data/factions';
 import type { FactionConfig } from '../engine/faction';
 import { combatEvolutionOf } from '../engine/evolution';
-import { ENGRAVE_SLOTS, weaponCostBetween, weaponEnhanceCost, weaponMaxReachable, weaponPartStats, WEAPON_PARTS, WEAPON_SPOTS, type WeaponPart, type WeaponSpot } from '../engine/weapon';
+import { weaponCostBetween, weaponEnhanceCost, weaponMaxReachable, weaponPartStats, WEAPON_PARTS, WEAPON_SPOTS, type WeaponPart, type WeaponSpot } from '../engine/weapon';
 import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
-import { enhanceWeapon, enhanceWeaponTo, engraveFillText, engraveGradeName, engraveName, engraveOrder, setEngrave, weaponKeysOf, weaponPartText, withWeapon, WEAPON_MAX_LEVEL } from '../weapon';
+import { enhanceWeapon, enhanceWeaponTo, engraveFillText, engraveName, weaponKeysOf, weaponPartText, withWeapon, WEAPON_MAX_LEVEL } from '../weapon';
 import { evoInvestNowOf } from './evoInvest';
 import { appendTextLines, evoUniqueLines } from './evolutionPanel';
 import { button, h, icon, seg } from './bha/dom';
 import { registerLayer } from './bha/overlayHost';
 import { showToast } from './bha/nest';
-import { pickDialog } from './pickDialog';
 import { elbowLine } from './bha/elbowLine';
 import { artSrc } from './bha/artIcon';
+import { openEngraveWear } from './engraveWear';
 import { bulkEnhanceDialog } from './bha/bulkEnhance';
 import { costChip, enhanceInfoBox, openEnhancePopup, stepBox, type EnhancePopup } from './bha/enhancePopup';
 import { iconArt } from './bha/itemUi';
@@ -35,7 +35,7 @@ import { isTestMode, testWeaponLook } from './testMode';
 import { openWeaponLookDialog } from './weaponLookDialog';
 
 /** 무기 형태 변경 (C.924)을 적용할 조합: 칼 스킨이거나 무기 스킨이 없을 때만 — 칼이 아닌 무기 스킨(나뭇가지)을 들었으면 null */
-const formLookOf = (save: Pick<SaveData, 'weaponSkin'>): WeaponLook | null => (hasBlade(save) ? testWeaponLook() : null);
+export const formLookOf = (save: Pick<SaveData, 'weaponSkin'>): WeaponLook | null => (hasBlade(save) ? testWeaponLook() : null);
 const hasBlade = (save: Pick<SaveData, 'weaponSkin'>): boolean => WEAPON_KINDS.find((w) => w.id === save.weaponSkin)?.blade ?? true;
 
 const WX = BALANCE.provisional.weapon;
@@ -430,60 +430,6 @@ function openBulkEnhance(faction: FactionConfig, save: SaveData, p: WeaponPart, 
   });
 }
 
-/** 각인 창 오른쪽(그림 없음 — C.796 사용자 2026-12-10 "각인칸은 이미지 없이 하고, 각인칸 3개 띄우는거로 가자"): 이름 · 장착 수/3 · 각인 칸 3개 · [각인 강화](가방 소모품 '각인' 칸의 각인 강화 창으로) */
-function engraveInfo(faction: FactionConfig, save: SaveData, changed: () => void, toEnhance: (() => void) | undefined): HTMLElement {
-  const box = h('div', 'bha-wpinfo');
-  box.dataset.part = 'engrave';
-  const head = h('div', 'bha-wpinfo__head');
-  head.append(h('h2', 'bha-wpinfo__name', weaponPartName(faction, 'engrave')), h('span', 'bha-wpinfo__lv', engraveFillText(save.weapon)));
-  box.append(head, engraveSlots(faction, save, changed));
-  box.append(h('p', 'bha-hgcap', '칸을 눌러 각인석을 장착하거나 바꿉니다. 뺀 각인석은 가방으로 돌아옵니다.'));
-  if (toEnhance) {
-    const btn = button({ label: '각인 강화', icon: 'i-plus', variant: 'primary', block: true, onClick: toEnhance });
-    btn.dataset.act = 'engrave-enhance';
-    box.append(btn);
-  }
-  if (save.activeExpedition != null) box.append(h('p', 'bha-eqnote', '모험 중에는 강화·각인을 바꿀 수 없습니다.'));
-  return box;
-}
-
-/** 각인 칸 3개: 각인석(누르면 장착·바꾸기·빼기) — 처음부터 전부 열려 있다 */
-function engraveSlots(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
-  const w = save.weapon;
-  const slots = h('div', 'bha-wpengraves');
-  for (let i = 0; i < ENGRAVE_SLOTS; i++) {
-    const cur = w.engraves[i] ?? null;
-    const b = h('button', `bha-eqslot bha-wpengrave${cur ? ` is-grade-${cur.split(':')[2] ?? ''}` : ' is-empty'}`) as HTMLButtonElement;
-    b.type = 'button';
-    b.dataset.engraveSlot = String(i);
-    b.append(icon('i-rare'), h('span', 'bha-eqslot__name', cur ? engraveGradeName(cur) : `각인 ${i + 1}`));
-    const label = cur ? `${engraveName(cur, faction)} (${engraveGradeName(cur)})` : '비어 있음';
-    b.setAttribute('aria-label', `각인 ${i + 1}: ${label}`);
-    b.title = label;
-    b.onclick = () => pickEngraveStone(faction, save, i, changed);
-    const cell = h('div', 'bha-wpengraves__cell');
-    cell.append(b, h('small', 'bha-wpengraves__text', cur ? engraveName(cur, faction).replace(/^각인석/, '').replace(/^ · /, '').trim() : '비어 있음'));
-    slots.append(cell);
-  }
-  return slots;
-}
-
-/** 각인석 고르기 (C.583 그대로): 지금 든 것 빼기 + 가진 각인석 목록 */
-function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, changed: () => void): void {
-  if (save.activeExpedition != null) return void showToast({ eyebrow: faction.weaponName, title: '모험 중에는 바꿀 수 없습니다', meta: '' }, 0, 2400);
-  const cur = save.weapon.engraves[slot] ?? null;
-  const owned = Object.entries(save.shared.engraves).filter(([id, n]) => n > 0 && id !== cur).sort(([a], [b]) => engraveOrder(a, b));
-  const options = [
-    ...(cur ? [{ key: 'out', label: `빼기 — ${engraveName(cur, faction)}`, onPick: () => { if (setEngrave(save, slot, null)) changed(); } }] : []),
-    ...owned.map(([id, n]) => ({ key: id, label: `${engraveName(id, faction)} (${engraveGradeName(id)}) ×${n}`, onPick: () => { if (setEngrave(save, slot, id)) changed(); } })),
-  ];
-  if (options.length === 0) {
-    showToast({ eyebrow: faction.weaponName, title: '장착할 각인석이 없습니다', meta: '강적·보스 드롭·우라하라에게서 얻습니다' }, 0, 2400);
-    return;
-  }
-  pickDialog({ title: `각인 ${slot + 1}`, body: `${cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 장착할 각인석을 고르세요'} · 빼거나 바꾼 각인석은 가방으로 돌아옵니다.`, options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
-}
-
 export interface WeaponTabHost {
   persist: () => void;
   /** 각인 창 [각인 강화]: 가방 소모품 '각인' 칸으로 넘어가 각인 강화 창을 연다 (C.796) */
@@ -493,7 +439,14 @@ export interface WeaponTabHost {
 /** 가방 무기 탭: 초월자는 키웠던 캐릭터의 무기 둘을 위 줄에서 골라 각각 강화·각인한다 (GDD 12-4 v6.668). 그 밖에는 바로 그 무기 */
 export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost): HTMLElement {
   const keys = weaponKeysOf(save);
-  if (keys.length < 2) return oneWeaponTab(faction, save, hd);
+  /** 각인 = 장비 탭과 같은 틀의 착용 화면 (engraveWear.ts). 부위 칸을 누르면 닫히고 그 부위 강화 창 */
+  const engrave = (key: string, tab: () => WeaponTabParts, onKey: (key: string) => void): void => openEngraveWear(save, {
+    keys, key, onKey, changed: () => { hd.persist(); tab().draw(); }, onPart: (p) => tab().open(p), onEnhance: hd.onEngraveEnhance,
+  });
+  if (keys.length < 2) {
+    const one: WeaponTabParts = oneWeaponTab(faction, save, hd, () => engrave(keys[0] ?? faction.id, () => one, () => {}));
+    return one.root;
+  }
   const basis = save.evolution.basis?.current ?? '';
   let key = keys.includes(basis) ? basis : keys[0]!;
   const root = h('div', 'bha-wptab');
@@ -504,19 +457,25 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     box.append(sg, h('small', 'bha-hgcap', keys.includes(basis) ? `전투에는 ${getFaction(basis).name} 무기를 씁니다` : '전투에는 부위마다 높은 단계를 씁니다'));
     return box;
   };
-  const draw = (): void => root.replaceChildren(oneWeaponTab(getFaction(key), withWeapon(save, key), hd, pick));
+  let one!: WeaponTabParts;
+  const draw = (): void => {
+    one = oneWeaponTab(getFaction(key), withWeapon(save, key), hd, () => engrave(key, () => one, (id) => { key = id; draw(); }), pick);
+    root.replaceChildren(one.root);
+  };
   draw();
   return root;
 }
 
+interface WeaponTabParts { root: HTMLElement; draw: () => void; open: (p: WeaponPart) => void }
+
 /** 무기 하나의 탭 (L3 — C.730 사용자 2026-12-08 결정 'B 메인 + A 상세 팝업'): 탭 본문 전체 = 메인(카드 4장 · 가로 칼 · 무기 능력).
  *  카드나 칼의 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대 그림, 오른쪽 = 상세 + [강화]). 닫기 = X · 바깥 누르기 · 뒤로.
  *  강화·각인을 바꾸면 팝업은 열린 채 숫자·칸·비용만, 뒤의 카드도 같이 다시 그린다(연속 강화) */
-function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost, pick?: () => HTMLElement): HTMLElement {
+function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost, toEngrave: () => void, pick?: () => HTMLElement): WeaponTabParts {
   const root = h('div', 'bha-wptab');
   const main = h('div', 'bha-wpmain');
   root.append(main);
-  let openPart: WeaponSpot | null = null;
+  let openPart: WeaponPart | null = null;
   let modal: EnhancePopup | null = null;
 
   const changed = () => {
@@ -524,7 +483,7 @@ function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost,
     draw();
   };
   const enhance = () => {
-    if (!openPart || openPart === 'engrave') return;
+    if (!openPart) return;
     const r = enhanceWeapon(save, openPart);
     if (!r.ok) {
       const why = r.reason === 'gold' ? '골드가 모자랍니다' : r.reason === 'stones' ? fixParticles(`${faction.refineStoneName}이(가) 모자랍니다`) : r.reason === 'max' ? '최대 강화' : '모험 중에는 강화할 수 없습니다';
@@ -536,7 +495,7 @@ function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost,
   /** [일괄 강화] → 창 → [강화] = 목표까지 한 번에 (재화·재료 차감, 팝업 갱신은 한 번) */
   const bulk = () => {
     const p = openPart;
-    if (!p || p === 'engrave') return;
+    if (!p) return;
     openBulkEnhance(faction, save, p, (target) => {
       const r = enhanceWeaponTo(save, p, target);
       if (!r.ok) {
@@ -570,16 +529,16 @@ function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost,
       onChange: draw,
     });
   }
-  const infoOf = (p: WeaponSpot): HTMLElement => (p === 'engrave' ? engraveInfo(faction, save, changed, hd.onEngraveEnhance) : partInfo(faction, save, p, enhance, bulk));
   function openModal(p: WeaponSpot): void {
     modal?.close();
+    if (p === 'engrave') return toEngrave();
     openPart = p;
-    // 공용 강화 팝업 (C.824): 왼쪽 = 부위 확대 그림(각인 = 그림 칸 없이 한 열, C.796) · 오른쪽 = 상세 + [강화 +n][일괄 강화]
+    // 공용 강화 팝업 (C.824): 왼쪽 = 부위 확대 그림 · 오른쪽 = 상세 + [강화 +n][일괄 강화]
     const pop = openEnhancePopup(root, {
       data: { part: p },
-      label: p === 'engrave' ? weaponPartName(faction, p) : `${weaponPartName(faction, p)} 강화`,
-      pic: p === 'engrave' ? undefined : (pic) => pic.append(partZoomArt(faction, p, pic, combatEvolutionOf(save.evolution).formId, formLookOf(save)), h('span', 'bha-wpzoom__t', weaponPartName(faction, p))),
-      info: () => infoOf(p),
+      label: `${weaponPartName(faction, p)} 강화`,
+      pic: (pic) => pic.append(partZoomArt(faction, p, pic, combatEvolutionOf(save.evolution).formId, formLookOf(save)), h('span', 'bha-wpzoom__t', weaponPartName(faction, p))),
+      info: () => partInfo(faction, save, p, enhance, bulk),
       onClose: () => {
         if (modal === pop) modal = null;
         if (openPart === p) openPart = null;
@@ -588,5 +547,5 @@ function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost,
     modal = pop;
   }
   draw();
-  return root;
+  return { root, draw, open: openModal };
 }

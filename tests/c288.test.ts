@@ -64,7 +64,7 @@ describe('C.291 못 쓰는 버튼 = 흐리게 자리 유지 + 누르면 이유 �
     const e = read('src/ui/equipView.ts');
     expect(e).toContain("const plusBlock = cost === null ? '더 강화할 수 없습니다' : costBlock(save, plusMats ?? {}, cost);"); // C.663 재료 + 골드
     expect(e).toContain('note: plusBlock ?? undefined,');
-    expect(e).toContain('why(autoBtn, locked ? LOCKED : null);');
+    expect(e).toContain('blockButton(autoBtn, locked ? LOCKED : null,');
     expect(e).not.toContain('sellBtn');
   });
 });

@@ -670,7 +670,7 @@ export function equipPetTrait(save: SaveData, petId: string, slot: number, uid: 
   if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 바꿀 수 없습니다' };
   const prev = save.shared.pets.owned[petId]?.slots[slot] ?? null;
   const r = setPetTrait(save.shared.pets, petId, slot, uid);
-  if (r === 'unique') return { ok: false, reason: '부활은 한 펫에 1개만 장착할 수 있습니다' };
+  if (r === 'unique') return { ok: false, reason: '부활은 한 펫에 1개만 착용할 수 있습니다' };
   if (r !== true) return { ok: false, reason: '바꿀 수 없습니다' };
   const t = (u: string) => save.shared.pets.traits.find((x) => x.uid === u)?.kind;
   if (uid) save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitEquip', petId, uid, trait: t(uid), slot });

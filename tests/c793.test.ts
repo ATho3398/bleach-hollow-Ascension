@@ -30,18 +30,15 @@ describe('C.793 가방 탭', () => {
   });
 });
 
-describe('C.793 펫 창 = 상세 + 강화', () => {
+describe('C.793 펫 화면 = 상세 + 강화', () => {
   const v = read('src/ui/petView.ts');
-  it('값 줄 같은 틀 카드(C.820: 펫 공격력·펫 공격 속도 — 단계·값만, 강화 = [펫 강화]) + 공통 특성 3칸 + [데리고 가기/두고 가기] 하나', () => {
-    expect(v).toContain("const card = h('div', 'bha-petup');");
+  it('고정 칸 3개(고유 특성·펫 공격력·펫 공격 속도 — 못 바꿈, 강화 = [펫 강화]) + 공통 특성 착용 칸 + [데리고 가기/두고 가기] 하나', () => {
+    expect(v).toContain("(['uniq', 'atk', 'spd'] as const).map(fixed)");
+    expect(v).toContain('fixed: true');
     expect(v).toContain("key: 'pet-enhance', label: () => '펫 강화'");
-    expect(v).toContain("const slots = h('div', 'bha-pettraits');");
-    expect(v.match(/key: on \? 'leave' : 'take'/g)).toHaveLength(1);
+    expect(v).toContain('Array.from({ length: PX.common.slots }');
+    expect(v.match(/dataset\.act = on \? 'leave' : 'take'/g)).toHaveLength(1);
     expect(v).not.toContain("'강화하기'");
-    const css = read('src/ui/bha/screens-lcd.css');
-    const blk = css.slice(css.indexOf('/* C.793 (GDD 9-4 v6.517)'), css.indexOf('/* 잠김 화면 공용'));
-    expect(blk).toContain('.bha-petup {');
-    expect(blk).not.toMatch(/#[0-9a-f]{3,6}\b|rgb\(/i);
   });
 });
 

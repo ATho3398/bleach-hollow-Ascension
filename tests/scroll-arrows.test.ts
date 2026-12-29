@@ -74,9 +74,8 @@ describe('화살표 띠가 걸친 글자 줄을 가린다', () => {
 });
 
 describe('다른 세션이 만든 새 화면 훑기', () => {
-  it('고르기 창 목록에 화살표가 달린다 · 펫 특성 카드의 가진 수는 꺾이지 않는다', () => {
+  it('고르기 창 목록에 화살표가 달린다', () => {
     const read = (f: string): string => readFileSync(f, 'utf8');
     expect(read('src/ui/pickDialog.ts')).toContain('scrollArrowsSoon(list)');
-    expect(read('src/ui/bha/screens-lcd.css')).toMatch(/\.bha-ptpick__nums \{[^}]*white-space: nowrap/);
   });
 });

@@ -25,9 +25,9 @@ describe('무기 탭 L3 배치', () => {
     expect(view).not.toContain('rerender');
     expect(view).toMatch(/info\.replaceWith\(next\)/);
   });
-  it('각인 칸 3개는 각인 창(그림 없는 한 열, C.796)에만, 부족 칩은 기존 경고 칩', () => {
-    expect(view).toContain('box.append(head, engraveSlots(faction, save, changed));');
-    expect(view).toContain("win.classList.add('bha-wpwin--plain')");
+  it('각인 칸 3개는 각인 화면(engraveWear)에만, 부족 칩은 기존 경고 칩', () => {
+    expect(view).toContain('openEngraveWear(');
+    expect(view).not.toContain('engraveSlots');
     expect(view).toContain("' bha-chip--warn'");
   });
   it('종족 분기 없음 · 이름은 종족 설정', () => {

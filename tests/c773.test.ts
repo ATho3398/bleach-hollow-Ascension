@@ -29,7 +29,7 @@ describe('가방: 일괄 판매 없음', () => {
     const e = read('src/ui/equipView.ts');
     expect(e).not.toContain("label: '일괄 판매'");
     expect(e).not.toContain('bulkSell');
-    expect(e).toContain('foot.append(count, sortBtn, autoBtn);');
+    expect(e).toContain('[sortBtn, autoBtn]);');
     expect(read('src/inventory.ts')).not.toMatch(/export function bulkSell/);
   });
 });

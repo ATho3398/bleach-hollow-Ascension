@@ -155,17 +155,17 @@ describe('화면: 소모품 각인 칸 · 각인 창', () => {
     expect(bagGroupOf({ id: 'eg:atk:rare:2', category: 'etc' })).toBe('engrave');
     expect(bagGroupOf({ id: 'refine-stone', category: 'etc' })).toBe('etc');
   });
-  it('각인 창 = 그림 칸 없음 · [각인 강화] 버튼 → 소모품 각인 칸의 강화 창 · 각인 칸 머리 줄에 [각인 강화][각인 합성]', () => {
-    const wv = readFileSync('src/ui/weaponView.ts', 'utf8') + readFileSync('src/ui/bha/enhancePopup.ts', 'utf8'); // C.824 공용 강화 팝업
-    expect(wv).toContain("win.classList.add('bha-wpwin--plain')");
-    expect(wv).toContain("btn.dataset.act = 'engrave-enhance'");
+  it('각인 화면 = 장비 탭과 같은 틀 · [각인 강화] 버튼 → 소모품 각인 칸의 강화 창 · 각인 칸 머리 줄에 [각인 강화][각인 합성]', () => {
+    const ev = readFileSync('src/ui/engraveWear.ts', 'utf8');
+    expect(ev).toContain('openWearPage({');
+    expect(ev).toContain("up.dataset.act = 'engrave-enhance'");
+    expect(readFileSync('src/ui/weaponView.ts', 'utf8')).toContain('onEnhance: hd.onEngraveEnhance');
     const lcd = uiSource('lcdScreens');
     expect(lcd).toContain("itemsUi.group = 'engrave';");
     expect(lcd).toContain('openEngraveEnhance(faction, save, () => { persist(); fill(); })');
     expect(lcd).toContain("label: '각인 합성'");
-    expect(readFileSync('src/ui/bha/screens-lcd.css', 'utf8')).toContain('.bha-wpwin--plain');
   });
   it('종족 분기 없음: 새 화면 파일에 종족 id 글자가 없다', () => {
-    expect(readFileSync('src/ui/engraveView.ts', 'utf8')).not.toMatch(/'hollow'|'shinigami'/);
+    for (const f of ['engraveView', 'engraveWear', 'petView', 'petTraitPick', 'bha/wear', 'bha/compareBox']) expect(readFileSync(`src/ui/${f}.ts`, 'utf8')).not.toMatch(/'hollow'|'shinigami'/);
   });
 });

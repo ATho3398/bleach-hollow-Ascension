@@ -16,7 +16,8 @@ describe('1 장비 칸: 누른 칸이 골라진 채로 다시 그린다', () => 
     expect(v).toMatch(/redraw\(`slot:\$\{s\}`\)/);
     expect(v).toMatch(/pickBattleItem\(faction, save, changedAt\('slot:battle'\)\)/); // 193장 6: 빈 소모품 칸 = 고르기 창, 고른 뒤 초점 그 칸
     expect(v).not.toMatch(/openGear\(faction, save, it\.uid, changedAt\(`slot:\$\{s\}`\)\)/); // C.648: 장비 칸 = 그 분류 탭으로 (옵션 창 없음)
-    expect(v).toMatch(/at\?\.focus\(\{ preventScroll: true \}\)/);
+    expect(v).toContain('wearRestore(key, {');
+    expect(read('src/ui/bha/wear.ts')).toMatch(/el\?\.focus\(\{ preventScroll: true \}\)/);
     // 기기는 새 화면에서 초점 있는 항목을 고른다
     expect(read('src/ui/bha/device.ts')).toMatch(/next\.findIndex\(\(i\) => i\.el === document\.activeElement\)/);
   });

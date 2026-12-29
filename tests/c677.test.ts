@@ -30,6 +30,6 @@ describe('장비 탭 왼쪽 판 · 스킨 카드', () => {
   });
   it('가방 스킨 탭·장비 탭 캐릭터가 pixelFit 을 쓴다', () => {
     expect(uiSource('lcdScreens')).toContain('pixelFit(box)');
-    expect(read('src/ui/equipView.ts')).toContain('pixelFit(frame)');
+    expect(read('src/ui/equipView.ts')).toContain('pixelFit(figureArt as HTMLElement)');
   });
 });

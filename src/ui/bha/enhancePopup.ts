@@ -115,8 +115,8 @@ export interface EnhancePopupOpts {
   data: Record<string, string>;
   /** 창 이름 (aria-label) */
   label: string;
-  /** 왼쪽 그림 칸 채우기 — 없으면 그림 칸 없이 한 열(bha-wpwin--plain) */
-  pic?: (pic: HTMLElement) => void;
+  /** 왼쪽 그림 칸 채우기 */
+  pic: (pic: HTMLElement) => void;
   /** 오른쪽 반쪽 (refresh 때마다 다시 만든다) */
   info: () => HTMLElement;
   onClose?: () => void;
@@ -140,14 +140,9 @@ export function openEnhancePopup(host: HTMLElement, o: EnhancePopupOpts): Enhanc
   let info = o.info();
   const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', size: 'small', onClick: () => close() });
   x.classList.add('bha-wpwin__x');
-  if (o.pic) {
-    const pic = h('div', 'bha-wpzoom');
-    o.pic(pic);
-    win.append(pic, info, x);
-  } else {
-    win.classList.add('bha-wpwin--plain');
-    win.append(info, x);
-  }
+  const pic = h('div', 'bha-wpzoom');
+  o.pic(pic);
+  win.append(pic, info, x);
   wrap.append(scrim, win);
   host.append(wrap);
   let done = false;
