@@ -382,11 +382,11 @@ export function traitsTab(faction: FactionConfig, save: SaveData, state: TraitsT
   const heldId = state.held?.id ?? null;
   const spare = build.owned.filter((id) => !build.slots.includes(id));
   // 머리 숫자 = 안 낀(장착 안 한) 블록 수 — 내용과 같은 기준 (GDD 100장 #55, C.755 '남는' → '안 낀'). 빈 블록은 안 센다
-  const right = panel({ title: '가진 블록', aside: `안 낀 블록 ${spare.length}개` });
+  const right = panel({ title: '가진 블록', aside: `미착용 블록 ${spare.length}개` });
   right.classList.add('bha-sgown');
   right.querySelector('.bha-panel__title')?.prepend(icon('i-absorb'));
   const grid = h('div', 'bha-itemgrid bha-sggrid');
-  if (spare.length === 0) right.append(h('p', 'bha-faint', '안 낀 블록이 없습니다')); // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
+  if (spare.length === 0) right.append(h('p', 'bha-faint', '미착용 블록이 없습니다')); // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
   for (const id of spare) {
     const t = getTrait(id);
     const card = itemCard({

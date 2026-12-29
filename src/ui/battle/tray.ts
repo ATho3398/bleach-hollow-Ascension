@@ -18,7 +18,6 @@ export function setupTray(ctx: BattleCtx): void {
   ctx.down = null;
   const indexOfUid = (uid: number) => s.tray.findIndex((b) => b.uid === uid);
   const blockEls = new Map<number, HTMLElement>();
-  const placedAt = new Map<number, number>();
   let seeded = false;
   /** 시작 블록 띵·띵·띵 (GDD 7절 v6.320, C.610 — 화면만): 엔진은 시작에 받은 블록을, 바는 startBlockGapSeconds 간격(전투 틱)으로 하나씩 평소 등장 연출(is-popin)로 보인다. uid → 보일 틱 */
   const startReveal = new Map<number, number>();
@@ -27,17 +26,8 @@ export function setupTray(ctx: BattleCtx): void {
     if ((p.startBlockGapSeconds ?? 0) > 0) s.tray.forEach((b, i) => startReveal.set(b.uid, (i + 1) * gapTicks));
   }
   let runSig = '';
-  /** 체인 판은 블록이 자리 잡은 뒤에 (GDD 7-7 v6.392 사용자 2026-12-06 "블록 나오고 체인표시 띄워. 나오기도 전부터 체인 떠있노", C.665 — 화면만, 엔진 체인 판정 그대로):
-   *  uid → 등장 연출(is-popin)이 끝나는 시각(performance.now ms). 그 전·아직 안 보인 시작 블록은 체인 판 계산에서 단독 취급 */
-  const settleUntil = new Map<number, number>();
-  let spawnMs = -1;
-  const spawnDurMs = (): number => {
-    if (spawnMs >= 0) return spawnMs;
-    const v = getComputedStyle(tray.root).getPropertyValue('--bha-t-spawn').trim();
-    const n = parseFloat(v);
-    spawnMs = Number.isFinite(n) ? (v.endsWith('ms') ? n : v.endsWith('s') ? n * 1000 : n) : 240;
-    return spawnMs;
-  };
+  /** 체인 판·이름표 = 블록이 바에 보이는 그 프레임에 같이 뜨고, 쓰는 그 프레임에 같이 사라진다 (GDD 7-7, C.987 — 화면만, 엔진 체인 판정 그대로).
+   *  아직 안 보인 시작 블록은 단독 취급 — 블록보다 먼저 뜨지 않는다 (C.665 사용자 2026-12-06 "블록 나오고 체인표시 띄워. 나오기도 전부터 체인 떠있노") */
   let runEls: { spec: RunSpec; node: HTMLElement }[] = [];
   let cutEls: HTMLElement[] = [];
   let noteKey = '';
@@ -92,52 +82,10 @@ export function setupTray(ctx: BattleCtx): void {
     ctx.tutorial?.trayCount(count);
     // 사라진 블록
     const present = new Set(s.tray.map((b) => b.uid));
-    const gone: number[] = [];
     for (const [uid, node] of blockEls) {
       if (present.has(uid)) continue;
-      gone.push(placedAt.get(uid) ?? -1);
       blockEls.delete(uid);
-      placedAt.delete(uid);
       fireAway(node);
-    }
-    // 체인 묶음 연출: 두 개 이상 한꺼번에 사라졌으면 그 묶음 표시도 발동
-    if (gone.length >= 2) {
-      const hit = runEls.find((r) => gone.some((i) => i + 1 >= r.spec.start && i + 1 < r.spec.start + r.spec.len));
-      if (hit) {
-        const ghost = hit.node.cloneNode(true) as HTMLElement;
-        ghost.classList.add('is-fire');
-        tray.grid.append(ghost);
-        const done = () => ghost.remove();
-        ghost.addEventListener('animationend', done);
-        window.setTimeout(done, 900);
-      }
-    }
-    // 묶음 (GDD 19-2): 같은 계열 덩어리를 앞에서부터 최대 체인 개씩 나눈 발동 묶음 + 덩어리 안 묶음 경계 표시
-    const capTop = capNow();
-    const link = evoChainLinkOf(s.params); // 섞인 체인 (C.638 벽력화륜)
-    // 체인 판 = 자리 잡은 블록끼리만 (C.665): 아직 안 보인 시작 블록·등장 연출 중인 블록은 단독(solo)으로 — 연출이 끝나면 판이 뜬다
-    const nowMs = performance.now();
-    for (const [uid, t] of settleUntil) if (t <= nowMs || !blockEls.has(uid)) settleUntil.delete(uid);
-    const shownTray = s.tray.map((b) => {
-      const at = startReveal.get(b.uid);
-      return (at !== undefined && s.tick < at) || settleUntil.has(b.uid) || (seeded && !blockEls.has(b.uid)) ? { ...b, solo: true } : b;
-    });
-    const groups = chainGroupsOf(shownTray, capTop, link);
-    const specs = runSpecs(groups, (i) => s.tray[i]?.kind === 'skill', capTop);
-    const cuts = groupCuts(runsOf(shownTray, link), groups).filter((i) => s.tray[i]?.kind === 'skill');
-    // 굳은 묶음 (C.514 만리장): 그 묶음 체인 표시에 '굳음'
-    const hardStarts = hardName ? evoHardenedStarts(s) : [];
-    // 체인 판 색 = 묶음 첫 블록의 종류(속성) (GDD 7-6 v6.385, C.658)
-    const runKind = (r: RunSpec) => (blockEls.get(s.tray[r.start - 1]?.uid ?? -1)?.dataset.kind ?? 'normal') as V2BlockKind;
-    const sig = `${specs.map((r) => `${r.start}:${r.len}:${r.level}:${runKind(r)}`).join('|')}/${cuts.join(',')}/${hardStarts.join(',')}`;
-    if (sig !== runSig) {
-      runSig = sig;
-      for (const r of runEls) r.node.remove();
-      for (const c of cutEls) c.remove();
-      runEls = specs.map((spec) => ({ spec, node: v2ChainEl({ ...spec, kind: runKind(spec) }, labels.chain, hardStarts.includes(spec.start - 1) ? hardName : undefined) }));
-      cutEls = cuts.map(v2CutEl);
-      for (const r of runEls) tray.grid.append(r.node);
-      for (const c of cutEls) tray.grid.append(c);
     }
     // 칸마다 블록 배치 + 상태 클래스
     const casting = s.enemy.cast !== null;
@@ -157,12 +105,8 @@ export function setupTray(ctx: BattleCtx): void {
       if (!node) {
         node = makeBlock(b);
         blockEls.set(b.uid, node);
-        if (seeded || at !== undefined) {
-          playOnce(node, 'is-popin'); // 시작 블록도 평소 등장 연출 (C.610)
-          settleUntil.set(b.uid, performance.now() + spawnDurMs()); // 체인 판은 연출이 끝난 뒤 (C.665)
-        }
+        if (seeded || at !== undefined) playOnce(node, 'is-popin'); // 시작 블록도 평소 등장 연출 (C.610)
       }
-      placedAt.set(b.uid, i);
       if (node.parentElement !== cell) cell.replaceChildren(node);
       node.classList.toggle('is-cue', casting && node.dataset.kind === 'guard');
       // 보스 기믹 칸 봉인 (GDD 25-3): 글자가 '봉'으로 바뀌고 회색, 누를 수 없다
@@ -188,6 +132,28 @@ export function setupTray(ctx: BattleCtx): void {
       node.classList.toggle('is-sealed', lanternOn && !b.lit);
       if (drawUid !== null) node.classList.toggle('is-pressed', b.uid === drawUid);
     });
+    // 묶음 (GDD 19-2): 같은 계열 덩어리를 앞에서부터 최대 체인 개씩 나눈 발동 묶음 + 덩어리 안 묶음 경계 표시
+    const capTop = capNow();
+    const link = evoChainLinkOf(s.params); // 섞인 체인 (C.638 벽력화륜)
+    // 체인 판 = 바에 보이는 블록끼리만: 위에서 칸을 먼저 그리므로 방금 생긴 블록도 이 프레임에 바로 들어간다 (C.987)
+    const shownTray = s.tray.map((b) => (blockEls.has(b.uid) ? b : { ...b, solo: true }));
+    const groups = chainGroupsOf(shownTray, capTop, link);
+    const specs = runSpecs(groups, (i) => s.tray[i]?.kind === 'skill', capTop);
+    const cuts = groupCuts(runsOf(shownTray, link), groups).filter((i) => s.tray[i]?.kind === 'skill');
+    // 굳은 묶음 (C.514 만리장): 그 묶음 체인 표시에 '굳음'
+    const hardStarts = hardName ? evoHardenedStarts(s) : [];
+    // 체인 판 색 = 묶음 첫 블록의 종류(속성) (GDD 7-6 v6.385, C.658)
+    const runKind = (r: RunSpec) => (blockEls.get(s.tray[r.start - 1]?.uid ?? -1)?.dataset.kind ?? 'normal') as V2BlockKind;
+    const sig = `${specs.map((r) => `${r.start}:${r.len}:${r.level}:${runKind(r)}`).join('|')}/${cuts.join(',')}/${hardStarts.join(',')}`;
+    if (sig !== runSig) {
+      runSig = sig;
+      for (const r of runEls) r.node.remove();
+      for (const c of cutEls) c.remove();
+      runEls = specs.map((spec) => ({ spec, node: v2ChainEl({ ...spec, kind: runKind(spec) }, labels.chain, hardStarts.includes(spec.start - 1) ? hardName : undefined) }));
+      cutEls = cuts.map(v2CutEl);
+      for (const r of runEls) tray.grid.append(r.node);
+      for (const c of cutEls) tray.grid.append(c);
+    }
     seeded = true;
     hero.root.classList.toggle('is-rest', evoResting(s)); // 진화체 '쉼' (C.643)
     marks.update(statusMarksOf(s, bf.id)); // 스택 네모 (C.471) · 진화체 고유 능력 (C.499)

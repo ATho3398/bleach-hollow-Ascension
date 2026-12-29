@@ -44,7 +44,7 @@
 | `battle-script.lib-now.title` | 첫 전투(각본 전투) 설명 카드 · 6/8장 제목 | {libName} |
 | `battle-script.lib-now.body` | 첫 전투(각본 전투) 설명 카드 · 6/8장 본문 | {libName} 게이지가 꽉 찼어유! 캐릭터 주위가 빛나면 {libName}을(를) 쓸 수 있어유.<br>캐릭터를 눌러서 {libName}해 봐유! |
 | `battle-script.lib-explain.title` | 첫 전투(각본 전투) 설명 카드 · 7/8장 제목 | {libName} 중이에유! |
-| `battle-script.lib-explain.body` | 첫 전투(각본 전투) 설명 카드 · 7/8장 본문 | {libName}하면 블록이 더 빨리 나와유!<br>4단계 뒤에 {ascName}까지 마쳐서 {libFullName}이(가) 되면 공격 속도도 빨라지고 진화체만의 효과도 생겨유! |
+| `battle-script.lib-explain.body` | 첫 전투(각본 전투) 설명 카드 · 7/8장 본문 | {libName}하면 블록이 더 빨리 나와유! |
 | `battle-script.chain-use.title` | 첫 전투(각본 전투) 설명 카드 · 8/8장 제목 | {chainName} |
 | `battle-script.chain-use.body` | 첫 전투(각본 전투) 설명 카드 · 8/8장 본문 | 같은 블록이 모이면 {chainName}이(가) 발동해서 더 강한 공격이 나가유! (최대 {chainMax}개)<br>{chainMax}{chainName} 블록을 써 봐유! |
 | `battle.tray.title` | 전투 설명 카드(도움말 다시 보기) · 1/4장 제목 | 블록 바를 톡 눌러유! |
@@ -53,13 +53,13 @@
 | `battle.try.body` | 전투 설명 카드(도움말 다시 보기) · 2/4장 본문 | 이제 전투가 다시 시작돼유! 블록을 하나 눌러 봐유.<br>블록이 3개 모이면 [다음]이 열린다구유! |
 | `battle.try.done` | 전투 설명 카드(도움말 다시 보기) · 2/4장 해낸 뒤 본문 | 블록을 썼네유!<br>블록이 3개 모이면 [다음]을 눌러유. |
 | `battle.chain.title` | 전투 설명 카드(도움말 다시 보기) · 3/4장 제목 | 같은 블록을 붙여 {chainName}! |
-| `battle.chain.body` | 전투 설명 카드(도움말 다시 보기) · 3/4장 본문 | 똑같은 블록이 나란히 붙어 있을 때 누르면 한꺼번에 발동해서 {chainName}이(가) 돼유! (최대 {chainMax})<br>강공격 예고가 뜨면 맞기 직전에 {roleNames.guard} 버튼으로 막아유! {roleNames.guard} 게이지가 꽉 차야 누를 수 있고, {guardSeconds}초 동안만 막아 준다구유. {voidBlockName}은(는) 블록 자리만 차지하는 손해 블록이에유. 피해는 일반 공격 수준이고, 쓰면 {riskGaugeName}도 올라가유! |
+| `battle.chain.body` | 전투 설명 카드(도움말 다시 보기) · 3/4장 본문 | 똑같은 블록이 나란히 붙어 있을 때 누르면 한꺼번에 발동해서 {chainName}이(가) 돼유! (최대 {chainMax})<br>강공격 예고가 뜨면 피격 직전에 {roleNames.guard} 버튼으로 막아유! {roleNames.guard} 게이지가 꽉 차야 누를 수 있고, {guardSeconds}초 동안만 막아 준다구유. {voidBlockName}은(는) 블록 자리만 차지하는 손해 블록이에유. 피해는 일반 공격 수준이고, 쓰면 {riskGaugeName}도 올라가유! |
 | `battle.liberation.title` | 전투 설명 카드(도움말 다시 보기) · 4/4장 제목 | {liberation.baseName}, 그리고 {absorbActionName}(이)에유! |
 | `battle.liberation.body` | 전투 설명 카드(도움말 다시 보기) · 4/4장 본문 | {liberation.baseName} 게이지가 차면 아우라가 뿜어져 나오는 캐릭터를 눌러 해방해유!<br>전투에서 이기면 {absorbActionName}할 수 있어유. 나머지는 [?] 도움말에서 다시 볼 수 있구유! |
 | `first-absorb.absorb.title` | 첫 모험 · 첫 흡수 화면 · 1/6장 제목 | {absorbActionName} |
 | `first-absorb.absorb.body` | 첫 모험 · 첫 흡수 화면 · 1/6장 본문 | 적을 쓰러뜨리면 {absorbActionName}해서 더 강해질 수 있어유!<br>{absorbActionName}에는 네 가지 방법이 있거든유.<br>하나씩 살펴봐유! |
 | `first-absorb.mode-both.title` | 첫 모험 · 첫 흡수 화면 · 2/6장 제목 | {absorbModeNames.both} |
-| `first-absorb.mode-both.body` | 첫 모험 · 첫 흡수 화면 · 2/6장 본문 | 블록도 얻고 능력치도 얻어유! |
+| `first-absorb.mode-both.body` | 첫 모험 · 첫 흡수 화면 · 2/6장 본문 | 블록도 얻고 능력치도 얻어유!<br>얻은 블록은 흐린 노멀 블록 자리에 들어가서 그 블록 대신 나와유. |
 | `first-absorb.mode-trait.title` | 첫 모험 · 첫 흡수 화면 · 3/6장 제목 | {absorbModeNames.trait} |
 | `first-absorb.mode-trait.body` | 첫 모험 · 첫 흡수 화면 · 3/6장 본문 | 블록만 얻고, 그 속성 쪽으로 성장해유! |
 | `first-absorb.mode-stat.title` | 첫 모험 · 첫 흡수 화면 · 4/6장 제목 | {absorbModeNames.stat} |
@@ -67,7 +67,7 @@
 | `first-absorb.mode-none.title` | 첫 모험 · 첫 흡수 화면 · 5/6장 제목 | {absorbModeNames.none} |
 | `first-absorb.mode-none.body` | 첫 모험 · 첫 흡수 화면 · 5/6장 본문 | 아무것도 얻지 않고 그냥 놓아주는 거예유. |
 | `first-absorb.practice.title` | 첫 모험 · 첫 흡수 화면 · 6/6장 제목 | 첫 {absorbActionName}(이)에유! |
-| `first-absorb.practice.body` | 첫 모험 · 첫 흡수 화면 · 6/6장 본문 | 각 방법을 누르면 위 칸에 자세한 설명이 나와유.<br>하나 골라서 이 버튼을 누르고 {absorbActionName}해 봐유! |
+| `first-absorb.practice.body` | 첫 모험 · 첫 흡수 화면 · 6/6장 본문 | 각 방법을 누르면 자세한 설명이 나와유.<br>하나 골라서 이 버튼을 누르고 {absorbActionName}해 봐유! |
 | `wound.1.title` | 첫 흡수 뒤 치명상 화면 제목 | 겨우 이겼어유~~! |
 | `wound.1.body` | 첫 흡수 뒤 치명상 화면 본문 | 겨우 쓰러뜨렸는디유, 치명상을 입었어유!<br>으아아~~! 이대로는 위험해유! |
 | `recover.dying.title` | 빈사로 돌아온 뒤 회복 안내(구급상자 → 온천 → 먹이) · 1/5장 제목 | 으아아~~! 빈사예유! |
@@ -139,9 +139,9 @@
 | `unlock-gear.open.title` | 장비 해금 안내 · 1/3장 제목 | 장비가 열렸어유! |
 | `unlock-gear.open.body` | 장비 해금 안내 · 1/3장 본문 | {tier3}이(가) 돼서 낡은 방어구를 받았어유!<br>{room.props.chest}을(를) 눌러서 [{gearTitle}] 탭을 열어 봐유. |
 | `unlock-gear.wear.title` | 장비 해금 안내 · 2/3장 제목 | 장비를 입어 봐유! |
-| `unlock-gear.wear.body` | 장비 해금 안내 · 2/3장 본문 | 장비를 누르고 [착용]을 눌러서 낡은 방어구를 끼워 봐유!<br>장비는 모험 중에 떨어지기도 하고, {market.name}의 장비 상점에서도 살 수 있어유. |
+| `unlock-gear.wear.body` | 장비 해금 안내 · 2/3장 본문 | 장비를 누르고 [착용]을 눌러서 낡은 방어구를 착용해 봐유!<br>장비는 모험 중에 떨어지기도 하고, {market.name}의 장비 상점에서도 살 수 있어유. |
 | `unlock-gear.enhance.title` | 장비 해금 안내 · 3/3장 제목 | 더 강하게 만들어유! |
-| `unlock-gear.enhance.body` | 장비 해금 안내 · 3/3장 본문 | 장비를 강화하면 능력치가 더 올라가유! 고유 무기는 가방의 무기 탭에서 손잡이·코등이·칼날을 따로따로 강화하고, 각인 칸에 각인석을 박는 거예유.<br>모험 중에는 장비를 못 바꾸니까 떠나기 전에 꼭 챙겨유! |
+| `unlock-gear.enhance.body` | 장비 해금 안내 · 3/3장 본문 | 장비를 강화하면 능력치가 더 올라가유! 고유 무기는 가방의 무기 탭에서 손잡이·코등이·칼날을 따로따로 강화하고, 각인 칸에 각인석을 장착하는 거예유.<br>모험 중에는 장비를 못 바꾸니까 떠나기 전에 꼭 챙겨유! |
 | `unlock-instinct.open.title` | 수련(본능) 해금 안내 · 1/2장 제목 | {training.title}이(가) 열렸어유! |
 | `unlock-instinct.open.body` | 수련(본능) 해금 안내 · 1/2장 본문 | {tier4}이(가) 돼서 이제 {training.title}을(를) 할 수 있어유!<br>{room.props.altar}에서 [{training.title}]을(를) 골라유. |
 | `unlock-instinct.open.step1` | 수련(본능) 해금 안내 · 1/2장 따라 하기 1단계 | {tier4}이(가) 돼서 이제 {training.title}을(를) 할 수 있어유!<br>[{room.props.altar}]을(를) 눌러 봐유! |
@@ -163,15 +163,15 @@
 | `unlock-weapon.open.step1` | 무기 해금 안내 · 1/2장 따라 하기 1단계 | [{room.props.chest}]에 [무기] 탭이 생겼어유!<br>[{room.props.chest}]을(를) 열어 봐유! |
 | `unlock-weapon.open.step2` | 무기 해금 안내 · 1/2장 따라 하기 2단계 | [무기] 탭을 눌러 봐유! |
 | `unlock-weapon.parts.title` | 무기 해금 안내 · 2/2장 제목 | 부위마다 효과가 달라유! |
-| `unlock-weapon.parts.body` | 무기 해금 안내 · 2/2장 본문 | 손잡이는 공격속도랑 블록속도, 코등이는 장착 블록 확률, 칼날은 피해를 올려 줘유.<br>각인 칸 3개에 각인석을 박을 수 있구유, 강화랑 합성은 가방 소모품의 각인 칸에서 하는 거예유! |
+| `unlock-weapon.parts.body` | 무기 해금 안내 · 2/2장 본문 | 손잡이는 공격속도랑 블록속도, 코등이는 메인 블록 확률, 칼날은 피해를 올려 줘유.<br>각인 칸 3개에 각인석을 장착할 수 있구유, 강화랑 합성은 가방 소모품의 각인 칸에서 하는 거예유! |
 | `unlock-weapon.parts.step1` | 무기 해금 안내 · 2/2장 따라 하기 1단계 | [{room.props.chest}]을(를) 열어 봐유! |
 | `unlock-weapon.parts.step2` | 무기 해금 안내 · 2/2장 따라 하기 2단계 | [무기] 탭을 눌러 봐유! |
 | `unlock-accessory.open.title` | 장신구 해금 안내 · 1/2장 제목 | 장신구가 열렸어유! |
 | `unlock-accessory.open.body` | 장신구 해금 안내 · 1/2장 본문 | {ascension.name}을(를) 클리어해서 장신구 칸 3개가 열렸어유!<br>{room.props.chest}의 [{gearTitle}] 탭에서 장신구를 착용해유. |
 | `unlock-accessory.open.step1` | 장신구 해금 안내 · 1/2장 따라 하기 1단계 | {ascension.name}을(를) 클리어해서 장신구 칸 3개가 열렸어유!<br>[{room.props.chest}]을(를) 열어 봐유! |
 | `unlock-accessory.open.step2` | 장신구 해금 안내 · 1/2장 따라 하기 2단계 | [{gearTitle}] 탭을 눌러 봐유! |
-| `unlock-accessory.wear.title` | 장신구 해금 안내 · 2/2장 제목 | 장신구를 껴 봐유! |
-| `unlock-accessory.wear.body` | 장신구 해금 안내 · 2/2장 본문 | 장신구는 칸 3개에 하나씩 끼울 수 있어유.<br>방어구랑 함께 능력치를 올려 준다구유! |
+| `unlock-accessory.wear.title` | 장신구 해금 안내 · 2/2장 제목 | 장신구를 착용해 봐유! |
+| `unlock-accessory.wear.body` | 장신구 해금 안내 · 2/2장 본문 | 장신구는 칸 3개에 하나씩 착용할 수 있어유.<br>방어구랑 함께 능력치를 올려 준다구유! |
 | `unlock-accessory.wear.step1` | 장신구 해금 안내 · 2/2장 따라 하기 1단계 | [{room.props.chest}]을(를) 열어 봐유! |
 | `unlock-accessory.wear.step2` | 장신구 해금 안내 · 2/2장 따라 하기 2단계 | [{gearTitle}] 탭을 눌러 봐유! |
 | `unlock-smith.open.title` | 대장장이 해금 안내 · 1/2장 제목 | {smith}이(가) 열렸어유! |
@@ -198,14 +198,14 @@
 | `unlock-sortie.open.step2` | 출격 해금 안내 · 1/2장 따라 하기 2단계 | [소모품] 탭을 눌러 봐유! |
 | `unlock-sortie.open.step3` | 출격 해금 안내 · 1/2장 따라 하기 3단계 | [출정품]을 눌러 봐유! |
 | `unlock-sortie.equip.title` | 출격 해금 안내 · 2/2장 제목 | 출정품을 챙겨유! |
-| `unlock-sortie.equip.body` | 출격 해금 안내 · 2/2장 본문 | 출정품 칸에 끼워 둬유.<br>모험을 떠날 때 1개씩 알아서 쓰이고, 그 모험이 끝날 때까지 효과가 이어져유! |
+| `unlock-sortie.equip.body` | 출격 해금 안내 · 2/2장 본문 | 출정품 칸에 착용해 둬유.<br>모험을 떠날 때 1개씩 알아서 쓰이고, 그 모험이 끝날 때까지 효과가 이어져유! |
 | `unlock-sortie.equip.step1` | 출격 해금 안내 · 2/2장 따라 하기 1단계 | [{room.props.chest}]을(를) 열어 봐유! |
 | `unlock-sortie.equip.step2` | 출격 해금 안내 · 2/2장 따라 하기 2단계 | [소모품] 탭을 눌러 봐유! |
 | `unlock-sortie.equip.step3` | 출격 해금 안내 · 2/2장 따라 하기 3단계 | [출정품]을 눌러 봐유! |
 | `hogyoku-appear.appear.title` | 붕옥 첫 등장 · 1/4장 제목 | 붕옥이 나타났어유! |
 | `hogyoku-appear.appear.body` | 붕옥 첫 등장 · 1/4장 본문 | 스토리 모험 3챕터 보스를 쓰러뜨려서 붕옥을 얻었어유! |
 | `hogyoku-appear.track.title` | 붕옥 첫 등장 · 2/4장 제목 | 두 번째 트랙이에유! |
-| `hogyoku-appear.track.body` | 붕옥 첫 등장 · 2/4장 본문 | 붕옥이 다른 종족의 길을 열었어유! 같은 슬롯에서 새 캐릭터를 1단계부터 키울 수 있어유.<br>이름표 옆 버튼을 누르면 두 캐릭터를 바꿀 수 있구유! |
+| `hogyoku-appear.track.body` | 붕옥 첫 등장 · 2/4장 본문 | 붕옥이 다른 종족의 길을 열었어유! 같은 슬롯에서 새 캐릭터를 1단계부터 키울 수 있어유.<br>[더보기]의 [캐릭터 변경]에서 두 캐릭터를 바꿀 수 있구유! |
 | `hogyoku-appear.tab.title` | 붕옥 첫 등장 · 3/4장 제목 | 이게 붕옥이에유! |
 | `hogyoku-appear.tab.body` | 붕옥 첫 등장 · 3/4장 본문 | 방에 있는 붕옥을 누르면 붕옥 화면이 열려유. |
 | `hogyoku-appear.tab.step1` | 붕옥 첫 등장 · 3/4장 따라 하기 1단계 | [붕옥]을 눌러 붕옥 화면을 열어 봐유! |

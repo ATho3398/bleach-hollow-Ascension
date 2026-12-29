@@ -161,7 +161,7 @@ export function usedAbilitySlots(l: Pick<AbilityLoadout, 'owned' | 'detached'>):
 export function detachLock(l: AbilityLoadout, owned: readonly string[], id: string): string | null {
   if (!getDetachTrait(id)) return '모르는 특성입니다';
   if (!owned.includes(id)) return '가지고 있지 않습니다';
-  if (detachedOf(l).includes(id)) return '이미 끼웠습니다';
+  if (detachedOf(l).includes(id)) return '이미 착용했습니다';
   if (usedAbilitySlots(l) >= l.slots) return '빈 특성 칸이 없습니다';
   return null;
 }

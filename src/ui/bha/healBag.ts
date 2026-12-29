@@ -71,7 +71,7 @@ export function healBag(o: HealBagSpec): () => void {
     const cards = o.items().map((it) => {
       const c = itemCard({
         id: it.id, name: it.name, detail: it.detail, art: iconArt('i-heal'), badge: `×${it.count}`,
-        foot: it.slotted ? (it.lock ? '끼움 · 씀' : '끼움') : undefined,
+        foot: it.slotted ? (it.lock ? '착용 · 씀' : '착용') : undefined,
         state: it.lock || !(it.count > 0 && pct < 100) ? 'locked' : it.slotted ? 'worn' : undefined,
         onClick: () => {
           if (it.lock) {

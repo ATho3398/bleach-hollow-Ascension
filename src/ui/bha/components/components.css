@@ -599,6 +599,7 @@ button.bha-slot:active { transform: scale(0.98); }
 @keyframes bha-fade-in { from { opacity: 0; } }
 @keyframes bha-rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 @keyframes bha-popin { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes bha-block-popin { 0% { transform: scale(0.7); } 100% { transform: scale(1); } } /* 전투 블록 등장: 첫 프레임부터 보인다 (C.987) */
 @keyframes bha-fire { 0% { transform: scale(1); filter: brightness(1); } 35% { transform: scale(1.18); filter: brightness(1.8); } 100% { transform: scale(0.6) translateY(-18px); opacity: 0; filter: brightness(2); } }
 @keyframes bha-sheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 @keyframes bha-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
@@ -606,7 +607,6 @@ button.bha-slot:active { transform: scale(0.98); }
 @keyframes bha-cast-pulse { from { transform: scale(1); } to { transform: scale(1.012); } }
 @keyframes bha-pulse-ring { 0%, 100% { border-color: var(--bha-accent-hi); filter: none; } 50% { border-color: var(--bha-accent); filter: brightness(1.15); } } /* v2: 빛 번짐 없이 테두리·밝기만 (C.296) */
 @keyframes bha-ping { 0% { transform: scale(0.8); opacity: 0.8; } 100% { transform: scale(1.5); opacity: 0; } }
-@keyframes bha-run-fire { 0% { transform: scale(1); } 40% { transform: scale(1.06); box-shadow: 0 0 22px var(--bha-chain2); } 100% { transform: scale(1); } }
 @keyframes bha-float-up { 0% { opacity: 0; translate: 0 6px; scale: 0.6; } 15% { opacity: 1; translate: 0 -6px; scale: 1.15; } 30% { scale: 1; } 100% { opacity: 0; translate: 0 -46px; } }
 /* 장면 가운데 큰 기술 이름 아래로 내린 묶음 (C.474): 위로 떠오르면 그 이름에 닿으므로 제자리에서 커졌다 사라진다 */
 .bha-float.is-under-name { animation-name: bha-float-stay; }

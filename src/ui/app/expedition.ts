@@ -67,7 +67,7 @@ export function installExpedition(ctx: AppCtx): void {
           const cur = sv.shared.battleItem;
           const opts = ownedBattleItems(sv).filter((id) => id !== cur).map((id) => ({ key: id, label: `${consumableName(id)} ×${sv.shared.items[id] ?? 0} · ${battleItemBrief(id)}`, onPick: () => { if (setLapItem(sv, exp, id)) { ctx.saveProgress(exp); after(); } } }));
           if (cur) opts.push({ key: 'none', label: `빼기 (${consumableName(cur)})`, onPick: () => { if (setLapItem(sv, exp, null)) { ctx.saveProgress(exp); after(); } } });
-          pickDialog({ title: '다음 바퀴 소모품', body: opts.length === 0 ? '넣을 전투 소모품이 없습니다.' : '소모품 칸에 끼운 1개만 모험 중에 씁니다(걷기·전투 어디서든 바퀴당 1번).', options: opts, cls: opts.length > 3 ? 'bha-shoppick--two' : undefined });
+          pickDialog({ title: '다음 바퀴 소모품', body: opts.length === 0 ? '넣을 전투 소모품이 없습니다.' : '소모품 칸에 착용한 1개만 모험 중에 씁니다(걷기·전투 어디서든 바퀴당 1번).', options: opts, cls: opts.length > 3 ? 'bha-shoppick--two' : undefined });
         },
       } } : {}),
       onEnded: () => endExpedition(faction, exp),
@@ -79,7 +79,7 @@ export function installExpedition(ctx: AppCtx): void {
         onMeet: (m) => { if (ctx.save) { meetWanderer(ctx.save, exp, m); ctx.saveProgress(exp); } },
       } : undefined,
       openHelp: (onClose) => ctx.openHelp('expedition', false, onClose),
-      // 걷기 중 가방 (GDD 144장 3 + 212장 1·2): 회복 물건은 다 보이지만 쓰는 것은 소모품 칸에 끼운 1개만, 바퀴당 1번(전투에서 썼어도) — 쓰면 원정 체력이 차고 바로 저장
+      // 걷기 중 가방 (GDD 144장 3 + 212장 1·2): 회복 물건은 다 보이지만 쓰는 것은 소모품 칸에 착용한 1개만, 바퀴당 1번(전투에서 썼어도) — 쓰면 원정 체력이 차고 바로 저장
       openBag: (onClose) => {
         const sv = ctx.save;
         if (!sv) return onClose();

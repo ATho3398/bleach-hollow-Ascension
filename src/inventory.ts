@@ -324,8 +324,8 @@ const isHealItem = (id: string | null): boolean => id !== null && healItemFracti
 /** 바퀴 끝 창이 있는 모험인가 — 스토리·토벌전은 없어 출발 전 장비 화면에서만 끼운다 (GDD 6-17) */
 const hasLapEnd = (exp: LapItemExp): boolean => hasLaps(exp) && !exp.raid;
 /** 소모품 칸이 비었을 때·칸 밖 물건을 눌렀을 때 한 줄 — 갈아 끼우는 곳은 그 모험에 실제로 있는 화면만 적는다 */
-export const slotEmptyText = (exp: LapItemExp): string => `소모품 칸이 비었습니다 — ${hasLapEnd(exp) ? '바퀴 끝 창에서' : '출발 전에 장비 화면에서'} 끼웁니다`;
-export const slotOnlyText = (exp: LapItemExp): string => `소모품 칸에 끼운 것만 씁니다 — ${hasLapEnd(exp) ? '바퀴 끝 창에서' : '출발 전에 장비 화면에서'} 바꿉니다`;
+export const slotEmptyText = (exp: LapItemExp): string => `소모품 칸이 비었습니다 — ${hasLapEnd(exp) ? '바퀴 끝 창에서' : '출발 전에 장비 화면에서'} 착용합니다`;
+export const slotOnlyText = (exp: LapItemExp): string => `소모품 칸에 착용한 것만 씁니다 — ${hasLapEnd(exp) ? '바퀴 끝 창에서' : '출발 전에 장비 화면에서'} 바꿉니다`;
 
 /** 모험 중 끼운 소모품을 지금 못 쓰는 이유 (GDD 212장 1·2). 쓸 수 있으면 null — 칸이 비었음 · 다 떨어짐 · 이번 바퀴에 이미 씀 */
 export function lapItemLock(save: Pick<SaveData, 'shared'>, exp: LapItemExp): string | null {

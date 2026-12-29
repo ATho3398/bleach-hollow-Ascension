@@ -287,7 +287,7 @@ export function trainingPlayView(root: HTMLElement, faction: FactionConfig, game
       }
       for (const [id, node] of shotEls) if (!live.has(id)) (node.remove(), shotEls.delete(id));
       hudLeft.replaceChildren(el('span', 'bha-chip', `남은 시간 ${Math.max(0, Math.ceil(TX.dodge.seconds - s.t))}초`));
-      hudRight.replaceChildren(el('span', 'bha-chip bha-chip--danger', `맞음 ${s.hits}/${TX.dodge.hitsToLose}`));
+      hudRight.replaceChildren(el('span', 'bha-chip bha-chip--danger', `피격 ${s.hits}/${TX.dodge.hitsToLose}`));
     };
   } else if (s.kind === 'clash') {
     const bar = el('div', 'bha-train__bar');

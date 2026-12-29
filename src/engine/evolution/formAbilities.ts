@@ -397,7 +397,7 @@ export const ABILITY_SLOT_LABEL: Record<AbilityLine['slot'], string> = { 성향:
 export function physBlockSummary(pb: PhysBlock): string {
   const head = '고유 블록'; // C.757 (GDD 8-7 v6.487): 물공 기술은 진화체 고유 블록 하나에 — 블록 위력은 원래 블록 그대로(옛 '블록 피해 ×power' 폐지)
   switch (pb.effect) {
-    case 'stoneStance': return `${head}, 쓴 뒤 ${pb.seconds}초 동안 받는 피해 −${pct(pb.takenReduction)} · 그동안 맞을 때마다 다음 일반 공격 +${pct(pb.perHit)}(최대 +${pct(pb.max)})`;
+    case 'stoneStance': return `${head}, 쓴 뒤 ${pb.seconds}초 동안 받는 피해 −${pct(pb.takenReduction)} · 그동안 피격 시마다 다음 일반 공격 +${pct(pb.perHit)}(최대 +${pct(pb.max)})`;
     case 'knockback': return `${head}, 쓴 뒤 다음 일반 공격 ${pb.hits}회 +${pct(pb.bonus)} · 적 ${pb.seconds}초 정지(넉백)`;
     case 'ember': return `${head} (바에 쌓아 두는 용)`;
     case 'wave': return `${head}, 쓴 뒤 ${pb.seconds}초 동안 일반 공격 간격 −${pct(pb.haste)}`;
@@ -427,7 +427,7 @@ function effectSummary(fx: AbilityEffects, critChance: number): string {
   if (fx.hardFist) parts.push(`되갚기가 터지면 다음 일반 공격 ${fx.hardFist.hits}회 +${pct(fx.hardFist.bonus)}`);
   if (fx.bloodScent) parts.push(`넉백 중인 적에게 일반 공격 흡혈 ×${fx.bloodScent}`);
   if (fx.emberStack) parts.push(`바에 쌓인 공격 블록 1개당 일반 공격 피해 +${pct(fx.emberStack.per)} (최대 +${pct(fx.emberStack.max)})`);
-  if (fx.current) parts.push(`일반 공격 연속 적중 시마다 일반 공격 피해 +${pct(fx.current.per)} (최대 +${pct(fx.current.max)}, 맞으면 0)`);
+  if (fx.current) parts.push(`일반 공격 연속 적중 시마다 일반 공격 피해 +${pct(fx.current.per)} (최대 +${pct(fx.current.max)}, 피격 시 0)`);
   if (fx.charge) parts.push(`일반 공격 ${fx.charge}회마다 블록 1개`);
   if (fx.tempering) parts.push(`블록 1개 사용 시마다 일반 공격 피해 +${pct(fx.tempering.per)} (최대 +${pct(fx.tempering.max)})`);
   if (fx.evoAttackSpeed) parts.push(`공격 속도 +${pct(fx.evoAttackSpeed)}`);

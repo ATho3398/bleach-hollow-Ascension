@@ -185,7 +185,7 @@
     {
       "id": "battle.chain.body",
       "when": "전투 설명 카드(도움말 다시 보기) · 3/4장 본문",
-      "text": "똑같은 블록이 나란히 붙어 있을 때 누르면 한꺼번에 발동해서 {chainName}이(가) 돼유! (최대 {chainMax})\n강공격 예고가 뜨면 맞기 직전에 {roleNames.guard} 버튼으로 막아유! {roleNames.guard} 게이지가 꽉 차야 누를 수 있고, {guardSeconds}초 동안만 막아 준다구유. {voidBlockName}은(는) 블록 자리만 차지하는 손해 블록이에유. 피해는 일반 공격 수준이고, 쓰면 {riskGaugeName}도 올라가유!"
+      "text": "똑같은 블록이 나란히 붙어 있을 때 누르면 한꺼번에 발동해서 {chainName}이(가) 돼유! (최대 {chainMax})\n강공격 예고가 뜨면 피격 직전에 {roleNames.guard} 버튼으로 막아유! {roleNames.guard} 게이지가 꽉 차야 누를 수 있고, {guardSeconds}초 동안만 막아 준다구유. {voidBlockName}은(는) 블록 자리만 차지하는 손해 블록이에유. 피해는 일반 공격 수준이고, 쓰면 {riskGaugeName}도 올라가유!"
     },
     {
       "id": "battle.liberation.title",
@@ -615,7 +615,7 @@
     {
       "id": "unlock-gear.wear.body",
       "when": "장비 해금 안내 · 2/3장 본문",
-      "text": "장비를 누르고 [착용]을 눌러서 낡은 방어구를 끼워 봐유!\n장비는 모험 중에 떨어지기도 하고, {market.name}의 장비 상점에서도 살 수 있어유."
+      "text": "장비를 누르고 [착용]을 눌러서 낡은 방어구를 착용해 봐유!\n장비는 모험 중에 떨어지기도 하고, {market.name}의 장비 상점에서도 살 수 있어유."
     },
     {
       "id": "unlock-gear.enhance.title",
@@ -770,12 +770,12 @@
     {
       "id": "unlock-accessory.wear.title",
       "when": "장신구 해금 안내 · 2/2장 제목",
-      "text": "장신구를 껴 봐유!"
+      "text": "장신구를 착용해 봐유!"
     },
     {
       "id": "unlock-accessory.wear.body",
       "when": "장신구 해금 안내 · 2/2장 본문",
-      "text": "장신구는 칸 3개에 하나씩 끼울 수 있어유.\n방어구랑 함께 능력치를 올려 준다구유!"
+      "text": "장신구는 칸 3개에 하나씩 착용할 수 있어유.\n방어구랑 함께 능력치를 올려 준다구유!"
     },
     {
       "id": "unlock-accessory.wear.step1",
@@ -910,7 +910,7 @@
     {
       "id": "unlock-sortie.equip.body",
       "when": "출격 해금 안내 · 2/2장 본문",
-      "text": "출정품 칸에 끼워 둬유.\n모험을 떠날 때 1개씩 알아서 쓰이고, 그 모험이 끝날 때까지 효과가 이어져유!"
+      "text": "출정품 칸에 착용해 둬유.\n모험을 떠날 때 1개씩 알아서 쓰이고, 그 모험이 끝날 때까지 효과가 이어져유!"
     },
     {
       "id": "unlock-sortie.equip.step1",

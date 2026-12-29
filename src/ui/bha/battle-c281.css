@@ -87,8 +87,6 @@
 :where(.bha-root) .bha-tray__run--chain3{border-color: var(--bha-chain3); box-shadow: var(--bha-glow-chain3), inset 0 0 8px rgb(255 138 61 / 0.35);}
 :where(.bha-root) .bha-tray__run--chain3::before{background: repeating-linear-gradient(90deg, var(--bha-chain3) 0 6px, transparent 6px 9px);}
 :where(.bha-root) .bha-tray__run--chain3 .bha-tray__runlabel{background: var(--bha-chain3); color: #2a1000;}
-:where(.bha-root) .bha-tray__run.is-fire{animation: bha-run-fire 520ms var(--bha-ease-out);}
-:where(.bha-root) .bha-tray__run--chain3.is-fire{animation: bha-run-fire3 700ms var(--bha-ease-out);}
 :where(.bha-root) .bha-tray__veil{position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; height: var(--bha-block-h); display: none; align-items: center; justify-content: center; gap: 6px; border-radius: var(--bha-r-md); background: repeating-linear-gradient(45deg, rgb(163 113 247 / 0.28) 0 4px, rgb(16 6 30 / 0.82) 4px 10px); box-shadow: inset 0 0 0 2px var(--bha-seal), inset 0 0 18px rgb(163 113 247 / 0.6); color: #e3d1ff; font-size: var(--bha-fs-md); font-weight: var(--bha-fw-heavy); text-shadow: 0 1px 2px #000;}
 :where(.bha-root) .bha-tray__veil .bha-icon{width: 22px; height: 22px;}
 :where(.bha-root) .bha-tray.is-sealed .bha-tray__veil{display: flex;}
@@ -100,7 +98,6 @@
 @keyframes bha-ready-glow{from { box-shadow: 0 0 0 0 rgb(255 212 122 / 0); } to { box-shadow: 0 0 18px 1px rgb(255 212 122 / 0.45); }}
 @keyframes bha-pulse-ring-c281{0%, 100% { box-shadow: 0 0 0 3px var(--bha-accent-soft); } 50% { box-shadow: 0 0 0 6px var(--bha-accent-soft), 0 0 18px var(--bha-accent-soft); }}
 @keyframes bha-pulse-can{0%, 100% { box-shadow: 0 0 0 0 rgb(108 196 255 / 0.5); } 50% { box-shadow: 0 0 0 5px rgb(108 196 255 / 0); }}
-@keyframes bha-run-fire3{0% { transform: scale(1); } 30% { transform: scale(1.1); box-shadow: 0 0 34px 6px var(--bha-chain3); } 60% { transform: scale(0.98); } 100% { transform: scale(1); }}
 @keyframes bha-burst{0% { box-shadow: 0 0 0 0 rgb(255 212 122 / 0.9); } 100% { box-shadow: 0 0 0 14px rgb(255 212 122 / 0); }}
 @media (prefers-reduced-motion: reduce){:where(.bha-root) .bha-block--special::after, :where(.bha-root) .bha-meter--sp.is-full .bha-meter__fill::after{display: none;}}
 @media (prefers-reduced-motion: reduce){:where(.bha-root) .bha-block--void{box-shadow: inset 0 0 0 2px var(--bha-risk), inset 0 0 10px rgb(255 79 216 / 0.4);}}

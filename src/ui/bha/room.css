@@ -483,7 +483,7 @@
   left: var(--bha-sp-5); top: calc(var(--bha-sp-4) + var(--bha-sp-3)); transform: none;
 }
 .is-saying > .bha-room__chips.is-hud { visibility: visible; }
-.bha-room__chips.is-hud > .bha-room__status { width: 112px; }
+.bha-room__chips.is-hud > .bha-room__status { width: max-content; min-width: 112px; } /* 긴 진화체 이름('외팔형 아쥬커스 · 3단계')이면 그만큼만 넓어진다 (C.987) */
 .bha-room__hudname {
   grid-column: 1 / -1; display: flex; align-items: baseline; gap: var(--bha-sp-2); min-width: 0; margin-right: calc(-1 * var(--bha-sp-6));
   white-space: nowrap; overflow: hidden; line-height: 1.2; text-align: left;

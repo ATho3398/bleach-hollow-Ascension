@@ -8,6 +8,8 @@ import { infoTip, type InfoBody } from './infoTip';
 import { roomStatusInfo } from './statusInfo';
 import { CARE_STATUS_HINTS, dyingClock, statusChips, type StatusChip } from './roomLogic';
 import { trackNameOf, type SaveData } from '../../game';
+import { formDisplayName } from '../../engine/evolution';
+import { shownName } from '../displayName';
 import { tryGetTranscendent } from '../../data/transcendents';
 import { footCenterOf, footCenterX } from './itemUi';
 import { opaqueBoxOfPixels } from './artBoxCore';
@@ -81,6 +83,18 @@ export function statusNameTag(save: Pick<SaveData, 'factionId'> & { name?: strin
   return tag;
 }
 
+/**
+ * 상태창 이름 = 지금 진화체 이름 (GDD 3-2, C.987 — 사용자 2026-12-29 "왼쪽 위 상태창엔 이름 말고 진화체이름을 쓰라고. 체력바옆에 이름 있잖아;"):
+ * 진화체가 없는 단계는 종족 설정의 단계 이름(formDisplayName), 초월자 트랙은 초월자 이름(글리치 그대로)
+ */
+export function statusFormTag(save: Pick<SaveData, 'factionId' | 'evolution'> & { transcendentId?: string | null }): HTMLElement | null {
+  if (save.transcendentId) return statusNameTag(save);
+  const name = shownName(formDisplayName(save.evolution, save.factionId));
+  const tag = el('b', 'bha-room__footname', name);
+  tag.title = name;
+  return tag;
+}
+
 /** 발밑 다시 그리기 (GDD 3-1 v6.556, C.841 — 사용자 "홈에서 이름 옆에 짧은 체력바 두라니까 왜 맘대로 이름 밑으로 체력바 내리냐." + C.825 "현재체력/전체체력 이건 무조건 체력바 안에 넣어"):
  *  한 줄 [이름 = 글자 폭, 최대 84(외곽선 글자, 막대 바로 앞) — C.872 줄 전체 가운데 = 캐릭터 중심][짧은 체력 막대 96 고정(5자리 88888/88888 까지 — C.973. 숫자 'n/n' 막대 안 가운데, 도트 글꼴·외곽선)] — 검은 판 없음, 막대 자체 도트 테두리만. 30% 아래면 위험 색.
  *  방·온천 모두 [이름][막대] (C.984 — C.973 에서 방만 이름을 뺐던 것을 되돌림). 이름이 없으면 nameTag = null (막대만) */
@@ -93,8 +107,8 @@ export function paintFootHp(box: HTMLElement, nameTag: HTMLElement | null, fract
 }
 
 /**
- * 홈 왼쪽 위 HUD 첫 줄 (레이아웃 L8 A, GDD 14-4 v6.604 — 사용자 2026-12-17 "A로 해 우라하라 위치 옮기고."): [이름 · n단계].
- * 이름 = statusNameTag(초월자 글리치 그대로), 단계 = 지금 단계 번호(초월자 트랙은 null = 이름만). 이름이 없는 옛 세이브 = 단계만
+ * 홈 왼쪽 위 HUD 첫 줄 (레이아웃 L8 A, GDD 14-4 v6.604 — 사용자 2026-12-17 "A로 해 우라하라 위치 옮기고."): [진화체 이름 · n단계].
+ * 이름 = statusFormTag(C.987, 옛 캐릭터 이름 — 캐릭터 이름은 발밑 막대 옆), 단계 = 지금 단계 번호(초월자 트랙은 null = 이름만)
  */
 export function hudNameLine(nameTag: HTMLElement | null, stage: string | null): HTMLElement {
   const line = el('span', 'bha-room__hudname');

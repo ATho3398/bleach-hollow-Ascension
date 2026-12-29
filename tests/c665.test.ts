@@ -1,7 +1,7 @@
 // C.665 (GDD 7-2·7-6·7-7 v6.392 — 사용자 2026-12-06 "블록 사용 후 후딜 모션 시간맞출라고, 그냥 멀뚱히 멈춰있잖아. 이러지 말고, 모션 속도를 천천히 돌리면 되잖아;;
 // 그리고 블록 나오고 체인표시 띄워. 나오기도 전부터 체인 떠있노. 그리고 블록 그림 없는건 일단 텍스트라도 띄우삼"):
 // ① 짧은 블록 동작의 남는 시간 = 타격 뒤 돌아오는 동작을 느리게(옛 C.610 타격 자세 멈춤 폐기) — 타격 시각·전체 길이(엔진) 그대로
-// ② 체인 판은 블록 등장 연출이 끝난 뒤 (화면만) ③ 그림 없는 블록 = 글자
+// ② 체인 판은 블록이 보인 뒤 (C.987 부터 같은 프레임 — tests/c987-*) ③ 그림 없는 블록 = 글자
 import './helpers/rigMotions';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -92,12 +92,12 @@ describe('① 남는 시간 = 돌아오는 동작을 느리게 (멈춤 없음)',
   });
 });
 
-describe('② 체인 판 = 블록이 자리 잡은 뒤', () => {
-  it('등장 연출 중·아직 안 보인 시작 블록은 체인 판 계산에서 단독', () => {
+describe('② 체인 판 = 블록보다 먼저 뜨지 않는다', () => {
+  it('아직 안 보인 시작 블록은 체인 판 계산에서 단독', () => {
     const v = uiSource('battleView');
     expect(v).toContain('const groups = chainGroupsOf(shownTray, capTop, link);');
-    expect(v).toContain('settleUntil.set(b.uid, performance.now() + spawnDurMs())');
-    expect(v).toContain("{ ...b, solo: true }");
+    expect(v).not.toContain('settleUntil'); // C.987: 등장 연출이 끝나길 기다리지 않는다
+    expect(v).toContain("(blockEls.has(b.uid) ? b : { ...b, solo: true })");
   });
 });
 

@@ -20,7 +20,7 @@ function line(f: UniqueFx, faction: TextFaction): string {
     case 'heavyTaken': return `적 강공격 피해 −${f.pct}%`;
     case 'raceTaken': return `${raceName(f.race)}에게 받는 피해 −${f.pct}%`;
     case 'raceDealt': return `${raceName(f.race)}에게 주는 피해 +${f.pct}%`;
-    case 'raceExtra': return fixParticles(`${raceName(f.race)}을(를) 때리면 추가 데미지 ${f.pct}%`);
+    case 'raceExtra': return fixParticles(`${raceName(f.race)}을(를) 타격 시 추가 데미지 ${f.pct}%`);
     case 'riskGain': return `${faction.riskGaugeName} 오름 −${f.pct}%`;
     case 'riskLow': return `${faction.riskGaugeName} ${f.at} 이하면 피해 +${f.pct}%`;
     case 'chainNext': return `${f.chain}체인 블록을 쓰면 다음 블록 피해 +${f.pct}%`;
@@ -28,7 +28,7 @@ function line(f: UniqueFx, faction: TextFaction): string {
     case 'evadePower': return `회피 시 ${f.seconds}초간 ${statName('atk', faction.id)} +${f.pct}%`;
     case 'attackSpeed': return `공격속도 +${f.pct}%`;
     case 'critSpawn': return `치명타가 터지면 고유 블록 1개 생성 (${f.seconds}초에 1번)`;
-    case 'hurtRamp': return `맞을 때마다 피해 +${f.pct}% (전투 동안 최대 ${f.max}번)`;
+    case 'hurtRamp': return `피격 시마다 피해 +${f.pct}% (전투 동안 최대 ${f.max}번)`;
     case 'ownShare': return `고유 블록이 아닌 블록 등장 확률 −${f.pct}% (줄어든 몫은 고유 블록으로)`;
     case 'blockRepeat': return `블록을 쓸 때 ${f.pct}% 확률로 한 번 더 나감`;
     case 'survive': return `쓰러질 공격을 한 번 버티고 ${f.seconds}초 무적 (전투당 1번${f.off.length > 0 ? `, ${f.off.map((o) => ({ tower: '탑', rank: '번호 쟁탈전' })[o]).join('·')} 제외` : ''})`;

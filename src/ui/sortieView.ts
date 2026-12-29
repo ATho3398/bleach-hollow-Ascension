@@ -55,7 +55,7 @@ function pickSortie(save: SaveData, index: number, changed: () => void): void {
   const owned = SORTIE_IDS.filter((id) => (save.shared.items[id] ?? 0) > 0);
   const cur = save.shared.sortie[index];
   if (owned.length === 0 && !cur) {
-    showToast({ eyebrow: SORTIE_NAME, title: '끼울 출정품이 없습니다', meta: '소모품 상점 전투 소모품 탭·모험 드롭에서 얻습니다' }, 0, 2400);
+    showToast({ eyebrow: SORTIE_NAME, title: '착용할 출정품이 없습니다', meta: '소모품 상점 전투 소모품 탭·모험 드롭에서 얻습니다' }, 0, 2400);
     return;
   }
   pickDialog({

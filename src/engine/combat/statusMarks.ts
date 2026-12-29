@@ -92,7 +92,7 @@ export function statusMarksOf(s: CombatState, factionId = '*'): StatusMark[] {
         const n = k.stanceStacks[i] ?? 0;
         const now = i === k.stance;
         if (!now && n <= 0) return;
-        out.push(mark('stance', String(n), `${x.name} ${n}/${sk.stackMax}${now ? ' (지금 자세)' : ''} — ${x.name} 자세로 때릴 때마다 +1 (${sk.stackSeconds}초 지속), ${sk.releaseAt} 이상이면 ${x.releaseName}`,
+        out.push(mark('stance', String(n), `${x.name} ${n}/${sk.stackMax}${now ? ' (지금 자세)' : ''} — ${x.name} 자세로 타격 시마다 +1 (${sk.stackSeconds}초 지속), ${sk.releaseAt} 이상이면 ${x.releaseName}`,
           { key: `stance-${x.id}`, name: x.name, ...(x.icon ? { icon: x.icon } : {}), full: now, focus: now && n >= sk.releaseAt }));
       });
       const cur = stanceOf(s);

@@ -194,8 +194,8 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
       ...ELEMENT_DAMAGE_IDS.map((id) => `${elementName(id, faction.id)} 피해 ${elementDamagePct(hs.elementDamage[id] ?? 0)}`),
     ]);
     const hitInfo = () => [
-      '증가 데미지 = 내가 때리는 1대의 피해가 커지는 몫',
-      '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어갑니다 (숫자가 따로 뜹니다)',
+      '증가 데미지 = 타격 1대의 피해가 커지는 몫',
+      '추가 데미지 = 1대 타격 시마다 그 피해의 n% 만큼 피해가 하나 더 들어갑니다 (숫자가 따로 뜹니다)',
       '붕옥 데미지 = 기본 피해 기준 — 1대마다 상성·속성·치명·증가 데미지 전 피해의 n% 를 더합니다',
       `치명타 확률 = 치명타로 터질 확률 (일반 공격 최대 ${pctText(cc.basicMax)} · 블록 최대 ${pctText(cc.blockMax)})`,
       '치명타 데미지 = 치명타가 터지면 들어가는 피해 배율',

@@ -64,9 +64,9 @@ export function abilitySlotsBlock(faction: FactionConfig, save: SaveData, change
       p.append(`${i + 1}칸 · 비어 있음`);
       if (spare.length > 0) {
         p.append(' ');
-        const put = button({ label: '끼우기', size: 'small', disabled: locked !== null, onClick: () => pickDialog({
-          title: '탈착 특성 끼우기',
-          body: `${i + 1}칸에 끼울 특성을 고르세요.`,
+        const put = button({ label: '착용', size: 'small', disabled: locked !== null, onClick: () => pickDialog({
+          title: '탈착 특성 착용',
+          body: `${i + 1}칸에 착용할 특성을 고르세요.`,
           options: [...spare].sort((a, b) => getDetachTrait(b)!.tier - getDetachTrait(a)!.tier).map((sid) => {
             const t = getDetachTrait(sid)!;
             return { key: sid, label: `${detachName(t, plusOf(sid))} · ${detachEffectText(detachAt(t, plusOf(sid)))}`, lead: tierChip(t), onPick: () => { if (equipTrait(save, sid)) changed(); } };

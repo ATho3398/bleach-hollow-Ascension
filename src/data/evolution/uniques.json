@@ -789,7 +789,7 @@
     "h4:fusion:fire+thunder": {
       "hollow": {
         "ability": {
-          "description": { "*": "블록 피해 {baseCut%}\n불 3체인 사용 시 바 끝 빈 칸에 뇌 블록 {gift#}개 · 뇌 3체인 사용 시 불 블록 {gift#}개 생성 (받은 블록이 낀 3체인은 블록을 주지 않음)\n그 뒤 처음 쓰는 반대 속성 블록이 3체인이면 그 블록 피해 +{bonus%}" },
+          "description": { "*": "블록 피해 {baseCut%}\n불 3체인 사용 시 바 끝 빈 칸에 뇌 블록 {gift#}개 · 뇌 3체인 사용 시 불 블록 {gift#}개 생성 (받은 블록이 포함된 3체인은 블록을 주지 않음)\n그 뒤 처음 쓰는 반대 속성 블록이 3체인이면 그 블록 피해 +{bonus%}" },
           "stacks": {
             "wantT": { "max": 1, "mark": { "icon": "i-fx-beam", "name": { "*": "뇌 3체인 대기" } } },
             "wantF": { "max": 1, "mark": { "icon": "i-sp", "name": { "*": "불 3체인 대기" } } }

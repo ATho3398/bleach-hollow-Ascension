@@ -393,7 +393,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       if (low.length > 0) {
         const sum = bulkSellSummary(shown, new Set(low));
         const all = button({ label: `${GEAR_GRADE_NAMES.normal} 전부 판매`, size: 'small', onClick: () => confirmDialog({
-          title: `${GEAR_GRADE_NAMES.normal} 특성 전부 판매`, body: `${sum.count}개 판매 · ${TRADE_CURRENCY_NAME} +${numText(sum.gold)}. 끼운 특성과 강화한 특성은 팔지 않습니다. 되돌릴 수 없습니다.`,
+          title: `${GEAR_GRADE_NAMES.normal} 특성 전부 판매`, body: `${sum.count}개 판매 · ${TRADE_CURRENCY_NAME} +${numText(sum.gold)}. 착용한 특성과 강화한 특성은 팔지 않습니다. 되돌릴 수 없습니다.`,
           yes: '판매', no: '아니요', danger: true, focusNo: true,
           onYes: () => { if (sellBulk(save, faction, low, where).lines > 0) hd.persist(); render(); },
         }) });

@@ -118,12 +118,12 @@ describe('③ 테스트 블록 탭', () => {
 });
 
 describe('④ 가방 슬롯 탭 화면', () => {
-  it('이름 = 속성 + 계열(보스는 자기 이름) · 카드 설명 없음 · 머리 = 안 낀 블록 n개 · 상세 창 속성 강화 한 번', () => {
+  it('이름 = 속성 + 계열(보스는 자기 이름) · 카드 설명 없음 · 머리 = 미착용 블록 n개 · 상세 창 속성 강화 한 번', () => {
     const h = getFaction('hollow');
     expect(traitBlockName(h, 't-fire-a')).not.toBe(traitBlockName(h, 't-water-a'));
     expect(traitBlockName(h, 'boss-sand-maw')).toBe(traitName('boss-sand-maw', 'hollow'));
     const src = read('src/ui/buildPanel.ts');
-    expect(src).toContain('`안 낀 블록 ${spare.length}개`');
+    expect(src).toContain('`미착용 블록 ${spare.length}개`');
     expect(src).not.toContain('detail: traitBrief(faction, id, formId)');
     expect(src).not.toContain('have: `속성 강화');
   });

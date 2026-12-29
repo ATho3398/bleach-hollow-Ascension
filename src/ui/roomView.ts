@@ -27,7 +27,7 @@ import { artTopRatio, changeChip, changeItems, changeNoteBox, drawnHeadY, horiz,
 import { applyCarePose, bubbleClear, bubbleSpot, characterButton, charHeadOffset, charTopOffset, extraPropButtons, layoutOnFloor, lockProp, propButton, roomCharArt, sceneBox, type FloorEntry, type RectLike } from './bha/room';
 import { uiBox } from './bha/select';
 import { careTalkKey, idleTalkKey, moodOf, pickLine, statusChips, type Mood } from './bha/roomLogic';
-import { chipsAt, fitFootName, footOffsetPx, hudNameLine, paintFootHp, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusNameTag, type GaugeShown } from './bha/statusBox';
+import { chipsAt, fitFootName, footOffsetPx, hudNameLine, paintFootHp, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusFormTag, statusNameTag, type GaugeShown } from './bha/statusBox';
 import { foodEffectsNow, previewHomeHp, reviveEvLossOf } from '../engine/nest';
 import { showToast } from './bha/nest';
 import { confirmDialog } from './confirmDialog';
@@ -124,8 +124,8 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   // 환생 표시 (GDD 22-7): 환생했으면 이름(진화체 또는 단계 이름) 옆에 ★.
   // C.170 (GDD 100장 #8): 방 위 이름+[트랙 전환] 줄은 없앴다 — 이름은 상태 칩 위 작은 이름표, 트랙 전환은 ··· 더보기의 [캐릭터 변경] 한 칸 → 카드 창 (C.498, GDD 12-1)
   // 이름표 테 꾸밈(GDD 25-9)을 입었거나 환생·투트랙이면 이름표를 보인다 (공용 statusBox — 온천도 같은 것)
-  // 홈 왼쪽 위 HUD 첫 줄 [이름 · n단계] (레이아웃 L8 A, GDD 14-4 v6.604 — 옛 발밑 [이름][체력 막대] 묶음 C.872 은 삭제). 초월자 트랙 = 이름만
-  const hudName = hudNameLine(statusNameTag(save), save.transcendentId ? null : `${save.evolution.tierIndex + 1}단계`);
+  // 홈 왼쪽 위 HUD 첫 줄 [진화체 이름 · n단계] (레이아웃 L8 A, C.987). 초월자 트랙 = 이름만
+  const hudName = hudNameLine(statusFormTag(save), save.transcendentId ? null : `${save.evolution.tierIndex + 1}단계`);
   // 빈사·사망 (GDD 177장 — 102-3·102-7 의 방 위 큰 안내 띠는 삭제): 상태는 머리 위 칩으로만, 남은 시간·푸는 법은 칩 ⓘ. 방 장면은 늘 같은 크기.
   // 사망이면 할 수 있는 일([부활], 확인 창 기본 = 아니요)이 장면 왼쪽 위에 따로 — 아무 안내 없이 막히지 않게 (177장 3)
   let reviveBtn: HTMLButtonElement | null = null;

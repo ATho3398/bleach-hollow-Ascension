@@ -1,0 +1,908 @@
+{
+ "frames": {
+  "shinigami": {
+   "start": {
+    "frames": 225,
+    "early": 0,
+    "reveal": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   "spawn": [
+    {
+     "t": 6,
+     "cells": "------aa",
+     "hidden": 0,
+     "chains": [
+      "1+2 체인2"
+     ]
+    }
+   ],
+   "use": [
+    {
+     "t": 14,
+     "cells": "------aa",
+     "hidden": 0,
+     "chains": [
+      "1+2 체인2"
+     ]
+    },
+    {
+     "t": 191,
+     "cells": "",
+     "hidden": 0,
+     "chains": []
+    }
+   ],
+   "pull": [
+    {
+     "t": 10,
+     "cells": "-----aba",
+     "hidden": 0,
+     "chains": []
+    },
+    {
+     "t": 165,
+     "cells": "------aa",
+     "hidden": 0,
+     "chains": [
+      "1+2 체인2"
+     ]
+    }
+   ],
+   "useNext": [
+    {
+     "t": 12,
+     "cells": "---bbaaa",
+     "hidden": 0,
+     "chains": [
+      "1+3 체인3",
+      "4+2 체인2"
+     ]
+    },
+    {
+     "t": 159,
+     "cells": "------bb",
+     "hidden": 0,
+     "chains": [
+      "1+2 체인2"
+     ]
+    }
+   ]
+  },
+  "hollow": {
+   "start": {
+    "frames": 222,
+    "early": 0,
+    "reveal": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   "spawn": [
+    {
+     "t": 5,
+     "cells": "------aa",
+     "hidden": 0,
+     "chains": [
+      "1+2 체인2"
+     ]
+    }
+   ],
+   "use": [
+    {
+     "t": 15,
+     "cells": "------aa",
+     "hidden": 0,
+     "chains": [
+      "1+2 체인2"
+     ]
+    },
+    {
+     "t": 206,
+     "cells": "",
+     "hidden": 0,
+     "chains": []
+    }
+   ],
+   "pull": [
+    {
+     "t": 11,
+     "cells": "-----aba",
+     "hidden": 0,
+     "chains": []
+    },
+    {
+     "t": 181,
+     "cells": "------aa",
+     "hidden": 0,
+     "chains": [
+      "1+2 체인2"
+     ]
+    }
+   ],
+   "useNext": [
+    {
+     "t": 12,
+     "cells": "---bbaaa",
+     "hidden": 0,
+     "chains": [
+      "1+3 체인3",
+      "4+2 체인2"
+     ]
+    },
+    {
+     "t": 168,
+     "cells": "------bb",
+     "hidden": 0,
+     "chains": [
+      "1+2 체인2"
+     ]
+    }
+   ]
+  }
+ },
+ "hud": {
+  "shinigami": [
+   {
+    "name": "혼백",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "영술원 학생",
+    "small": false,
+    "cut": false,
+    "over": -21,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "평대원",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "수석 대원",
+    "small": false,
+    "cut": false,
+    "over": -33,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "평대원 노멀",
+    "small": false,
+    "cut": false,
+    "over": -21,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "평대원 물",
+    "small": false,
+    "cut": false,
+    "over": -33,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "평대원 불",
+    "small": false,
+    "cut": false,
+    "over": -33,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "평대원 흙",
+    "small": false,
+    "cut": false,
+    "over": -33,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "평대원 뇌",
+    "small": false,
+    "cut": false,
+    "over": -33,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "평대원 히든",
+    "small": false,
+    "cut": false,
+    "over": -21,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "백련",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "현음",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "천평환",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "노도",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "연우",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "백랑파",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "봉수대",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "석양홍",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "천일야장도",
+    "small": false,
+    "cut": false,
+    "over": -26,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "반석",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "만리장",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "태산압정",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "섬뢰각",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "운중뢰",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "비전",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "주홍장",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "칠보단혼사",
+    "small": false,
+    "cut": false,
+    "over": -26,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "허곡",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "이소",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "벽력화륜",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "만화경",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "환혼",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "흑귀",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "한매",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "정심",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "추성",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "공화",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "유하바하",
+    "small": false,
+    "cut": false,
+    "over": -80,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아이젠",
+    "small": false,
+    "cut": false,
+    "over": -92,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "이치고",
+    "small": false,
+    "cut": false,
+    "over": -92,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "영왕",
+    "small": false,
+    "cut": false,
+    "over": -104,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "태초",
+    "small": false,
+    "cut": false,
+    "over": -104,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "Unknown;03398",
+    "small": false,
+    "cut": false,
+    "over": -24,
+    "gap": 4,
+    "w": 138
+   }
+  ],
+  "shinigami-real": {
+   "hud": "영술원 학생 · 2단계",
+   "foot": "백련"
+  },
+  "hollow": [
+   {
+    "name": "호로",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "길리안",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아쥬커스",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "바스트로데",
+    "small": false,
+    "cut": false,
+    "over": -26,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아쥬커스 노멀",
+    "small": false,
+    "cut": false,
+    "over": -9,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아쥬커스 물",
+    "small": false,
+    "cut": false,
+    "over": -21,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아쥬커스 불",
+    "small": false,
+    "cut": false,
+    "over": -21,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아쥬커스 흙",
+    "small": false,
+    "cut": false,
+    "over": -21,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아쥬커스 뇌",
+    "small": false,
+    "cut": false,
+    "over": -21,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아쥬커스 히든",
+    "small": false,
+    "cut": false,
+    "over": -9,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "마르티요",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "부오",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "에스칼레라",
+    "small": false,
+    "cut": false,
+    "over": -26,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "라나",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "니에블라",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "바라쿠다",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "소로",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "루시에르나가",
+    "small": false,
+    "cut": false,
+    "over": -14,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "브라사",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "에스카라바호",
+    "small": false,
+    "cut": false,
+    "over": -14,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "무랄라",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "토르투가",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "콜리브리",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "토르멘타",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "게파르도",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "추파카브라",
+    "small": false,
+    "cut": false,
+    "over": -26,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "비보라",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "바시오",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "판타노",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "센테야",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아르코이리스",
+    "small": false,
+    "cut": false,
+    "over": -14,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아라포",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아르바",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "프레네시",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아유노",
+    "small": false,
+    "cut": false,
+    "over": -50,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "칼마",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "카사도르",
+    "small": false,
+    "cut": false,
+    "over": -38,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "나다",
+    "small": false,
+    "cut": false,
+    "over": -62,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "가시형 아쥬커스",
+    "small": false,
+    "cut": false,
+    "over": -4,
+    "gap": 4,
+    "w": 145
+   },
+   {
+    "name": "뱀형 아쥬커스",
+    "small": false,
+    "cut": false,
+    "over": -9,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "외팔형 아쥬커스",
+    "small": false,
+    "cut": false,
+    "over": -4,
+    "gap": 4,
+    "w": 145
+   },
+   {
+    "name": "거미형 아쥬커스",
+    "small": false,
+    "cut": false,
+    "over": -4,
+    "gap": 4,
+    "w": 145
+   },
+   {
+    "name": "속도형 아쥬커스",
+    "small": false,
+    "cut": false,
+    "over": -4,
+    "gap": 4,
+    "w": 145
+   },
+   {
+    "name": "짐승형 아쥬커스",
+    "small": false,
+    "cut": false,
+    "over": -4,
+    "gap": 4,
+    "w": 145
+   },
+   {
+    "name": "유하바하",
+    "small": false,
+    "cut": false,
+    "over": -80,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "아이젠",
+    "small": false,
+    "cut": false,
+    "over": -92,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "이치고",
+    "small": false,
+    "cut": false,
+    "over": -92,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "영왕",
+    "small": false,
+    "cut": false,
+    "over": -104,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "태초",
+    "small": false,
+    "cut": false,
+    "over": -104,
+    "gap": 4,
+    "w": 138
+   },
+   {
+    "name": "Unknown;03398",
+    "small": false,
+    "cut": false,
+    "over": -24,
+    "gap": 4,
+    "w": 138
+   }
+  ],
+  "hollow-real": {
+   "hud": "외팔형 아쥬커스 · 3단계",
+   "foot": "백련"
+  }
+ }
+}
