@@ -635,8 +635,9 @@ export interface FactionConfig {
   /** 무기 탭 메인 칼 그림 키 (GDD 9-1, C.761): 카타나 도트 그림(옆모습 212×32 — 손잡이·코등이 옆면·하바키·칼날). 없으면 칼 실루엣 */
   weaponArt?: string;
   /** 진화체 전용 칼 그림 (GDD 9-1, C.922 — 사용자 2026-12-17 "이 칼날들은 특정 진화체만 가지고 있는거임"): 진화체 id → { katana: 메인 칼 그림 키, blade: 칼날 부위 그림 키 }.
-   *  지금 전투 진화체(combatEvolutionOf)가 여기 있으면 weaponArt·weaponPartArt.blade 대신 이 그림. 칼 색 = 종족(사신 먹색 · 호로 흰색). 배정은 임시(provisional) */
-  weaponFormArt?: Record<string, { katana: string; blade: string }>;
+   *  지금 전투 진화체(combatEvolutionOf)가 여기 있으면 weaponArt·weaponPartArt 대신 이 그림. 칼 색 = 종족(사신 먹색 · 호로 흰색). 배정은 임시(provisional).
+   *  C.989 (사용자 2026-12-29 "모든 칼의 코등이는 달라야해 … 손잡이는 색만"): 진화체마다 guard = 코등이 확대 그림, handle = 손잡이(끈 색) 확대 그림 — blade 는 전용 칼날이 있는 진화체만 */
+  weaponFormArt?: Record<string, { katana: string; blade?: string; guard?: string; handle?: string }>;
   /** 장비 화면 문구 (GDD 108장 6번): 화면·방 버튼 이름(title), 소모품 칸 이름(battleSlot). 없으면 '장비'·'소모품' */
   gearScreen?: { title?: string; battleSlot?: string };
   /** 사망 이유 문장 (GDD 3-6 v6.605, C.894 provisional): 부활 확인 창 첫 줄. 이유는 런 로그에서 읽는다(deathReasonOf) — unknown = 기록 없음(옛 세이브) */
@@ -741,10 +742,10 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   if (r.weaponArt !== undefined && !isString(r.weaponArt)) errors.push('weaponArt: 비어 있지 않은 그림 키여야 한다');
   if (r.weaponFormArt !== undefined) {
     const fa = r.weaponFormArt as Record<string, unknown>;
-    if (typeof fa !== 'object' || fa === null || Array.isArray(fa)) errors.push('weaponFormArt: { 진화체 id: { katana, blade } }');
+    if (typeof fa !== 'object' || fa === null || Array.isArray(fa)) errors.push('weaponFormArt: { 진화체 id: { katana, blade?, guard?, handle? } }');
     else for (const [k, v] of Object.entries(fa)) {
       const o = v as Record<string, unknown> | null;
-      if (typeof o !== 'object' || o === null || !isString(o.katana) || !isString(o.blade)) errors.push(`weaponFormArt.${k}: { katana, blade } 그림 키여야 한다`);
+      if (typeof o !== 'object' || o === null || !isString(o.katana) || (['blade', 'guard', 'handle'] as const).some((p) => o[p] !== undefined && !isString(o[p]))) errors.push(`weaponFormArt.${k}: { katana, blade?, guard?, handle? } 그림 키여야 한다`);
     }
   }
   const dr = (r.deathReasons ?? {}) as Record<string, unknown>;
