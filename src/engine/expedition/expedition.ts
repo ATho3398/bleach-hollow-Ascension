@@ -45,6 +45,8 @@ import { SORTIE_IDS, sortieMods } from '../sortie';
 import { applyPetsToParams, petBonus, petTraitSum, rollAnyPet, type PetCarry } from '../pet';
 import { applyBossWall, applyFoeLeaning, raidLeaning } from '../foeLeaning'; // 토벌전 끝 보스 숨은 피해 성향 (C.576)
 import { rollWandererMeet, wandererLeaveAt } from '../wanderer';
+import { applyRoomFx, forgedCarry, isFeatureEvent, mirrorEnemy, resolveFeature, roomValue, takeShortcut, type RoomFx } from './featureRoom';
+import { goldGainMultOf, winConditionOf } from '../../data/uniqueFx';
 import { applyGearToParams, rollGear, rollGrade, type GearCarry, type GearRoll } from '../gear';
 import { rollEngrave } from '../weapon';
 import { kitRiskDrainOf, kitRiskFloorOf } from '../transcendKit';
@@ -394,6 +396,8 @@ export interface ExpeditionState extends RiskState {
   kitMastery?: number;
   /** 진화체 고유 능력의 원정 동안 잇는 스택 (GDD 8-7 1차, C.499 — 스택 정의 carry): 스택 이름 → 값. 전투가 끝나면 끝 값을 다음 전투 시작 값으로. 옛 중간 저장엔 없음(= 0) */
   evoCarry?: Record<string, number>;
+  /** 특수 방이 남긴 효과 (GDD 6-4, C.995 — featureRoom.ts). 옛 중간 저장엔 없음 */
+  roomFx?: RoomFx;
   /** 이번 원정에 쓴 출정품 (GDD 241-D 5, 세이브 형식 74): 출발 때 칸마다 1개 소모한 품목 id. 효과 = sortieMods (공격 피해·받는 피해·드롭). 런 로그 원정 기록 sortie 로 간다. 옛 중간 저장에는 없다(= 없음) */
   sortie?: string[];
   /** 이 원정에서 나온 출정품 (GDD 241-D 5): 귀환 때 game.ts 가 가방에 (가득이면 버림) */
@@ -1034,7 +1038,7 @@ export function roomWeights(picked: readonly string[]): { weights: Map<string, n
     const t = getTile(id);
     const boost = R.boostByKind[t.kind];
     if (!boost) continue;
-    const base = t.upgradeOf ?? id;
+    const base = boost.grade ? t.upgradeOf ?? id : id; // 상위 방을 저절로 주지 않는 종류(특수 방)는 가져간 그대로
     weights.set(base, (weights.get(base) ?? 0) + boost.chance);
     if (boost.grade) grade.add(t.kind);
   }
@@ -1115,7 +1119,7 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
   rollWandererAt(exp, step, meet);
   const sure = sureRoom(exp, m, b, id);
   switch (sure ? 'event' : node.kind) {
-    case 'battle': return startBattleAt(exp, cell, 'normal', false, null, null, false);
+    case 'battle': return takeShortcut(exp) ? { kind: 'move', cell, lap: exp.lap } : startBattleAt(exp, cell, 'normal', false, null, null, false); // 샛길 = 그냥 지나감
     case 'elite': return startBattleAt(exp, cell, 'elite', false, null, null, false);
     case 'rest':
       exp.restMult = 1;
@@ -1581,7 +1585,7 @@ export function advance(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent
     cls = 'elite';
     combo = true;
   }
-  if (cls === null) return { kind: 'move', cell, lap: exp.lap };
+  if (cls === null || (cls === 'normal' && !combo && tile === null && takeShortcut(exp))) return { kind: 'move', cell, lap: exp.lap };
   // 강적은 바퀴당 최대 1마리: 넘치면 일반 적으로 낮춘다 (GDD 2-1). 사냥꾼(포식자 둥지, C.124)도 강적이라 같은 상한 — 낮아지면 사냥꾼이 아니다
   if (cls === 'elite' && exp.elitesThisLap >= BALANCE.battle.maxElitesPerLap) {
     cls = 'normal';
@@ -1635,7 +1639,9 @@ function startBattleAt(
   const goldK = difficultyGoldMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp) * storyGrowthScale(exp, 'fight');
   let rewardMult = (m.rewardMult ?? 1) * foodK * dyingReward(exp) * lapRewardMult(exp.lap) * petRewardMult(exp); // 콘 = 모험 보상 + (먹이·골드, C.659) // 빈사면 보상 절반 (GDD 102장 수정), 이어하기 배율 (121장 5)
   const roomK = !bossId && exp.stage?.boss && stageBossFoeOf(exp) ? BALANCE.provisional.adventure.stageMap.bossRoomScale[exp.stage.id] : undefined;
-  const goldMult = (m.goldMult ?? 1) * (goldK / foodK) * (roomK?.gold ?? 1); // 보스방 강적 골드 = 옛 보스방 골드 (C.910)
+  const mirror = tile?.effect.type === 'spawn' && tile.effect.mirror === true;
+  const roomGold = applyRoomFx(params, exp) * (mirror ? roomValue(TT.mirror.goldMult, tile!.id) : 1); // 특수 방 (GDD 6-4, C.995)
+  const goldMult = roomGold * (m.goldMult ?? 1) * (goldK / foodK) * (roomK?.gold ?? 1); // 보스방 강적 골드 = 옛 보스방 골드 (C.910)
   let trap = false;
   if (exp.trapArmed) {
     params.playerStartHpFraction = TV.events.trap.startHpFraction;
@@ -1653,12 +1659,13 @@ function startBattleAt(
   if (so.power > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + so.power);
   if (so.guard > 0) params.damageTakenMultiplier = (params.damageTakenMultiplier ?? 1) * Math.max(0, 1 - so.guard);
   // 장비 (GDD 91장 4번): 능력치·치명·계열 블록 피해·치명 피해·시작 보호막, 강적·보스면 강적 피해
-  applyGearToParams(params, exp.gear, cls === 'elite' || bossId !== null);
+  applyGearToParams(params, forgedCarry(exp.gear, exp.roomFx?.gear), cls === 'elite' || bossId !== null);
   if (params.unique) params.unique.risk = exp.risk; // 고유 효과가 읽는 게이지 = 지금 원정 값
   // 펫 (GDD 9-4 v6.377, C.650): 같이 공격(1·2번째 칸) · 고유 특성 버프 · 공통 특성 — 장비 뒤(능력치 % = 장비 더한 값). 튜토리얼 원정은 펫을 싣지 않는다
   applyPetsToParams(params, exp.pet, exp.pet2);
   // 보스는 보스 데이터의 적 (원정 ★·연속 클리어·사냥터 강도만 입힌다 — 바퀴 강화 없음, GDD 37장 3번), 아니면 출현 풀에서
   let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), expEnemyScale({ ...exp, lap: 1 }, 'boss')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
+  if (mirror) enemy = mirrorEnemy(enemy, params.playerStats);
   // 갈래 지도 보스 (C.597): 장 보스 × branchMap.bossScale (체력·공격, provisional)
   // 스테이지 모험 챕터 보스 스테이지 (C.678): 장 보스 × adventure.chapterBossScale (일반 스테이지는 maze.bossScale 그대로)
   if (bossId && exp.branch && !exp.raid) { const k = getStage(exp.stage?.id)?.kind === 'boss' && exp.stage ? chapterBossScaleOf(exp.stage.id, exp.stage.diff) : BALANCE.provisional.maze.bossScale; enemy = scaleEnemy(enemy, { hp: k, attack: k }); }
@@ -1860,6 +1867,8 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
     else exp.phase = 'moving';
     return record;
   }
+  const cheer = winConditionOf(exp.gear?.fx); // 각인석 '승리 컨디션' (GDD 9-1, C.995)
+  if (cheer > 0) exp.condition = Math.min(PX.conditionMax, exp.condition + cheer);
   healCarry(exp, winHealOf(lapNoOf(exp))); // 사냥 힐 (GDD 121장 6): 바퀴가 갈수록 줄고 4바퀴부터 0
   // 4단계 육성 특성 (GDD 8-6, 코딩381): 수습 = 이기면 체력 n% · 회복 = 전투가 끝날 때 바에 남은 블록 1개당 n%
   const tg = traitGrowthOf(exp.evolution.abilities?.equipped);
@@ -1883,7 +1892,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
     // 보스 보상 (GDD 25-3): 골드·희귀 먹이 (일반 전리품 대신), 흡수 화면은 늘 열리고 보스 특성이 확정 후보. 자유 원정은 골드 × 원정 골드 배율 (GDD 37장 4번)
     // 미로 목적지 보스 (C.609): 판마다 늘 있어 보상을 줄인다 — 골드 × maze.bossGoldScale, 희귀 먹이는 maze.bossFoodChance 확률 (분당 보상 = 바퀴 원정 비슷하게, provisional)
     const MZ = BALANCE.provisional.maze;
-    const bossGold = Math.round(Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp)) * petRewardMult(exp) * lapRewardMult(exp.lap) * (exp.branch ? MZ.bossGoldScale : 1));
+    const bossGold = Math.round(Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp)) * petRewardMult(exp) * lapRewardMult(exp.lap) * (exp.branch ? MZ.bossGoldScale : 1) * goldGainMultOf(exp.gear?.fx));
     exp.goldLoot.push({ amount: bossGold, lap: lapNoOf(exp) });
     if (!exp.branch || nextFloat(exp.lootRng) < MZ.bossFoodChance) exp.foodLoot.push({ food: BX.reward.food as FoodId, lap: lapNoOf(exp) });
     exp.victoriesThisLap++;
@@ -1898,7 +1907,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   // 튜토리얼 원정은 먹이 드롭 없음 (GDD 5-8 v6.317, C.611 — 먹이 안내 때 가방 먹이 = 첫 끼니뿐)
   if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop) * chapterFoodMult(exp), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: lapNoOf(exp) }); // 출정품 드롭 (241-D 5)
   // 골드 (C.57): 일반·강적 바탕값 × 보상·골드 배율
-  const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult); // 콘 모험 보상 + 는 rewardMult 에 (C.659)
+  const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult * goldGainMultOf(exp.gear?.fx)); // 콘 모험 보상 + 는 rewardMult 에 (C.659)
   if (gold > 0) (exp.goldLoot ??= []).push({ amount: gold, lap: lapNoOf(exp) });
   if (elite && mods.eliteSoulBonus > 0) exp.bonusSoul = (exp.bonusSoul ?? 0) + mods.eliteSoulBonus;
   if ((mods.trainingEv ?? 0) > 0) trainingTileEv(exp, pending.enemy, mods.trainingEv!);
@@ -2229,10 +2238,10 @@ export function goldAvailable(exp: Pick<ExpeditionState, 'goldBank' | 'goldLoot'
 }
 
 /** 갈림길 골드 (GDD 6-4): 챕터 표 × 갈래 보상 배율(어려움·무한 바퀴), 최소 crossroads.gold. 스테이지 모험이 아니면 최소값 */
-export function crossroadsGold(exp: Pick<ExpeditionState, 'stage'>): number {
+export function crossroadsGold(exp: Pick<ExpeditionState, 'stage'> & { gear?: ExpeditionState['gear'] }): number {
   const C = TV.events.crossroads;
   const base = exp.stage ? C.goldByChapter[getStage(exp.stage.id)?.chapter ?? 0] ?? 0 : 0;
-  return Math.max(C.gold, Math.round(base * stageRewardMult(exp)));
+  return Math.round(Math.max(C.gold, Math.round(base * stageRewardMult(exp))) * goldGainMultOf(exp.gear?.fx)); // 각인석 모험 골드 (C.995)
 }
 
 export type EventResult = { ok: true; text: string } | { ok: false; reason: string };
@@ -2292,6 +2301,10 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
     exp.trapArmed = true;
     log = 'armed';
     text = '다음 전투는 상처를 입은 채 시작합니다. 이기면 보상이 큽니다.';
+  } else if (isFeatureEvent(ev.event)) {
+    const r = resolveFeature(exp, ev, choice, { lap: lapNoOf(exp), gold: goldAvailable(exp), base: crossroadsGold(exp) });
+    if (!r.ok) return r;
+    ({ log, text } = r);
   } else {
     if (choice === 0) {
       exp.nextShield = Math.max(exp.nextShield, E.crossroads.shield);

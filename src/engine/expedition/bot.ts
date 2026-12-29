@@ -1,4 +1,5 @@
 // 원정 자동 플레이어: 밸런스 점검·테스트용. 손에 든 타일을 앞쪽 빈 슬롯에 놓고, 정해진 바퀴에서 귀환한다.
+import { autoFeatureChoice, isFeatureEvent } from './featureRoom';
 import { getTrait } from '../../data/traits';
 import { elementCounts, isFull, slotKind, statAbsorbOnly, type BuildState } from '../absorb';
 import { playCombatBot } from '../combat';
@@ -124,6 +125,7 @@ export function botEventChoice(exp: ExpeditionState): number | null {
   let choice: number | null = null;
   if (ev.event === 'altar') choice = (ev.traits ?? []).length > 0 && exp.risk + BALANCE.provisional.tileVariants.events.altar.risk < 70 ? 0 : null;
   else if (ev.event === 'crossroads') choice = 1;
+  else if (isFeatureEvent(ev.event)) choice = autoFeatureChoice(exp, ev.event);
   return choice;
 }
 

@@ -51,7 +51,32 @@ export type UniqueFx =
   /** 체력이 낮을수록 피해 증가, 최대 +pct% */
   | { kind: 'lowHp'; pct: number }
   /** 폭주 블록 확률 × mult */
-  | { kind: 'voidMult'; mult: number };
+  | { kind: 'voidMult'; mult: number }
+  // ── 각인석 (GDD 9-1, C.995): 같은 효과를 여러 개 착용하면 확률·수치는 더하고, 시간·보호막은 새로 켜질 뿐 겹치지 않는다 ──
+  /** 전투 시작 시 pct% 확률로 블록 1개 더 (100% 를 넘은 몫은 한 개 더 굴린다) */
+  | { kind: 'startBlock'; pct: number }
+  /** 타격 시 pct% 확률로 최대 체력 heal% 회복 */
+  | { kind: 'hitHeal'; pct: number; heal: number }
+  /** 피격 시 pct% 확률로 블록 1개 */
+  | { kind: 'hurtBlock'; pct: number }
+  /** chain 체인 이상을 쓰면 최대 체력 pct% 보호막 (seconds 초) */
+  | { kind: 'chainShield'; chain: number; pct: number; seconds: number }
+  /** 치명타가 터지면 다음 블록 피해 +pct% */
+  | { kind: 'critNext'; pct: number }
+  /** 체력이 at% 이하면 받는 피해 −pct% */
+  | { kind: 'lowTaken'; at: number; pct: number }
+  /** 직전과 다른 블록을 쓰면 그 블록 피해 +pct% */
+  | { kind: 'alternate'; pct: number }
+  /** 폭주 블록을 쓰면 해방 게이지 +amount */
+  | { kind: 'voidGauge'; amount: number }
+  /** 해방하면 최대 체력 pct% 회복 */
+  | { kind: 'releaseHeal'; pct: number }
+  /** 전투 시작 후 seconds 초 동안 피해 +pct% */
+  | { kind: 'opener'; pct: number; seconds: number }
+  /** 모험 전투에서 이기면 컨디션 +amount (전투 밖 — 모험이 읽는다) */
+  | { kind: 'winCondition'; amount: number }
+  /** 모험 골드 +pct% (전투 밖 — 모험이 읽는다) */
+  | { kind: 'goldGain'; pct: number };
 
 export type UniqueFxKind = UniqueFx['kind'];
 
@@ -73,6 +98,13 @@ const CHECK: Record<UniqueFxKind, (o: Record<string, unknown>) => string[]> = {
   survive: (o) => [...(pos(o.seconds) ? [] : ['seconds: 양수']), ...(Array.isArray(o.off) && o.off.every((x) => (FX_CONTEXTS as readonly unknown[]).includes(x)) ? [] : [`off: ${FX_CONTEXTS.join(' | ')}`])],
   matchup: (o) => (pos(o.weak) && pos(o.strong) ? [] : ['weak·strong: 양수']),
   voidMult: (o) => (pos(o.mult) ? [] : ['mult: 양수']),
+  startBlock: pct, hurtBlock: pct, critNext: pct, alternate: pct, releaseHeal: pct, goldGain: pct,
+  hitHeal: (o) => [...pct(o), ...(pos(o.heal) ? [] : ['heal: 양수'])],
+  chainShield: (o) => [...pct(o), ...(pos(o.seconds) ? [] : ['seconds: 양수']), ...(Number.isInteger(o.chain) && (o.chain as number) >= 1 ? [] : ['chain: 1 이상 정수'])],
+  lowTaken: (o) => [...pct(o), ...(pos(o.at) ? [] : ['at: 양수'])],
+  opener: (o) => [...pct(o), ...(pos(o.seconds) ? [] : ['seconds: 양수'])],
+  voidGauge: (o) => (pos(o.amount) ? [] : ['amount: 양수']),
+  winCondition: (o) => (pos(o.amount) ? [] : ['amount: 양수']),
 };
 
 /** 효과 목록 검증 (빈 목록 허용). where = 오류 글자에 쓸 자리 */
@@ -89,3 +121,11 @@ export function parseUniqueFx(raw: unknown, where: string): readonly UniqueFx[] 
 
 /** 리스크 게이지 오르는 양 배율 (riskGain 합) */
 export const riskGainMultOf = (list: readonly UniqueFx[] | undefined): number => Math.max(0, 1 - (list ?? []).reduce((a, f) => a + (f.kind === 'riskGain' ? f.pct / 100 : 0), 0));
+
+/** 전투가 아니라 모험이 읽는 효과 (전투 수치 params.unique 에는 싣지 않는다) */
+const TRIP_KINDS: ReadonlySet<UniqueFxKind> = new Set(['winCondition', 'goldGain']);
+export const isTripFx = (f: UniqueFx): boolean => TRIP_KINDS.has(f.kind);
+/** 모험 골드 배율 (goldGain 합) */
+export const goldGainMultOf = (list: readonly UniqueFx[] | undefined): number => 1 + (list ?? []).reduce((a, f) => a + (f.kind === 'goldGain' ? f.pct / 100 : 0), 0);
+/** 모험 전투에서 이길 때 오르는 컨디션 (winCondition 합) */
+export const winConditionOf = (list: readonly UniqueFx[] | undefined): number => (list ?? []).reduce((a, f) => a + (f.kind === 'winCondition' ? f.amount : 0), 0);

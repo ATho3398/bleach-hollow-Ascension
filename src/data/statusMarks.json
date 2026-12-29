@@ -21,6 +21,9 @@
     "uniqueHurt": { "on": "self", "icon": "i-attack", "name": "피격 시 피해 증가" },
     "uniqueLowHp": { "on": "self", "icon": "i-weak", "name": "낮은 체력 피해 증가" },
     "uniqueRisk": { "on": "self", "icon": "i-rare", "name": "안정 피해 증가" },
+    "uniqueOpener": { "on": "self", "icon": "i-attack", "name": "초반 피해 증가" },
+    "uniqueLowTaken": { "on": "self", "icon": "i-guard", "name": "위기 방어" },
+    "uniqueShield": { "on": "self", "icon": "i-guard", "name": "체인 보호막" },
     "uniqueGuard": { "on": "self", "icon": "i-guard", "name": "무적" },
     "evoSelf": { "on": "self", "icon": "i-special", "name": "고유 능력" },
     "evoFoe": { "on": "foe", "icon": "i-weak", "name": "고유 능력" }

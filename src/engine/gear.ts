@@ -94,6 +94,8 @@ export interface CarrySource {
   blockShare?: number;
   /** 지금 진화체 속성 칸 속성 피해 +% (무기 각인석 '속성' — GDD 9-1 v6.388) */
   ownElement?: number;
+  /** 발동형 각인석의 고유 효과 (GDD 9-1, C.995) */
+  fx?: readonly UniqueFx[];
 }
 
 /** 전투에 싣는 장착 장비 합계 (원정 출발 때 복사, 등급전·탑·연습은 그때그때) */
@@ -567,6 +569,7 @@ export function carryOfItems(items: readonly CarrySource[]): GearCarry {
       legends.add(it.legend);
       addUniqueFx(c, getGearLegend(it.legend)?.unique ?? []);
     }
+    if (it.fx) addUniqueFx(c, it.fx); // 발동형 각인석 — 같은 것을 여러 개 착용하면 모두 더한다
     if (it.damage) c.damage = (c.damage ?? 0) + it.damage;
     if (it.blockShare) c.blockShare = (c.blockShare ?? 0) + it.blockShare;
     if (it.ownElement) c.ownElement = (c.ownElement ?? 0) + it.ownElement;

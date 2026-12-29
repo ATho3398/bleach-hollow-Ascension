@@ -6,9 +6,10 @@ import { FACTIONS } from './data/factions';
 import type { FactionConfig } from './engine/faction';
 import { addUniqueFx, carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem } from './engine/gear';
 import type { WeaponRecord } from './engine/runLog';
-import { ENGRAVE_SLOTS, engraveFuseGrade, engraveFuseInfo, engravePlusCost, engravePlusNext, engraveValue, parseEngraveId, rollEngraveFuse, weaponCarryItems, weaponCostBetween, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponState, type WeaponStatLine } from './engine/weapon';
+import { ENGRAVE_SLOTS, engraveFuseGrade, engraveFuseInfo, engravePlusCost, engravePlusNext, engraveValue, parseEngraveId, rollEngraveFuse, weaponCarryItems, weaponCostBetween, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponState, type WeaponStatLine, type EngraveEffect } from './engine/weapon';
 import type { SaveData } from './game';
 import { statName } from './data/elements';
+import { numText } from './numText';
 import { featureUnlocked } from './engine/unlocks';
 import { wornTitleEffects } from './titleWear';
 
@@ -224,14 +225,34 @@ export function gainRefine(save: Pick<SaveData, 'shared' | 'runLog' | 'factionId
 
 // ── 문구 ──
 
+/** 능력치가 아닌 각인석의 짧은 이름 (provisional — 하는 일 설명은 ui/uniqueText) */
+const ENGRAVE_NAMES: Record<Exclude<EngraveEffect, 'aspd' | 'bspd' | 'atk' | 'int'>, string> = {
+  element: '속성 피해', blockShare: '메인 블록 확률',
+  startBlock: '시작 블록',
+  opener: '초반 피해',
+  hitHeal: '타격 회복',
+  critNext: '치명 연계',
+  alternate: '교차 강화',
+  chainShield: '체인 보호막',
+  hurtBlock: '피격 블록',
+  lowTaken: '위기 방어',
+  voidGauge: '폭주 게이지',
+  releaseHeal: '해방 회복',
+  winCondition: '승리 컨디션',
+  goldGain: '모험 골드',
+};
+/** 수치에 % 가 없는 각인석 */
+const FLAT_ENGRAVES: ReadonlySet<EngraveEffect> = new Set(['aspd', 'bspd', 'atk', 'int', 'voidGauge', 'winCondition']);
+/** 각인석 효과 이름만 ('힘' · '타격 회복') */
+export const engraveEffectName = (e: EngraveEffect, factionId: string): string => (e === 'aspd' || e === 'bspd' || e === 'atk' || e === 'int' ? statName(e, factionId) : ENGRAVE_NAMES[e]);
+/** 각인석 수치 글자 ('7' · '5%' · '2%p') */
+export const engraveValueText = (e: EngraveEffect, v: number): string => (e === 'blockShare' ? `${Math.round(v * 10000) / 100}%p` : FLAT_ENGRAVES.has(e) ? numText(v) : `${v}%`);
+
 /** 각인석 효과 한 줄 (C.661, GDD 9-1 v6.388 — 효과만): "공격속도 +7" · "힘 +5" · "속성 피해 +5%" · "메인 블록 확률 +2%" */
 export function engraveEffectText(stone: string, factionId: string): string {
   const p = parseEngraveId(stone);
   if (!p) return '';
-  const v = engraveValue(stone);
-  if (p.effect === 'element') return `속성 피해 +${v}%`;
-  if (p.effect === 'blockShare') return `메인 블록 확률 +${Math.round(v * 10000) / 100}%p`;
-  return `${statName(p.effect, factionId)} +${v}`;
+  return `${engraveEffectName(p.effect, factionId)} +${engraveValueText(p.effect, engraveValue(stone))}`;
 }
 
 /** 각인석 이름: "각인석 · 공격속도 +7" · 강화한 것 "각인석 +2 · 공격속도 +9" (등급은 색·테두리로, 상세에는 등급 글자) */

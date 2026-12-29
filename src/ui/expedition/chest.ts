@@ -6,6 +6,9 @@ import { TRADE_CURRENCY_NAME } from '../../data/economy';
 import { getTrait, traitName } from '../../data/traits';
 import { crossroadsGold, goldAvailable, resolveEvent, treasureLootOf } from '../../engine/expedition';
 import { eventHint } from '../labels';
+import { getTile } from '../../data/tiles';
+import { isFeatureEvent } from '../../engine/expedition/featureRoom';
+import { featureChoices } from './featureChoices';
 import { button, el, icon } from '../bha/dom';
 import { elementDot } from '../bha/element';
 import { rewardGrid } from '../bha/rewardGrid';
@@ -137,7 +140,7 @@ export function setupChest(ctx: ExpeditionCtx): void {
     const winHead = el('div', 'bha-win-head');
     winHead.append(title, helpBtn);
     const info = el('div', 'bha-win-body bha-sheet__scroll');
-    info.append(el('p', 'bha-sheet__body', eventHint(ev.event, exp.factionId)));
+    info.append(el('p', 'bha-sheet__body', eventHint(ev.event, exp.factionId, getTile(ev.tileId).upgradeOf !== undefined)));
     const choices = el('div', 'bha-event__choices');
     const act = ctx.pickEvent;
     const gold = goldAvailable(exp);
@@ -162,6 +165,11 @@ export function setupChest(ctx: ExpeditionCtx): void {
         choices.append(b);
       });
       leave = button({ label: '바치지 않기', icon: 'i-close', variant: 'ghost', onClick: () => act(null) });
+    } else if (isFeatureEvent(ev.event)) {
+      const f = featureChoices(exp, { ...ev, event: ev.event }, act);
+      info.append(...f.lines.map((t) => el('p', 'bha-sheet__body', t)));
+      choices.append(...f.choices);
+      leave = f.leave;
     } else if (ev.event === 'trap') {
       choices.append(button({ label: '각오하고 지나가기', icon: 'i-warn', variant: 'danger', onClick: () => act(null) }));
     } else {

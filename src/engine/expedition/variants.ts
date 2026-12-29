@@ -9,6 +9,9 @@ import type { FoodId } from '../faction';
 import { foodRate } from '../food';
 import { nextFloat, nextInt, type Rng } from '../rng';
 import type { TileEvent } from '../../data/schema';
+import { goldGainMultOf } from '../../data/uniqueFx';
+import type { GearCarry } from '../gear';
+import { rollFeature, type RiddleDoor } from './featureRoom';
 
 const TV = BALANCE.provisional.tileVariants;
 
@@ -149,6 +152,10 @@ export interface EventPending {
   treasure?: { food?: FoodId; gold?: number; supply?: { items: Record<string, number>; food: Record<string, number> } };
   /** 제단: 위력을 올릴 수 있는 장착 특성 */
   traits?: string[];
+  /** 도박판 결과 · 세 문 뒤 · 광맥 재료 (C.995 — featureRoom.ts) */
+  win?: boolean;
+  doors?: RiddleDoor[];
+  mats?: Record<string, number>;
 }
 
 /** 보물 상자 결과 칸 하나 (GDD 6-17 v6.347 바둑판, C.629): 물건(소모품 id)·먹이(먹이 id)·골드 */
@@ -182,7 +189,7 @@ function pickWeighted<T extends string>(rng: Rng, table: Record<string, number>)
 }
 
 /** 이벤트 내용 만들기: 상인 판매 줄(먹이 foodOffers 개 + 타일 1), 보물 결과, 제단 후보(장착 특성) */
-export function makeEvent(rng: Rng, tileId: string, cell: number, o: { factionId: string; deck: readonly string[]; build: BuildState }): EventPending {
+export function makeEvent(rng: Rng, tileId: string, cell: number, o: { factionId: string; deck: readonly string[]; build: BuildState; gearDrops?: boolean; tutorial?: boolean; gear?: GearCarry | null }): EventPending {
   const event = tileEventOf(tileId);
   if (!event) throw new Error(`이벤트 타일이 아니다: ${tileId}`);
   const E = TV.events;
@@ -201,10 +208,10 @@ export function makeEvent(rng: Rng, tileId: string, cell: number, o: { factionId
   } else if (event === 'treasure') {
     const [lo, hi] = E.treasure.gold;
     p.treasure = nextFloat(rng) < E.treasure.foodChance * foodRate() ? { // 모험 먹이 배율 (GDD 4-5 v6.232, C.555): 먹이 보물 몫만 줄고 나머지는 골드 보물
-      food: pickWeighted<FoodId>(rng, E.treasure.foodTable) } : { gold: lo + nextInt(rng, hi - lo + 1) };
+      food: pickWeighted<FoodId>(rng, E.treasure.foodTable) } : { gold: Math.round((lo + nextInt(rng, hi - lo + 1)) * goldGainMultOf(o.gear?.fx)) };
   } else if (event === 'altar') {
     p.traits = o.build.slots.filter((s): s is string => s !== null);
-  }
+  } else rollFeature(rng, p, o);
   return p;
 }
 

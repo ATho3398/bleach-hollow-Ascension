@@ -214,12 +214,14 @@ export interface TraitDef {
 export type EnvironmentPreset = 'reshuffle' | 'power' | 'shield' | 'void' | 'training';
 
 /** 이벤트 타일 종류 (GDD 25-5 ③, 드래프트로만 얻고 한 번 밟으면 사라진다). 수치는 BALANCE.provisional.tileVariants.events */
-export const TILE_EVENTS = ['merchant', 'altar', 'treasure', 'trap', 'crossroads'] as const;
+export const TILE_EVENTS = ['merchant', 'altar', 'treasure', 'trap', 'crossroads',
+  // 특수 방 타일 (kind 'feature' — 가방에 갖고 합성된다, GDD 6-4 C.995)
+  'gamble', 'forge', 'curse', 'shortcut', 'blockspring', 'statue', 'riddle', 'ore', 'seal'] as const;
 export type TileEvent = (typeof TILE_EVENTS)[number];
 
 export type TileEffect =
   /** hunter (C.124, GDD 65장): 강적보다 센 사냥꾼 — 강적 바퀴 상한에 밀리지 않고, 이기면 흡수 후보 수 배율 (BALANCE.provisional.tiles.hunter) */
-  | { type: 'spawn'; enemyClass: 'normal' | 'elite'; hunter?: boolean }
+  | { type: 'spawn'; enemyClass: 'normal' | 'elite'; hunter?: boolean; /** 거울 방 (C.995): 적이 내 능력치 배분을 따라 한다, 이기면 골드 배율 (BALANCE.provisional.tiles.mirror) */ mirror?: boolean }
   | { type: 'environment'; preset: EnvironmentPreset }
   /** spring (C.124, GDD 65장): 회복 없이 리스크만 크게 깎는 휴식 (BALANCE.provisional.tiles.spring) */
   | { type: 'rest'; spring?: boolean }
@@ -229,7 +231,7 @@ export type TileEffect =
 
 export interface TerrainTileDef {
   id: string;
-  kind: 'prey-nest' | 'elite-den' | 'environment' | 'rest' | 'combo' | 'event' | 'special';
+  kind: 'prey-nest' | 'elite-den' | 'environment' | 'rest' | 'combo' | 'event' | 'special' | 'feature';
   /** 종족별 스킨 이름. 해당 종족 키(또는 '*')가 없으면 그 종족은 이 타일을 쓰지 않는다 */
   name: PerFaction<string>;
   effect: TileEffect;

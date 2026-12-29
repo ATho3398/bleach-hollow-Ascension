@@ -1,5 +1,6 @@
 // 얻은 것 → 공용 '획득 보상' 바둑판 칸 (GDD 6-12 v6.350): 결과 창마다 얻은 것을 RewardSpec 목록으로 만들고 여기서 칸(그림·이름·종류·효과·보유 수)으로 바꾼다.
 // 글·그림은 가방 상세와 같은 데이터(inventoryOf·cardDetailOf·같은 아이콘)를 쓴다. save 가 없으면 보유 수 줄만 빠진다. 종족 무관 — 이름은 종족 설정·데이터에서.
+import { engraveFxLines } from './uniqueText';
 import { TRADE_CURRENCY_NAME, JADE_NAME, GOLD_DESC, JADE_DESC, TICKET_DESC, refineDesc, engraveDesc, hogyokuMatDesc } from '../data/economy';
 import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade, type GearKind } from '../data/gear';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from '../data/hogyoku';
@@ -108,7 +109,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
       return { key: `gear:${s.gearKind}:${grade}`, name, art: () => gearArt(s.gearKind as GearKind, grade, s.legend, s.name), count: null, grade, kind: `장비 · ${GEAR_GRADE_NAMES[grade as GearGrade]}`, effect };
     }
     case 'engrave':
-      return { key: `engrave:${s.id}`, name: engraveName(s.id, faction), art: () => itemArtOr(s.id, bagIconId(s.id, 'etc')), count: s.n, kind: '각인석', desc: engraveDesc(faction.weaponName, engraveGradeName(s.id)), have: have(save?.shared.engraves[s.id] ?? 0) };
+      return { key: `engrave:${s.id}`, name: engraveName(s.id, faction), art: () => itemArtOr(s.id, bagIconId(s.id, 'etc')), count: s.n, kind: '각인석', effect: engraveFxLines(s.id, faction)[0], desc: engraveDesc(faction.weaponName, engraveGradeName(s.id)), have: have(save?.shared.engraves[s.id] ?? 0) };
     case 'pet': {
       return { key: `pet:${s.id}`, name: petName(s.id, faction), art: () => petCardArt(s.id, faction) /* C.739 칸 맞춤 */, count: null, kind: '펫', effect: petEffectText(s.id, 1, faction) };
     }

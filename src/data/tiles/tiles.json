@@ -227,5 +227,136 @@
       "event": "crossroads"
     },
     "provisional": true
+  },
+  {
+    "id": "room-gamble",
+    "kind": "feature",
+    "name": {
+      "hollow": "모래 위 도박판",
+      "shinigami": "루콘가 도박판"
+    },
+    "effect": {
+      "type": "event",
+      "event": "gamble"
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-forge",
+    "kind": "feature",
+    "name": {
+      "hollow": "버려진 뼈 대장간",
+      "shinigami": "버려진 대장간"
+    },
+    "effect": {
+      "type": "event",
+      "event": "forge"
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-curse",
+    "kind": "feature",
+    "name": {
+      "hollow": "저주받은 굴",
+      "shinigami": "저주받은 방"
+    },
+    "effect": {
+      "type": "event",
+      "event": "curse"
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-shortcut",
+    "kind": "feature",
+    "name": {
+      "hollow": "샛길 굴",
+      "shinigami": "샛길 골목"
+    },
+    "effect": {
+      "type": "event",
+      "event": "shortcut"
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-blockspring",
+    "kind": "feature",
+    "name": {
+      "hollow": "영압 분출구",
+      "shinigami": "영자 분출구"
+    },
+    "effect": {
+      "type": "event",
+      "event": "blockspring"
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-mirror",
+    "kind": "feature",
+    "name": {
+      "hollow": "거울 동굴",
+      "shinigami": "거울 방"
+    },
+    "effect": {
+      "type": "spawn",
+      "enemyClass": "normal",
+      "mirror": true
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-statue",
+    "kind": "feature",
+    "name": {
+      "hollow": "해골 석상",
+      "shinigami": "수련 석상"
+    },
+    "effect": {
+      "type": "event",
+      "event": "statue"
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-riddle",
+    "kind": "feature",
+    "name": {
+      "hollow": "세 갈래 굴",
+      "shinigami": "수수께끼 문"
+    },
+    "effect": {
+      "type": "event",
+      "event": "riddle"
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-ore",
+    "kind": "feature",
+    "name": {
+      "hollow": "뼈 광맥",
+      "shinigami": "영자 광맥"
+    },
+    "effect": {
+      "type": "event",
+      "event": "ore"
+    },
+    "provisional": true
+  },
+  {
+    "id": "room-seal",
+    "kind": "feature",
+    "name": {
+      "hollow": "봉인된 굴",
+      "shinigami": "봉인의 방"
+    },
+    "effect": {
+      "type": "event",
+      "event": "seal"
+    },
+    "provisional": true
   }
 ]

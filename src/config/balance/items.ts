@@ -193,10 +193,15 @@ export const ITEMS = {
     /** 각인석 합성 (C.796 — 사용자 2026-12-10 "아래등급 각인석 3개 합성하면 확률로 윗등급 각인석 뜸", 수치 provisional): 같은 등급 count 개(강화 0) + 골드 → chance[재료 등급 노말·레어·영웅] 로 윗등급 1개,
      *  실패 = 재료 중 1개만 돌아옴. 근거: 우라하라 각인석 값(레어 400 · 영웅 900 · 전설 1800)의 절반쯤을 골드로, 확률은 윗등급일수록 낮게 */
     engraveFuse: { count: 3, chance: [0.6, 0.4, 0.2] as readonly number[], gold: [5000, 11250, 22500] as readonly number[] },
-    /** 각인석 효과 6종 × 등급 [노말·레어·영웅·전설] (C.661, GDD 9-1 v6.388 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional,
+    /** 각인석 효과 × 등급 [노말·레어·영웅·전설] (C.661, GDD 9-1 v6.388 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional,
      *  옛 계열 블록 피해·강적·보스·치명 피해·시작 보호막 대체). 근거: 공속·블속 = 같은 등급 ★4 신발 공속 줄(5·7·9·12) · 힘·지능 = 같은 등급 ★4 장신구 힘 줄(4·5·7·9) ·
      *  속성 = 지금 진화체 속성의 속성 피해 %(옛 계열 블록 피해 각인 3·5·8·12% 그대로) · 블록 = 장착 블록 몫 %p(1·2·3·5, 코등이 +1~+5 몫 — 기본 몫 하한 5% = 3칸 15% 의 1/3) */
-    engrave: { aspd: [5, 7, 9, 12], bspd: [5, 7, 9, 12], atk: [4, 5, 7, 9], int: [4, 5, 7, 9], element: [3, 5, 8, 12], blockShare: [0.01, 0.02, 0.03, 0.05] } as Record<string, readonly number[]>,
+    engrave: { aspd: [5, 7, 9, 12], bspd: [5, 7, 9, 12], atk: [4, 5, 7, 9], int: [4, 5, 7, 9], element: [3, 5, 8, 12], blockShare: [0.01, 0.02, 0.03, 0.05],
+      /** 발동형 12종 (C.995, GDD 9-1 — provisional): 확률·피해·회복은 %, 폭주 게이지·승리 컨디션은 점수 */
+      startBlock: [25, 45, 70, 100], opener: [3, 5, 7, 10], hitHeal: [3, 5, 7, 10], critNext: [8, 12, 16, 24], alternate: [4, 6, 8, 12], chainShield: [2, 3, 4, 6],
+      hurtBlock: [6, 9, 13, 18], lowTaken: [5, 8, 11, 15], voidGauge: [4, 6, 8, 12], releaseHeal: [3, 5, 7, 10], winCondition: [1, 2, 3, 4], goldGain: [3, 5, 7, 10] } as Record<string, readonly number[]>,
+    /** 발동형 각인석의 고정 값 (등급과 상관없음, provisional): 초반 피해 시간(초) · 타격 회복량(최대 체력 %) · 체인 보호막 체인 수 · 보호막 시간(초) · 위기 방어 체력(% 이하) */
+    engraveFx: { openerSeconds: 8, hitHealPct: 1, shieldChain: 3, shieldSeconds: 3, lowTakenAt: 30 },
     engraveDrop: { normal: 0, elite: 0.08, boss: 0.25 } as Record<'normal' | 'elite' | 'boss', number>,
   },
 } as const;

@@ -9,6 +9,7 @@ import { fixParticles } from '../engine/josa';
 import { ENGRAVE_FUSE_COUNT, ENGRAVE_PLUS_MAX, engraveFuseGrade, engraveFuseInfo, engravePlusCost, engravePlusNext, parseEngraveId } from '../engine/weapon';
 import type { SaveData } from '../game';
 import { enhanceEngrave, engraveEffectText, engraveGradeName, engraveName, engraveTargetId, fuseEngraves, weaponKeysOf, weaponOfKey, type EngraveTarget } from '../weapon';
+import { engraveFxLines } from './uniqueText';
 import { button, h, icon } from './bha/dom';
 import { iconArt, itemDialog } from './bha/itemUi';
 import { showToast } from './bha/nest';
@@ -55,7 +56,7 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
     a.append(h('small', '', `지금 +${p.plus}`), h('b', '', engraveEffectText(id, faction.id)));
     b.append(h('small', '', next ? `다음 +${p.plus + 1}` : '다음'), h('b', '', next ? engraveEffectText(next, faction.id) : '최대 강화'));
     step.append(a, icon('i-chevron-right'), b);
-    const note = p.effect === 'blockShare' ? mainShareNote(save) : null;
+    const note = p.effect === 'blockShare' ? mainShareNote(save) : engraveFxLines(next ?? id, faction)[0] ?? null;
     const locked = cur.from === 'slot' && save.activeExpedition != null;
     const shortGold = !!cost && save.shared.tradeCoins < cost.gold;
     const shortStone = !!cost && save.shared.refineStones < cost.stones;

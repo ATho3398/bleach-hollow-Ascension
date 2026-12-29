@@ -1,4 +1,5 @@
 // C.57 (S-13, GDD 25-5 v5.23): 타일 변수 5종 — 드래프트, 인접 시너지 8종, 이벤트 타일 5종, 바퀴 변이 5종, 타일 합성. 골드 전리품, 세이브 형식 21, 원정 중간 저장 형식 5
+import { isFeatureEvent } from '../src/engine/expedition/featureRoom';
 import { describe, expect, it } from 'vitest';
 import { useImmediateHits } from './helpers/hitDelay';
 import { BALANCE } from '../src/config/balance';
@@ -55,7 +56,7 @@ describe('데이터 (GDD 25-5)', () => {
   it('이벤트 타일 5종: 두 종족 이름, 덱에는 못 넣는다(드래프트로만)', () => {
     for (const f of ['hollow', 'shinigami']) {
       const evs = eventTilesFor(f);
-      expect(evs.map((t) => (t.effect.type === 'event' ? t.effect.event : '')).sort()).toEqual([...TILE_EVENTS].sort());
+      expect(evs.map((t) => (t.effect.type === 'event' ? t.effect.event : '')).sort()).toEqual(TILE_EVENTS.filter((e) => !isFeatureEvent(e)).sort()); // 특수 방(kind feature, C.995)은 가방 타일
       expect(deckTilesFor(f).some((t) => t.kind === 'event')).toBe(false);
       expect(deckOptions(f).some((id) => getTile(id).kind === 'event')).toBe(false);
     }

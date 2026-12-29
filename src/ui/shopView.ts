@@ -11,6 +11,7 @@ import { tierChip } from './bha/traitTier';
 import { detachAt, detachEffectText, traitPlus, type DetachTraitDef } from '../engine/traitShop';
 import { equipInventoryItem, evItemBrief, gearKindName, gearName, gearStatText, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { engraveEffectText } from '../weapon';
+import { engraveFxLines } from './uniqueText';
 import { blueprintGearKind, parseBlueprint } from '../engine/blueprint';
 import { pickDialog } from './pickDialog';
 import { SHOP_KIND_TABS, type ShopKind, type ShopTabId, CATEGORIES, getCosmetic, getGoldItem, cosmeticToken, itemCategoryOf, ITEM_CATEGORY_NAMES, SKIN_SUBTABS, SHOP_DECO_SUBTABS, JADE_ITEM_PREFIX, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, keyringShapeOf, type CosmeticCategory, type ItemCategory, type MedicineCure } from '../data/shop';
@@ -139,7 +140,7 @@ export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, kitFact
   const wi = getWandererItem(row.id);
   if (wi?.kind === 'medicine' && wi.item) return shopBlurb({ id: wi.item }, kitFaction); // 옛 상점 '약' 물건 = 그 물건의 한 줄 (C.664)
   if ((wi?.kind === 'evBook' || wi?.kind === 'evReset') && wi.item) return evItemBrief(wi.item, faction); // 정해진 책 = '힘 노력치 +10' (C.676) · 초기화권 = 짧은 효과 (코딩393)
-  if (wi?.kind === 'engrave' && wi.effect) return engraveEffectText(wandererEngraveId(wi)!, factionId); // 정해진 각인석 = 효과 (C.676)
+  if (wi?.kind === 'engrave' && wi.effect) return engraveFxLines(wandererEngraveId(wi)!, { id: factionId, riskGaugeName: faction.riskGaugeName ?? '리스크' })[0] ?? engraveEffectText(wandererEngraveId(wi)!, factionId); // 발동형 = 하는 일 한 줄 (C.995) · 정해진 각인석 = 효과 (C.676)
   if (wi?.kind === 'food' && wi.food) return foodBlurb(wi.food, faction);
   if (wi?.kind === 'gear') return `${BLURBS.gearGrade[wi.grade] ?? ''} ${pickBy(BLURBS.wandererGear, factionId)}`.trim();
   if (wi) return pickBy(BLURBS.kind[wi.kind], factionId);
