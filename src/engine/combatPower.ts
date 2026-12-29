@@ -66,7 +66,7 @@ function uniqueRatios(p: CombatParams): { dealt: number; taken: number } {
   const race = (m: Record<string, number>) => Object.entries(m).reduce((a, [k, v]) => a + v * (U.raceShare[k] ?? 0), 0);
   const match = u.matchup ? Math.max(0, u.matchup.strong - p.strongMultiplier) + Math.max(0, u.matchup.weak - p.weakMultiplier) : 0;
   const dealt = 1 + u.dealt + race(u.raceDealt) + race(u.raceExtra) + u.lowHp * U.lowHp + (u.hurt ? u.hurt.per * u.hurt.max * U.hurt : 0) + (u.riskLow?.dealt ?? 0) * U.riskLow
-    + (u.chainNext?.dealt ?? 0) * U.chainNext + u.evadeNext * U.evadeNext + u.repeat * U.repeat + (u.critSpawnSeconds ? U.critSpawn : 0) + match * U.matchup
+    + (u.chainNext?.dealt ?? 0) * U.chainNext + (u.evadePower?.pct ?? 0) * U.evadePower + u.repeat * U.repeat + (u.critSpawnSeconds ? U.critSpawn : 0) + match * U.matchup
     + u.releaseSeconds * U.releaseSecond - Math.max(0, u.voidMult - 1) * U.voidMult;
   const taken = Math.max(0.05, 1 - race(u.raceTaken) - u.heavyTaken * U.heavy - (u.survive ? U.survive : 0));
   return { dealt: Math.max(MIN_RATIO, dealt), taken };

@@ -10,7 +10,8 @@ import { parseUniqueFx, type UniqueFx } from '../src/data/uniqueFx';
 import { changeRisk, type RiskState } from '../src/engine/absorb/risk';
 import { applyInput, BASIC_SKILL_ID, createCombat, defaultCombatParams, drainCombatEvents, step, type Block, type CombatEvent, type CombatParams, type CombatState } from '../src/engine/combat';
 import { hasOwnBlock, spawnTableOf } from '../src/engine/combat/combat';
-import { compileUnique, uniqueContext, uniqueDealtMult, uniqueHurtNow, uniqueInvulnerable, uniqueNextNow, uniqueRiskMult } from '../src/engine/combat/legendUnique';
+import { playerHitMultiplier } from '../src/engine/combat/core/damage';
+import { compileUnique, uniqueContext, uniqueDealtMult, uniqueHurtNow, uniqueInvulnerable, uniqueNextNow, uniquePowerNow, uniqueRiskMult } from '../src/engine/combat/legendUnique';
 import { playCombatBot } from '../src/engine/combat/bot';
 import { statusMarksOf } from '../src/engine/combat/statusMarks';
 import { combatPower } from '../src/engine/combatPower';
@@ -140,18 +141,67 @@ describe('방어구 고유 효과', () => {
     expect(use(s) / use(b)).toBeCloseTo(1.4, 1);
     expect(use(s)).toBe(use(b));
   });
-  it('은밀기동 각반: 회피율 +10%p (장비 회피 상한 밖) · 회피하면 다음 블록 +35%', () => {
-    const p: Partial<CombatParams> = { evadeChance: 0 };
-    applyGearToParams(p, carryOfItems([{ stats: { dodge: 0.5 }, plus: 0, legend: 'lg-onmitsu-gaiters' }]));
-    expect(p.evadeChance).toBeCloseTo(BALANCE.provisional.gear.dodgeCap + 0.1);
+  describe('은밀기동 각반: 회피 시 1.5초간 힘 + (v6.700)', () => {
     const fx = fxOf('lg-onmitsu-gaiters');
-    const s = mk(fx, { ...AWAKE, evadeChance: 1, playerMaxHp: 1e5 });
-    expect(uniqueNextNow(s)).toBe(0);
-    for (let i = 0; i < 4000 && !(s.evades ?? 0); i++) tick(s);
-    tick(s);
-    expect(uniqueNextNow(s)).toBeCloseTo(0.35);
-    use(s);
-    expect(uniqueNextNow(s)).toBe(0);
+    const ep = fx.find((f): f is Extract<UniqueFx, { kind: 'evadePower' }> => f.kind === 'evadePower')!;
+    const secs = (s: CombatState, sec: number) => Math.round(sec / s.params.tickSeconds);
+    const evade = (s: CombatState) => { s.evades = (s.evades ?? 0) + 1; tick(s); };
+    const basicMult = (s: CombatState) => playerHitMultiplier(s, [], 'physical').mult;
+
+    it('회피율 +10%p (장비 회피 상한 밖) · 문구', () => {
+      const p: Partial<CombatParams> = { evadeChance: 0 };
+      applyGearToParams(p, carryOfItems([{ stats: { dodge: 0.5 }, plus: 0, legend: 'lg-onmitsu-gaiters' }]));
+      expect(p.evadeChance).toBeCloseTo(BALANCE.provisional.gear.dodgeCap + 0.1);
+      expect(ep.seconds).toBe(1.5);
+      expect(uniqueFxLines(fx, H)).toContain(`회피 시 1.5초간 힘 +${ep.pct}%`);
+    });
+    it('실제로 회피하면 켜지고 일반 공격 피해가 힘만큼 오른다 · 상태 표시', () => {
+      const s = mk(fx, { ...AWAKE, evadeChance: 1, playerMaxHp: 1e5 });
+      expect(uniquePowerNow(s)).toBe(0);
+      const before = basicMult(s);
+      for (let i = 0; i < 4000 && !(s.evades ?? 0); i++) tick(s);
+      tick(s);
+      expect(uniquePowerNow(s)).toBeCloseTo(ep.pct / 100);
+      expect(basicMult(s) / before).toBeCloseTo(1 + ep.pct / 100);
+      expect(statusMarksOf(s).some((m) => m.kind === 'uniquePower' && m.value === `+${ep.pct}`)).toBe(true);
+    });
+    it('일반 공격 사건의 피해도 그만큼 크다', () => {
+      const hit = (on: boolean) => {
+        const s = mk(fx);
+        s.player.attackTimer = 2;
+        if (on) evade(s); else tick(s);
+        const e = tick(s, 3).find((x) => x.kind === 'player-attack') as { damage: number } | undefined;
+        return e!.damage;
+      };
+      expect(hit(true) / hit(false)).toBeCloseTo(1 + ep.pct / 100);
+    });
+    it('1.5초 뒤 꺼진다', () => {
+      const s = mk(fx);
+      evade(s);
+      tick(s, secs(s, 1.5) - 1);
+      expect(uniquePowerNow(s)).toBeGreaterThan(0);
+      tick(s);
+      expect(uniquePowerNow(s)).toBe(0);
+      expect(statusMarksOf(s).some((m) => m.kind === 'uniquePower')).toBe(false);
+    });
+    it('지속 중 다시 회피하면 1.5초로 새로 셈 · 안 겹침', () => {
+      const s = mk(fx);
+      evade(s);
+      tick(s, secs(s, 1));
+      evade(s);
+      expect(uniquePowerNow(s)).toBeCloseTo(ep.pct / 100);
+      tick(s, secs(s, 1.5) - 1);
+      expect(uniquePowerNow(s)).toBeCloseTo(ep.pct / 100);
+      tick(s);
+      expect(uniquePowerNow(s)).toBe(0);
+    });
+    it('블록 피해에는 영향 없음', () => {
+      const s = mk(fx), b = mk([]);
+      evade(s); evade(b);
+      expect(uniquePowerNow(s)).toBeGreaterThan(0);
+      expect(uniqueNextNow(s)).toBe(0);
+      expect(use(s)).toBe(use(b));
+    });
   });
   it('어딘가 이상한 도복: 맞을 때마다 +3%, 10번까지', () => {
     const fx = fxOf('lg-odd-dogi');

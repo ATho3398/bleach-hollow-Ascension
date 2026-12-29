@@ -4,7 +4,7 @@
 import MARKS_JSON from '../../data/statusMarks.json';
 import { evoText } from '../../data/evolution/uniques';
 import { evoMarksOf, evoStat } from './evoUnique';
-import { uniqueHurtNow, uniqueLowHpNow, uniqueNextNow, uniqueRiskLowNow } from './legendUnique';
+import { uniqueHurtNow, uniqueLowHpNow, uniqueNextNow, uniquePowerNow, uniqueRiskLowNow } from './legendUnique';
 import type { EvoStat } from '../../data/evolution/uniques';
 import {
   kitBare, kitEvadeBuffSecondsLeft, kitSecondOn, stanceBreakTakenOf, stanceDrawPreviewOf, stanceHoldBonusOf, stanceOf,
@@ -15,7 +15,7 @@ import {
 export type StatusMarkSide = 'self' | 'foe';
 
 /** 장치 종류 (데이터 표의 키) */
-export type StatusMarkKind = 'uniqueNext' | 'uniqueHurt' | 'uniqueLowHp' | 'uniqueRisk' | 'uniqueGuard' | 'kitStack' | 'charge' | 'final' | 'stance' | 'draw' | 'broken' | 'hold' | 'evadeBuff' | 'basicBuff' | 'flash' | 'stone' | 'haste' | 'selfDot' | 'foeDot' | 'knockback' | 'evoSelf' | 'evoFoe';
+export type StatusMarkKind = 'uniqueNext' | 'uniquePower' | 'uniqueHurt' | 'uniqueLowHp' | 'uniqueRisk' | 'uniqueGuard' | 'kitStack' | 'charge' | 'final' | 'stance' | 'draw' | 'broken' | 'hold' | 'evadeBuff' | 'basicBuff' | 'flash' | 'stone' | 'haste' | 'selfDot' | 'foeDot' | 'knockback' | 'evoSelf' | 'evoFoe';
 
 export interface StatusMarkDef {
   on: StatusMarkSide;
@@ -147,6 +147,8 @@ export function statusMarksOf(s: CombatState, factionId = '*'): StatusMark[] {
       out.push(mark('uniqueGuard', String(Math.ceil(left)), `${STATUS_MARK_DEFS.uniqueGuard.name} (${left.toFixed(1)}초)`, { focus: true }));
     }
     up('uniqueNext', uniqueNextNow(s), true);
+    const power = pct(uniquePowerNow(s));
+    if (power > 0) out.push(mark('uniquePower', `+${power}`, `${STATUS_MARK_DEFS.uniquePower.name} +${power}% (${secs(s.ufx.powerUntil - s.tick, ts).toFixed(1)}초)`));
     up('uniqueHurt', uniqueHurtNow(s), !!hurt && s.ufx.hurt >= hurt.max);
     up('uniqueLowHp', uniqueLowHpNow(s));
     up('uniqueRisk', uniqueRiskLowNow(s));

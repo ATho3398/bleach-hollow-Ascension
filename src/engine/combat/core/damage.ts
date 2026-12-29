@@ -7,7 +7,7 @@ import type { AttackCategory, ChainBonus, EnemyDef, Stats } from '../../../data/
 import { createRng, nextFloat } from '../../rng';
 import { newPrdCounters, prdRoll } from '../prd';
 import type { Block } from '../tray';
-import { uniqueDealtMult, uniqueMatchup, uniqueTakenMult } from '../legendUnique';
+import { uniqueDealtMult, uniqueMatchup, uniquePowerNow, uniqueTakenMult } from '../legendUnique';
 import { t4CritDmgNow, t4DealtMult, t4FoeDamageMult } from '../trait4';
 import { evoChainMultOf, evoChainTierOf, evoStat, evoBasicCritNow, evoCritBreakOn, evoStatByElement, evoPrismElement } from '../evoUnique';
 import type { AbilityProc, CombatKitBlock, CombatParams, CombatSkill, ElemHit } from './paramTypes';
@@ -72,7 +72,8 @@ export function playerHitMultiplier(s: CombatState, elements: readonly string[],
 
 /** 내 공격 능력치 (GDD 8-7 1차, C.499 천평환): 진화체 고유 능력 offenseBasic/offenseBlock(1 = 공격력·지능 중 높은 쪽, 2 = 평균)이 특성 offenseMax 보다 우선. 없으면 그대로 */
 function attackerStatsOf(s: CombatState, cat: AttackCategory): Stats {
-  const st = s.player.stats;
+  const up = uniquePowerNow(s); // 전설 은밀기동 각반: 회피 뒤 힘 +
+  const st = up > 0 ? { ...s.player.stats, atk: s.player.stats.atk * (1 + up) } : s.player.stats;
   if (cat === 'mixed') return st;
   const own = s.params.evo ? evoStat(s, cat === 'physical' ? 'offenseBasic' : 'offenseBlock') : 0;
   const mode = own >= 2 ? 'avg' : own >= 1 || s.params.abilityEffects.offenseMax ? 'max' : null;

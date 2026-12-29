@@ -21,7 +21,7 @@ export interface UniqueParams {
   riskGain: number;
   riskLow: { at: number; dealt: number } | null;
   chainNext: { chain: number; dealt: number } | null;
-  evadeNext: number;
+  evadePower: { pct: number; seconds: number } | null;
   dodge: number;
   attackSpeed: number;
   critSpawnSeconds: number | null;
@@ -37,9 +37,10 @@ export interface UniqueParams {
 /** 전투 중 상태 (params.unique 가 있을 때만 생긴다) */
 export interface UniqueState {
   rng: Rng;
-  /** 다음 블록 강화 대기: 체인 뒤 · 회피 뒤 (각각 한 번 몫) */
+  /** 다음 블록 강화 대기: 체인 뒤 (한 번 몫) */
   chainOn: boolean;
-  evadeOn: boolean;
+  /** 회피 뒤 힘 증가가 끝나는 틱 */
+  powerUntil: number;
   /** 지금 쓰는 블록에 걸린 다음 블록 강화 */
   now: number;
   seenEvades: number;
@@ -65,7 +66,7 @@ export function compileUnique(list: readonly UniqueFx[], ctx: { factionId: strin
   if (fx.length === 0) return null;
   const u: UniqueParams = {
     factionId: ctx.factionId, risk: ctx.risk, dealt: 0, lowHp: 0, heavyTaken: 0, raceTaken: {}, raceDealt: {}, raceExtra: {}, riskGain: 0, riskLow: null, chainNext: null,
-    evadeNext: 0, dodge: 0, attackSpeed: 0, critSpawnSeconds: null, hurt: null, ownShare: 0, repeat: 0, survive: null, matchup: null, releaseSeconds: 0, voidMult: 1,
+    evadePower: null, dodge: 0, attackSpeed: 0, critSpawnSeconds: null, hurt: null, ownShare: 0, repeat: 0, survive: null, matchup: null, releaseSeconds: 0, voidMult: 1,
   };
   for (const f of fx) {
     switch (f.kind) {
@@ -78,7 +79,7 @@ export function compileUnique(list: readonly UniqueFx[], ctx: { factionId: strin
       case 'riskGain': u.riskGain += f.pct / 100; break;
       case 'riskLow': u.riskLow = { at: Math.max(u.riskLow?.at ?? 0, f.at), dealt: (u.riskLow?.dealt ?? 0) + f.pct / 100 }; break;
       case 'chainNext': u.chainNext = { chain: Math.min(u.chainNext?.chain ?? f.chain, f.chain), dealt: (u.chainNext?.dealt ?? 0) + f.pct / 100 }; break;
-      case 'evadeNext': u.evadeNext += f.pct / 100; break;
+      case 'evadePower': u.evadePower = { pct: (u.evadePower?.pct ?? 0) + f.pct / 100, seconds: Math.max(u.evadePower?.seconds ?? 0, f.seconds) }; break;
       case 'dodge': u.dodge += f.pct / 100; break;
       case 'attackSpeed': u.attackSpeed += f.pct / 100; break;
       case 'critSpawn': u.critSpawnSeconds = Math.min(u.critSpawnSeconds ?? f.seconds, f.seconds); break;
@@ -114,7 +115,7 @@ export const uniqueRiskMult = (u: Pick<UniqueParams, 'riskGain'> | null | undefi
 export function newUniqueState(p: Pick<CombatParams, 'unique'>, seed: number): UniqueState | null {
   if (!p.unique) return null;
   return {
-    rng: createRng((seed ^ UNIQUE_SEED_SALT) >>> 0), chainOn: false, evadeOn: false, now: 0, seenEvades: 0, seenCrits: 0, spawnReady: 0, hurt: 0, survived: false, invulnUntil: -1,
+    rng: createRng((seed ^ UNIQUE_SEED_SALT) >>> 0), chainOn: false, powerUntil: -1, now: 0, seenEvades: 0, seenCrits: 0, spawnReady: 0, hurt: 0, survived: false, invulnUntil: -1,
     procs: { spawn: 0, repeat: 0, survive: 0, next: 0 },
   };
 }
@@ -199,18 +200,25 @@ export function uniqueOnHurt(s: CombatState): void {
   if (h && s.ufx) s.ufx.hurt = Math.min(h.max, s.ufx.hurt + 1);
 }
 
-/** 회피가 늘었으면 다음 블록 강화를 켠다 */
+/** 회피가 늘었으면 힘 증가를 지금부터 새로 켠다 (안 겹침) */
 function noteEvades(s: CombatState, f: UniqueState): void {
   const n = s.evades ?? 0;
-  if (n > f.seenEvades && (s.params.unique?.evadeNext ?? 0) > 0) f.evadeOn = true;
+  const ep = s.params.unique?.evadePower;
+  if (ep && n > f.seenEvades) f.powerUntil = s.tick + Math.max(1, Math.round(ep.seconds / s.params.tickSeconds));
   f.seenEvades = n;
+}
+
+/** 회피 뒤 지금 오른 힘 비율 (꺼져 있으면 0). 능력치를 바꾸지 않고 공격 계산(damage.ts attackerStatsOf)이 읽는다 — 해방·펫 버프와 순서가 섞여도 안 꼬인다 */
+export function uniquePowerNow(s: CombatState): number {
+  const ep = s.params.unique?.evadePower;
+  return ep && s.ufx && s.tick < s.ufx.powerUntil ? ep.pct : 0;
 }
 
 /** 다음 블록에 걸려 있는 강화 비율 (상태 표시용) */
 export function uniqueNextNow(s: CombatState): number {
   const u = s.params.unique;
   const f = s.ufx;
-  return u && f ? (f.chainOn ? u.chainNext?.dealt ?? 0 : 0) + (f.evadeOn ? u.evadeNext : 0) : 0;
+  return u && f?.chainOn ? u.chainNext?.dealt ?? 0 : 0;
 }
 
 /** 블록 쓰기 직전: 걸린 강화를 이 블록에 싣는다 */
@@ -237,7 +245,6 @@ export function uniqueBlockEnd(s: CombatState, from: number): void {
   if (!hit) return;
   if (hit.damage > 0 && used > 0) {
     f.chainOn = false;
-    f.evadeOn = false;
     f.procs.next++;
   }
   if (u.chainNext && hit.block === 'skill' && hit.chain >= u.chainNext.chain) f.chainOn = true;

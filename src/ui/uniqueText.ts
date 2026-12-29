@@ -25,7 +25,7 @@ function line(f: UniqueFx, faction: TextFaction): string {
     case 'riskLow': return `${faction.riskGaugeName} ${f.at} 이하면 피해 +${f.pct}%`;
     case 'chainNext': return `${f.chain}체인 블록을 쓰면 다음 블록 피해 +${f.pct}%`;
     case 'dodge': return `회피율 +${f.pct}%`;
-    case 'evadeNext': return `회피하면 다음 블록 피해 +${f.pct}%`;
+    case 'evadePower': return `회피 시 ${f.seconds}초간 ${statName('atk', faction.id)} +${f.pct}%`;
     case 'attackSpeed': return `공격속도 +${f.pct}%`;
     case 'critSpawn': return `치명타가 터지면 고유 블록 1개 생성 (${f.seconds}초에 1번)`;
     case 'hurtRamp': return `맞을 때마다 피해 +${f.pct}% (전투 동안 최대 ${f.max}번)`;

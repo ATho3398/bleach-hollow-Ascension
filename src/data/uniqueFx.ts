@@ -30,8 +30,8 @@ export type UniqueFx =
   | { kind: 'chainNext'; chain: number; pct: number }
   /** 회피율 +pct% (장비 회피 합 상한과 별도) */
   | { kind: 'dodge'; pct: number }
-  /** 회피하면 다음 블록 피해 +pct% */
-  | { kind: 'evadeNext'; pct: number }
+  /** 회피하면 seconds 초 동안 힘 +pct% (다시 회피하면 새로 셈, 안 겹침) */
+  | { kind: 'evadePower'; pct: number; seconds: number }
   /** 공격속도 +pct% */
   | { kind: 'attackSpeed'; pct: number }
   /** 치명타가 터지면 고유 블록 1개 즉시 생성 (seconds 초에 한 번) */
@@ -62,10 +62,11 @@ const race = (o: Record<string, unknown>): string[] => (isRace(o.race) ? [] : [`
 /** 종류마다 필요한 칸 (새 종류는 여기와 legendUnique.ts 에) */
 const CHECK: Record<UniqueFxKind, (o: Record<string, unknown>) => string[]> = {
   stat: (o) => [...pct(o), ...((STAT_IDS as readonly unknown[]).includes(o.stat) ? [] : ['stat'])],
-  statAll: pct, dealt: pct, heavyTaken: pct, riskGain: pct, dodge: pct, evadeNext: pct, attackSpeed: pct, ownShare: pct, blockRepeat: pct, lowHp: pct,
+  statAll: pct, dealt: pct, heavyTaken: pct, riskGain: pct, dodge: pct, attackSpeed: pct, ownShare: pct, blockRepeat: pct, lowHp: pct,
   raceTaken: (o) => [...pct(o), ...race(o)], raceDealt: (o) => [...pct(o), ...race(o)], raceExtra: (o) => [...pct(o), ...race(o)],
   riskLow: (o) => [...pct(o), ...(pos(o.at) ? [] : ['at: 양수'])],
   chainNext: (o) => [...pct(o), ...(Number.isInteger(o.chain) && (o.chain as number) >= 1 ? [] : ['chain: 1 이상 정수'])],
+  evadePower: (o) => [...pct(o), ...(pos(o.seconds) ? [] : ['seconds: 양수'])],
   critSpawn: (o) => (pos(o.seconds) ? [] : ['seconds: 양수']),
   releaseSeconds: (o) => (pos(o.seconds) ? [] : ['seconds: 양수']),
   hurtRamp: (o) => [...pct(o), ...(Number.isInteger(o.max) && (o.max as number) >= 1 ? [] : ['max: 1 이상 정수'])],
