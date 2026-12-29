@@ -1,7 +1,7 @@
 // 타격 반영 — 적·나 체력 깎기, 상태 이상, 가시·펫 막기, 날아가는 타격(strike)
 
 import { getElement } from '../../../data/elements';
-import { uniqueExtraRate, uniqueInvulnerable, uniqueOnHurt, uniqueSurvive } from '../legendUnique';
+import { uniqueAbsorb, uniqueExtraRate, uniqueInvulnerable, uniqueOnHit, uniqueOnHurt, uniqueSurvive } from '../legendUnique';
 import { t4AbsorbShield, t4AfterFoeHp, t4EnemySwing, t4Hurt, t4Incoming, t4Revive } from '../trait4';
 import { evoDamageAdjust, evoHpFloor, evoOnShield, evoOnHurt } from '../evoUnique';
 import type { BossState, CombatState, Finisher, PendingHit, SwingHit } from './stateTypes';
@@ -41,6 +41,7 @@ function landHit(s: CombatState, h: PendingHit): void {
   if (h.target === 'enemy') {
     dealDamage(s, h.amount, h.finisher ?? { kind: 'basic-attack', traitId: null, element: null });
     if (h.elements) onHit(s, 'enemy', h.elements, h.amount, h.basic);
+    uniqueOnHit(s, h);
     if (h.echo) petEcho(s, h.echo);
     if (h.extra) extraHit(s, h.extra, h.basic === true, h.finisher);
   } else hitPlayer(s, h);
@@ -113,6 +114,7 @@ export function strike(s: CombatState, delaySeconds: number, h: Omit<PendingHit,
     if (h.target === 'enemy') {
       dealDamage(s, h.amount, h.finisher ?? { kind: 'basic-attack', traitId: null, element: null });
       if (h.elements) onHit(s, 'enemy', h.elements, h.amount, h.basic);
+      uniqueOnHit(s, h);
       if (h.echo) petEcho(s, h.echo);
       if (h.extra) extraHit(s, h.extra, h.basic === true, h.finisher);
     } else hitPlayer(s, h);
@@ -258,6 +260,7 @@ export function takeDamage(s: CombatState, amount: number, heavy = false): void 
     if (s.player.maxHp > 0) addGauge(s, (amount / s.player.maxHp) * s.params.liberationGaugePerTaken);
   }
   if (s.t4) amount = t4AbsorbShield(s, amount);
+  if (s.ufx) amount = uniqueAbsorb(s, amount); // 각인석 3체인 보호막
   if (s.player.shield && s.player.shield > 0) {
     const absorbed = Math.min(s.player.shield, amount);
     s.player.shield -= absorbed;

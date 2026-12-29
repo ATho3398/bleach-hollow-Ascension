@@ -28,6 +28,7 @@ traits:특성|forms:진화체|elementCommon:속성 공통|conds:조건|fx:효과
 penalty:벌칙|yes:예 단추|noWalk:걷는 중 아니오 단추|noBattle:전투 중 아니오 단추|resultTitle:결과 제목|greet:인사|resultHere:머무는 중 결과 글|resultGone:떠난 뒤 결과 글|chipLabel:표시 이름|order:순서|tutorial:튜토리얼|story:스토리|endless:무한 모험|midReturn:중간에 돌아가기|canGiveUp:그만두기 가능|giveUpPenalty:그만두면 벌칙|fusion:합체|revive:부활|rebirth:환생|evolution:진화|devolution:퇴화|timeDecay:시간에 따라 줄어듦|careRequests:돌봄 요청|allDifficulties:모든 난이도 열림|maxTracks:캐릭터 수|armor:방어구|accessory:장신구|weapon:무기|craft:제작|refine:제련|flat:고정 능력치|range:범위|target:목표|toWin:이기는 데 필요한 수|rounds:판 수|misses:실수 허용|autoHits:자동 타격 수
 final:마지막 해방 이름|do:효과|force:힘|gift:선물|shake:흔들림|critBreak:치명 연동|botSequence:자동 순서|kitName:기술 이름|stackName:스택 이름|gaugeName:게이지 이름|drawName:뽑기 동작 이름|parryName:받아치기 이름|afterMotion:동작 뒤|zoom:확대|recommend:권장|recommended:권장|locked:잠김|peak:최고|peakFoe:최고 상대|exhausted:탈진|abandoned:방치|unknown:알 수 없음|skill:스킬|passive:패시브|part:부위|strong:강함|format:형식|solitude:고독|aging:늙음|sacrifice:희생|emptiness:허무|despair:절망|destruction:파괴|intoxication:도취|madness:광기|greed:탐욕|wrath:분노|none:없음|finalBossName:마지막 보스 이름|adventureName:모험 이름|spaName:온천 이름|book:책|chest:상자|outside:바깥|cutin:컷인 글|baseName:시작 이름|baseCutin:시작 컷인 글|baseEndText:시작 해방 끝 글|endText:해방 끝 글|practiceDesc:연습 설명|trainDesc:수련 설명|ascendDesc:각성 설명|prey:먹이|t1:1단계|t2:2단계|t3:3단계|t4:4단계|ascended:각성|rankLow:낮은 번호|rankMid:중간 번호|rankHigh:높은 번호|transcend:초월|matEach:재료 1종당 개수|hardened:굳힌 상태|foodOffers:먹이 진열 수|bossRush:보스전|flatPer:1개당 고정 능력치|elementWeight:속성 비중|fakeChance:속임 동작 확률|vessel:그릇|keep:남는 양|drink:마시기|fixed:고정|mainWeight:주 능력치 비중|refill:하루 다시 채움|entries:하루 입장 수
 bossJade:보스 영옥|finalJade:마지막 층 영옥|firstJade:첫 처치 영옥|tutorialJade:튜토리얼 영옥|recordJade:신기록 영옥|jadePerLevel:단계마다 영옥|maxJade:영옥 최대|lapReward:바퀴 보상|clearLaps:깨는 바퀴 수|maxLaps:최대 바퀴 수|minLap:최소 바퀴|deckSize:덱 크기|coolSeconds:쉬는 시간(초)
+engraveFx:각인석 발동 값|openerSeconds:초반 피해 시간(초)|hitHealPct:타격 회복량(%)|shieldChain:보호막 체인 수|shieldSeconds:보호막 시간(초)|lowTakenAt:위기 체력(%)|startBlock:시작 블록|opener:초반 피해|hitHeal:타격 회복|critNext:치명 연계|alternate:교차 강화|chainShield:체인 보호막|hurtBlock:피격 블록|lowTaken:위기 방어|voidGauge:폭주 게이지|releaseHeal:해방 회복|winCondition:승리 컨디션|goldGain:모험 골드|gamble:도박판|forge:대장간|curse:저주|shortcut:샛길|blockspring:분출구|statue:석상|riddle:수수께끼 문|seal:봉인|mirror:거울 방|feature:특수 방|autoHp:자동 선택 체력|hpFloor:체력 바닥|stakeRate:거는 골드 배율|win:이길 확률|biasRange:배분 한계|skip:지나갈 전투 수|goldRate:골드 배율|trap:함정|fights:전투 수|tray:블록 칸
 `);
 /** 붙여 쓴 이름을 풀 때 쓰는 낱말 */
 const WORDS = table(`
@@ -102,6 +103,7 @@ const STAGE_ID = /^\d+-\d+$/;
 /** 순서 칸(0·1·2 …)의 이름: 둘짜리 오름차순 = 최소·최대, 등급 네 칸 = 등급 이름, 나머지 = n번째 */
 function indexName(i: number, segs: readonly string[], size: number, pair: boolean): string {
   const near = segs.slice(0, -1).reverse().find((s) => !/^\d+$/.test(s)) ?? '';
+  if (size === 2 && near !== 'gold' && (segs.includes('events') || near === 'goldMult')) return i === 0 ? '바탕 타일' : '상위 타일'; // 특수 방 짝 값 (C.995)
   if (size === 2 && pair) return i === 0 ? '최소' : '최대';
   if (size === 4 && segs[0] === 'weapon') return GEAR_GRADE_NAMES[GEAR_GRADES[i]!];
   if (/ByTier|tierTotals|evCapTotal|affinity|Level/i.test(near)) return `${i + 1}단계`;

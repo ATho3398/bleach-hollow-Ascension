@@ -92,6 +92,13 @@
 .bha-dexmodal { width: min(560px, 96%); }
 .bha-dexmodal .bha-itemmodal__art .bha-dexart { width: 104px; height: 104px; }
 .bha-dexmodal .bha-edex__art--hero { width: 96px; height: 96px; }
+/* C.994 (GDD 14-8): 진화체·적 도감 상세 = 창을 화면 가득, 왼쪽 절반 넘게 그림 칸. 그림 크기·자리는 dexHero.ts 가 보이는 몸에 맞춘다(방 배율 안 씀) */
+.bha-dexmodal:has(.bha-dexhero) { width: min(800px, 98%); height: min(372px, 100%); }
+.bha-dexmodal:has(.bha-dexhero) .bha-itemmodal__left { width: 60%; } /* 가장 넓은 몸(짐승형 1.63:1)도 칸 높이의 80% 넘게 */
+.bha-dexmodal:has(.bha-dexhero) .bha-itemmodal__art { padding: 0; }
+.bha-dexmodal .bha-itemmodal__art > .bha-dexhero { position: absolute; inset: 0; width: auto; height: auto; display: grid; place-items: center; }
+.bha-dexmodal .bha-dexhero > img { position: absolute; max-width: none; max-height: none; object-fit: fill; transform: none; image-rendering: pixelated; }
+.bha-dexmodal .bha-dexhero > .bha-icon { width: 96px; height: 96px; }
 .bha-dexmodal .bha-dexart.is-silhouette .bha-itemart--img { filter: brightness(0); opacity: 0.55; }
 .bha-dexdetail__chips .bha-skinpick__chip:disabled { color: var(--bha-text-3); cursor: default; }
 .bha-itemmodal__rich { display: flex; flex-direction: column; gap: var(--bha-sp-3); white-space: normal; font-size: var(--bha-fs-sm); }
@@ -732,6 +739,11 @@ button.bha-slot { cursor: pointer; }
 .bha-gallery__img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .bha-gallery__art.is-silhouette .bha-gallery__img, .bha-gallery__art.is-silhouette .bha-hero { filter: brightness(0); opacity: 0.55; }
 .bha-gallery__art.is-silhouette .bha-icon { color: var(--bha-text-3); }
+.bha-gallery .bha-dexgrid { grid-template-columns: repeat(auto-fill, minmax(max(104px, calc(var(--dex-name-len, 0) * var(--bha-fs-xs) + var(--bha-sp-4))), 1fr)); } /* C.994: 이름 전부 한 줄 */
+.bha-gallery :is(.bha-dexcard__name, .bha-chip) { white-space: nowrap; }
+.bha-replay { inset: 0; padding: 0; background: var(--bha-bg-0); } /* 다시 보기 재생 화면 (C.994): 도감 위를 다 덮는 창 */
+.bha-replay__view { position: absolute; inset: 0; overflow: hidden; }
+.bha-replay__cover { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .bha-gallery__empty { grid-column: 1 / -1; margin: 0; padding: var(--bha-sp-6) var(--bha-sp-4); text-align: center; }
 .bha-illustview { inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; align-items: center; justify-items: center; padding: var(--bha-sp-4) var(--bha-sp-9); background: var(--bha-bg-0); }
 .bha-illustview__img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; }

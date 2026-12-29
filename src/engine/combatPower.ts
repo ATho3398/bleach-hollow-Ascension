@@ -67,8 +67,10 @@ function uniqueRatios(p: CombatParams): { dealt: number; taken: number } {
   const match = u.matchup ? Math.max(0, u.matchup.strong - p.strongMultiplier) + Math.max(0, u.matchup.weak - p.weakMultiplier) : 0;
   const dealt = 1 + u.dealt + race(u.raceDealt) + race(u.raceExtra) + u.lowHp * U.lowHp + (u.hurt ? u.hurt.per * u.hurt.max * U.hurt : 0) + (u.riskLow?.dealt ?? 0) * U.riskLow
     + (u.chainNext?.dealt ?? 0) * U.chainNext + (u.evadePower?.pct ?? 0) * U.evadePower + u.repeat * U.repeat + (u.critSpawnSeconds ? U.critSpawn : 0) + match * U.matchup
+    + (u.opener?.pct ?? 0) * U.opener + u.critNext * U.critNext + u.alternate * U.alternate + u.startBlock * U.startBlock + u.hurtBlock * U.hurtBlock + (p.liberationEnabled ? u.voidGauge * U.voidGauge : 0)
     + u.releaseSeconds * U.releaseSecond - Math.max(0, u.voidMult - 1) * U.voidMult;
-  const taken = Math.max(0.05, 1 - race(u.raceTaken) - u.heavyTaken * U.heavy - (u.survive ? U.survive : 0));
+  const taken = Math.max(0.05, 1 - race(u.raceTaken) - u.heavyTaken * U.heavy - (u.survive ? U.survive : 0)
+    - (u.hitHeal ? u.hitHeal.chance * u.hitHeal.heal * U.hitHeal : 0) - (u.chainShield?.pct ?? 0) * U.chainShield - (p.liberationEnabled ? u.releaseHeal * U.releaseHeal : 0) - (u.lowTaken?.pct ?? 0) * U.lowTaken);
   return { dealt: Math.max(MIN_RATIO, dealt), taken };
 }
 

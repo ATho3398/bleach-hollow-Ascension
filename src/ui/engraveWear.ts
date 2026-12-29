@@ -6,11 +6,11 @@ import { getFaction } from '../data/factions';
 import { GEAR_GRADES } from '../data/gear';
 import { combatEvolutionOf } from '../engine/evolution';
 import type { FactionConfig } from '../engine/faction';
-import { ENGRAVE_EFFECTS, ENGRAVE_PLUS_MAX, engraveId, engravePlusCost, engravePlusNext, engraveValue, parseEngraveId, WEAPON_PARTS, type EngraveEffect, type WeaponPart } from '../engine/weapon';
+import { ENGRAVE_EFFECTS, ENGRAVE_PLUS_MAX, engravePlusCost, engravePlusNext, engraveValue, parseEngraveId, WEAPON_PARTS, type EngraveEffect, type WeaponPart } from '../engine/weapon';
 import type { SaveData } from '../game';
 import { engravePowerProbe, type EngravePowerProbe } from '../gearPower';
 import { numText } from '../numText';
-import { enhanceEngrave, engraveEffectText, engraveGradeName, engraveOrder, setEngrave, withWeapon } from '../weapon';
+import { enhanceEngrave, engraveEffectName, engraveEffectText, engraveGradeName, engraveOrder, engraveValueText, setEngrave, withWeapon } from '../weapon';
 import { artIcon, artSrc } from './bha/artIcon';
 import { openCompare, powerMark, type CompareRow, type CompareSide } from './bha/compareBox';
 import { currencyChip } from './bha/corner';
@@ -21,6 +21,7 @@ import { fitArt, iconArt, itemDialog } from './bha/itemUi';
 import { lazyGrid } from './bha/lazyGrid';
 import { openWearPage, sortButton, wearCard, wearCol, wearDrag, wearFigure, wearFoot, wearItemActions, wearKeys, wearLeft, wearRestore, wearRight, wearSlot, wearTarget, wearVersus, type WearSort } from './bha/wear';
 import { openEngraveFuse } from './engraveView';
+import { engraveFxLines } from './uniqueText';
 import { formLookOf, katanaLayers, lookMainArtKey, metaOf, partArtKey, weaponPartName } from './weaponView';
 
 /** 각인석 그림: 효과 그림이 있으면 그 그림, 없으면 보석 아이콘 (등급은 칸·카드 테두리) */
@@ -31,8 +32,6 @@ function stoneArt(id: string): HTMLElement {
   a.classList.add('bha-itemart--gear', `is-grade-${parseEngraveId(id)!.grade}`);
   return a;
 }
-/** 효과 이름만 ('힘' · '메인 블록 확률') */
-const effectName = (e: EngraveEffect, factionId: string): string => engraveEffectText(engraveId(e, 'normal'), factionId).replace(/ \+[\d.]+%?p?$/, '');
 const plusText = (id: string): string | undefined => { const p = parseEngraveId(id)!.plus; return p > 0 ? `+${p}` : undefined; };
 const slotKey = (i: number): string => `engrave${i}`;
 const slotIndex = (s: string): number => Number(s.slice('engrave'.length));
@@ -128,6 +127,7 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
         const same = cur === id ? '고른 칸에 같은 각인석을 착용 중입니다' : null;
         const lines = [
           `${engraveGradeName(id)} · 강화 +${p.plus}/${ENGRAVE_PLUS_MAX} · ${worn !== null ? `${worn + 1}번 착용 중` : `보유 ${root.shared.engraves[id] ?? 0}개`}`,
+          ...engraveFxLines(id, faction),
           ...(p.effect === 'blockShare' ? [mainShareNote(save)] : []),
           next ? `강화 +${p.plus + 1}: ${nameOf(next)}` : '최대 강화',
         ];
@@ -171,9 +171,9 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
             const effects = [...new Set([a, id].filter((x): x is string => x !== null).map((x) => parseEngraveId(x)!.effect))];
             return effects.map((e): CompareRow => {
               const [x, y] = [valueOf(a, e), valueOf(id, e)];
-              const text = (v: number): string => (e === 'element' ? `${v}%` : e === 'blockShare' ? `${Math.round(v * 10000) / 100}%p` : numText(v));
+              const text = (v: number): string => engraveValueText(e, v);
               const d = Math.round((y - x) * 10000) / 10000;
-              return { key: e, label: effectName(e, faction.id), cur: { main: x ? `+${text(x)}` : '0' }, next: { main: y ? `+${text(y)}` : '0' }, delta: d, change: text(Math.abs(d)) };
+              return { key: e, label: engraveEffectName(e, faction.id), cur: { main: x ? `+${text(x)}` : '0' }, next: { main: y ? `+${text(y)}` : '0' }, delta: d, change: text(Math.abs(d)) };
             });
           },
           why: locked, onWear: (s) => { done(); wear(s, id); },
@@ -212,7 +212,7 @@ export function openEngraveWear(root: SaveData, hd: EngraveWearHost): void {
         power: e.worn !== null ? 0 : powerChange(e.id), onClick: () => openStone(e.at),
       }) }));
       const lazy = lazyGrid(cards, ui.tab === 'all' ? '각인석이 없습니다. 강적·보스·우라하라에게서 얻습니다.' : '비어 있음');
-      const { right, tabs } = wearRight([{ id: 'all', label: '전체', count: countOf('all') }, ...ENGRAVE_EFFECTS.map((e) => ({ id: e, label: short(effectName(e, faction.id)), count: countOf(e) }))], ui.tab, (id) => { ui.tab = id as EngraveEffect | 'all'; redraw(null); }, '각인석 분류', slotName(picked), lazy.grid, signal);
+      const { right, tabs } = wearRight([{ id: 'all', label: '전체', count: countOf('all') }, ...ENGRAVE_EFFECTS.map((e) => ({ id: e, label: short(engraveEffectName(e, faction.id)), count: countOf(e) }))], ui.tab, (id) => { ui.tab = id as EngraveEffect | 'all'; redraw(null); }, '각인석 분류', slotName(picked), lazy.grid, signal);
 
       // ── 아래 줄 ──
       const fuse = button({ label: '각인 합성', icon: 'i-swap', size: 'small', onClick: () => { openEngraveFuse(faction, root, () => { hd.changed(); pg.draw(); }); } });

@@ -96,7 +96,7 @@ describe('타일 종류 → 덱 행 모양', () => {
   it('모든 지형 타일 종류에 색·아이콘이 있다', () => {
     for (const t of TERRAIN_TILES) {
       const k = tileKindOf(t);
-      expect(k.cls).toMatch(/^(prey|elite|env|rest)$/);
+      expect(k.cls).toMatch(/^(prey|elite|env|rest|event)$/);
       expect(k.icon).toMatch(/^i-tile-/);
     }
   });

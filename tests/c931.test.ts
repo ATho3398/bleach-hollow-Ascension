@@ -51,10 +51,10 @@ describe('각인석 뽑기', () => {
     expect(s.runLog.shopPurchases.map((p) => [p.itemId, p.currency, p.result])).toEqual(ids.map((id) => [ID, 'gold', id]));
     expect(s.runLog.weapon.map((w) => [w.kind, w.source, w.stone])).toEqual(ids.map((id) => ['stone', 'shop', id]));
   });
-  it('등급 70·22·7·1, 효과 6종 고르게', () => {
+  it('등급 70·22·7·1, 효과 고르게', () => {
     const pct = (g: number, e = 0) => { const s = open(); let i = 0; const r = buyShopItem(s, H, ID, 1, () => (i++ === 0 ? g : e)); return r.ok ? parseEngraveId(r.engrave)! : null; };
     expect([0, 0.699, 0.701, 0.919, 0.921, 0.989, 0.991, 0.9999].map((v) => pct(v)!.grade)).toEqual(['normal', 'normal', 'rare', 'rare', 'epic', 'epic', 'legendary', 'legendary']);
-    expect(ENGRAVE_EFFECTS.map((_, i) => pct(0, (i + 0.5) / 6)!.effect)).toEqual([...ENGRAVE_EFFECTS]);
+    expect(ENGRAVE_EFFECTS.map((_, i) => pct(0, (i + 0.5) / ENGRAVE_EFFECTS.length)!.effect)).toEqual([...ENGRAVE_EFFECTS]);
   });
   it('통화는 데이터(gacha.currency)만 바꾸면 영옥으로 — 값·부족 문구·차감·기록', () => {
     const s = open(5);

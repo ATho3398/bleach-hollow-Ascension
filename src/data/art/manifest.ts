@@ -296,6 +296,27 @@ export const ART_MANIFEST: Readonly<Record<string, ArtEntry>> = {
   'place.rest-a.shinigami': {},
   'place.rest-spring.hollow': {},
   'place.rest-spring.shinigami': {},
+  // 특수 방 타일 (GDD 6-4, C.995): 타일 고르기 칸 그림 — 사용자 그림 대기(비어 있으면 아이콘). 파일 = public/art/place-room-<방>-<종족>.png
+  'place.room-gamble.hollow': {},
+  'place.room-gamble.shinigami': {},
+  'place.room-forge.hollow': {},
+  'place.room-forge.shinigami': {},
+  'place.room-curse.hollow': {},
+  'place.room-curse.shinigami': {},
+  'place.room-shortcut.hollow': {},
+  'place.room-shortcut.shinigami': {},
+  'place.room-blockspring.hollow': {},
+  'place.room-blockspring.shinigami': {},
+  'place.room-mirror.hollow': {},
+  'place.room-mirror.shinigami': {},
+  'place.room-statue.hollow': {},
+  'place.room-statue.shinigami': {},
+  'place.room-riddle.hollow': {},
+  'place.room-riddle.shinigami': {},
+  'place.room-ore.hollow': {},
+  'place.room-ore.shinigami': {},
+  'place.room-seal.hollow': {},
+  'place.room-seal.shinigami': {},
 };
 
 /** 실행 중에만 덮어쓰는 그림 (UI 배치 도구 미리보기, GDD 175장 4): 키 → 그림 주소(data URL 등) 또는 null(그림 숨김 = 아이콘). 세이브·배포 데이터와 무관 */

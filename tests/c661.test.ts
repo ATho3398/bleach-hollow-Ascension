@@ -14,8 +14,8 @@ const weapon = (stones: string[]) => ({ parts: { handle: 0, guard: 0, blade: 0, 
 
 describe('각인석 6종', () => {
   it('효과 = 공격속도·블록속도·힘·지능·속성·장착 블록, 등급 4단계, 옛 효과 id 는 각인석 아님', () => {
-    expect([...ENGRAVE_EFFECTS]).toEqual(['aspd', 'bspd', 'atk', 'int', 'element', 'blockShare']);
-    expect(ENGRAVE_IDS.length).toBe(24);
+    expect(ENGRAVE_EFFECTS.slice(0, 6)).toEqual(['aspd', 'bspd', 'atk', 'int', 'element', 'blockShare']);
+    expect(ENGRAVE_IDS.length).toBe(ENGRAVE_EFFECTS.length * 4);
     expect(parseEngraveId('eg:sp-elite:rare')).toBeNull();
     expect(oldEngraveGrade('eg:sp-elite:rare')).toBe('rare');
     expect(oldEngraveGrade(engraveId('atk', 'rare'))).toBeNull();

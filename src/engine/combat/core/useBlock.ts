@@ -2,7 +2,7 @@
 
 import { detachAfterUse } from '../detachFx';
 import { chainGroup, inTray, type Block } from '../tray';
-import { uniqueBlockEnd, uniqueBlockStart, uniqueDealtMult } from '../legendUnique';
+import { uniqueBlockEnd, uniqueBlockStart, uniqueDealtMult, uniqueVoidGauge } from '../legendUnique';
 import { t4BasicPost, t4BasicPre, t4BlockCtx, t4BlockPost, t4BlockPre } from '../trait4';
 import { evoGroupHardened, evoBlockPost, evoBlockPre, evoSpecialOf, evoStat, useEvoSpecial, evoChainLinkOf, evoNoBasic, evoResting, evoSpecialUsable, evoPrismNote } from '../evoUnique';
 import type { CombatEvent, CombatInput, CombatState } from './stateTypes';
@@ -160,7 +160,7 @@ function useBlockNow(s: CombatState, index: number): boolean {
   if (!s.ufx) return useBlockInner(s, index);
   // 고유 효과 (다음 블록 강화 · 한 번 더 나감): 쓰기 직전·직후 두 지점
   const from = s.events.length;
-  uniqueBlockStart(s);
+  uniqueBlockStart(s, s.tray[index]);
   const ok = useBlockInner(s, index);
   if (ok) uniqueBlockEnd(s, from);
   else s.ufx.now = 0;
@@ -177,7 +177,7 @@ function useBlockInner(s: CombatState, index: number): boolean {
     s.tray.splice(index, 1);
     s.voidUsed++;
     s.riskGained += p.riskPerVoidBlock;
-    addGauge(s, p.liberationGaugePerBlock);
+    addGauge(s, p.liberationGaugePerBlock + uniqueVoidGauge(s));
     // 경직 (GDD 101장 추가 결정 2번): 막기처럼 기본 공격·블록 생성이 멈춘다 (히든 진화체는 voidStunSeconds 0)
     if (p.voidStunSeconds > 0) s.stunTicks = Math.max(s.stunTicks ?? 0, ticksOf(p, p.voidStunSeconds));
     const evo = evoBlockPre(s, { kind: 'void', element: 'void', chain: 1, block: b });

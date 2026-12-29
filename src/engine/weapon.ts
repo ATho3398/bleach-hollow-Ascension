@@ -5,6 +5,7 @@
 import { BALANCE } from '../config/balance';
 import { GEAR_GRADES, isGearGrade, type GearGrade } from '../data/gear';
 import { refStatOf } from './evolution/evolution';
+import type { UniqueFx } from '../data/uniqueFx';
 import type { CarrySource } from './gear';
 
 const W = BALANCE.provisional.weapon;
@@ -37,8 +38,32 @@ export function newWeaponState(): WeaponState {
 
 /** 각인석 효과 6종 (C.661, GDD 9-1 v6.388 — 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어."):
  *  공격속도 · 블록속도 · 힘 · 지능(고정값, 노력치 밖 몫 — 속도는 C.646 끝 0.3초·1초) · 속성(지금 진화체 속성의 속성 피해 %) · 블록(메인 블록 확률 %p, 코등이와 같은 보정 칸). 값 = balance weapon.engrave[효과][등급] */
-export const ENGRAVE_EFFECTS = ['aspd', 'bspd', 'atk', 'int', 'element', 'blockShare'] as const;
+//  C.995 (GDD 9-1 — 사용자 2026-12-29 "타일이랑 각인석 종류 더 만들어. … 같은 효과가 수치만 다른 식이면 안돼"): 발동형 12종 추가 — 하는 일은 고유 효과 장치(data/uniqueFx · combat/legendUnique)가 맡는다
+export const ENGRAVE_EFFECTS = ['aspd', 'bspd', 'atk', 'int', 'element', 'blockShare',
+  'startBlock', 'opener', 'hitHeal', 'critNext', 'alternate', 'chainShield', 'hurtBlock', 'lowTaken', 'voidGauge', 'releaseHeal', 'winCondition', 'goldGain'] as const;
 export type EngraveEffect = (typeof ENGRAVE_EFFECTS)[number];
+
+/** 발동형 각인석: 값 v → 고유 효과 한 줄 (여기 없는 효과 = 능력치·속성·메인 블록 확률). 같은 각인석 여러 개 = 확률·수치 합, 시간·보호막은 새로 켜질 뿐 안 겹친다(compileUnique) */
+const FX = W.engraveFx;
+const ENGRAVE_FX: Partial<Record<EngraveEffect, (v: number) => UniqueFx>> = {
+  startBlock: (pct) => ({ kind: 'startBlock', pct }),
+  opener: (pct) => ({ kind: 'opener', pct, seconds: FX.openerSeconds }),
+  hitHeal: (pct) => ({ kind: 'hitHeal', pct, heal: FX.hitHealPct }),
+  critNext: (pct) => ({ kind: 'critNext', pct }),
+  alternate: (pct) => ({ kind: 'alternate', pct }),
+  chainShield: (pct) => ({ kind: 'chainShield', chain: FX.shieldChain, pct, seconds: FX.shieldSeconds }),
+  hurtBlock: (pct) => ({ kind: 'hurtBlock', pct }),
+  lowTaken: (pct) => ({ kind: 'lowTaken', at: FX.lowTakenAt, pct }),
+  voidGauge: (amount) => ({ kind: 'voidGauge', amount }),
+  releaseHeal: (pct) => ({ kind: 'releaseHeal', pct }),
+  winCondition: (amount) => ({ kind: 'winCondition', amount }),
+  goldGain: (pct) => ({ kind: 'goldGain', pct }),
+};
+/** 이 각인석의 고유 효과 (능력치형이면 null) */
+export function engraveFx(id: string): UniqueFx | null {
+  const p = parseEngraveId(id);
+  return p ? ENGRAVE_FX[p.effect]?.(engraveValue(id)) ?? null : null;
+}
 const isEngraveEffect = (v: unknown): v is EngraveEffect => typeof v === 'string' && (ENGRAVE_EFFECTS as readonly string[]).includes(v);
 const ENGRAVE_PREFIX = 'eg:';
 /** 각인석 id = 'eg:<효과>:<등급>' (등급 = 장비 등급 4단계) · 강화한 것 = 'eg:<효과>:<등급>:<강화 1~최대>' (C.796 — 강화 0 은 옛 id 그대로라 옛 세이브가 그대로 읽힌다) */
@@ -223,19 +248,22 @@ export function weaponCarryItems(w: WeaponState, evo: EvoRef, factionId: string)
   const stats: CarrySource['stats'] = { ...st };
   let share = blockShare ?? 0;
   let element = 0;
+  const fx: UniqueFx[] = [];
   for (const id of w.engraves) {
     const p = id ? parseEngraveId(id) : null;
     if (!p || !id) continue;
     const v = engraveValue(id);
-    if (p.effect === 'blockShare') share += v;
+    const f = engraveFx(id);
+    if (f) fx.push(f);
+    else if (p.effect === 'blockShare') share += v;
     else if (p.effect === 'element') element += v;
-    else stats[p.effect] = (stats[p.effect] ?? 0) + v;
+    else stats[p.effect as 'aspd' | 'bspd' | 'atk' | 'int'] = (stats[p.effect as 'aspd' | 'bspd' | 'atk' | 'int'] ?? 0) + v;
   }
-  if (!Object.values(stats).some((v) => v) && !damage && !share && !element) return [];
-  return [{ stats, flat: true, plus: 0, special: null, ...(damage ? { damage } : {}), ...(share ? { blockShare: Math.round(share * 10000) / 10000 } : {}), ...(element ? { ownElement: element } : {}) }];
+  if (!Object.values(stats).some((v) => v) && !damage && !share && !element && !fx.length) return [];
+  return [{ stats, flat: true, plus: 0, special: null, ...(damage ? { damage } : {}), ...(share ? { blockShare: Math.round(share * 10000) / 10000 } : {}), ...(element ? { ownElement: element } : {}), ...(fx.length ? { fx } : {}) }];
 }
 
-/** 각인석 등급 굴림용 — 장비 등급표(gear.dropGrades)를 그대로 쓰고 효과는 6종 고르게 */
+/** 각인석 등급 굴림용 — 장비 등급표(gear.dropGrades)를 그대로 쓰고 효과는 모두 고르게 */
 export function rollEngrave(grade: GearGrade, rand: () => number): string {
   const e = ENGRAVE_EFFECTS[Math.min(ENGRAVE_EFFECTS.length - 1, Math.floor(rand() * ENGRAVE_EFFECTS.length))]!;
   return engraveId(e, grade);

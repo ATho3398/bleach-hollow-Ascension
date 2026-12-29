@@ -1,10 +1,11 @@
 // 고유 효과 장치 (GDD 9-1 전설 고유 효과 · 11-3 칭호 효과): 장비·칭호가 준 효과 목록(data/uniqueFx)을 전투 수치 하나(params.unique)로 모으고,
 // 전투 엔진(combat.ts)이 시점마다 아래 함수를 부른다. 장비 id·칭호 id·종족 id 분기 없음 — params.unique 가 없으면 상태·난수·결과가 예전과 같다.
 // 능력치(stat·statAll)는 여기 오지 않는다 — 장비 % 줄과 같은 합(engine/gear GearCarry.pct)에 더한다. 엔진 안쪽 동작이 필요한 것(고유 블록 생성)은 부르는 쪽이 함수로 넘긴다.
-import type { FxContext, UniqueFx } from '../../data/uniqueFx';
+import { isTripFx, type FxContext, type UniqueFx } from '../../data/uniqueFx';
 import { raceOf } from '../../data/enemies/races';
 import { createRng, nextFloat, type Rng } from '../rng';
 import type { CombatParams, CombatState, PendingHit } from './combat';
+import type { Block } from './tray';
 
 /** 전투에 실린 고유 효과 합 (비율은 0~1) */
 export interface UniqueParams {
@@ -32,6 +33,17 @@ export interface UniqueParams {
   matchup: { weak: number; strong: number } | null;
   releaseSeconds: number;
   voidMult: number;
+  // ── 각인석 (GDD 9-1, C.995) ──
+  startBlock: number;
+  hitHeal: { chance: number; heal: number } | null;
+  hurtBlock: number;
+  chainShield: { chain: number; pct: number; seconds: number } | null;
+  critNext: number;
+  lowTaken: { at: number; pct: number } | null;
+  alternate: number;
+  voidGauge: number;
+  releaseHeal: number;
+  opener: { pct: number; seconds: number } | null;
 }
 
 /** 전투 중 상태 (params.unique 가 있을 때만 생긴다) */
@@ -51,7 +63,17 @@ export interface UniqueState {
   survived: boolean;
   invulnUntil: number;
   /** 발동 횟수 (측정·결과용) */
-  procs: Record<'spawn' | 'repeat' | 'survive' | 'next', number>;
+  procs: Record<'spawn' | 'repeat' | 'survive' | 'next' | 'startBlock' | 'hitHeal' | 'hurtBlock' | 'chainShield' | 'alternate' | 'releaseHeal', number>;
+  /** 다음 블록 강화 대기: 치명타 뒤 (한 번 몫) */
+  critOn: boolean;
+  /** 직전에 쓴 블록 (종류 + 계열 — 폭주 블록은 안 센다) · 지금 쓰는 블록 */
+  lastBlock: string | null;
+  nowBlock: string | null;
+  /** 피격으로 생길 블록 수 (다음 틱에 놓는다) */
+  hurtBlocks: number;
+  /** 3체인 보호막: 남은 양 · 끝나는 틱 */
+  shield: { left: number; until: number };
+  seenReleases: number;
 }
 
 const UNIQUE_SEED_SALT = 0x3c6ef372;
@@ -62,11 +84,12 @@ const add = (m: Record<string, number>, k: string, v: number): void => { m[k] = 
 
 /** 효과 목록 → 전투 수치 합. 능력치 효과만 있거나 비었으면 null. 같은 종류끼리는 더하고, 배율·창은 큰 쪽 */
 export function compileUnique(list: readonly UniqueFx[], ctx: { factionId: string; risk: number }): UniqueParams | null {
-  const fx = list.filter((f) => f.kind !== 'stat' && f.kind !== 'statAll');
+  const fx = list.filter((f) => f.kind !== 'stat' && f.kind !== 'statAll' && !isTripFx(f));
   if (fx.length === 0) return null;
   const u: UniqueParams = {
     factionId: ctx.factionId, risk: ctx.risk, dealt: 0, lowHp: 0, heavyTaken: 0, raceTaken: {}, raceDealt: {}, raceExtra: {}, riskGain: 0, riskLow: null, chainNext: null,
     evadePower: null, dodge: 0, attackSpeed: 0, critSpawnSeconds: null, hurt: null, ownShare: 0, repeat: 0, survive: null, matchup: null, releaseSeconds: 0, voidMult: 1,
+    startBlock: 0, hitHeal: null, hurtBlock: 0, chainShield: null, critNext: 0, lowTaken: null, alternate: 0, voidGauge: 0, releaseHeal: 0, opener: null,
   };
   for (const f of fx) {
     switch (f.kind) {
@@ -90,6 +113,16 @@ export function compileUnique(list: readonly UniqueFx[], ctx: { factionId: strin
       case 'matchup': u.matchup = { weak: Math.max(u.matchup?.weak ?? 0, f.weak), strong: Math.max(u.matchup?.strong ?? 0, f.strong) }; break;
       case 'releaseSeconds': u.releaseSeconds += f.seconds; break;
       case 'voidMult': u.voidMult *= f.mult; break;
+      case 'startBlock': u.startBlock += f.pct / 100; break;
+      case 'hitHeal': u.hitHeal = { chance: Math.min(1, (u.hitHeal?.chance ?? 0) + f.pct / 100), heal: Math.max(u.hitHeal?.heal ?? 0, f.heal / 100) }; break;
+      case 'hurtBlock': u.hurtBlock = Math.min(1, u.hurtBlock + f.pct / 100); break;
+      case 'chainShield': u.chainShield = { chain: Math.min(u.chainShield?.chain ?? f.chain, f.chain), pct: (u.chainShield?.pct ?? 0) + f.pct / 100, seconds: Math.max(u.chainShield?.seconds ?? 0, f.seconds) }; break;
+      case 'critNext': u.critNext += f.pct / 100; break;
+      case 'lowTaken': u.lowTaken = { at: Math.max(u.lowTaken?.at ?? 0, f.at / 100), pct: (u.lowTaken?.pct ?? 0) + f.pct / 100 }; break;
+      case 'alternate': u.alternate += f.pct / 100; break;
+      case 'voidGauge': u.voidGauge += f.amount; break;
+      case 'releaseHeal': u.releaseHeal += f.pct / 100; break;
+      case 'opener': u.opener = { pct: (u.opener?.pct ?? 0) + f.pct / 100, seconds: Math.max(u.opener?.seconds ?? 0, f.seconds) }; break;
     }
   }
   return u;
@@ -116,7 +149,8 @@ export function newUniqueState(p: Pick<CombatParams, 'unique'>, seed: number): U
   if (!p.unique) return null;
   return {
     rng: createRng((seed ^ UNIQUE_SEED_SALT) >>> 0), chainOn: false, powerUntil: -1, now: 0, seenEvades: 0, seenCrits: 0, spawnReady: 0, hurt: 0, survived: false, invulnUntil: -1,
-    procs: { spawn: 0, repeat: 0, survive: 0, next: 0 },
+    procs: { spawn: 0, repeat: 0, survive: 0, next: 0, startBlock: 0, hitHeal: 0, hurtBlock: 0, chainShield: 0, alternate: 0, releaseHeal: 0 },
+    critOn: false, lastBlock: null, nowBlock: null, hurtBlocks: 0, shield: { left: 0, until: -1 }, seenReleases: 0,
   };
 }
 
@@ -144,7 +178,7 @@ export function uniqueRiskLowNow(s: CombatState): number {
 export function uniqueDealtMult(s: CombatState, block: boolean): number {
   const u = s.params.unique;
   if (!u) return 1;
-  return 1 + u.dealt + (u.raceDealt[foeRace(s, u)] ?? 0) + uniqueLowHpNow(s) + uniqueHurtNow(s) + uniqueRiskLowNow(s) + (block ? s.ufx?.now ?? 0 : 0);
+  return 1 + u.dealt + (u.raceDealt[foeRace(s, u)] ?? 0) + uniqueLowHpNow(s) + uniqueHurtNow(s) + uniqueRiskLowNow(s) + uniqueOpenerNow(s) + (block ? s.ufx?.now ?? 0 : 0);
 }
 
 /** 내 일반 공격·블록의 추가 데미지 비율 (7-3: 따로 한 번 더 들어가는 피해) */
@@ -154,10 +188,21 @@ export function uniqueExtraRate(s: CombatState, h: Pick<PendingHit, 'basic' | 'e
   return u.raceExtra[foeRace(s, u)] ?? 0;
 }
 
-/** 받는 피해 배율: 그 종족에게 받는 피해 − */
+/** 전투 초반이라 오른 피해 비율 */
+export function uniqueOpenerNow(s: CombatState): number {
+  const o = s.params.unique?.opener;
+  return o && s.tick * s.params.tickSeconds < o.seconds ? o.pct : 0;
+}
+/** 체력이 낮아서 줄어든 받는 피해 비율 */
+export function uniqueLowTakenNow(s: CombatState): number {
+  const l = s.params.unique?.lowTaken;
+  return l && s.player.hp <= s.player.maxHp * l.at ? l.pct : 0;
+}
+
+/** 받는 피해 배율: 그 종족에게 받는 피해 − · 낮은 체력일 때 − */
 export function uniqueTakenMult(s: CombatState): number {
   const u = s.params.unique;
-  return u ? Math.max(0, 1 - (u.raceTaken[foeRace(s, u)] ?? 0)) : 1;
+  return u ? Math.max(0, 1 - (u.raceTaken[foeRace(s, u)] ?? 0) - uniqueLowTakenNow(s)) : 1;
 }
 /** 적 강공격 피해 배율 */
 export const uniqueHeavyMult = (s: CombatState): number => Math.max(0, 1 - (s.params.unique?.heavyTaken ?? 0));
@@ -198,6 +243,44 @@ export function uniqueSurvive(s: CombatState): boolean {
 export function uniqueOnHurt(s: CombatState): void {
   const h = s.params.unique?.hurt;
   if (h && s.ufx) s.ufx.hurt = Math.min(h.max, s.ufx.hurt + 1);
+  const p = s.params.unique?.hurtBlock ?? 0;
+  if (p > 0 && s.ufx && !s.script && nextFloat(s.ufx.rng) < p) s.ufx.hurtBlocks++; // 블록은 다음 틱에 놓는다 (uniqueTick)
+}
+
+const heal = (s: CombatState, fraction: number): number => {
+  const add = Math.min(s.player.maxHp - s.player.hp, s.player.maxHp * fraction);
+  if (add <= 0 || s.player.hp <= 0) return 0;
+  s.player.hp += add;
+  return add;
+};
+
+/** 내 일반 공격·블록이 닿았다: 확률로 체력 회복 */
+export function uniqueOnHit(s: CombatState, h: Pick<PendingHit, 'basic' | 'event' | 'amount'>): void {
+  const v = s.params.unique?.hitHeal;
+  if (!v || !s.ufx || s.script || s.status !== 'playing' || h.amount <= 0 || !((h.basic && h.event.kind === 'player-attack') || h.event.kind === 'block')) return;
+  if (nextFloat(s.ufx.rng) < v.chance && heal(s, v.heal) > 0) s.ufx.procs.hitHeal++;
+}
+
+/** 3체인 보호막이 먼저 막는다. 남은 피해를 돌려준다 */
+export function uniqueAbsorb(s: CombatState, amount: number): number {
+  const x = s.ufx?.shield;
+  if (!x || amount <= 0 || x.left <= 0 || s.tick >= x.until) return amount;
+  const a = Math.min(x.left, amount);
+  x.left -= a;
+  return amount - a;
+}
+/** 지금 3체인 보호막 양 (상태 표시용) */
+export const uniqueShieldNow = (s: CombatState): number => (s.ufx && s.tick < s.ufx.shield.until ? s.ufx.shield.left : 0);
+
+/** 폭주 블록을 쓸 때 더 차는 해방 게이지 */
+export const uniqueVoidGauge = (s: CombatState): number => s.params.unique?.voidGauge ?? 0;
+
+/** 전투 시작 (시작 블록을 준 뒤): 확률로 블록 더. grant = 엔진이 블록 n개를 놓는 함수(놓은 수) */
+export function uniqueStart(s: CombatState, grant: (n: number) => number): void {
+  const p = s.params.unique?.startBlock ?? 0;
+  if (p <= 0 || !s.ufx || s.script) return;
+  const n = Math.floor(p + 1e-9) + (nextFloat(s.ufx.rng) < p - Math.floor(p + 1e-9) ? 1 : 0);
+  if (n > 0) s.ufx.procs.startBlock += grant(n);
 }
 
 /** 회피가 늘었으면 힘 증가를 지금부터 새로 켠다 (안 겹침) */
@@ -218,14 +301,21 @@ export function uniquePowerNow(s: CombatState): number {
 export function uniqueNextNow(s: CombatState): number {
   const u = s.params.unique;
   const f = s.ufx;
-  return u && f?.chainOn ? u.chainNext?.dealt ?? 0 : 0;
+  return u && f ? (f.chainOn ? u.chainNext?.dealt ?? 0 : 0) + (f.critOn ? u.critNext : 0) : 0;
 }
 
 /** 블록 쓰기 직전: 걸린 강화를 이 블록에 싣는다 */
-export function uniqueBlockStart(s: CombatState): void {
-  if (!s.ufx) return;
-  noteEvades(s, s.ufx);
-  s.ufx.now = uniqueNextNow(s);
+export function uniqueBlockStart(s: CombatState, b?: Pick<Block, 'kind' | 'traitId' | 'family'>): void {
+  const f = s.ufx;
+  if (!f) return;
+  noteEvades(s, f);
+  f.now = uniqueNextNow(s);
+  f.nowBlock = b && b.kind !== 'void' ? `${b.kind}|${b.traitId ?? ''}|${b.family ?? ''}` : null;
+  const alt = s.params.unique?.alternate ?? 0;
+  if (alt > 0 && f.nowBlock && f.lastBlock && f.nowBlock !== f.lastBlock) {
+    f.now += alt;
+    f.procs.alternate++;
+  }
 }
 
 type BlockHit = Extract<PendingHit['event'], { kind: 'block' }>;
@@ -235,8 +325,9 @@ export function uniqueBlockEnd(s: CombatState, from: number): void {
   const u = s.params.unique;
   const f = s.ufx;
   if (!u || !f) return;
-  const used = f.now;
+  const used = uniqueNextNow(s);
   f.now = 0;
+  if (f.nowBlock) f.lastBlock = f.nowBlock;
   let hit: BlockHit | null = null;
   for (const e of s.events.slice(from)) {
     const h = e.kind === 'swing' ? e.hit : e;
@@ -245,9 +336,15 @@ export function uniqueBlockEnd(s: CombatState, from: number): void {
   if (!hit) return;
   if (hit.damage > 0 && used > 0) {
     f.chainOn = false;
+    f.critOn = false;
     f.procs.next++;
   }
   if (u.chainNext && hit.block === 'skill' && hit.chain >= u.chainNext.chain) f.chainOn = true;
+  const cs = u.chainShield;
+  if (cs && hit.block === 'skill' && hit.chain >= cs.chain && !s.script) {
+    f.shield = { left: s.player.maxHp * cs.pct, until: s.tick + Math.max(1, Math.round(cs.seconds / s.params.tickSeconds)) }; // 새로 갱신 — 안 쌓임
+    f.procs.chainShield++;
+  }
   if (u.repeat <= 0 || hit.damage <= 0 || s.script || nextFloat(f.rng) >= u.repeat) return;
   if (s.status !== 'playing') return;
   f.procs.repeat++;
@@ -261,14 +358,23 @@ export function uniqueBlockEnd(s: CombatState, from: number): void {
   (s.pendingHits ??= []).push({ ...copy, event: { ...hit }, atTick: Math.max(copy.atTick, s.tick) + gap });
 }
 
-/** 틱마다: 회피 확인 · 치명타가 터졌으면 고유 블록 하나 (쉬는 시간마다 한 번). spawnOwn = 엔진이 고유 블록을 놓는 함수(놓았으면 true) */
-export function uniqueTick(s: CombatState, spawnOwn: () => boolean): void {
+/** 틱마다: 회피 확인 · 해방 회복 · 피격 블록 · 치명타가 터졌으면 고유 블록 하나 (쉬는 시간마다 한 번).
+ *  spawnOwn = 엔진이 고유 블록을 놓는 함수(놓았으면 true) · grant = 평소 출현표에서 블록 n개를 놓는 함수(놓은 수) */
+export function uniqueTick(s: CombatState, spawnOwn: () => boolean, grant: (n: number) => number = () => 0): void {
   const f = s.ufx;
   if (!f) return;
   noteEvades(s, f);
   const crits = s.crits ?? 0;
   const crit = crits > f.seenCrits;
   f.seenCrits = crits;
+  if (crit && (s.params.unique?.critNext ?? 0) > 0) f.critOn = true;
+  const releases = s.liberation.uses;
+  if (releases > f.seenReleases && !s.script && heal(s, s.params.unique?.releaseHeal ?? 0) > 0) f.procs.releaseHeal++;
+  f.seenReleases = releases;
+  if (f.hurtBlocks > 0) {
+    f.procs.hurtBlock += grant(f.hurtBlocks);
+    f.hurtBlocks = 0;
+  }
   const cd = s.params.unique?.critSpawnSeconds;
   if (!cd || !crit || s.script || s.tick < f.spawnReady || !spawnOwn()) return;
   f.spawnReady = s.tick + Math.max(1, Math.round(cd / s.params.tickSeconds));

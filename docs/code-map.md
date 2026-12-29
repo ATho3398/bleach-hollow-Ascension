@@ -63,6 +63,7 @@
 | 위 상태 줄·걷는 그림 / 상태 칩 | `hud.ts` / `statChip.ts` |
 | 숫자·막대 다시 그리기·미로 지도 | `paint.ts` |
 | 갈림길·바퀴 끝 창 / 보물 상자·사건 창 | `sheets.ts` / `chest.ts` |
+| 특수 방(타일 `room-*`) 고르기 버튼 — 규칙은 `src/engine/expedition/featureRoom.ts` | `featureChoices.ts` |
 | 일시정지 창·모험 중단·가방 버튼 | `pause.ts` |
 | 뒤로·첫 그리기 / 옵션·빠르기 | `start.ts` / `options.ts` |
 

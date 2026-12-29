@@ -15,7 +15,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 315; // C.986 (GDD 9-1 v6.700, 사용자 2026-12-29 "은밀기동은 블록피해 말고, 1.5초간 힘+n퍼로 하자"): 은밀기동 각반 '회피하면 다음 블록 +35%' → '회피 시 1.5초간 힘 +40%'(40 은 provisional, gear.json) · combatPower.unique.evadeNext → evadePower 0.05(측정: 40% = 처치 시간 약 −2%)
+export const BALANCE_VERSION = 316; // C.995 (GDD 6-4·9-1 v6.709, 사용자 2026-12-29 "타일이랑 각인석 종류 더 만들어" — 전부 provisional): weapon.engrave 새 12종·engraveFx · 특수 방 타일 10종 tileVariants.events·tiles.mirror·maze.rooms.boostByKind.feature·tileDraw.weights 다시 나눔(특수 방 16) · combatPower.unique 새 몫. 새 각인석·타일을 안 쓰면 전투 그대로
+// 이전: BALANCE_VERSION = 315; // C.986 (GDD 9-1 v6.700, 사용자 2026-12-29 "은밀기동은 블록피해 말고, 1.5초간 힘+n퍼로 하자"): 은밀기동 각반 '회피하면 다음 블록 +35%' → '회피 시 1.5초간 힘 +40%'(40 은 provisional, gear.json) · combatPower.unique.evadeNext → evadePower 0.05(측정: 40% = 처치 시간 약 −2%)
 // 이전: export const BALANCE_VERSION = 314; // C.985 (GDD 7절 v6.699, 사용자 2026-12-28 "아직 탄이랑 다른 블록이랑 모션속도 다르지않아?체크해봐" — provisional): combat.motion.blockHitRatio 1/3·cineMinSeconds 3 신설 = 블록 타격 시각이 모든 계열·체인·몸 같음. 블록 총 길이·피해량 그대로 · daily.levelAttack 1단계 0.6 → 0.63
 // 이전: export const BALANCE_VERSION = 313; // C.983 (GDD 7-6·8-3 v6.697, 사용자 2026-12-28 "메인 40% 나머지 20%씩 할까?" · "상한은 100%임"): blockPool.mainShare 0.4·mainShareNormal 0.5 신설 · mainShareMax 0.6 → 1 · combatPower.unique.ownShare 삭제(견성겸은 실제 메인 몫으로 셈) · (provisional) 스토리 적 공격 A · recPower · 탑 20·35·45층·요일던전 3단계·보스전 뱌쿠야·토벌전 카라쿠라 공격 · eliteEase ★3 체력 1.05 → 1.15 · physBlocks.damageByElement 혈 1.1 → 1.17 · 3단계 흙 되갚기 1.25 → 1.12
 // 이전: BALANCE_VERSION = 312; // C.982 (GDD 6-8·8-3 v6.696, 사용자 2026-12-25 "서브칸 3개뿐 아님?" — 수치 provisional): slotsPerEvolution 삭제(서브 칸 = 늘 3) · filledSpawnSeconds 4칸까지 · 스토리 적 공격 A · recPower · 탑 15·30·40층·요일던전 5~8단계·보스전 셋·토벌전 셋·쟁탈전 공격 · C.980 가드 수치 되돌림(★2 보스 공격 1.2 → 1.1 · 물리 고유 불 0.81·흙 0.95) · 뇌 0.98 → 0.97

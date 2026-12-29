@@ -4,7 +4,7 @@ import { newDetachState } from '../detachFx';
 import { hasSpecialActions } from '../../../data/enemies';
 import { createRng } from '../../rng';
 import { newPrdCounters } from '../prd';
-import { newUniqueState } from '../legendUnique';
+import { newUniqueState, uniqueStart } from '../legendUnique';
 import { newT4State, t4Start } from '../trait4';
 import { evoStart, newEvoState, evoMaxHpMultOf } from '../evoUnique';
 import type { CombatParams } from './paramTypes';
@@ -15,7 +15,7 @@ import { withNormalHeavy } from './status';
 import { enemyAttackSecondsOf, enemyStatsOf, playerAttackSecondsOf, playerStatsOf } from './stats';
 import { spawnTableOf } from './pool';
 import { newKitState } from './gauge';
-import { grantExtraBlocks, grantStartBlocks, syncPrismBlocks } from './spawns';
+import { grantExtraBlocks, grantStartBlocks, grantUniqueBlocks, syncPrismBlocks } from './spawns';
 import { gimmickEverySeconds } from './enemy';
 
 export function createCombat(seed: number, setup: CombatSetup): CombatState {
@@ -96,6 +96,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
   if (evo) { evoStart(state); syncPrismBlocks(state); }
   grantStartBlocks(state); // 전투 시작 블록 3개 (GDD 7절 v6.295, C.603)
   if (t4) t4Start(state, (n) => grantExtraBlocks(state, n), playerAttackSecondsOf(params));
+  if (ufx) uniqueStart(state, (n) => grantUniqueBlocks(state, n));
   return state;
 }
 

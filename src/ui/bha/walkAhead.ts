@@ -4,6 +4,7 @@
 import { artUrls, type ArtUrls } from '../../data/art/manifest';
 import { el, icon } from './dom';
 import { foeArtOf, foeEl } from './battle';
+import { UPGRADE_SUFFIX } from '../../data/tiles';
 import { elementColor } from './element';
 
 const ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
@@ -25,7 +26,8 @@ export function foeAheadKind(p: { boss?: string | null; elite: boolean }): Ahead
 
 /** 휴식 칸 장소 그림 키 (순수): 종족 키를 먼저, 없으면 타일 공통 키 */
 export function placeArtKeys(tileId: string, factionId: string): string[] {
-  return [`place.${tileId}.${factionId}`, `place.${tileId}`];
+  const base = tileId.endsWith(UPGRADE_SUFFIX) ? tileId.slice(0, -UPGRADE_SUFFIX.length) : tileId; // 상위("+") 타일은 바탕 그림
+  return [`place.${base}.${factionId}`, `place.${base}`];
 }
 
 /** 장소 그림 (파일이 있을 때만) */

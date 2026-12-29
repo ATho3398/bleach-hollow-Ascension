@@ -17,6 +17,7 @@ import { elementMark, paintElement } from './bha/element';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import { dexCaption, dexCard, dexGrid, dexSortButton, fillChunked, type ChunkItem } from './bha/dexGrid';
 import { itemDialog } from './bha/itemUi';
+import { dexHero } from './bha/dexHero';
 import { logoMark } from './bha/logo';
 import { shownName } from './displayName';
 
@@ -128,7 +129,7 @@ function cardOf(faction: FactionConfig, card: EnemyCard, dex: EnemyDex, persist:
   if (!entry || !enemyKnown(dex, card.id)) {
     return frameEnemyCard(dexCard({
       name: '???', unknown: true, art: enemyArtBox(card.def.id, false, 'bha-edex__art--card'), marks: null, cls: `bha-edex__row--${card.kind}`,
-      onOpen: () => itemDialog({ heading: kindName, name: '미발견', desc: '만난 적만 보입니다.', art: enemyArtBox(card.def.id, false, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      onOpen: () => itemDialog({ heading: kindName, name: '미발견', desc: '만난 적만 보입니다.', art: dexHero(enemyArtBox(card.def.id, false, 'bha-edex__art--hero')), hero: true, cls: 'bha-dexmodal', actions: [] }),
     }), card.kind);
   }
   const name = shownName(enemyDexName(card.def, faction.id));
@@ -144,7 +145,7 @@ function cardOf(faction: FactionConfig, card: EnemyCard, dex: EnemyDex, persist:
         newDot?.remove();
         persist?.();
       }
-      itemDialog({ heading: kindName, name, desc: '', content: cardDetail(faction, card, entry), art: enemyArtBox(card.def.id, true, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal bha-edex', actions: [] });
+      itemDialog({ heading: kindName, name, desc: '', content: cardDetail(faction, card, entry), art: dexHero(enemyArtBox(card.def.id, true, 'bha-edex__art--hero')), hero: true, cls: 'bha-dexmodal bha-edex', actions: [] });
     },
   }), card.kind);
 }

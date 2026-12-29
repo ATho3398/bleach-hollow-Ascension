@@ -139,6 +139,11 @@ export function grantStartBlocks(s: CombatState): void {
   s.spawnTimer = ticksOf(s.params, spawnIntervalOf(s));
 }
 
+/** 고유 효과가 주는 블록 (각인석, GDD 9-1): 평소 출현표에서 n개 — 바가 차면 멈춘다. 저절로 안 생기는 진화체는 안 준다 */
+export function grantUniqueBlocks(s: CombatState, n: number): number {
+  return evoVoidOnly(s.params) || evoNoSpawn(s.params) ? 0 : grantExtraBlocks(s, n);
+}
+
 /** 해방 순간 지급 (GDD 95장 B2 C.166 후속·106장 4): 평소 출현표(공허 빼고)에서 n개를 바로 넣어 첫 블록까지 공백을 없앤다. 바가 차 있으면 맨 오른쪽 옛 블록을 밀어낸다.
  *  다음 생성은 해방 간격 한 번 뒤 */
 export function grantLiberationBlocks(s: CombatState, n: number): void {

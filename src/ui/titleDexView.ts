@@ -1,5 +1,5 @@
 // 칭호 도감 화면 (GDD 11-3, 14-7): 왼쪽 종류 탭 + 칭호 목록, 오른쪽 고른 칭호의 상세. 이름은 처음부터 전부 보인다.
-// 히든 = 조건 비공개(해금 뒤에도 안 적음), 효과는 해금 뒤에. 나머지 = 조건(데이터 판정에서 만든 글, titleText.ts)·효과 공개
+// 히든 = 조건 '???'(해금 뒤에도 안 적음), 효과는 해금 뒤에. 나머지 = 조건(데이터 판정에서 만든 글, titleText.ts)·효과 공개
 import { TITLES, titleName, titlesForFaction } from '../data/titles';
 import type { TitleDef, TitleKind } from '../data/schema';
 import type { FactionConfig } from '../engine/faction';
@@ -26,7 +26,7 @@ export const TITLE_TABS: { kind: TitleKind; label: string }[] = [
 ];
 
 /** 히든 칭호의 조건 자리 (GDD 11-3) */
-export const TITLE_CONDITION_SECRET = '조건 비공개';
+export const TITLE_CONDITION_SECRET = '???';
 
 export function formatUnlockTime(ms: number): string {
   const d = new Date(ms + 9 * 3600_000); // KST 표기
@@ -48,7 +48,7 @@ function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null, c
   const rk = titleRowKind(def, unlockedAt);
   const ic = icon(rk === 'unlocked' ? 'i-title' : rk === 'locked' ? 'i-lock' : 'i-unknown');
   const name = v.text;
-  const state = worn ? '착용 중' : rk === 'unlocked' ? '해금' : '미해금';
+  const state = worn ? '장착 중' : rk === 'unlocked' ? '해금' : '미해금';
   return {
     label: name,
     cls: `bha-mdrow--${rk}`,
@@ -57,16 +57,16 @@ function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null, c
       const head = h('div', 'bha-mddetail__head');
       head.append(h('h2', 'bha-mddetail__title', name), h('span', rk === 'unlocked' ? 'bha-chip bha-chip--good' : 'bha-chip', state));
       const line = (text: string): HTMLElement => h('p', 'bha-mddetail__body', text);
-      if (rk === 'hidden') return [head, line(TITLE_CONDITION_SECRET)];
+      if (rk === 'hidden') return [head, line(`조건 · ${TITLE_CONDITION_SECRET}`)];
       const text = titleConditionText(def, ctl.faction);
       const cond = text ? [line(`조건 · ${text}`)] : [];
       // 단 효과 · 달기/해제 (GDD 11-3)
-      const fx = line(def.effects?.length ? `달면: ${uniqueFxLines(def.effects, ctl.faction, ownBlockOf(ctl.save)).join(' · ')}` : '효과 없음');
+      const fx = line(def.effects?.length ? `장착 효과: ${uniqueFxLines(def.effects, ctl.faction, ownBlockOf(ctl.save)).join(' · ')}` : '효과 없음');
       fx.dataset.titleFx = '';
       if (rk !== 'unlocked') return [head, ...cond, fx];
       const body = line(v.sub ?? '');
       const locked = ctl.save.activeExpedition != null;
-      const btn = button({ label: worn ? '해제' : '달기', variant: worn ? 'ghost' : 'primary', disabled: locked, onClick: () => { if (wearTitle(ctl.save, worn ? null : def.id)) ctl.changed(); } });
+      const btn = button({ label: worn ? '해제' : '장착', variant: worn ? 'ghost' : 'primary', disabled: locked, onClick: () => { if (wearTitle(ctl.save, worn ? null : def.id)) ctl.changed(); } });
       btn.dataset.wearTitle = def.id;
       return [head, ...cond, body, fx, btn, ...(locked ? [h('p', 'bha-small bha-dim', '모험 중에는 바꿀 수 없습니다')] : [])];
     },

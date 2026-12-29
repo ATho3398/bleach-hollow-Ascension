@@ -101,8 +101,8 @@ describe('무기 강화·능력치', () => {
 });
 
 describe('각인석', () => {
-  it('id = 효과 6종 × 등급 4단계 (C.661 공속·블속·힘·지능·속성·장착 블록), 값 = engrave[효과][등급]', () => {
-    expect(ENGRAVE_IDS.length).toBe(6 * 4);
+  it('id = 효과 18종 × 등급 4단계 (C.661 6종 + 새 12종), 값 = engrave[효과][등급]', () => {
+    expect(ENGRAVE_IDS.length).toBe(18 * 4);
     expect(parseEngraveId('eg:sp-active-burst:epic')).toBeNull();
     expect(parseEngraveId('eg:sp-elite:nope')).toBeNull();
     expect(engraveValue(engraveId('atk', 'legendary'))).toBe(W.engrave.atk![3]);

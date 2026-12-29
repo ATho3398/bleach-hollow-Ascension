@@ -13,7 +13,7 @@ import { enemyAttackCat, enemyDamage, enemyElements, enemyMatchup, guardReductio
 import { setInputTickLead } from './tickLead';
 import { endLiberation } from './gauge';
 import { dealDamage, landDueHits, strike, takeDamage } from './hits';
-import { grantExtraBlocks, spawnFromTable, spawnOwnBlock } from './spawns';
+import { grantExtraBlocks, grantUniqueBlocks, spawnFromTable, spawnOwnBlock } from './spawns';
 import { evaded } from './counter';
 import { kitDrainSpend } from './kit';
 import { drawOverheld, stanceTick } from './stance';
@@ -43,7 +43,7 @@ function advanceTick(s: CombatState): void {
   if (s.stunTicks && s.stunTicks > 0) s.stunTicks--;
   stanceTick(s);
   if (s.status !== 'playing') return;
-  uniqueTick(s, () => spawnOwnBlock(s));
+  uniqueTick(s, () => spawnOwnBlock(s), (n) => grantUniqueBlocks(s, n));
   chargeButtons(s);
   if (!s.liberation.endless) {
     if (s.liberation.ticksLeft === 1) endLiberation(s);

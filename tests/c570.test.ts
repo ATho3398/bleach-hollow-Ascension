@@ -100,7 +100,8 @@ describe('화면 (소스 확인)', () => {
   const v = readFileSync('src/ui/galleryView.ts', 'utf8');
   const book = readFileSync('src/ui/bookView.ts', 'utf8');
   it('다시 보기 = 연출만(세이브 안 건드림) · 아무 데나 누르면 닫기 · 진화 연출은 replay(3번 터치 취소 없음)', () => {
-    expect(v).toContain("root.addEventListener('pointerdown', onTap, true)");
+    expect(v).toContain('cover.onclick = close;'); // C.994: 누르기 시작이 아니라 click 에 닫는다
+    expect(v).toContain('registerLayer(layer, close)');
     expect(v).toContain('{ replay: true }');
     expect(v).not.toMatch(/onCancel|persist|performEvolution|evolveAfterReturn/);
     expect(readFileSync('src/ui/evolutionPanel.ts', 'utf8')).toContain("label: hooks.replay ? '닫기'");

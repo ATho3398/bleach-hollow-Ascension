@@ -22,6 +22,7 @@ const TILE_KIND: Record<string, { cls: string; icon: string }> = {
   environment: { cls: 'env', icon: 'i-tile-env' },
   rest: { cls: 'rest', icon: 'i-tile-rest' },
   combo: { cls: 'env', icon: 'i-tile-combo' },
+  feature: { cls: 'event', icon: 'i-tile-combo' },
 };
 export const tileKindOf = (t: Pick<TerrainTileDef, 'kind'>) => TILE_KIND[t.kind] ?? TILE_KIND.environment!;
 

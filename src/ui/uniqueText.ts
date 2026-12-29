@@ -3,6 +3,7 @@ import { statName } from '../data/elements';
 import { raceName } from '../data/enemies/races';
 import type { UniqueFx } from '../data/uniqueFx';
 import type { FactionConfig } from '../engine/faction';
+import { engraveFx } from '../engine/weapon';
 import { fixParticles } from '../engine/josa';
 import { BLOCK_WORDS } from './labels';
 
@@ -35,6 +36,18 @@ function line(f: UniqueFx, faction: TextFaction): string {
     case 'matchup': return `주는 피해 상성: 불리 ×${f.weak} · 유리 ×${f.strong}`;
     case 'releaseSeconds': return `해방 시간 +${f.seconds}초`;
     case 'lowHp': return `체력이 낮을수록 피해 증가 (최대 +${f.pct}%)`;
+    case 'startBlock': return `전투 시작 시 ${Math.min(100, f.pct)}% 확률로 블록 1개 추가${f.pct > 100 ? ` (${f.pct - 100}% 확률로 1개 더)` : ''}`;
+    case 'opener': return `전투 시작 후 ${f.seconds}초간 피해 +${f.pct}%`;
+    case 'hitHeal': return `타격 시 ${f.pct}% 확률로 체력 ${f.heal}% 회복`;
+    case 'critNext': return `치명타가 터지면 다음 블록 피해 +${f.pct}%`;
+    case 'alternate': return `직전과 다른 블록을 쓰면 그 블록 피해 +${f.pct}%`;
+    case 'chainShield': return `${f.chain}체인을 쓰면 체력 ${f.pct}% 보호막 (${f.seconds}초, 다시 쓰면 새로 갱신)`;
+    case 'hurtBlock': return `피격 시 ${f.pct}% 확률로 블록 1개 생성`;
+    case 'lowTaken': return `체력 ${f.at}% 이하면 받는 피해 −${f.pct}%`;
+    case 'voidGauge': return `${BLOCK_WORDS.void} 블록을 쓰면 해방 게이지 +${f.amount}`;
+    case 'releaseHeal': return `해방하면 체력 ${f.pct}% 회복`;
+    case 'winCondition': return `모험 전투에서 이기면 컨디션 +${f.amount}`;
+    case 'goldGain': return `모험 골드 +${f.pct}%`;
     case 'voidMult': return `${BLOCK_WORDS.void} 블록 확률 ×${f.mult}`;
   }
 }
@@ -42,4 +55,10 @@ function line(f: UniqueFx, faction: TextFaction): string {
 /** 효과마다 한 줄. hasOwn = false(고유 블록이 아직 없는 몸)면 쉬는 효과에 짧게 표시 */
 export function uniqueFxLines(list: readonly UniqueFx[], faction: TextFaction, hasOwn = true): string[] {
   return list.map((f) => `${line(f, faction)}${!hasOwn && NEEDS_OWN.has(f.kind) ? ` — ${NO_OWN_BLOCK_NOTE}` : ''}`);
+}
+
+/** 발동형 각인석이 하는 일 한 줄 (능력치형 각인석은 이름이 곧 효과라 빈 목록) */
+export function engraveFxLines(stone: string, faction: TextFaction): string[] {
+  const f = engraveFx(stone);
+  return f ? uniqueFxLines([f], faction) : [];
 }

@@ -380,6 +380,7 @@ export const ADVENTURE = {
         environment: { chance: 10, grade: true },
         rest: { chance: 10, grade: true },
         event: { chance: 12, grade: false },
+        feature: { chance: 12, grade: false }, // 특수 방 타일 (C.995): 기본 표에 없음 = 가져가야 나온다. 상위("+")는 그 타일을 가져갔을 때만
       } as Readonly<Record<string, { chance: number; grade: boolean }>>,
     },
   },
@@ -448,8 +449,9 @@ export const ADVENTURE = {
   tileDraw: {
     price: 100000, // C.120 측정: 4바퀴 원정 전투 골드 2단계 133·3단계 136·4단계 155·5단계 166 → 뽑기 1회 = 원정 2.3·2.2·1.9·1.8회 (먹이 넘침 골드 빼고, dev-log C.120). 마스터 추천 '약 30' 은 원정 0.2회분이라 목표(2~3회)에 못 맞춤
     // C.124 (GDD 65장): 영혼 샘 묶음 spring 6 · 드문 묶음 rare(포식자 둥지·메아리) 8 을 더하고 나머지를 줄임. 뼈 표식/수련 말뚝은 환경 묶음에 들어간다
-    weights: { basic: 44, env: 30, b: 12, spring: 6, rare: 8 } as Record<string, number>,
-    groups: { basic: ['prey-nest-a', 'elite-den-a', 'rest-a'], b: ['prey-nest-b', 'elite-den-b'], spring: ['rest-spring'], rare: ['hunter-den', 'echo'] } as Record<string, string[]>,
+    // C.995: 특수 방 타일 10종 묶음 feature 16 — 기본·환경 몫에서
+    weights: { basic: 35, env: 24, b: 11, spring: 6, rare: 8, feature: 16 } as Record<string, number>,
+    groups: { basic: ['prey-nest-a', 'elite-den-a', 'rest-a'], b: ['prey-nest-b', 'elite-den-b'], spring: ['rest-spring'], rare: ['hunter-den', 'echo'], feature: ['room-gamble', 'room-forge', 'room-curse', 'room-shortcut', 'room-blockspring', 'room-mirror', 'room-statue', 'room-riddle', 'room-ore', 'room-seal'] } as Record<string, string[]>,
     firstGroup: 'env',
   },
   // 새 게임 시작 일반 먹이 startNormalFoods(GDD 241-C 5, C.406)는 GDD 245장 2 에서 삭제 — 튜토리얼 '첫 끼니'를 먹인 뒤 tutorialRecover.rewardEach 개씩
@@ -470,6 +472,8 @@ export const ADVENTURE = {
     hunter: { hpMult: 1.3, attackMult: 1.15, absorbCandidateMult: 2 },
     /** 영혼 샘 / 정화의 샘 (C.124, GDD 65장): 배부름·컨디션·체력 회복 0, 리스크를 riskRelief 만큼 내린다(× 휴식 회복 배율). C.355 (GDD 210장 1): 휴식 칸 리스크 내림이 없어져 옛 '휴식의 ×2' → 절대값 20(같은 값, 210장 대상 아님). 간식 +1 은 휴식과 같다 */
     spring: { riskRelief: 20 },
+    /** 거울 방 (C.995, GDD 6-4): 적의 능력치 배분 = 내 배분(평균 1, biasRange 안) · 이기면 골드 × goldMult [바탕, 상위] */
+    mirror: { biasRange: [0.75, 1.35] as readonly [number, number], goldMult: [2, 3] as readonly [number, number] },
   },
   /** 타일 변수 5종 (GDD 25-5, S-13 C.57). 표의 이름·짝은 src/data/tiles/*.json, 여기는 수치만. 효과 키는 engine/expedition/variants.ts VariantMods */
   tileVariants: {
@@ -520,6 +524,27 @@ export const ADVENTURE = {
       trap: { startHpFraction: 0.8, rewardMult: 1.25 },
       /** 갈림길: 다음 전투 보호막(최대 체력 비율) / 골드 = 그 챕터 클리어 골드의 약 10%(측정 scripts/c959-stage-gold.ts) × 갈래 보상 배율, 최소 gold */
       crossroads: { shield: 0.3, gold: 25, goldByChapter: { 3: 28, 4: 57, 5: 63, 6: 75, 7: 75, 8: 83 } as Readonly<Record<number, number>> },
+      // ── 특수 방 타일 (C.995, GDD 6-4 — 모두 provisional). 짝 값 = [바탕, 상위("+")], 골드 = 그 챕터 갈림길 골드 × 배율 ──
+      /** 자동 진행이 위험한 방(저주·봉인)을 받는 체력 비율 (샛길은 이보다 낮을 때 탄다) · 방에서 깎이는 체력의 바닥 */
+      autoHp: 0.6, hpFloor: 0.05,
+      /** 도박판: 거는 골드 배율 · 이길 확률 (이기면 건 만큼 더, 지면 잃음) */
+      gamble: { stakeRate: 2, win: [0.5, 0.6] as readonly [number, number] },
+      /** 대장간: 이번 모험 장비 능력치 + (겹치지 않음 — 큰 값) */
+      forge: { gear: [0.1, 0.15] as readonly [number, number] },
+      /** 저주: 지금 체력에서 깎는 몫(최대 체력 비율) · 이번 모험 피해 + · 겹칠 때 상한 */
+      curse: { hp: [0.25, 0.2] as readonly [number, number], power: [0.12, 0.18] as readonly [number, number], max: 0.36 },
+      /** 샛길: 지나갈 일반 전투 수 */
+      shortcut: { skip: [1, 2] as readonly [number, number] },
+      /** 분출구: 다음 전투 시작 블록 + */
+      blockspring: { blocks: [3, 5] as readonly [number, number] },
+      /** 석상: 고른 능력치 노력치 + */
+      statue: { ev: [2, 3] as readonly [number, number] },
+      /** 세 문: 골드 배율 · 회복 · 함정 (최대 체력 비율) */
+      riddle: { goldRate: [2, 3] as readonly [number, number], heal: [0.25, 0.4] as readonly [number, number], trap: [0.1, 0.1] as readonly [number, number] },
+      /** 광맥: 장비 재료 수 (재료가 아직 안 나오는 때면 갈림길 골드) */
+      ore: { count: [2, 4] as readonly [number, number] },
+      /** 봉인: 걸리는 전투 수 · 줄어드는 블록 칸 · 그동안 골드 배율 */
+      seal: { fights: 3, tray: 1, gold: [1.3, 1.5] as readonly [number, number] },
     },
   },
   /** 타일 배치 프리셋 (GDD 85장 11번, C.140 provisional): 종족마다 저장 칸 수. 배치 칸 수 = expedition.deckSize(8) + 상점 배치 칸(shared.deckSlots) */
