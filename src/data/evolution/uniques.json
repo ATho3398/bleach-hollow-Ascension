@@ -88,7 +88,7 @@
             "wet": { "max": "max", "seconds": "seconds", "mark": { "icon": "i-rare", "name": { "*": "물" } } }
           },
           "rules": [
-            { "on": "block", "kind": ["skill", "void", "combo", "liberation"], "do": [{ "act": "add", "stack": "wet", "value": 1 }], "proc": "물!" }
+            { "on": "block", "kind": ["skill", "void", "liberation"], "do": [{ "act": "add", "stack": "wet", "value": 1 }], "proc": "물!" }
           ],
           "passives": [
             { "stat": "crit", "value": "perStack", "per": "stack:wet", "grow": { "value": "perStackGrow", "per": "effort" } }
@@ -207,7 +207,7 @@
           },
           "rules": [
             { "on": "basic", "do": [{ "act": "add", "stack": "wing", "value": 1 }] },
-            { "on": "block", "kind": ["skill", "void", "combo", "liberation"], "when": "normal", "do": [{ "act": "mul", "stack": "wing", "value": 0.5 }] }
+            { "on": "block", "kind": ["skill", "void", "liberation"], "when": "normal", "do": [{ "act": "mul", "stack": "wing", "value": 0.5 }] }
           ],
           "passives": [
             { "stat": "interval", "value": "perStack", "per": "stack:wing", "max": "maxCut", "grow": { "value": "perStackGrow", "per": "effort" } }
@@ -238,7 +238,7 @@
             "step": { "mark": { "icon": "i-basic", "name": { "*": "계단" } } }
           },
           "rules": [
-            { "on": "block", "kind": ["skill", "void", "combo", "liberation"], "do": [{ "act": "buff", "buff": "step", "value": "perChain", "per": "chain", "seconds": "seconds", "refresh": "max", "grow": { "value": "stepGrow", "per": "effort" }, "secondsGrow": { "value": "stepSecondsGrow", "per": "effort" } }], "proc": "계단!" }
+            { "on": "block", "kind": ["skill", "void", "liberation"], "do": [{ "act": "buff", "buff": "step", "value": "perChain", "per": "chain", "seconds": "seconds", "refresh": "max", "grow": { "value": "stepGrow", "per": "effort" }, "secondsGrow": { "value": "stepSecondsGrow", "per": "effort" } }], "proc": "계단!" }
           ],
           "passives": [
             { "stat": "basicPower", "value": 1, "per": "buff:step" }
@@ -372,7 +372,7 @@
             "edge": { "max": "maxStacks", "mark": { "icon": "i-target", "name": { "*": "처형선" } } }
           },
           "rules": [
-            { "on": "block", "kind": ["skill", "void", "combo", "liberation"], "do": [{ "act": "buff", "buff": "hollow", "value": "perChain", "per": "chain", "seconds": "seconds", "grow": { "value": "hollowGrow", "per": "effort" }, "secondsGrow": { "value": "hollowSecondsGrow", "per": "effort" } }] },
+            { "on": "block", "kind": ["skill", "void", "liberation"], "do": [{ "act": "buff", "buff": "hollow", "value": "perChain", "per": "chain", "seconds": "seconds", "grow": { "value": "hollowGrow", "per": "effort" }, "secondsGrow": { "value": "hollowSecondsGrow", "per": "effort" } }] },
             { "on": "every", "seconds": "every", "need": [{ "barFull": true }], "do": [{ "act": "add", "stack": "edge", "value": 1 }], "proc": "소멸선 +" },
             { "on": "special", "special": "silence", "do": [{ "act": "buff", "buff": "silence", "value": "silenceLine", "seconds": "silenceSeconds" }], "proc": "적막" }
           ],
@@ -935,9 +935,9 @@
           },
           "rules": [
             { "on": "basic", "do": [{ "act": "add", "stack": "tired", "value": 1 }] },
-            { "on": "block", "kind": ["skill", "void", "combo", "liberation", "special"], "do": [{ "act": "add", "stack": "tired", "value": "perBlock" }] },
+            { "on": "block", "kind": ["skill", "void", "liberation", "special"], "do": [{ "act": "add", "stack": "tired", "value": "perBlock" }] },
             { "on": "basic", "need": [{ "stack": "tired", "atLeast": "tiredMax" }], "do": [{ "act": "clear", "stack": "tired" }, { "act": "rest", "seconds": "restSeconds" }], "proc": "지침!" },
-            { "on": "block", "kind": ["skill", "void", "combo", "liberation", "special"], "need": [{ "stack": "tired", "atLeast": "tiredMax" }], "do": [{ "act": "clear", "stack": "tired" }, { "act": "rest", "seconds": "restSeconds" }], "proc": "지침!" }
+            { "on": "block", "kind": ["skill", "void", "liberation", "special"], "need": [{ "stack": "tired", "atLeast": "tiredMax" }], "do": [{ "act": "clear", "stack": "tired" }, { "act": "rest", "seconds": "restSeconds" }], "proc": "지침!" }
           ],
           "passives": [
             { "stat": "maxHp", "value": "hpCut" },

@@ -1,4 +1,4 @@
-// 블록을 바에 넣기 — 생성·시작 블록·해방 블록·체인 보너스·콤보
+// 블록을 바에 넣기 — 생성·시작 블록·해방 블록·체인 보너스
 
 import type { ChainBonus } from '../../../data/schema';
 import type { Block } from '../tray';
@@ -113,21 +113,6 @@ export function applyChainBonus(s: CombatState, bonus: ChainBonus): void {
     // 정화: 봉인 해제 + 해방 게이지 +value (C.118: SP → 저장 게이지, C.134: 저장 게이지 → 해방 게이지, GDD 83장)
     s.sealTicks = 0;
     addGauge(s, bonus.value);
-  }
-}
-
-/** 블록 하나를 쓴 뒤 콤보 규칙을 갱신한다 (GDD 17-3): 쓴 것이 규칙의 계열·단계를 채우면 연속 +1, 아니면(다른 블록·모자란 체인) 0.
- *  연속이 repeat 에 닿으면 콤보 블록이 바 맨 오른쪽에 생긴다. family 가 null 이면 계열 체인이 아닌 블록(필살·공허·콤보·막기·회복·기본)이다 */
-export function updateCombos(s: CombatState, family: string | null, chain: number): void {
-  for (const rule of s.params.combos) {
-    const hit = family !== null && family === rule.family && chain >= rule.minChain;
-    const n = hit ? (s.comboStreaks[rule.id] ?? 0) + 1 : 0;
-    s.comboStreaks[rule.id] = n;
-    if (n >= rule.repeat && spawn(s, 'combo', rule.id)) {
-      s.comboStreaks[rule.id] = 0;
-      s.combosTriggered++;
-      emit(s, { kind: 'combo', comboId: rule.id });
-    }
   }
 }
 

@@ -39,23 +39,22 @@ export function setupTray(ctx: BattleCtx): void {
     const isBasic = b.kind === 'skill' && (b.traitId === BASIC_SKILL_ID || !b.traitId);
     const visual = blockVisual(b.kind, isBasic, eff?.skill.role ?? null);
     const label = blockName(b, labels, bf.id, s.params);
-    // 그림 없는 블록 = 글자 (GDD 7-6 v6.392, C.665): 계열 약어 / 폭주 / 콤보·특수 블록 자기 이름 — 그림이 있으면 blockTileEl 이 글자를 안 쓴다
+    // 그림 없는 블록 = 글자 (GDD 7-6 v6.392, C.665): 계열 약어 / 폭주 / 특수 블록 자기 이름 — 그림이 있으면 blockTileEl 이 글자를 안 쓴다
     const text = blockAbbr(b, labels, bf.id, s.params);
     const weak = eff?.matchup === 'strong';
-    // 블록 칸 그림 (GDD 7-6 v6.385, C.658): 색 = 속성(공격) / 역할 고정 색(막기·회복·폭주·콤보·해방), 안 그림 = 사용자 확정 그림만 — 없으면 빈 칸
+    // 블록 칸 그림 (GDD 7-6 v6.385, C.658): 색 = 속성(공격) / 역할 고정 색(막기·회복·폭주·해방), 안 그림 = 사용자 확정 그림만 — 없으면 빈 칸
     if (visual === 'guard') return v2BlockEl({ kind: 'guard', label, text, uid: b.uid, weak });
     if (visual === 'heal') return v2BlockEl({ kind: 'heal', label, text, uid: b.uid, weak });
     if (visual === 'void') return v2BlockEl({ kind: 'void', label, text, uid: b.uid, weak });
     // 해방 블록 = 그 몸의 해방 그림(releases.json blockArt — 니에블라)
     if (b.kind === 'liberation') return v2BlockEl({ kind: 'release', art: releaseArt, label, text, uid: b.uid, weak });
-    if (b.kind === 'combo') return v2BlockEl({ kind: 'combo', label, text, uid: b.uid, weak });
     // 진화체 특수 블록 (GDD 8-7 1차, C.499): 해방 색 (처형 블록 = 폭주 색), 속성이 적힌 것(C.515) = 그 속성 색
     const es = evoSpecialOf(s.params, b.traitId);
     if (es?.element) return v2BlockEl({ kind: v2AttackKind(es.element), label, text, uid: b.uid, weak: false });
     if (es) return v2BlockEl({ kind: es.usable === 'execBlock' ? 'void' : 'release', label, text, uid: b.uid, weak: false });
-    // 초월자 전용 블록 (GDD 12-4 v6.048): 반격·해방 블록 = 해방 색, 붕옥 블록 = 폭주 색, 그 밖(귀도) = 콤보 색
+    // 초월자 전용 블록 (GDD 12-4 v6.048): 반격·해방 블록 = 해방 색, 붕옥 블록 = 폭주 색, 그 밖(귀도) = 금색(전용 블록 'kit')
     const kb = kitBlockOf(s.params, b.traitId);
-    if (kb) return v2BlockEl({ kind: kb.voidSlot?.riskGain ? 'void' : kb.counter || kb.releaseOnly ? 'release' : 'combo', label, text, uid: b.uid, weak: false });
+    if (kb) return v2BlockEl({ kind: kb.voidSlot?.riskGain ? 'void' : kb.counter || kb.releaseOnly ? 'release' : 'kit', label, text, uid: b.uid, weak: false });
     // 블록 색 = 그 블록의 실제 속성 (C.131, GDD 77장 ⑦·79장): 기본 블록은 내 속성이 아니라 노말.
     // 안 그림 = 계열 그림 하나 고정 (GDD 7-6 v6.428 사용자 2026-12-08 "블록 색만 바뀌는거지 안에 그림은 그대로", C.700 — 옛 C.658 기본 블록만): 노멀·속성 상관없이 같은 계열이면 같은 그림(종족 설정 families[].blockArt), 그림 없는 계열(사신 권)은 글자
     const elId = isBasic ? NORMAL_ELEMENT : (b.element ?? blockElementOf(s.params, b));

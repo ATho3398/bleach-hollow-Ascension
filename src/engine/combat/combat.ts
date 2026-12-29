@@ -6,7 +6,7 @@
 // 무엇을 고치려면 어느 파일인지는 docs/code-map.md. core/ 안의 파일은 이 입구를 import 하지 않는다(순환 방지).
 
 export {
-  type BlockPoolParams, type PoolEntry, type CombatSkill, type FoeExecuteParams, type FamilyCombat, type ComboRule, type CombatParams,
+  type BlockPoolParams, type PoolEntry, type CombatSkill, type FoeExecuteParams, type FamilyCombat, type CombatParams,
   type CombatKitBlock, type CombatKit, type CombatStance, type CombatStanceKit, type KitFinisherCine, type HitDelayParams, type MotionSpec,
   type MotionParams, type MotionFit, type BattleItemEffect, type ActiveGearEffect, type PhysBlock, type ElemHit, type AbilityEffects,
   type AbilityProc, type BossSetup, type SpawnEntry,
@@ -37,7 +37,7 @@ export {
 } from './core/stats';
 export {
   isFormBlockUse, physBodyOn, basicSources, blockSources, basicFamiliesOf, filledSpawnSecondsOf, mainShareOf,
-  blockPoolOf, spawnRatesOf, spawnTableOf, hasOwnBlock, kitSkillOf, comboOf, sourceOf, voidChanceOf,
+  blockPoolOf, spawnRatesOf, spawnTableOf, hasOwnBlock, kitSkillOf, sourceOf, voidChanceOf,
 } from './core/pool';
 export {
   foeHpBandMult, matchupMultiplier, enemyElements, skillMatchup, isEffective, tierEffect, blockEffect, liberationHit, blockDamage,

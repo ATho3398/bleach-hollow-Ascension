@@ -21,8 +21,8 @@ describe('C.152 전투 v2', () => {
     expect(v2FamilyPath('nope')).toBe(V2_PATH.claw);
     expect(v2FamilyPath(undefined)).toBe(V2_PATH.claw);
   });
-  it('역할 글자는 README 규칙 그대로 (방·회·폭·콤·해·봉 — C.489 폭주 블록 = 폭, 옛 허)', () => {
-    expect(V2_GLYPH).toEqual({ guard: '방', heal: '회', void: '폭', combo: '콤', release: '해', seal: '봉' });
+  it('역할 글자는 README 규칙 그대로 (방·회·폭·해·봉 — C.489 폭주 블록 = 폭, 옛 허)', () => {
+    expect(V2_GLYPH).toEqual({ guard: '방', heal: '회', void: '폭', release: '해', seal: '봉' });
   });
   it('블록 = 블록 칸 그림 + 낭독용 이름, 이름은 aria-label 로만 (C.658: 각인 컷 face·icon·glyph 는 없앴다 — tests/c658)', () => {
     expect(parts).toContain("blockTileEl(spec.kind, spec.art, 'md', spec.text)"); // C.665: 그림 없으면 글자

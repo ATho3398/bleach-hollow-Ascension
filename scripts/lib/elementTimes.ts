@@ -2,6 +2,8 @@
 // 같은 단계 진화체는 같은 적·같은 시드 순서로 싸우므로(판마다 처치 초, 진 판 = null) 판 순서가 같다 → 평균 비 · 상위 10% 긴 판(p90) 비 · 같은 판 쌍(둘 다 이긴 판) 비를 낸다.
 // '이긴 판만 평균'은 승률이 높은 쪽(남이 지는 긴 판까지 이김)을 느려 보이게 하므로 같은 판 쌍 비를 같이 본다.
 
+import { guardBand } from './guardExceptions';
+
 /** 판별 처치 초 (null = 진 판) */
 export type GameTimes = readonly (number | null)[];
 
@@ -89,9 +91,10 @@ export function timeBandIssues(label: string, c: TimeCmp, band = EARTH_TIME_BAND
     if (r < band.min) warnings.push(`${label}: 흙 처치 시간 ${name} ${pct(r)} < +0% — 다른 원소보다 빨리 잡음 (GDD 8-7 v6.284 '느리지만 안 지는')`);
   }
   const cr = c.clearRateRatio;
-  const cb = label.includes('3단계') ? EARTH_CLEAR_RATE_BAND_TIER3 : EARTH_CLEAR_RATE_BAND;
-  if (cr !== undefined && Number.isFinite(cr) && (cr < cb.min || cr > cb.max)) {
-    const line = `${label}: 흙 시간당 클리어 ${cr >= 1 ? '+' : ''}${((cr - 1) * 100).toFixed(1)}% — ±${Math.round((cb.max - 1) * 100)}% 밖 (GDD 8-7 v6.285 '어느 쪽도 압도하지 않게')`;
+  const base = label.includes('3단계') ? EARTH_CLEAR_RATE_BAND_TIER3 : EARTH_CLEAR_RATE_BAND;
+  const [cbMin, cbMax] = guardBand(label, base.min, base.max); // 칸 하나만의 예외 (C.989)
+  if (cr !== undefined && Number.isFinite(cr) && (cr < cbMin || cr > cbMax)) {
+    const line = `${label}: 흙 시간당 클리어 ${cr >= 1 ? '+' : ''}${((cr - 1) * 100).toFixed(1)}% — ${cbMin === base.min && cbMax === base.max ? `±${Math.round((base.max - 1) * 100)}%` : `${Math.round((cbMin - 1) * 100)}~+${Math.round((cbMax - 1) * 100)}%`} 밖 (GDD 8-7 v6.285 '어느 쪽도 압도하지 않게')`;
     const known = Object.entries(EARTH_CLEAR_RATE_KNOWN).find(([k]) => label.includes(k));
     if (known) warnings.push(`${line} — 목표 미달(C.603): ${known[1]}`);
     else failures.push(line);

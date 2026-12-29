@@ -2,7 +2,7 @@
 // 치명 두 값 · 콤보 3 · ★1~4 · 세이브 형식 56 → 57 마이그레이션
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { COMBOS, FORM_TABLE, getForm } from '../src/data/evolution';
+import { FORM_TABLE, getForm } from '../src/data/evolution';
 import { getEnemy } from '../src/data/enemies';
 import { getFaction } from '../src/data/factions';
 import { gainTrait, newBuild, buildCombatParams } from '../src/engine/absorb';
@@ -54,10 +54,8 @@ describe('4단계 구조 (GDD 126장 확정 1·2·9, 142장 1·2·8)', () => {
     expect(getFaction('shinigami').rankNames).toEqual(['대장', '부대장', '3석', '4석', '5석', '6석', '7석', '8석', '9석', '10석']);
     expect(BALANCE.rank.unlockTierIndex).toBe(3);
   });
-  it('원정 난이도 ★1~4 · 콤보 3개(2·3·4단계) · 서브 블록 칸 3 · 진화 걸음 3칸', () => {
+  it('원정 난이도 ★1~4 · 서브 블록 칸 3 · 진화 걸음 3칸', () => {
     expect(MAX_DIFFICULTY).toBe(4);
-    expect(COMBOS.map((c) => c.tier)).toEqual([2, 3, 4]);
-    expect(COMBOS.map((c) => c.name.hollow)).toEqual(['그랑 레이 세로', '야수의 폭풍', '세로 오스큐라스 포화']);
     expect(BALANCE.absorb.slotCount).toBe(3);
     expect(BALANCE.provisional.evolution.stepsNeeded).toHaveLength(3);
   });

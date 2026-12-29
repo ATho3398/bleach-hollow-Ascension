@@ -1,5 +1,6 @@
 // 구간 story · content — 스토리 이어 깨기 승률·권장 전투력, 탑·요일던전·보스전·토벌전·번호 쟁탈전 (GDD 6-8·7-16, C.960)
 
+import { guardBand } from '../lib/guardExceptions';
 import { BALANCE } from '../../src/config/balance';
 import { CHAPTERS, STAGES } from '../../src/data/adventure';
 import { stageRecommendedPower } from '../../src/engine/expedition';
@@ -46,13 +47,15 @@ export function runStory(): void {
         const win = w / n, t = storyTargetOf(st.id);
         sum += win; goal += t;
         cells.push(`${st.id} ${pct(win)}(${pct(t)})`);
-        if (Math.abs(win - t) > G.stageTol[diff]) failures.push(`스토리 ${diff} ${st.id} 첫 시도 승률 ${pct(win)} (목표 ${pct(t)} ± ${pct(G.stageTol[diff])})`);
+        const [sLo, sHi] = guardBand(`스토리 ${diff} ${st.id}`, -G.stageTol[diff], G.stageTol[diff]); // 칸 하나만의 예외 (C.989)
+        if (win - t < sLo || win - t > sHi) failures.push(`스토리 ${diff} ${st.id} 첫 시도 승률 ${pct(win)} (목표 ${pct(t)} ${pct(sLo)} ~ +${pct(sHi)})`);
         if (win === 0 && prev === 0) failures.push(`스토리 ${diff} ${st.id} 까지 0% 가 이어짐`);
         prev = win;
       }
       const m = c.stages.length;
       console.log(`  ${c.no}챕터 평균 ${pct(sum / m)}(${pct(goal / m)}): ${cells.join(' · ')}`);
-      if (Math.abs(sum - goal) / m > G.chapterTol) failures.push(`스토리 ${diff} ${c.no}챕터 평균 승률 ${pct(sum / m)} (목표 ${pct(goal / m)} ± ${pct(G.chapterTol)})`);
+      const [cLo, cHi] = guardBand(`스토리 ${diff} ${c.no}챕터`, -G.chapterTol, G.chapterTol), gap = (sum - goal) / m;
+      if (gap < cLo || gap > cHi) failures.push(`스토리 ${diff} ${c.no}챕터 평균 승률 ${pct(sum / m)} (목표 ${pct(goal / m)} ${pct(cLo)} ~ +${pct(cHi)})`);
     }
     console.log(`  권장 전투력 초록 몸의 승률 ${greenN ? pct(greenW / greenN) : '-'} (${greenN}판, 가드 ${pct(G.greenMin)} 이상)`);
     if (greenN >= 50 && greenW / greenN < G.greenMin) failures.push(`스토리 ${diff} 권장 전투력 초록 몸 승률 ${pct(greenW / greenN)} < ${pct(G.greenMin)}`);
@@ -70,7 +73,8 @@ export function runContent(): void {
     let w = 0;
     for (const f of files) { const s = c.body(f); for (let k = 0; k < K; k++) if (c.play(s, 300000 + f.player * 1009 + k * 7919 + c.order * 31).win) w++; }
     const win = w / (files.length * K);
-    const [lo, hi] = G.content[c.group === 'tower' ? (c.label.includes('보스') ? 'towerBoss' : c.label.includes('강적') ? 'towerElite' : 'towerNormal') : c.group === 'rank' ? (c.id === '10' ? 'rank10' : c.id === '1' ? 'rank1' : 'rank') : c.group] ?? [0, 1];
+    const [lo0, hi0] = G.content[c.group === 'tower' ? (c.label.includes('보스') ? 'towerBoss' : c.label.includes('강적') ? 'towerElite' : 'towerNormal') : c.group === 'rank' ? (c.id === '10' ? 'rank10' : c.id === '1' ? 'rank1' : 'rank') : c.group] ?? [0, 1];
+    const [lo, hi] = c.diff === undefined ? guardBand(`콘텐츠 ${c.group} ${c.id}`, lo0, hi0) : [lo0, hi0]; // 칸 하나만의 예외 (C.989)
     const wall = G.walls.includes(c.id) && (c.group === 'boss' || c.group === 'raid' || c.group === 'tower');
     lines.set(c.group, [...(lines.get(c.group) ?? []), `${c.label.replace(/^\S+ /, '')} ${pct(win)}`]);
     if (!wall && (c.diff === undefined || c.diff === 2) && (win < lo || win > hi)) failures.push(`${c.label} 승률 ${pct(win)} (가드 ${pct(lo)}~${pct(hi)})`);

@@ -87,7 +87,7 @@ export interface EvoCtx {
   amount: number;
   damage: number;
   element: string | null;
-  kind: 'skill' | 'void' | 'combo' | 'liberation' | 'special' | null;
+  kind: 'skill' | 'void' | 'liberation' | 'special' | null;
   crit: boolean;
   echo: boolean;
   /** pre 단계가 모으는 값: 피해 +비율 · 평타 n회분 더하기 · 치명 + · 치명 확정 · 방어 무시 */

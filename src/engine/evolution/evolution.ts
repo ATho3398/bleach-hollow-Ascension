@@ -5,12 +5,12 @@
 import { combatKitOf, type KitState } from '../transcendKit';
 import { detachedOf, detachTotals, type DetachTotals } from '../traitShop';
 import { BALANCE } from '../../config/balance';
-import { combosAtTier, FORM_TABLE, formHasUniqueRelease, formName, formRelease, getForm, tryGetForm } from '../../data/evolution';
+import { FORM_TABLE, formHasUniqueRelease, formName, formRelease, getForm, tryGetForm } from '../../data/evolution';
 import { distribute, failLineTotal } from '../../data/evolution/generate';
 import { NORMAL_ELEMENT, NORMAL_FORM_ELEMENT_IDS } from '../../data/elements';
 import { getFaction } from '../../data/factions';
 import { formCategoryOf, STAT_IDS, type FormDef, type StatId, type Stats } from '../../data/schema';
-import { ELEMENT_DAMAGE_IDS, speedFactorOf, zeroElementDamage, type ComboRule, type CombatParams } from '../combat/combat';
+import { ELEMENT_DAMAGE_IDS, speedFactorOf, zeroElementDamage, type CombatParams } from '../combat/combat';
 import type { EvoParams } from '../combat/evoUnique';
 import { evoFormEntry, evoNumsOf, evoReleaseBlocked, evoReleaseNums } from '../../data/evolution/uniques';
 import { cloneBuild, familyCategory, familyTable, type BuildState } from '../absorb/build';
@@ -156,7 +156,7 @@ export function currentBasisOf(e: Pick<EvolutionState, 'basis'>): CombatBasisBui
   return e.basis?.builds[e.basis.current] ?? null;
 }
 
-/** 전투에 쓰는 진화 상태: 능력치 밖의 것(공격 분류·속성·자기 속성 보정·콤보·특성·아란칼화)은 전투 기반의 진화체로 (GDD 12-4 v6.037) */
+/** 전투에 쓰는 진화 상태: 능력치 밖의 것(공격 분류·속성·자기 속성 보정·특성·아란칼화)은 전투 기반의 진화체로 (GDD 12-4 v6.037) */
 export function combatEvolutionOf(e: EvolutionState): EvolutionState {
   const b = currentBasisOf(e);
   if (!b) return e;
@@ -652,11 +652,6 @@ export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeCont
   };
 }
 
-/** 이 육성 단계에서 켜진 콤보 규칙 (GDD 17-3, 진화 단계마다 1개씩 열림) */
-export function comboRulesOf(e: Pick<EvolutionState, 'tierIndex'>): ComboRule[] {
-  return combosAtTier(e.tierIndex).map((c) => ({ id: c.id, family: c.family, minChain: c.minChain, repeat: c.repeat, powerInAttacks: c.powerInAttacks }));
-}
-
 /** 고유 특성 효과를 전투 파라미터에 (BALANCE.provisional.abilities) */
 function applyAbility(params: Partial<CombatParams>, ability: StatId | null): void {
   if (!ability) return;
@@ -679,7 +674,7 @@ function applyAbility(params: Partial<CombatParams>, ability: StatId | null): vo
 }
 
 /**
- * 진화 상태를 전투 파라미터에 싣는다: 세계 기준 능력치·내 능력치(종족값+노력치, 붕옥·초월자 보너스 statBonus)·내 속성·자기 속성 보정·고유 특성·콤보·체인 상한.
+ * 진화 상태를 전투 파라미터에 싣는다: 세계 기준 능력치·내 능력치(종족값+노력치, 붕옥·초월자 보너스 statBonus)·내 속성·자기 속성 보정·고유 특성·체인 상한.
  * 전투 엔진은 종족을 모르고 이 값만 쓴다. buildCombatParams(빌드) 뒤에 부른다
  */
 export function applyEvolutionToParams(params: Partial<CombatParams>, stat: EvolutionState, factionId: string, statBonus = 0, trained = false, hogyokuDamage = 0): void {
@@ -693,7 +688,6 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
     if (params.skills) params.skills = params.skills.map((sk) => (sk.family ? { ...sk, category: familyCategory(basisFaction, sk.family) } : sk));
     factionId = basisFaction;
   }
-  params.combos = comboRulesOf(e);
   // 블록 모션 기준 길이의 진화 단계 키 (GDD 7절 v6.226, C.552): 아란칼화/구상화 뒤 blockLength.ascended → byTier[단계] → 없으면 default
   params.motion = { ...(params.motion ?? BALANCE.provisional.combat.motion), tier: e.tierIndex, ascended: e.ascended === true };
   // 체인 묶음 상한 (GDD 19-2): 지금 진화체 값이 있으면 종족 기본값(buildCombatParams)보다 우선
@@ -773,14 +767,13 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   params.detach = null; // 끼운 탈착 특성이 없으면 조건부 효과 없음 (같은 params 를 다시 쓸 때 남지 않게)
   applyDetachedTraits(params, detachedOf(e.abilities), e.abilities?.detachPlus);
   applyTraitTotals(params, transcendentTraitEffects(stat).totals);
-  // 초월자 전용 블록 (GDD 12-4 v6.048, C.441): '초월자' 기반이면 일반 블록(기본·흡수·물공·콤보) 대신 전용 블록만 + 기본 회피율 + 해방 수치 = 진화체 만해와 같음
+  // 초월자 전용 블록 (GDD 12-4 v6.048, C.441): '초월자' 기반이면 일반 블록(기본·흡수·물공) 대신 전용 블록만 + 기본 회피율 + 해방 수치 = 진화체 만해와 같음
   const kit = kitActive(stat) ? combatKitOf(stat.kit) : null;
   params.kit = kit;
   if (kit) {
     params.skills = [];
     params.physBlock = null;
     params.formBlock = null; // 초월자 kit 몸 = 고유 블록 바뀜 없음 (마스터AW Q5)
-    params.combos = [];
     if (kit.evadeChance > 0) params.evadeChance = Math.max(params.evadeChance ?? 0, kit.evadeChance);
     params.liberationUnique = true;
     params.liberationAttackSpeed = LB.uniqueAttackSpeed;

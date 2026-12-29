@@ -241,17 +241,17 @@ describe('붙어 있는 같은 블록 = 클릭 시 함께 발동 (체인)', () =
     expect(s.tray.map((b) => b.kind)).toEqual(['void', 'skill']);
   });
 
-  it('공허 블록은 다른 공허 블록과 붙어 있어도 체인이 되지 않고 개별 사용, 콤보도 단독', () => {
-    const s = put(quiet(mk()), blk(null, 'void'), blk(null, 'void'), blk('combo-x', 'combo'), blk('combo-x', 'combo'));
+  it('공허 블록은 다른 공허 블록과 붙어 있어도 체인이 되지 않고 개별 사용', () => {
+    const s = put(quiet(mk()), blk(null, 'void'), blk(null, 'void'), blk('basic-skill'), blk(null, 'void'));
     expect(chainGroup(s.tray, 0, 3)).toEqual([0]);
     expect(chainGroup(s.tray, 3, 3)).toEqual([3]);
     useAt(s, 0);
     expect(s.voidUsed).toBe(1);
-    expect(s.tray.map((b) => b.kind)).toEqual(['void', 'combo', 'combo']);
+    expect(s.tray.map((b) => b.kind)).toEqual(['void', 'skill', 'void']);
     s.stunTicks = 0; // 공허 경직 중에는 블록을 못 쓴다 (C.174 GDD 105장 1번)
     useAt(s, 1);
     expect(s.tray).toHaveLength(2);
-    expect(s.blocksByChain).toEqual([0, 0, 0]); // 스킬 체인 기록은 오르지 않는다
+    expect(s.blocksByChain).toEqual([1, 0, 0]); // 스킬 블록 하나만 센다 (공허는 기록에 안 오름)
   });
 
   it('붙이기: 사이에 낀 블록을 먼저 쓰면 뒤 블록이 당겨져 같은 블록이 붙고, 그다음 클릭이 체인', () => {
@@ -300,7 +300,7 @@ describe('체인 배율과 SP·필살', () => {
     }
     expect('sp' in s).toBe(false);
     expect('specialUsed' in s).toBe(false);
-    expect(s.tray.every((b) => b.kind === 'skill' || b.kind === 'void' || b.kind === 'combo' || b.kind === 'liberation')).toBe(true);
+    expect(s.tray.every((b) => b.kind === 'skill' || b.kind === 'void' || b.kind === 'liberation')).toBe(true);
     expect('spMax' in CX).toBe(false);
     expect('spPerBlock' in CX).toBe(false);
     expect('specialPowerInAttacks' in CX).toBe(false);

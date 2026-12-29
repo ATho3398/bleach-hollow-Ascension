@@ -4,7 +4,7 @@ import { NORMAL_ELEMENT } from '../../../data/elements';
 import { nextFloat } from '../../rng';
 import { uniqueSpawnEntries } from '../legendUnique';
 import { evoForcedUsed, evoSpawnRulesOf } from '../evoUnique';
-import type { CombatKit, CombatKitBlock, CombatParams, CombatSkill, ComboRule, PoolEntry, SpawnEntry } from './paramTypes';
+import type { CombatKit, CombatKitBlock, CombatParams, CombatSkill, PoolEntry, SpawnEntry } from './paramTypes';
 import type { CombatState } from './stateTypes';
 import { BASIC_GUARD_ID, BASIC_HEAL_ID, BASIC_SKILL_ID, KIT_TRAIT_PREFIX, isBasicBlockId } from './base';
 
@@ -308,10 +308,6 @@ export function drawPhysFamily(s: CombatState): string | null {
   const fams = Object.keys(s.params.families);
   if (fams.length === 0) return null;
   return fams[Math.min(fams.length - 1, Math.floor(nextFloat(s.rng) * fams.length))] ?? null;
-}
-
-export function comboOf(p: CombatParams, id: string | null): ComboRule | undefined {
-  return p.combos.find((c) => c.id === id);
 }
 
 export function sourceOf(p: CombatParams, traitId: string | null): CombatSkill | undefined {

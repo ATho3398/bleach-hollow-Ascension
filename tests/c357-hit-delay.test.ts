@@ -125,14 +125,14 @@ describe('엔진: 쓰러지면 예약 피해는 버린다 (GDD 214장 2)', () =>
 });
 
 describe('엔진: 블록 지연 키·재현성·각본 전투 (GDD 214장 4)', () => {
-  it('블록 공격 지연 = 계열:단계(1~3) 키 → 콤보·해방 → 기본값', () => {
-    const p = { hitDelay: HD(0.3, { blockBy: { 'fam-a:2': 0.8, combo: 0.5 } }) };
+  it('블록 공격 지연 = 계열:단계(1~3) 키 → 해방 → 기본값', () => {
+    const p = { hitDelay: HD(0.3, { blockBy: { 'fam-a:2': 0.8, liberation: 0.5 } }) };
     expect(blockHitKey('fam-a', 2)).toBe('fam-a:2');
     expect(blockHitKey('fam-a', 5)).toBe('fam-a:3');
     expect(blockHitKey(null, 2)).toBeNull();
     expect(blockHitDelayOf(p, 'fam-a:2')).toBe(0.8);
     expect(blockHitDelayOf(p, 'fam-a:1')).toBe(0.3);
-    expect(blockHitDelayOf(p, 'combo')).toBe(0.5);
+    expect(blockHitDelayOf(p, 'liberation')).toBe(0.5);
     expect(blockHitDelayOf(p, null)).toBe(0.3);
   });
 
@@ -158,16 +158,16 @@ describe('화면: 엔진 지연 표는 실제 동작 데이터에서 (hitDelaysO
   it('동작이 있으면 그 타격 시각, 없으면 몸통박치기 계획이 닿는 시각(물러남 + 돌진)', () => {
     const a = fake({ attack: 300, skill: 800 });
     expect(cueHitMs({ tier: 'basic' }, a, 'male')).toBe(300);
-    expect(cueHitMs({ tier: 'special' }, a, 'male')).toBe(800); // 강공격·콤보 = skill 동작
+    expect(cueHitMs({ tier: 'special' }, a, 'male')).toBe(800); // 강공격 = skill 동작
     expect(cueHitMs({ tier: 'basic' }, null, 'male')).toBe(ATTACK_FX.basic.backMs + ATTACK_FX.basic.lungeMs);
     expect(cueHitMs({ tier: 'special' }, fake({ attack: 150 }), 'male')).toBe(ATTACK_FX.special.backMs + ATTACK_FX.special.lungeMs); // skill 없음 → 대신 안 쓴다
   });
-  it('표: 초 단위, 계열:단계·콤보·해방 키, 적은 적 동작으로', () => {
+  it('표: 초 단위, 계열:단계·해방 키, 적은 적 동작으로', () => {
     const t = hitDelaysOf({ player: fake({ attack: 300, skill: 800 }), enemy: fake({ attack: 150 }), slot: 'male', familyIds: ['fam-a'], familyFx: () => ({ fx: 'slash', motion: 'cast' }), fallback: HD(0.3) });
     expect(t.basic).toBe(0.3);
     expect(t.enemy).toBe(0.15);
     expect(t.heavy).toBe((ATTACK_FX.special.backMs + ATTACK_FX.special.lungeMs) / 1000);
-    expect(t.blockBy).toMatchObject({ 'fam-a:1': 0.8, 'fam-a:2': 0.8, 'fam-a:3': 0.8, combo: 0.8, liberation: 0.3 });
+    expect(t.blockBy).toMatchObject({ 'fam-a:1': 0.8, 'fam-a:2': 0.8, 'fam-a:3': 0.8, liberation: 0.3 });
   });
   it('종이인형 peek: 변형 중 가장 늦은 타격(공격1 300·공격2 280 → 300), 특수 800·700 → 800', () => {
     const p = createRigPlayer(HUMANOID, MOTIONS, () => {}, () => 0);

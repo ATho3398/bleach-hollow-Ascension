@@ -7,7 +7,6 @@ import { createCombat, elapsedSeconds, playCombatBot, playCombatHuman, type Comb
 import { canAbsorb } from '../../src/engine/absorb';
 import { NORMAL_FORM_ELEMENT_IDS as PLAYER_ELEMENT_IDS } from '../../src/data/elements';
 import { ATTACK_CATEGORIES } from '../../src/data/schema';
-import { comboRulesOf, newEvolution } from '../../src/engine/evolution';
 import { want } from './args';
 import { failures } from './guards';
 import { CX, POOL_ENEMIES, START, buildOf } from './common';
@@ -25,8 +24,6 @@ const builds: BuildDef[] = [
   { name: 'skill 2개(다른 계열 공격 2)', params: buildOf(['t-thunder-c', 't-fire-a']), ref: true, elite: [0.6, 0.85] },
   // C.34 (GDD 17-3): 같은 계열 공격 특성 둘은 서로 체인이 된다 — 체인이 쉬워진 빌드
   { name: 'skill 2개(같은 계열 공격 2)', params: buildOf(['t-thunder-c', 't-water-c']), ref: true, elite: [0.6, 0.85] },
-  // C.34 ③ (GDD 17-3): 2단계 콤보(탄 계열 체인2 연속 2번 → 콤보 블록)가 켜진 같은 빌드 — 참고 출력만
-  { name: 'skill 1개(공격)+콤보(2단계 규칙)', params: { ...buildOf(['t-thunder-c']), combos: comboRulesOf({ ...newEvolution(), tierIndex: 1 }) }, ref: false },
   { name: 'skill 3개(공격 3)', params: buildOf(['t-fire-a', 't-earth-c', 't-thunder-b']), ref: false },
 ];
 // C.16 (GDD 14-4): 완벽형 봇(참고)과 사람형 봇(목표 기준) 둘 다 돌린다.

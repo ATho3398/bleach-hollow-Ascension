@@ -22,9 +22,8 @@ describe('117장 2: 공격·특수 모션 중에는 맞음 동작으로 바꾸�
 });
 
 describe('117장 3: 블록 공격 즉발', () => {
-  it('블록 공격·콤보 연출은 즉발, 기본 자동 공격·적 공격은 아님', () => {
+  it('블록 공격 연출은 즉발, 기본 자동 공격·적 공격은 아님', () => {
     expect(attackCueOf(block(), 3)?.instant).toBe(true);
-    expect(attackCueOf(block({ block: 'combo' }), 3)?.instant).toBe(true);
     expect(attackCueOf({ kind: 'player-attack', damage: 5, matchup: 'neutral' }, 3)?.instant).toBeUndefined();
     expect(attackCueOf({ kind: 'enemy-attack', damage: 4, guarded: false, matchup: 'neutral' }, 3)?.instant).toBeUndefined();
   });

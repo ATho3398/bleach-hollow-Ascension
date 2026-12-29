@@ -18,9 +18,8 @@ describe('사건 → 연출 단계', () => {
     expect(attackCueOf(block({ chain: 3 }), 3)?.tier).toBe('chain3');
     expect(chainTier(7, 3)).toBe('chain3');
   });
-  it('약점·콤보는 더 크게 (저장 필살기는 C.134 에 삭제)', () => {
+  it('약점은 더 크게 (저장 필살기는 C.134 에 삭제)', () => {
     expect(attackCueOf(block({ chain: 3, matchup: 'strong' }), 3)?.tier).toBe('weak');
-    expect(attackCueOf(block({ block: 'combo' }), 3)?.tier).toBe('special');
   });
   it('피해 없는 블록(막기·회복)·공허·그 밖의 사건은 연출이 없다', () => {
     expect(attackCueOf(block({ role: 'guard', damage: 0 }), 3)).toBeNull();

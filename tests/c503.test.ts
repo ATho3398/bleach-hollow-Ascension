@@ -380,7 +380,7 @@ describe('나다 (히든 허무형) — 소멸선', () => {
 });
 
 describe('블록 종류 · 상태 화면', () => {
-  it('"블록을 쓸 때마다"(라나·에스칼레라·콜리브리·나다)는 허·콤보 블록도 1번으로 센다 (체인·속성이 붙은 규칙은 스킬 블록만)', () => {
+  it('"블록을 쓸 때마다"(라나·에스칼레라·콜리브리·나다)는 허 블록도 1번으로 센다 (체인·속성이 붙은 규칙은 스킬 블록만)', () => {
     const s = mk({ evo: evo('t4:water:physical') });
     s.tray.push({ uid: uid++, kind: 'void', traitId: null, family: null });
     applyInput(s, { type: 'use', cell: 0 });

@@ -337,27 +337,6 @@ export interface TitleDef {
 }
 
 /**
- * 콤보 규칙 (GDD 17-3): "같은 계열의 minChain 단계 이상 체인을, 사이에 다른 블록 사용 없이 repeat 번 연속(시간 제한 없음) 쓰면" 특수 블록(콤보 블록)이 바 맨 오른쪽에 생기고,
- * 쓰면 powerInAttacks 회분의 큰 피해를 준다. 진화 단계(tier)마다 열린다 — 그 단계 이상이면 규칙이 켜진다. 이름·수치는 전부 provisional.
- * 계열 id 는 종족 중립(family-a/b/c)이고, 콤보 블록 이름만 종족별이다.
- */
-export interface ComboDef {
-  id: string;
-  /** 열리는 육성 단계 (1~5, 1-based) */
-  tier: number;
-  /** 규칙의 계열 id (종족 설정 families) */
-  family: string;
-  /** 이 단계 이상의 체인만 센다 (1~3) */
-  minChain: number;
-  /** 연속 횟수 (2 이상) */
-  repeat: number;
-  /** 콤보 블록 피해: 플레이어 기본 공격 N회 분량 (약점·체인 배율 없이 방어 자세 배율만 받는다) */
-  powerInAttacks: number;
-  name: PerFaction<string>;
-  provisional?: boolean;
-}
-
-/**
  * 진화체 종류 (GDD 126장, C.220 4단계 개편): 일반 = 2단계 base, 3단계 element(노멀·원소 5), 4단계 arrancar(속성 × 공격 타입 15 + 혈 물리·독 특수·허 혼합 3 = 18).
  * 히든: 3단계 fail(망한 진화체) · passage(히든 통로) / 4단계 fusion 2 · complete(4속성형) · fail(실패형) · awakened(각성형) · frenzy(폭주형) · restraint(절제형) · stable(안정형) · hunter(사냥꾼) · void(허무형).
  * 'arrancar' 는 옛 5단계 이름에서 온 데이터 키일 뿐(속성 + 공격 타입 진화체) — 화면 이름은 종족 설정 단계 이름.

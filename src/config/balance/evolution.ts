@@ -440,7 +440,7 @@ export const EVOLUTION = {
     },
     /** 실패형 줄기 (GDD 49-8 1번, C.106, provisional): 실패형(label.kind fail)으로 간 뒤의 모든 단계.
      *  gainRatio = 진화 때 종족값 합계 오름분을 일반 단계 오름분(tierTotals 차이)의 이 비율로 (옛 totalScale.fail 0.8 대체),
-     *  blockDamage = 블록 관련 피해(블록·체인·필살·저장·콤보·해방) 배율 */
+     *  blockDamage = 블록 관련 피해(블록·체인·필살·저장·해방) 배율 */
     failLine: { gainRatio: 0.3, blockDamage: 0.5 },
     /** 점검 도구(analysis.ts, npm run balance)의 무작위 분포 샘플 */
     analysis: { samples: 6000, seed: 20261020 }, // C.136: 4000 → 6000 (막기·회복 속성 특성 삭제로 무작위 장착 표본이 바뀌어 드문 h4:fusion:fire+thunder 가 4000 표본에 안 뽑힘 — 점검 도구 표본 수)

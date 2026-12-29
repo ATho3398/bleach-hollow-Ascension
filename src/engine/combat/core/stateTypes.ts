@@ -145,8 +145,6 @@ export type CombatEvent =
   /** 해방 게이지가 찼다 (GDD 83장) */
   | { kind: 'liberation-ready' }
   | { kind: 'spawn'; index: number; block: Block['kind'] }
-  /** 콤보 발동: 콤보 블록이 바 맨 오른쪽에 생겼다 (GDD 17-3) */
-  | { kind: 'combo'; comboId: string }
   | { kind: 'shuffle' }
   /** 해방 시작 (GDD 83장·106장 4): 지속 초, 고유 효과(레스렉시온/만해) 여부. endless = 리스크 소모형 모드(지속 시간 없음, GDD 12-4 v6.050) */
   | { kind: 'liberate'; seconds: number; unique: boolean; endless?: boolean; name?: string }
@@ -345,11 +343,6 @@ export interface CombatState {
   /** 계열별 체인 발동 횟수: 계열 id → [체인1, 체인2, 체인3] (계열 있는 공격 블록만, GDD 17-3) */
   chainsByFamily: Record<string, [number, number, number]>;
   chain3Count: number;
-  /** 콤보 규칙별 지금까지 이어진 연속 횟수 (다른 블록을 쓰면 0). 콤보 id → 횟수 */
-  comboStreaks: Record<string, number>;
-  /** 콤보 발동(특수 블록 생성) 횟수와 콤보 블록 사용 횟수 (GDD 17-3) */
-  combosTriggered: number;
-  comboBlocksUsed: number;
   /** 우위(상성 우위, 약점 없는 적은 아무 스킬) 블록으로 발동한 체인3 횟수 (흡수 조건, GDD 3-5 v0.7 → 20-2) */
   weakChain3Count: number;
   guardSuccesses: number;

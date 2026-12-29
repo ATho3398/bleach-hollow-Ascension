@@ -128,7 +128,7 @@ export function blockHitDelayOf(p: Pick<CombatParams, 'hitDelay' | 'motion'>, ke
   return (d / Math.max(1, m.rate) + (m.extra ?? 0)) * f;
 }
 
-/** 블록 공격 타격 지연 키: 계열 공격 = `계열:단계(1~3)`, 콤보 'combo', 해방 블록 'liberation', 그 밖(계열 없는 기본 블록) null */
+/** 블록 공격 타격 지연 키: 계열 공격 = `계열:단계(1~3)`, 해방 블록 'liberation', 그 밖(계열 없는 기본 블록) null */
 export function blockHitKey(family: string | null, chain: number): string | null {
   return family ? `${family}:${Math.max(1, Math.min(3, chain))}` : null;
 }

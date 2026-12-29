@@ -112,12 +112,6 @@ export function liberationHint(): string {
   return '블록·주고받은 피해로 찹니다 · 해방 중 블록이 빠르게 나옵니다';
 }
 
-/** 콤보 블록 표시 이름 (v5.4 `콤보_계열`). 계열을 모르면 `콤보` */
-export function comboBlockLabel(labels: Pick<BattleLabels, 'families'>, family: string | null | undefined): string {
-  const abbr = familyAbbr(labels, family);
-  return abbr ? `${BLOCK_WORDS.combo}_${abbr}` : BLOCK_WORDS.combo;
-}
-
 /** 흡수 행동 이름 = 종족 설정 absorbActionName(호로 '포식', 사신 '정화 흡수', GDD 222장 7). 종족을 모르면 엔진 낱말 '흡수' */
 export function absorbWord(factionId = ''): string {
   return FACTIONS.find((f) => f.id === factionId)?.absorbActionName ?? '흡수';

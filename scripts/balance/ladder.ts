@@ -18,6 +18,7 @@ import { applyBossWall, applyFoeLeaning, LEANING_STAT, raidLeaning } from '../..
 import { cloneEvolution, evCapsOf } from '../../src/engine/evolution';
 import { MAX_DIFFICULTY } from '../../src/engine/difficulty';
 import { want } from './args';
+import { guardBand } from '../lib/guardExceptions';
 import { failAt } from './guards';
 import { guardBodies } from './campaign';
 
@@ -58,7 +59,10 @@ export function runLadder(): void {
       const slack = r.tier >= 3 ? LD.lateSlack : 0; // 4단계 칸 표본 오차 여유 (C.961)
       judge(r, 'normal', cellWin(m.n) >= 0.95 && ns >= LD.normalSecs[0] && ns <= LD.normalSecs[1], `${r.id} ${r.stage} 일반: ${pct(cellWin(m.n))} ${ns.toFixed(1)}초 (목표 ${LD.normalSecs[0]}~${LD.normalSecs[1]}초)`);
       judge(r, 'elite', cellWin(m.e) >= LD.elite[0] && cellWin(m.e) <= LD.elite[1] + slack, `${r.id} ${r.stage} 강적 승률 ${pct(cellWin(m.e))} (목표 ${pct(LD.elite[0])}~${pct(LD.elite[1])})`);
-      if (m.b) judge(r, 'boss', cellWin(m.b) >= LD.boss[0] && cellWin(m.b) <= LD.boss[1] + slack, `${r.id} ${r.boss} 챕터 보스 승률 ${pct(cellWin(m.b))} (목표 ${pct(LD.boss[0])}~${pct(LD.boss[1])})`);
+      if (m.b) {
+        const [lo, hi] = guardBand(`사다리 ${r.id} boss`, LD.boss[0], LD.boss[1] + slack); // 칸 하나만의 예외 (C.989)
+        judge(r, 'boss', cellWin(m.b) >= lo && cellWin(m.b) <= hi, `${r.id} ${r.boss} 챕터 보스 승률 ${pct(cellWin(m.b))} (목표 ${pct(LD.boss[0])}~${pct(LD.boss[1])}, 판정 ${pct(lo)}~${pct(hi)})`);
+      }
       prev = r;
     }
 
