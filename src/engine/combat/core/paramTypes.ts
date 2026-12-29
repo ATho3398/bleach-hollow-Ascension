@@ -74,15 +74,6 @@ export interface FamilyCombat {
   tiers: { multiplier: number; bonus?: ChainBonus }[];
 }
 
-/** 켜져 있는 콤보 규칙 하나 (GDD 17-3, 데이터는 src/data/evolution/combos.json): 같은 계열의 minChain 단계 이상 체인을 사이에 다른 블록 사용 없이 repeat 번 연속 쓰면 콤보 블록이 생긴다 */
-export interface ComboRule {
-  id: string;
-  family: string;
-  minChain: number;
-  repeat: number;
-  /** 콤보 블록 피해: 기본 공격 N회 분량 */
-  powerInAttacks: number;
-}
 
 export interface CombatParams {
   tickSeconds: number;
@@ -187,8 +178,6 @@ export interface CombatParams {
   voidPowerInAttacks: number;
   /** 폭주(리스크 돌파) 중 공허 블록 위력 상한 (C.643 — 4단계 히든 진화체 몸만, applyEvolutionToParams 가 채운다). 없으면 상한 없음 */
   voidPowerFrenzyCap?: number | null;
-  /** 켜져 있는 콤보 규칙 (진화 단계마다 열림, applyEvolutionToParams 가 채운다). 비면 콤보 없음 */
-  combos: ComboRule[];
   /** 공허 블록 1개 사용 → 리스크 게이지 상승량 (BALANCE.provisional.risk.perVoidBlock) */
   riskPerVoidBlock: number;
   /** 전투 시작 때 리스크 게이지 값 (원정 리스크 — 게이지 모드 해방 kit.riskRelease 만 쓴다, GDD 12-4 v6.054 붕옥 감응도 = 리스크 그 자체. 없으면 floor) */
@@ -214,7 +203,7 @@ export interface CombatParams {
   playerPowerMultiplier: number;
   /** 가운데 메인 블록 등장 확률 +n (GDD 7-6 — 코등이·각인석·장신구 합산, %p): 서브 몫에서 비율대로 뗀다. 메인이 없으면 효과 없음. 상한 blockPool.mainShareMax */
   mainBlockShareBonus: number;
-  /** 블록 관련 피해(블록·체인·필살·저장·콤보·해방 — playerHit 의 block 길) 배율. 실패형 줄기 0.5 (GDD 49-8, C.106), 그 밖 1 */
+  /** 블록 관련 피해(블록·체인·필살·저장·해방 — playerHit 의 block 길) 배율. 실패형 줄기 0.5 (GDD 49-8, C.106), 그 밖 1 */
   blockDamageMultiplier: number;
   /** 기본 막기·회복 블록 위력 배율 (GDD 84장 7·8번, C.136): 속성 강화 단계 합에서 (buildCombatParams). 1 = 없음 */
   guardHealEnhance: number;
@@ -415,7 +404,7 @@ export interface KitFinisherCine {
   captions: [number, string][];
 }
 
-/** 타격 지연(초) — 종족 무관, 숫자만. basic 내 평타 / block 블록 공격 기본값 / blockBy 계열·단계별(`계열:단계`)·'combo'·'liberation' / enemy 적 기본 공격 / heavy 강공격 착탄 / counter 반격 */
+/** 타격 지연(초) — 종족 무관, 숫자만. basic 내 평타 / block 블록 공격 기본값 / blockBy 계열·단계별(`계열:단계`)·'liberation' / enemy 적 기본 공격 / heavy 강공격 착탄 / counter 반격 */
 export interface HitDelayParams {
   basic: number;
   block: number;
@@ -431,7 +420,7 @@ export interface MotionSpec {
   hit: number;
 }
 
-/** 몸동작 표 (GDD 7-2, C.448) — 종족 무관, 숫자만. fastMax 최대 빨리 감기 배율 · basic 일반 공격 · block 블록 기본값 · blockBy 블록 키(blockHitKey·'combo'·'liberation')별.
+/** 몸동작 표 (GDD 7-2, C.448) — 종족 무관, 숫자만. fastMax 최대 빨리 감기 배율 · basic 일반 공격 · block 블록 기본값 · blockBy 블록 키(blockHitKey·'liberation')별.
  *  기본값은 balance(화면 없을 때 — 봇·시뮬), 화면이 실제 동작 데이터로 바꿔 넣는다(attackFx motionsOf) */
 export interface MotionParams {
   fastMax: number;

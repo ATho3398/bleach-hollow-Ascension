@@ -229,7 +229,7 @@ describe('체인 이펙트·세로 오스큐라스 (28장 11~13번)', () => {
   it('용어 "세로 오스큐라스" (오스쿠라스 없음)', () => {
     const c = H.families.find((f) => f.id === 'family-c')!;
     expect(c.tiers[2].name).toBe('세로 오스큐라스');
-    for (const p of ['src/data/factions/hollow.json', 'src/data/evolution/combos.json']) expect(src(p)).not.toContain('오스쿠라스');
+    expect(src('src/data/factions/hollow.json')).not.toContain('오스쿠라스');
   });
   it('세로 오스큐라스 = 빔 + 고유 모양(cero-oscuras), 다른 단계·사신은 그대로', () => {
     const c = H.families.find((f) => f.id === 'family-c')!;

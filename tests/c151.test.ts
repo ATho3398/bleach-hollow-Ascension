@@ -25,10 +25,11 @@ describe('C.151 핸드오프 CSS (src/ui/bha/v2/bha.css)', () => {
     // 어댑터는 .bha-v2host(우리 틀)와 그 안 .bha-root 만 건드린다
     expect(selectors(adapter).filter((s) => !s.startsWith('.bha-v2host') && !s.startsWith('.bha-root'))).toEqual([]);
   });
-  it("핸드오프의 클래스·토큰 이름이 그대로 들어 있다 (시트용 5개 + 블록 안 체인 원(GDD 137장 4, C.215) + '임시' 칩(C.765 — 화면에 '임시' 표시 없음)만 뺌)", () => {
-    const want = [...classesOf(orig)].filter((c) => !SHEET_ONLY.has(c) && c !== 'bha-block__pips' && c !== 'bha-chip--temp');
+  it("핸드오프의 클래스·토큰 이름이 그대로 들어 있다 (시트용 5개 + 블록 안 체인 원(GDD 137장 4, C.215) + '임시' 칩(C.765 — 화면에 '임시' 표시 없음) + 콤보 블록만 뺌)", () => {
+    const want = [...classesOf(orig)].filter((c) => !SHEET_ONLY.has(c) && c !== 'bha-block__pips' && c !== 'bha-chip--temp' && c !== 'bha-block--combo'); // 콤보 블록 삭제 (C.988, 사용자 2026-12-29) — 그 모양은 초월자 전용 블록 bha-block--kit 로 이름만 바꿈
     const have = classesOf(css);
     expect(want.filter((c) => !have.has(c))).toEqual([]);
+    expect(have.has('bha-block--kit')).toBe(true);
     const tok = (t: string) => new Set([...t.matchAll(/--(bha-[a-z0-9-]+)\s*:/g)].map((m) => m[1]!));
     const miss = [...tok(orig)].filter((t) => !tok(css).has(t));
     expect(miss).toEqual([]);

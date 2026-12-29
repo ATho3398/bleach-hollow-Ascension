@@ -30,7 +30,7 @@ import type { BattleCtx } from './ctx';
 /** 무대: 이름·상태 칩·체력 줄·몸 그림·펫 */
 export function setupField(ctx: BattleCtx): void {
   const { opts, faction, s } = ctx;
-  // 전투 기반 (C.436): 블록·계열·콤보·해방 이름은 기반 종족(bf), 리스크·패배 상태·사냥터 같은 트랙 몫은 트랙 종족(faction)
+  // 전투 기반 (C.436): 블록·계열·해방 이름은 기반 종족(bf), 리스크·패배 상태·사냥터 같은 트랙 몫은 트랙 종족(faction)
   const bf = opts.combatFaction ?? faction;
   const labels = {
     ...battleLabels(bf, opts.tierIndex ?? 0, s.params.liberationUnique, s.params.liberationUnique ? formReleaseCutin(opts.formId ? tryGetForm(opts.formId) : undefined, bf.id) : null),

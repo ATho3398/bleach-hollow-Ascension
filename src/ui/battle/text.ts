@@ -1,9 +1,8 @@
 // 전투 화면 글: 블록 이름·기록 줄·숫자 칸 (battleView.ts 에서 나눔, C.940)
 
-import { comboName } from '../../data/evolution';
 import { pickFaction } from '../../data/schema';
 import { traitName } from '../../data/traits';
-import { isBasicBlockId, isFormBlockUse, comboOf, sourceOf, type Block, type CombatEvent, type HitCategory, type ElemHit, type CombatParams, type CombatState, kitBlockOf, kitRiskOf, kitMasteryOn, stanceOf, evoSpecialOf, evoChainTierOf } from '../../engine/combat';
+import { isBasicBlockId, isFormBlockUse, sourceOf, type Block, type CombatEvent, type HitCategory, type ElemHit, type CombatParams, type CombatState, kitBlockOf, kitRiskOf, kitMasteryOn, stanceOf, evoSpecialOf, evoChainTierOf } from '../../engine/combat';
 import { evoText } from '../../data/evolution/uniques';
 import { consumableName, petUniqueName } from '../../inventory';
 import { battleItemText } from '../../shop';
@@ -11,7 +10,7 @@ import { el, icon } from '../bha/dom';
 import { LOG_ICON, pickAbbr, ABBR_LINE_CHARS, type LogRole } from '../bha/battle';
 import { elementDamageAbbr, elementDamagePct } from '../bha/element';
 import { categoryName, elementName } from '../../data/elements';
-import { comboBlockLabel, familySkillName, liberationBlockLabel, skillBlockLabel, type BattleLabels } from '../labels';
+import { familySkillName, liberationBlockLabel, skillBlockLabel, type BattleLabels } from '../labels';
 import { abilityProcText } from '../evolutionPanel';
 import { shownName } from '../displayName';
 
@@ -26,10 +25,9 @@ export function gearActiveText(p: CombatParams): string {
   return g.effect === 'shield' ? `${name} — ${g.seconds}초 받는 피해 −${Math.round(g.reduction * 100)}%` : `${name} — 일반 공격 ${g.powerInAttacks}회분 피해`;
 }
 
-/** 블록 이름 (GDD 84장 4번, C.138): 스킬 = 계열 약어(조·탄·교)·`막기`·`회복`(속성은 색으로만), 공허 = `공허`, 콤보 = `콤보_계열` */
+/** 블록 이름 (GDD 84장 4번, C.138): 스킬 = 계열 약어(조·탄·교)·`막기`·`회복`(속성은 색으로만), 공허 = `공허` */
 export function blockName(b: Block, labels: BattleLabels, factionId: string, p: CombatParams): string {
   if (b.kind === 'void') return labels.voidBlock;
-  if (b.kind === 'combo') return comboBlockLabel(labels, comboOf(p, b.traitId)?.family);
   if (b.kind === 'liberation') return liberationBlockLabel(factionId, p.playerElements[0]);
   // 초월자 전용 블록 (GDD 12-4 v6.048): 데이터의 블록 이름 (경화수월·귀도·프라고르)
   const kb = kitBlockOf(p, b.traitId);
@@ -108,7 +106,7 @@ export function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, 
       const skillName = e.block === 'skill' ? (over ? evoText(over.name, factionId) : familySkillName(labels, e.family, e.chain)) : null;
       const name = e.block === 'skill'
         ? `${eventBlockLabel(e, s, labels, factionId)}${e.chain > 1 ? ` ${labels.chain}${e.chain}` : ''}${skillName ? ` 「${skillName}」` : ''}`
-        : e.block === 'combo' ? comboBlockLabel(labels, comboOf(s.params, e.traitId)?.family) : e.block === 'liberation' ? liberationBlockLabel(factionId, e.element) : labels.voidBlock;
+        : e.block === 'liberation' ? liberationBlockLabel(factionId, e.element) : labels.voidBlock;
       // 피해 없는 진화체 블록 (GDD v6.133, C.499): 이름만
       if (e.noDamage) return { role: e.chain > 1 ? 'chain' : 'attack', icon: e.chain > 1 ? `i-chain-${Math.min(3, e.chain)}` : LOG_ICON.attack, text: `${name}!` };
       const parts = [`${name}! ${n(e.damage)} 피해${elemText(e.elem, factionId)}${e.crit ? ' (치명!)' : ''}`]; // 상성 문구 삭제 (C.704, 사용자 "효과가 굉장하다 안보여 빼")
@@ -124,13 +122,11 @@ export function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, 
       if (e.block === 'void') parts.push(`${labels.riskGauge} ↑`);
       const text = parts.join(' · ');
       if (e.block === 'void') return { role: 'void', icon: 'i-void', text };
-      if (e.block === 'combo' || e.block === 'liberation') return { role: 'chain', icon: 'i-special', text };
+      if (e.block === 'liberation') return { role: 'chain', icon: 'i-special', text };
       if (e.chain > 1) return { role: 'chain', icon: `i-chain-${Math.min(3, e.chain)}`, text };
       const role: LogRole = e.role ?? 'attack';
       return { role, icon: LOG_ICON[role], text };
     }
-    case 'combo':
-      return { role: 'chain', icon: 'i-special', text: `콤보! ${comboBlockLabel(labels, comboOf(s.params, e.comboId)?.family)} 블록이 생겼습니다 (${comboName(e.comboId, factionId)})` };
     case 'player-attack':
       // 충전 평타·마무리 평타 (GDD 12-4 v6.069 월아천충·최후의 월아천충): 맞는 순간 한 줄 (보통 평타는 줄 없음)
       if (e.kitShot && e.landed) return { role: e.kitFinisher ? 'chain' : 'attack', icon: e.kitFinisher ? 'i-special' : LOG_ICON.attack, text: `${e.kitShot}! ${n(e.damage)} 피해${e.crit ? ' (치명!)' : ''}` };

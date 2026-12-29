@@ -234,7 +234,7 @@ function petBuffMul(s: CombatState, kind: 'aspd'): number {
   return petBuffOn(s, kind) ? 1 + s.params.petBuff!.value : 1;
 }
 
-/** 블록 표시용 속성 (GDD 20장 v5.4 `속성_계열`): 생성원의 속성, 속성 없는 기본 블록은 내 캐릭터 속성. 필살·공허·콤보는 null */
+/** 블록 표시용 속성 (GDD 20장 v5.4 `속성_계열`): 생성원의 속성, 속성 없는 기본 블록은 내 캐릭터 속성. 필살·공허는 null */
 export function blockElementOf(p: CombatParams, b: Block): string | null {
   if (b.kind !== 'skill') return null;
   const src = sourceOf(p, b.traitId);

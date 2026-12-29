@@ -33,8 +33,8 @@ export function buildBattleRecord(s: CombatState, ctx: BattleContext): BattleRec
     blocksByChain: [...s.blocksByChain],
     chain3Count: s.chain3Count,
     chainsByFamily: Object.fromEntries(Object.entries(s.chainsByFamily).map(([k, v]) => [k, [...v] as [number, number, number]])),
-    combosTriggered: s.combosTriggered,
-    comboBlocksUsed: s.comboBlocksUsed,
+    combosTriggered: 0, // 콤보 블록은 C.988 에 삭제 (GDD 7-7 v6.702) — 필드는 옛 기록 호환으로 남긴다
+    comboBlocksUsed: 0,
     guardSuccesses: s.guardSuccesses,
     voidUsed: s.voidUsed,
     specialUsed: false, // SP 필살 블록은 C.118 에 삭제 (GDD 66장) — 런 로그 필드는 옛 기록 호환으로 남긴다

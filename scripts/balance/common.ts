@@ -6,7 +6,6 @@ import { liberationStartGaugeOf, type CombatParams } from '../../src/engine/comb
 import type { ExpeditionState } from '../../src/engine/expedition';
 import { addEnhance, buildCombatParams, gainTrait, isBasicBlockTrait, newBuild } from '../../src/engine/absorb';
 import { NORMAL_ELEMENT } from '../../src/data/elements';
-import { comboRulesOf, newEvolution } from '../../src/engine/evolution';
 import { sanitizeDeck, type SaveData } from '../../src/game';
 
 /** 봇의 보상 타일 목록 (C.140: 게임은 덱이 없어졌다 — GDD 85장 11번. 점검 기준을 바꾸지 않으려고 봇만 옛 '덱' 규칙(8장, 뽑은 타일 추가)을 들고 다닌다) */
@@ -21,8 +20,7 @@ export const BALANCE_FACTION = 'hollow';
 export const buildOf = (ids: string[]): Partial<CombatParams> => {
   const b = newBuild();
   for (const id of ids) if (!gainTrait(b, id).ok && isBasicBlockTrait(id)) addEnhance(b, NORMAL_ELEMENT); // 노멀 skill 특성 = 기본 블록 (C.184, GDD 111장 1): 고른 것처럼 노멀 강화 +1
-  // 점검 봇은 1단계(진화 전)라 켜진 콤보가 없다. 콤보 효과는 아래 참고 빌드로 따로 본다 (GDD 17-3)
-  return { ...buildCombatParams(b, BALANCE_FACTION), combos: comboRulesOf(newEvolution()), ...START };
+  return { ...buildCombatParams(b, BALANCE_FACTION), ...START };
 };
 /** C.17: 점검 봇의 시작 저장 게이지 = 새 세이브 안정 수치(stabilityStart)에 비례한 값 */
 export const START = { liberationStartGauge: liberationStartGaugeOf() };

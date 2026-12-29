@@ -70,8 +70,8 @@ function mountBlockSheet(root: HTMLElement, faction: (typeof FACTIONS)[number]):
       ...fx.map((f) => ({ block: make('normal', f.art, f.name) })),
       ...(['fire', 'thunder', 'water', 'earth', 'kyo'] as const).map((e) => ({ block: make(v2AttackKind(e), null, e) })),
     ]),
-    bar('콤보·해방·잠김', [
-      { block: make('combo', null, '콤보') },
+    bar('전용·해방·잠김', [
+      { block: make('kit', null, '귀도') },
       { chain: [make('normal', b.art, b.name), make('normal', b.art, b.name), make('normal', b.art, b.name)], level: 3 },
       { block: make('release', null, '해방') },
       { block: make('normal', a.art, '봉인', { locked: true }) },

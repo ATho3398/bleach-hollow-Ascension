@@ -1,6 +1,5 @@
 // 숫자 띄우기·번쩍임·공격 연출 준비 (battleView.ts 에서 나눔, C.940)
 
-import { comboName } from '../../data/evolution';
 import { type CombatEvent, blockMotionTarget, blockPaceOf } from '../../engine/combat';
 import { FAMILY_TIERS, familyOf, type FamilyConfig } from '../../engine/faction';
 import { floatPool, floatSpot, petFloatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, HURT_SPOTS, logLineEl, replayOnce, secondsText, damageTier, BATTLE_LOG_MAX, type FloatKind, type FloatOpts } from '../bha/battle';
@@ -67,7 +66,7 @@ export function setupFloats(ctx: BattleCtx): void {
     // 같은 틱의 피해 숫자 + 이름 글자(기술 이름·체인·상성)는 한 자리에 — 이름은 숫자 위로 쌓아 겹치지 않게 (C.474). 숫자가 둘이면 새 자리
     const label = isFloatLabel(kind);
     if (!floatGroup || floatGroup.tick !== s.tick || (!label && floatGroup.number)) {
-      // 장면 가운데 큰 기술 이름(체인 기술·콤보)이 떠 있으면 그 아래로 내린다 — 같은 높이의 숫자 자리 5곳이 모두 그 이름과 겹쳤다 (C.474 실측)
+      // 장면 가운데 큰 기술 이름(체인 기술)이 떠 있으면 그 아래로 내린다 — 같은 높이의 숫자 자리 5곳이 모두 그 이름과 겹쳤다 (C.474 실측)
       const spot = floatSpot(floatCount++);
       const clear = afxNameBottomPct(fxLayer, floats);
       const below = clear !== null && clear > spot.top;
@@ -177,7 +176,6 @@ export function setupFloats(ctx: BattleCtx): void {
     bodySlot,
     nameOf: (e) => {
       if (e.kind !== 'block' || e.damage <= 0) return null;
-      if (e.block === 'combo') return { name: e.traitId ? comboName(e.traitId, bf.id) : '콤보', ult: true };
       if (e.block !== 'skill' || e.role !== 'attack') return null;
       const name = overTierName(e.chain) ?? familySkillName(labels, e.family, Math.min(e.chain, FAMILY_TIERS));
       return name ? { name } : null;
@@ -206,7 +204,7 @@ export function setupFloats(ctx: BattleCtx): void {
     } else if (e.noDamage) {
       // 피해 없는 진화체 블록 (GDD v6.133, C.499): 피해 숫자 없음
     } else {
-      const ult = e.block === 'combo' || e.block === 'liberation';
+      const ult = e.block === 'liberation';
       spawnFloat('attack', `−${n0(e.damage)}`, { weak: e.matchup === 'strong', chained: e.chain > 1, size: damageTier(e.damage, myUnit, { chain: e.chain, ult }), critical: !!e.crit, element: e.element });
     }
     // 상성 문구('효과가 굉장하다'·'효과가 별로인 듯하다') 띄우지 않음 (C.704, 사용자 2026-12-08 "효과가 굉장하다 안보여 빼") — 피해 숫자 표시는 그대로
@@ -215,7 +213,6 @@ export function setupFloats(ctx: BattleCtx): void {
       if (!familySkillName(labels, e.family, e.chain) && !e.kitName && !(e.role === 'attack' && e.family && overTierName(e.chain))) spawnFloat('chain', `${labels.chain}${e.chain}!`, { chain3: e.chain >= top });
       flash(e.chain >= top ? 'is-chain3' : 'is-chain2');
     }
-    if (e.block === 'combo') flash('is-special', 600);
   };
   /** 경화수월 분신 (GDD 12-4 v6.048): 내 몸 그림을 반투명으로 복제해 적 쪽으로 미끄러지게 — 0.6초 뒤 지운다 */
   const kitClone = (delayMs = 0) => {

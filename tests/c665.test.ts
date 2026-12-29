@@ -102,10 +102,10 @@ describe('② 체인 판 = 블록보다 먼저 뜨지 않는다', () => {
 });
 
 describe('③ 그림 없는 블록 = 글자', () => {
-  it('줄 나누기: 계열 약어 · 폭주 · 콤보_탄 · 긴 이름 4자 × 2줄', () => {
+  it('줄 나누기: 계열 약어 · 폭주 · 밑줄 이름 · 긴 이름 4자 × 2줄', () => {
     expect(blockTileLines('조')).toEqual(['조']);
     expect(blockTileLines('폭주')).toEqual(['폭주']);
-    expect(blockTileLines('콤보_탄')).toEqual(['콤보', '탄']);
+    expect(blockTileLines('불_해방')).toEqual(['불', '해방']);
     expect(blockTileLines('노도 연격')).toEqual(['노도', '연격']);
     expect(blockTileLines('세로오스큐라스')).toEqual(['세로오스', '큐라스']);
     expect(blockTileLines('')).toEqual([]);

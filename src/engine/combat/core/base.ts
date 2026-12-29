@@ -74,7 +74,7 @@ export function timeLeftSeconds(s: CombatState): number {
   return Math.max(0, s.params.timeLimitSeconds - elapsedSeconds(s));
 }
 
-/** 내 공격이 쓰는 능력치 분류 (GDD 141장 1, 126-1 확정 ③): 평타(·장비) = 공격력 ÷ 적 방어, 블록 공격 전부(흡수·기본 공격 블록·콤보·공허·해방) = 특공 ÷ 적 정신력.
+/** 내 공격이 쓰는 능력치 분류 (GDD 141장 1, 126-1 확정 ③): 평타(·장비) = 공격력 ÷ 적 방어, 블록 공격 전부(흡수·기본 공격 블록·공허·해방) = 특공 ÷ 적 정신력.
  *  블록의 계열 분류(category)는 데이터에 남지만 내 피해 계산엔 쓰지 않는다. 적이 주는 피해는 적 분류 그대로 */
 export const PLAYER_BASIC_CATEGORY: AttackCategory = 'physical';
 export const PLAYER_BLOCK_CATEGORY: AttackCategory = 'special';

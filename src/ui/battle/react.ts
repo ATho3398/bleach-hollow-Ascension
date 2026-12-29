@@ -1,6 +1,5 @@
 // 전투 사건 → 소리·숫자·연출 (battleView.ts 에서 나눔, C.940)
 
-import { comboName } from '../../data/evolution';
 import { type CombatEvent, scriptLand, stanceOf } from '../../engine/combat';
 import { petUniqueName } from '../../inventory';
 import { replayOnce, setText, damageTier } from '../bha/battle';
@@ -184,10 +183,6 @@ export function setupReact(ctx: BattleCtx): void {
           shake();
           flash('is-chain3', 400);
         }
-        break;
-      case 'combo':
-        spawnFloat('chain', `콤보! ${comboName(e.comboId, bf.id)}`, { chain3: true });
-        flash('is-special', 600);
         break;
       case 'liberate':
         setText(libCut.firstElementChild as HTMLElement, e.name ?? labels.liberation.cutin); // 두 번째 해방(무월, GDD 12-4 v6.069)은 그 이름

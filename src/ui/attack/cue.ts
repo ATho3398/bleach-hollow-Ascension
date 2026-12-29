@@ -16,9 +16,9 @@ export interface AttackCue {
   fx?: AttackFxKind;
   /** 계열 기술 단계 1~3 (같은 계열 묶음 크기) */
   stage?: number;
-  /** 화면에 크게 띄울 기술 이름 (계열 단계 기술·콤보·필살) */
+  /** 화면에 크게 띄울 기술 이름 (계열 단계 기술·필살) */
   name?: string;
-  /** 필살·콤보 이름 (더 크게) */
+  /** 필살 이름 (더 크게) */
   ult?: boolean;
   /** 계열 id (효과 색: data-fam → 계열 색 토큰) */
   fam?: string;
@@ -86,7 +86,6 @@ export function attackCueOf(e: CombatEvent, top: number, familyFx?: (familyId: s
       }
     case 'block': {
       if (e.damage <= 0 || e.block === 'void') return null;
-      if (e.block === 'combo') return { side: 'player', tier: 'special', guarded: false, ult: true, instant: true, chain: e.chain };
       const cue: AttackCue = { side: 'player', tier: e.matchup === 'strong' ? 'weak' : chainTier(e.chain, top), guarded: false, instant: true, chain: e.chain };
       const stage = familyStage(e.chain);
       if (e.family && e.role === 'attack') applyFamilySpec(cue, e.family, stage, familyFx?.(e.family, stage), e.element);

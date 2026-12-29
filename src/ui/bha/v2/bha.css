@@ -18,7 +18,7 @@
   --bha-mad:#cf78bf;      /* 광기  (현재 #ff4fd8) */
   --bha-weak:#d8b866;     /* 약점  (현재 #e8c15a) */
   --bha-chain:#dd9a5e;    /* 체인3 (현재 #ff8a3d) */
-  --bha-rare:#e0c46e;     /* 희귀·콤보 (현재 #ffd24d) */
+  --bha-rare:#e0c46e;     /* 희귀·초월자 전용 블록 (현재 #ffd24d) */
   --bha-danger:#e07a70;   /* 위험  (현재 #ff6b6b) */
   --bha-insert:#74b3d8;   /* 삽입·놓을 수 있음 (현재 #6cc4ff) */
   --bha-seal:#9f8ad6;     /* 봉인  (현재 #a371f7) */
@@ -202,8 +202,8 @@
 .bha-root .bha-block--normal{--blk:var(--bha-attr-normal)} .bha-root .bha-block--fire{--blk:var(--bha-attr-fire)} .bha-root .bha-block--thunder{--blk:var(--bha-attr-thunder)}
 .bha-root .bha-block--water{--blk:var(--bha-attr-water)} .bha-root .bha-block--earth{--blk:var(--bha-attr-earth)} .bha-root .bha-block--poison{--blk:var(--bha-attr-poison)} .bha-root .bha-block--blood{--blk:var(--bha-attr-blood)}
 .bha-root .bha-block--guard{--blk:var(--bha-guard)} .bha-root .bha-block--heal{--blk:var(--bha-heal)} .bha-root .bha-block--void{--blk:var(--bha-void)}
-.bha-root .bha-block--combo{--blk:var(--bha-rare)}
-.bha-root .bha-block--combo .bha-block__face::before{background:linear-gradient(115deg,color-mix(in srgb,var(--bha-rare) 18%,var(--bha-bg-1)) 0%,color-mix(in srgb,var(--bha-rare) 42%,var(--bha-bg-1)) 45%,color-mix(in srgb,var(--bha-rare) 18%,var(--bha-bg-1)) 62%)}
+.bha-root .bha-block--kit{--blk:var(--bha-rare)}
+.bha-root .bha-block--kit .bha-block__face::before{background:linear-gradient(115deg,color-mix(in srgb,var(--bha-rare) 18%,var(--bha-bg-1)) 0%,color-mix(in srgb,var(--bha-rare) 42%,var(--bha-bg-1)) 45%,color-mix(in srgb,var(--bha-rare) 18%,var(--bha-bg-1)) 62%)}
 .bha-root .bha-block--release{--blk:var(--bha-accent-hi);box-shadow:0 0 0 2px var(--bha-accent-glow),0 0 10px var(--bha-accent-glow)}
 .bha-root .bha-block.is-weak::after{content:"";position:absolute;bottom:-1px;right:-1px;z-index:3;width:0;height:0;border-style:solid;border-width:0 0 14px 14px;border-color:transparent transparent var(--bha-weak) transparent;
   border-bottom-right-radius:var(--bha-r-sm)}

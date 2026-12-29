@@ -11,7 +11,7 @@ import { canLiberate, kitBare, kitCounterOpen, liberationActive, maxChain, stanc
 import { hogyokuAddOf, kitDamageOf, kitMoveName, kitWillFinish, playerHit } from './damage';
 import { addGauge, endLiberation, kitSwapTray, newKitState } from './gauge';
 import { strike } from './hits';
-import { grantExtraBlocks, grantLiberationBlocks, updateCombos } from './spawns';
+import { grantExtraBlocks, grantLiberationBlocks } from './spawns';
 import { counterIfStance } from './counter';
 import { releaseDraw, stanceHit, toggleLantern } from './stance';
 
@@ -47,7 +47,6 @@ export function useKitBlock(s: CombatState, index: number, kb: CombatKitBlock): 
       if (ms) kitMasteryGain(s, ms.perBlock * chain);
     } else if (p.kit?.riskDrain && kb.chainRiskCost && !liberationActive(s)) kitDrainSpend(s, kb.chainRiskCost[Math.min(kb.chainRiskCost.length, chain) - 1] ?? 0);
     emit(s, { kind: 'block', block: 'skill', traitId: id, family: null, element: null, matchup: 'neutral', role: 'attack', chain, damage: 0, weak: false, heal: 0, guardSeconds: 0, bonus: null, kitName: kb.name, kitFx: kb.fx, kitCharge: k.charges });
-    updateCombos(s, null, 0);
     counterIfStance(s);
     return true;
   }
@@ -88,7 +87,6 @@ export function useKitBlock(s: CombatState, index: number, kb: CombatKitBlock): 
   // 프라고르 (GDD 12-4 v6.052): 해방 중 1블록마다 게이지 −riskCost (최소 floor), 문턱 밑으로 떨어지면 풀린다
   if (kb.riskCost && rr && liberationActive(s) && s.liberation.endless) kitModeSpend(s, kb.riskCost * chain);
   if (st && kb.id === st.block) stanceHit(s); // 자세 블록 공격도 그 자세로 때린 것 (C.460)
-  updateCombos(s, null, 0);
   counterIfStance(s);
   return true;
 }
