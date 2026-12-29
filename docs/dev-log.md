@@ -2328,3 +2328,9 @@ C.968 에서 남긴 두 가지. 밸런스 306 = 전투 계산만(수치 표·적
 - 코등이 시트 체크("동그라미 세로로 · 세모 무늬 꽉차게 · 엑스 폐기 · 금 절반 은 — 은 호로 · 금 사신 · 눈 허무 · 독 벌레"): 16장 세로(52번은 세로로 늘림), 19장 채움 무늬, 30·56·91 폐기(+ 견본과 같은 그림 62·68·93 뺌). 107장 중 70장 배정(사신 금 · 호로 은), 37장 예비. `docs/design/tsuba/v3.{json,md}` · `tsuba-v3.mjs`.
 - 게임: 종족 설정 `weaponFormArt` 가 은퇴 빼고 진화체 35종 전부 { katana, blade?, guard, handle } — 메인 칼(끈 색 + 코등이 금속 + 칼날) 70 · 코등이 70 · 손잡이 20 그림(`weapon-form-art.mjs`). `partArtKey` 가 코등이·손잡이도 진화체 그림.
 - 테스트 `tests/c990.test.ts`(코등이 전부 다름 · 종족 색 다름 · 금/은 · 주제), c922 갱신. 캡처 `docs/captures/c990/`.
+
+## C.991 — 테스트 모드 무기 형태 변경: 코등이 107 · 손잡이 끈 색 20 (GDD 17 v6.705, S-23)
+
+- 사용자 2026-12-29 "손잡이도 테스트에 무기 형태변경 반영하고, 그 전체 카타나 형상에선 코등이 모양 신경쓰지 말고, 색만 맞춰. 코등이 누를때만 디자인 보이면 됨".
+- `parts.json` `guards.items`(107, 칼 위 = 금속 색 옆모습 구간 `weapon-hilt-guard-<금속>` · 확대 = `weapon-tsuba-<번호>`) · `handles.items`(20, 칼 위 = `weapon-hilt-handle-<색>` · 확대 = `weapon-tsuka-<색>`). `PartFile.zoom` = 확대 칸 그림. 예비 37장 코등이 그림 추가.
+- `apng.mjs --crop`(칼 옆모습에서 구간 떼기), `weapon-form-art.mjs --parts-only`. 테스트 c924 갱신 · c990 에 목록 검사. 캡처 `docs/captures/c991/`.
