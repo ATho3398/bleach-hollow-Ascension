@@ -1,4 +1,4 @@
-// 코등이 v3 렌더 (C.989 사용자 2026-12-29 체크): node scripts/pixelfx/tsuba-v3.mjs [--only 3,23]
+// 코등이 v3 렌더 (C.990 사용자 2026-12-29 체크): node scripts/pixelfx/tsuba-v3.mjs [--only 3,23]
 // docs/design/tsuba/v3.json 의 칸마다 rot(세로로 길게)·fill(음양각 채움)·mat(금 = 사신 / 은 = 호로 / keep = 견본 재질)로 custom/tsuba 를 다시 그린다.
 // 결과 = vendor/pixelfx/records/tsuba-v3/<번호>/custom/tsuba/tsuba.png (1번 기준 그림은 custom/tsuba-front 그대로 금).
 import { execFileSync } from "node:child_process";

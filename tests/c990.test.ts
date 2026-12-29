@@ -1,4 +1,4 @@
-// C.989 (GDD 9-1): 진화체마다 다른 코등이 · 손잡이 끈 색 (사용자 2026-12-29 "모든 칼의 코등이는 달라야해 … 손잡이는 색만 … 불+물리 사신과 호로는 달라야해",
+// C.990 (GDD 9-1): 진화체마다 다른 코등이 · 손잡이 끈 색 (사용자 2026-12-29 "모든 칼의 코등이는 달라야해 … 손잡이는 색만 … 불+물리 사신과 호로는 달라야해",
 // "금색 중 절반은 은색으로 … 은색은 호로, 금색은 사신", "눈은 허무 진화체 독은 벌레모양"). 배정은 임시(provisional) — docs/design/tsuba/v3.json · docs/design/tsuka/tsuka-colors.json.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ const file = (key: string) => new URL(`../public/art/${key.replace(/\./g, '-')}.
 const v3 = JSON.parse(readFileSync(new URL('../docs/design/tsuba/v3.json', import.meta.url), 'utf8')) as { items: Record<string, { mat?: string; drop?: string }> };
 const active = FORM_TABLE.filter((f) => !(f as { retired?: boolean }).retired).map((f) => f.id);
 const fa = (id: (typeof FACTIONS)[number]) => getFaction(id).weaponFormArt!;
-const tsubaNo = (k: string) => +/^weapon\.tsuba\.(\d+)$/.exec(k)![1];
+const tsubaNo = (k: string) => Number(/^weapon\.tsuba\.(\d+)$/.exec(k)?.[1]);
 
 describe('진화체마다 코등이·손잡이', () => {
   it('은퇴 빼고 모든 진화체에 칼·코등이·손잡이가 있다', () => {

@@ -636,7 +636,7 @@ export interface FactionConfig {
   weaponArt?: string;
   /** 진화체 전용 칼 그림 (GDD 9-1, C.922 — 사용자 2026-12-17 "이 칼날들은 특정 진화체만 가지고 있는거임"): 진화체 id → { katana: 메인 칼 그림 키, blade: 칼날 부위 그림 키 }.
    *  지금 전투 진화체(combatEvolutionOf)가 여기 있으면 weaponArt·weaponPartArt 대신 이 그림. 칼 색 = 종족(사신 먹색 · 호로 흰색). 배정은 임시(provisional).
-   *  C.989 (사용자 2026-12-29 "모든 칼의 코등이는 달라야해 … 손잡이는 색만"): 진화체마다 guard = 코등이 확대 그림, handle = 손잡이(끈 색) 확대 그림 — blade 는 전용 칼날이 있는 진화체만 */
+   *  C.990 (사용자 2026-12-29 "모든 칼의 코등이는 달라야해 … 손잡이는 색만"): 진화체마다 guard = 코등이 확대 그림, handle = 손잡이(끈 색) 확대 그림 — blade 는 전용 칼날이 있는 진화체만 */
   weaponFormArt?: Record<string, { katana: string; blade?: string; guard?: string; handle?: string }>;
   /** 장비 화면 문구 (GDD 108장 6번): 화면·방 버튼 이름(title), 소모품 칸 이름(battleSlot). 없으면 '장비'·'소모품' */
   gearScreen?: { title?: string; battleSlot?: string };
@@ -1015,7 +1015,7 @@ export function resolveMaxChain(f: Pick<FactionConfig, 'maxChain'>, formMaxChain
   return formMaxChain ?? f.maxChain ?? DEFAULT_MAX_CHAIN;
 }
 
-/** 블록 표시 이름의 고정 낱말 (GDD 20장 v5.4: 종족 무관). 종족 설정의 옛 블록 이름(basicSkillName 등)은 블록 바·전투 로그·연습 결과·도움말에 쓰지 않는다. `special`(필살 블록)은 C.118, `stored`(저장 필살)은 C.134, `combo`(콤보)는 C.989 에 삭제 */
+/** 블록 표시 이름의 고정 낱말 (GDD 20장 v5.4: 종족 무관). 종족 설정의 옛 블록 이름(basicSkillName 등)은 블록 바·전투 로그·연습 결과·도움말에 쓰지 않는다. `special`(필살 블록)은 C.118, `stored`(저장 필살)은 C.134, `combo`(콤보)는 C.990 에 삭제 */
 export const BLOCK_WORDS = { void: '폭주', guard: '막기', heal: '회복', liberation: '해방' } as const;
 
 /** 계열 설정 한 개 (없으면 undefined) */

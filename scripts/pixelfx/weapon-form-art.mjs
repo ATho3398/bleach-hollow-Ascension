@@ -17,7 +17,7 @@ const PATTERN = { notare: { hamon: 'notare' }, gunome: { hamon: 'gunome' }, mida
 const SHAPES = ['flame', 'seven', 'crescent', 'saw', 'fork', 'samo', 'barb'];
 const tmp = mkdtempSync(join(tmpdir(), 'wfa-'));
 
-// C.989 (사용자 2026-12-29 "모든 칼의 코등이는 달라야해 … 손잡이는 색만"): 진화체마다 손잡이 끈 색 · 코등이 · 칼(날)이 다름
+// C.990 (사용자 2026-12-29 "모든 칼의 코등이는 달라야해 … 손잡이는 색만"): 진화체마다 손잡이 끈 색 · 코등이 · 칼(날)이 다름
 //   메인 칼 weapon.katana.<색>[-<변주>].<끈 색 id>.g<코등이 번호> — 끈 색 = docs/design/tsuka/tsuka-colors.json, 코등이 금속(코등이·셋파·하바키) = docs/design/tsuba/v3.json 재질
 //   코등이 확대 weapon.tsuba.<번호> (정면, 반짝) · 손잡이 확대 weapon.tsuka.<끈 색 id> (대각선 판, 정지)
 const TSUKA = Object.fromEntries(JSON.parse(readFileSync(join(ROOT, 'docs/design/tsuka/tsuka-colors.json'), 'utf8')).colors.map((c) => [c.id, c.ito]));

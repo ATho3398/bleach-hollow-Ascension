@@ -1,11 +1,11 @@
-// C.989 진화체마다 코등이·손잡이 캡처 (1배 844×390): 무기 탭 메인 칼 + 코등이·손잡이 강화 팝업. 저장 = docs/captures/c989/
-// 실행: node scripts/c989-proof.cjs
+// C.990 진화체마다 코등이·손잡이 캡처 (1배 844×390): 무기 탭 메인 칼 + 코등이·손잡이 강화 팝업. 저장 = docs/captures/c990/
+// 실행: node scripts/c990-proof.cjs
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(__dirname, '../docs/captures/c989');
+const OUT = path.resolve(__dirname, '../docs/captures/c990');
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const WEAPON = { parts: { handle: 40, guard: 20, blade: 50, engrave: 40 }, engraves: ['eg:aspd:rare'] };

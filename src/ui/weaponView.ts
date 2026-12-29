@@ -60,7 +60,7 @@ const ZOOM_TILT = -27;
 export const PART_ART_KEY: Record<WeaponSpot, string> = { handle: 'weapon.handle', guard: 'weapon.guard', blade: 'weapon.blade', engrave: 'weapon.engrave' };
 /** 부위 그림 키 (C.761): 종족 설정 weaponPartArt 에 그 부위 키가 있으면 그것(칼날 = 사신 먹색 · 호로 흰 칼날, 손잡이 = 쓰카(C.767) — 45° 대각선 판), 없으면 공용 키 */
 export function partArtKey(faction: Pick<FactionConfig, 'weaponPartArt'> & Partial<Pick<FactionConfig, 'weaponFormArt'>>, p: WeaponSpot, formId?: string | null): string {
-  if (formId && (p === 'blade' || p === 'guard' || p === 'handle')) { const k = faction.weaponFormArt?.[formId]?.[p]; if (k) return k; } // C.989: 진화체마다 코등이·손잡이(끈 색), 전용 칼날
+  if (formId && (p === 'blade' || p === 'guard' || p === 'handle')) { const k = faction.weaponFormArt?.[formId]?.[p]; if (k) return k; } // C.990: 진화체마다 코등이·손잡이(끈 색), 전용 칼날
   return faction.weaponPartArt?.[p] ?? PART_ART_KEY[p];
 }
 /** 무기 형태 변경 (C.924, 테스트 모드): 고른 부품의 확대 칸 그림 키 — 고른 게 없으면 null(원래 규칙) */

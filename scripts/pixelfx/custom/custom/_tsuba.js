@@ -96,7 +96,7 @@ export function ringHole({ gap = 19.5, gapW = 3, spokes = 4, spokeW = 3, off }, 
 
 export function drawTsuba(p, t, spec, dur = 2.4) {
   const M = MATERIALS[spec.mat].map(hex), IN = spec.inlay ? hex(spec.inlay) : M[6];
-  const edgeR = spec.edge ?? OUTLINES[spec.outline.family](spec.outline); // spec.edge = 세로로 돌린 외곽(tsuba.js rot, C.989)
+  const edgeR = spec.edge ?? OUTLINES[spec.outline.family](spec.outline); // spec.edge = 세로로 돌린 외곽(tsuba.js rot, C.990)
   const rimW = spec.rim?.kind === "none" ? 0 : spec.rim?.w ?? 2.6;
   const pierce = spec.layers.filter((L) => L.tech === "pierce");
   const isHole = (x, y) => {

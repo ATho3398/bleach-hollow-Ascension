@@ -11,7 +11,7 @@ import { KATANA_ARTS, KATANA_FIELD, katanaLayout, katanaSpotY, mainArtKey, partA
 const FACTIONS = ['shinigami', 'hollow'] as const;
 const PATTERNS = ['notare', 'gunome', 'midare', 'damascus', 'hi'];
 const file = (key: string) => new URL(`../public/art/${key.replace(/\./g, '-')}.png`, import.meta.url);
-// C.989: 메인 칼 키 꼬리 .<끈 색>.g<코등이 번호> · 전용 칼날이 없는 진화체는 blade 없음(종족 기본 칼날)
+// C.990: 메인 칼 키 꼬리 .<끈 색>.g<코등이 번호> · 전용 칼날이 없는 진화체는 blade 없음(종족 기본 칼날)
 const variant = (key: string) => /^weapon\.(?:katana|blade)\.(dark|white)(?:-(\w+))?(?:\.[a-z]+\.g\d+)?$/.exec(key)!;
 const special = (id: (typeof FACTIONS)[number]) => Object.fromEntries(Object.entries(getFaction(id).weaponFormArt!).filter(([, v]) => v.blade)) as Record<string, { katana: string; blade: string }>;
 
@@ -72,7 +72,7 @@ describe('진화체 전용 칼 배정 (종족 설정 weaponFormArt)', () => {
     expect(mainArtKey(f, 't4:water:physical')).toMatch(/^weapon\.katana\.white\.[a-z]+\.g\d+$/);
     expect(partArtKey(f, 'blade', 't4:water:physical')).toBe('weapon.blade.white');
     expect(mainArtKey(f, 't4:kyo:mixed')).toBe('weapon.katana.white'); // 은퇴 진화체 = 종족 기본 칼
-    expect(partArtKey(f, 'guard', 'h4:hunter')).not.toBe(partArtKey(f, 'guard')); // C.989 진화체마다 코등이
+    expect(partArtKey(f, 'guard', 'h4:hunter')).not.toBe(partArtKey(f, 'guard')); // C.990 진화체마다 코등이
     expect(readFileSync(new URL('../src/ui/weaponView.ts', import.meta.url), 'utf8')).not.toMatch(/=== '(hollow|shinigami)'/);
   });
   it('검사: weaponFormArt 모양이 틀리면 오류', () => {

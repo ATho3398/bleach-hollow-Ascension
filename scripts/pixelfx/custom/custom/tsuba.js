@@ -13,7 +13,7 @@ export const meta = {
   tags: ["custom", "item", "weapon", "tsuba", "loop"],
   size: [64, 64], origin: [32, 32], duration: 2.4, loop: true, fps: 30, bg: "dark",
   options: { form: "t4:normal:physical", faction: "shinigami", mat: "", set: "", rot: false, fill: -1 }, // set: "v1" = 원형 1차판 표
-  // rot = 가로로 긴 모양을 세로로(C.989 사용자 2026-12-29 "동그라미는 그냥 가로세로만 바꿔줘. 세로로 길게") — 칼날 구멍·받침·보조 구멍은 그 자리 그대로
+  // rot = 가로로 긴 모양을 세로로(C.990 사용자 2026-12-29 "동그라미는 그냥 가로세로만 바꿔줘. 세로로 길게") — 칼날 구멍·받침·보조 구멍은 그 자리 그대로
   // fill = 음양각 채움 무늬 번호(FILLS, -1 = 없음 — 사용자 "세모는 형태는 좋은데 안에 음양각 무늬가 적어서 더 꽉차보이게 채워주고")
 };
 
