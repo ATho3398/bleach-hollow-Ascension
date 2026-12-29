@@ -2,7 +2,7 @@
 import { artUrls } from '../../data/art/manifest';
 import { findArtFile } from '../../data/art/files';
 import CARD_FIT from '../../data/pets/cardFit.json';
-import { getPet, petBodyFormOf, petFormPlace, petPlace, petWalkFlip, PET_AIR_HEIGHT, PET_BODY_FORMS, PET_ART_SCALE, ROOM_PET_MAX_OVERLAP, ROOM_PET_OVERLAP_MARGIN, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
+import { getPet, petBodyFormOf, petFormPlace, petIdleFlip, petPlace, petWalkFlip, PET_AIR_HEIGHT, PET_BODY_FORMS, PET_ART_SCALE, ROOM_PET_MAX_OVERLAP, ROOM_PET_OVERLAP_MARGIN, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
 import type { FactionConfig } from '../../engine/faction';
 
 /** 종족 설정에서 펫 그림 키만 읽는다 (GDD 9-4, C.477) */
@@ -120,6 +120,20 @@ export function setPetStanding(box: HTMLElement): void {
   if (stand) swapPetArt(box, stand);
 }
 
+/** 그림 좌우 반전을 건다 (자리 셈은 data-flip 을 읽는다) */
+function setFlip(box: HTMLElement, img: HTMLElement, flip: boolean): void {
+  img.style.transform = flip ? 'scaleX(-1)' : '';
+  if (flip) box.dataset.flip = ''; else delete box.dataset.flip;
+}
+
+/** 방 대기 펫 방향 (C.992 GDD 9-4 — 사용자 2026-12-29 "요루이치 대기상태에서 오른쪽 보고있는게 의도임. 바꿔"): place.json idleFacing 이 있는 펫은 방에서 늘 그쪽을 본다.
+ *  방만 부른다 — 모험 걷기·전투 몸통박치기는 움직이는 쪽 그대로. 붙이기 전에 부른다(자리 맞춤이 반전을 읽는다) */
+export function faceIdleDirection(box: HTMLElement): void {
+  const key = box.dataset.artKey;
+  const img = box.querySelector<HTMLImageElement>('img.bha-pet__img');
+  if (key && img) setFlip(box, img, petIdleFlip(key));
+}
+
 /** 모험 걷기 화면 펫 방향 (C.802 GDD 9-4 — 마스터 "걷는 동안 펫은 항상 캐릭터가 걷는(바라보는) 방향을 보게"): 그림 원본 방향(place.json facing)이 있으면
  *  캐릭터 그림 방향(charFacing — 그림 규칙 '왼쪽을 보는 그림')을 보게 반전. 걷기·멈춤 모두. 방·전투는 flip 그대로(이 함수를 안 부름). 한 번만 */
 export function faceWalkDirection(box: HTMLElement): void {
@@ -127,9 +141,7 @@ export function faceWalkDirection(box: HTMLElement): void {
   const img = box.querySelector<HTMLImageElement>('img.bha-pet__img');
   if (!key || !img || box.dataset.walkFaced !== undefined) return;
   box.dataset.walkFaced = '';
-  const flip = petWalkFlip(key);
-  img.style.transform = flip ? 'scaleX(-1)' : '';
-  if (flip) box.dataset.flip = ''; else delete box.dataset.flip;
+  setFlip(box, img, petWalkFlip(key));
   fitPetToBody(box); // 반전이 바뀌면 보이는 왼쪽 끝도 바뀐다 (C.806)
 }
 

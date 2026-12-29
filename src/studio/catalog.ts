@@ -17,7 +17,7 @@ import { ENGRAVE_EFFECTS, engraveId } from '../engine/weapon';
 import { engraveEffectText } from '../weapon';
 import { foodArtKey } from '../ui/bha/foodRows';
 import { bagIconId } from '../ui/bha/lootGrid';
-import { itemArtKey } from '../ui/bha/itemArt';
+import { ITEM_ICON_IDS, itemArtKey } from '../ui/bha/itemArt';
 import { sortieIcon } from '../ui/sortieView';
 import { artStem } from '../data/art/files';
 import { TOWER_FLOOR_ART, towerFloorKey, towerFloorProvisional } from '../data/art/towerArt';
@@ -82,7 +82,7 @@ export function studioCatalog(): StudioItem[] {
   }
   for (const id of EV_ITEM_IDS) out.push(make(id, allNames((fc) => evItemName(id, fc)), 'etc', itemArtKey(id), etcIcon(id)));
   out.push(make('blueprint', '설계도', 'etc', itemArtKey('bp:any'), 'i-practice', { note: '모든 설계도가 같은 그림' }));
-  out.push(make('refine-stone', allNames((fc) => fc.refineStoneName), 'etc', itemArtKey('refine-stone'), 'i-practice'));
+  out.push(make('refine-stone', allNames((fc) => fc.refineStoneName), 'etc', itemArtKey('refine-stone'), 'i-practice', { iconId: ITEM_ICON_IDS['refine-stone'], note: '상점·보상 창·가방이 같은 그림' }));
   out.push(make('training-ticket', getGoldItem('training-ticket')?.name ?? '수련권', 'ticket', itemArtKey('training-ticket'), 'i-practice'));
   for (const k of TICKET_KINDS) out.push(make(`ticket-${k}`, allNames((fc) => specialDungeonLabels(fc).tickets[k]), 'ticket', itemArtKey(`ticket-${k}`), 'i-timer'));
   // 장비 (GDD 9-1): 전설 제 그림 → 이름 있는 영웅 → 방어구 종류(옵션)별 → 종류 기본 그림. iconImages.json 의 gear-<id> 아이콘

@@ -150,8 +150,10 @@ export function pixelFit(root: HTMLElement): void {
     const bh = full - Math.max(0, Math.min(artInset(box), full - o.h * z));
     img.classList.add('is-pixelfit');
     // 그림 배치값(artPlace.json — 배율·각도·위치, C.828)이 있으면 그대로: 자동 배율 × 배율, 칸 가운데 + 칸 비율 위치
+    // 먹이·소모품 그림 = 칸 세로 가운데 (C.992 — 사용자 2026-12-29 "음식중에 고기인가 그거 좀 밑에있는데"): 아래 맞춤이면 칸에 1배로만 들어가는 그림(구운 고기)이 혼자 바닥에 붙었다
+    const mid = img.matches('.bha-itemart--food, .bha-itemart--item');
     const pl = readPlace(img);
-    if (pl) { applyPlaced(img, placedBox(bw, bh, o, img.naturalWidth, img.naturalHeight, z, pl, 'bottom')); return; }
+    if (pl) { applyPlaced(img, placedBox(bw, mid ? full : bh, o, img.naturalWidth, img.naturalHeight, z, pl, mid ? 'center' : 'bottom')); return; }
     img.style.width = `${Math.round(img.naturalWidth * z)}px`;
     img.style.height = `${Math.round(img.naturalHeight * z)}px`;
     // 장비 탭 가운데 캐릭터 = 발 중심이 칸 가운데 (C.795 — 칼·이펙트가 뻗은 쪽은 넘치는 대로, 양옆 칸 아래로 깔림). 그 밖 = 보이는 상자 가운데
@@ -166,7 +168,7 @@ export function pixelFit(root: HTMLElement): void {
     }
     const fx = img.classList.contains('bha-eqfigure__img') ? footCenterX(img) : null;
     img.style.left = `${Math.round(fx !== null ? bw / 2 - fx * z : (bw - o.w * z) / 2 - o.x * z)}px`;
-    img.style.top = `${Math.round(bh - o.h * z - o.y * z)}px`;
+    img.style.top = `${Math.round((mid ? Math.min((full - o.h * z) / 2, bh - o.h * z) : bh - o.h * z) - o.y * z)}px`;
   };
   requestAnimationFrame(() => {
     for (const img of root.querySelectorAll<HTMLImageElement>('img.bha-itemart--img, img.bha-eqfigure__img')) {

@@ -69,7 +69,7 @@ export function petPoolOf(factionPets: readonly string[]): string[] {
 export const PET_ART_SCALE = 1.7;
 /** 몸 형태별 펫 자리 (C.877): 펫 발바닥 가운데 − 캐릭터 발 가운데·발바닥 줄 (CSS px, 배치 도구 무대 캐릭터 키 refTall 기준) */
 export interface PetFormPlace { dx: number; dy: number }
-export interface PetPlace { dx: number; dy: number; /** 몸 형태 → 사용자가 배치 도구에서 잡은 자리 (C.877). 있으면 그대로 쓴다(자동 비키기 없음) */ forms?: Record<string, PetFormPlace>; /** 표시 배율 (없으면 PET_ART_SCALE) */ scale?: number; /** 좌우 반전 */ flip?: boolean; /** 그림 원본이 보는 쪽 (C.802 — 모험 걷기 화면에서 캐릭터 쪽을 보게) */ facing?: Facing; /** 공중에 뜨는 펫 (C.806 — 걷기 화면 높이 = dy, 아니면 발바닥 = 캐릭터 발바닥 줄) */ air?: boolean }
+export interface PetPlace { dx: number; dy: number; /** 몸 형태 → 사용자가 배치 도구에서 잡은 자리 (C.877). 있으면 그대로 쓴다(자동 비키기 없음) */ forms?: Record<string, PetFormPlace>; /** 표시 배율 (없으면 PET_ART_SCALE) */ scale?: number; /** 좌우 반전 */ flip?: boolean; /** 그림 원본이 보는 쪽 (C.802 — 모험 걷기 화면에서 캐릭터 쪽을 보게) */ facing?: Facing; /** 방에서 대기할 때 화면에서 늘 보는 쪽 (C.992) */ idleFacing?: Facing; /** 공중에 뜨는 펫 (C.806 — 걷기 화면 높이 = dy, 아니면 발바닥 = 캐릭터 발바닥 줄) */ air?: boolean }
 export type Facing = 'left' | 'right';
 /** 몸 형태 (C.877, place.json bodyForms): 펫 자리를 형태별로 따로 잡는다. 형태 판정은 캐릭터 그림의 '<뼈대 id>/<몸 id>' → byRig, 종이인형이 아니면 그림 파일 이름 → byArt. 종족 분기 없음 */
 export interface PetBodyForms { labels: Record<string, string>; byRig: Record<string, string>; byArt: Record<string, string>; refTall: Record<string, number> }
@@ -108,6 +108,7 @@ function parsePlaces(raw: unknown): Record<string, PetPlace> {
     if (p.scale !== undefined && (typeof p.scale !== 'number' || !(p.scale >= 0.3 && p.scale <= 5))) throw new Error(`펫 자리 오류 (${k}): scale 0.3~5`);
     if (p.flip !== undefined && typeof p.flip !== 'boolean') throw new Error(`펫 자리 오류 (${k}): flip true | false`);
     if (p.facing !== undefined && p.facing !== 'left' && p.facing !== 'right') throw new Error(`펫 자리 오류 (${k}): facing left | right`);
+    if (p.idleFacing !== undefined && ((p.idleFacing !== 'left' && p.idleFacing !== 'right') || p.facing === undefined)) throw new Error(`펫 자리 오류 (${k}): idleFacing left | right (facing 과 같이)`);
     if (p.air !== undefined && typeof p.air !== 'boolean') throw new Error(`펫 자리 오류 (${k}): air true | false`);
     let forms: Record<string, PetFormPlace> | undefined;
     if (p.forms !== undefined) {
@@ -119,7 +120,7 @@ function parsePlaces(raw: unknown): Record<string, PetPlace> {
         forms[f] = { dx: q.dx, dy: q.dy };
       }
     }
-    out[k] = { dx: p.dx, dy: p.dy, ...(forms && Object.keys(forms).length ? { forms } : {}), ...(p.scale !== undefined ? { scale: p.scale as number } : {}), ...(p.flip ? { flip: true } : {}), ...(p.facing ? { facing: p.facing as Facing } : {}), ...(p.air ? { air: true } : {}) };
+    out[k] = { dx: p.dx, dy: p.dy, ...(forms && Object.keys(forms).length ? { forms } : {}), ...(p.scale !== undefined ? { scale: p.scale as number } : {}), ...(p.flip ? { flip: true } : {}), ...(p.facing ? { facing: p.facing as Facing } : {}), ...(p.idleFacing ? { idleFacing: p.idleFacing as Facing } : {}), ...(p.air ? { air: true } : {}) };
   }
   return out;
 }
@@ -138,6 +139,11 @@ export const ROOM_PET_MAX_OVERLAP: number = typeof (placeRaw as { roomMaxOverlap
 export function petWalkFlip(artKey: string): boolean {
   const p = petPlace(artKey);
   return p.facing ? p.facing !== CHAR_FACING : !!p.flip;
+}
+/** 방 대기 펫 반전 (C.992 GDD 9-4): idleFacing 이 있으면 화면에서 늘 그쪽, 없으면 다른 화면과 같게 */
+export function petIdleFlip(artKey: string): boolean {
+  const p = petPlace(artKey);
+  return p.idleFacing ? p.facing !== p.idleFacing : petWalkFlip(artKey);
 }
 export function petPlace(artKey: string): PetPlace {
   return PET_PLACES[artKey] ?? { dx: 0, dy: 0 };

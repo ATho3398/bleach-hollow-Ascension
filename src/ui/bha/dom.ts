@@ -27,6 +27,8 @@ import { artStemOfSrc, placeOf, svgPlaceTransform } from './artPlace';
 
 const ICON_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 const ICON_IMAGES = (iconImagesRaw as { icons: Record<string, { art: string; size: number; fallback: string }> }).icons;
+/** 그림 아이콘의 그림 키 (그림 아이콘이 아니면 null) */
+export const iconArtKey = (id: string | undefined): string | null => (id && ICON_IMAGES[id]?.art) || null;
 /** 그림 아이콘 (GDD 14-4 v6.453, C.723): 아이콘 id 가 그림 아이콘이면 { 주소(파일 없으면 null) · 한 변 칸 수 · 대신 쓸 스프라이트 }, 아니면 null */
 export function iconImage(id: string, files?: readonly string[]): { src: string | null; size: number; fallback: string } | null {
   const e = ICON_IMAGES[id];

@@ -24,6 +24,8 @@ import { button, h } from '../bha/dom';
 import { featureLockScreen } from '../bha/lockScreen';
 import type { FactionConfig } from '../../engine/faction';
 import { evItemOf } from '../../engine/evItems';
+import { blueprintGearKind, parseBlueprint } from '../../engine/blueprint';
+import { itemArtSrc } from '../bha/itemArt';
 import { BAG_GROUPS, bagGroupOf, ticketEntries, itemsUi, type BagGroup, cardDetailOf, actionChipOf } from './bagGroups';
 import { openItem } from './openItem';
 import { petSkinIds, petSkinCards } from './traitLines';
@@ -139,6 +141,9 @@ function engraveToolsRow(faction: FactionConfig, save: SaveData, changed: () => 
 
 /** 노력치 물건·권 카드 그림 */
 function etcArt(id: string): HTMLElement {
+  // 설계도 = 대장간과 같은 그 장비 그림 (C.992 — 가방만 빈 아이콘이었다). 설계도 그림 파일이 생기면 그것이 먼저
+  const bp = parseBlueprint(id);
+  if (bp && !itemArtSrc(id)) return gearArt(blueprintGearKind(id), 'epic', undefined, undefined, bp.opt);
   const k = evItemOf(id)?.kind;
   return itemArtOr(id, k === 'traitReset' ? 'i-slot' : k === 'reset' || k === 'resetAll' ? 'i-return' : k === 'book' ? 'i-dex' : id.startsWith('ticket-') ? 'i-timer' : 'i-practice');
 }

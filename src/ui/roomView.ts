@@ -4,7 +4,7 @@
 import { elementLocalBox } from './bha/viewport';
 import { fixParticles } from '../engine/josa';
 import { guidePending } from '../engine/tutorial';
-import { petBuddy } from './bha/pet';
+import { faceIdleDirection, petBuddy } from './bha/pet';
 import { HEAL_ROOM_LOCK, inventoryOf, overfedToastTitle, petName, useInventoryItem } from '../inventory';
 import { consumableGroupOf } from '../shop';
 import { gateOpen } from '../unlockGate';
@@ -300,7 +300,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   applyCarePose(char, n, { home: true }); // 돌봄 상태 자세 (GDD 171장): 종이인형 = 빈사·쇠약·피곤 → 빈사 자세, 사망 → 쓰러짐, 평소 → 홈 대기. 아니면 눕히고 흐리게(GDD 102-7)
   // 데리고 다니는 펫 (GDD 90장): 캐릭터 옆 발치에 작게 (그림이 없으면 아이콘 원)
   const buddy = petBuddy(save.shared.pets.active, petName(save.shared.pets.active ?? '', faction), faction, save.shared.pets.skin); // 펫 스킨 (C.650)
-  if (buddy) char.append(buddy);
+  if (buddy) { faceIdleDirection(buddy); char.append(buddy); } // 대기 방향 (C.992)
   const charAnim = animOf(char);
   /** 프레임 애니가 있는 동작이면 재생하고 true (GDD 26-3). 끝나면(hold·반복은 잠시 뒤) 대기로 돌아간다. 없으면 false = 기존 뛰는 반응 */
   let animTimer = 0;

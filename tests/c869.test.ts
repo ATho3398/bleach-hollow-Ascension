@@ -24,7 +24,7 @@ describe('C.869', () => {
     expect(pet).toContain('petOverlap(pm, geo, frame, body, sx, lift) > 0');
     expect(pet).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
   });
-  it('요루이치 대기 = 주인 반대 방향은 의도 (기획서에 적어 둠)', () => {
-    expect(gdd).toContain('요루이치 대기 = 주인 반대 방향');
+  it('요루이치 대기 = 늘 오른쪽(주인 반대쪽)은 의도 (기획서에 적어 둠, C.992)', () => {
+    expect(gdd).toContain('요루이치 대기 = 늘 오른쪽');
   });
 });

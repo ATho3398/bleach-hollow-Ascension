@@ -1,5 +1,5 @@
 {
-  "note": "그림 펫 자리 (C.485): 그림 키 → 기본 자리에서 옮긴 칸(CSS px, dx 오른쪽 +, dy 아래 +)과 표시 배율 scale(없으면 1.7) · 좌우 반전 flip. 방·모험·전투에 같은 값. 이펙트 배치 도구 '펫' 탭에서 맞추고 확정 값을 여기에 넣는다(scripts/pixelfx/tool/README.md). 없는 그림 키는 0,0. · facing = 그림 원본이 보는 쪽(left | right, C.802 → C.832 — 있으면 방·전투·모험 모두 캐릭터 쪽(charFacing)을 보게 반전 = 몸통박치기·걷기 방향, flip 무시) · air = 공중에 뜨는 펫(C.806 · C.832 방·전투 · C.838 모험 걷기 = 어깨~머리 높이 airHeight, dy 무시. 없으면 땅에 서는 펫 = 방·전투·모험 모두 발바닥을 캐릭터 발바닥 줄에, dy 무시)",
+  "note": "그림 펫 자리 (C.485): 그림 키 → 기본 자리에서 옮긴 칸(CSS px, dx 오른쪽 +, dy 아래 +)과 표시 배율 scale(없으면 1.7) · 좌우 반전 flip. 방·모험·전투에 같은 값. 이펙트 배치 도구 '펫' 탭에서 맞추고 확정 값을 여기에 넣는다(scripts/pixelfx/tool/README.md). 없는 그림 키는 0,0. · facing = 그림 원본이 보는 쪽(left | right, C.802 → C.832 — 있으면 방·전투·모험 모두 캐릭터 쪽(charFacing)을 보게 반전 = 몸통박치기·걷기 방향, flip 무시) · idleFacing = 방에서 대기할 때 화면에서 늘 보는 쪽(C.992 — 있으면 방에서만 facing 규칙 대신. 모험·전투는 그대로) · air = 공중에 뜨는 펫(C.806 · C.832 방·전투 · C.838 모험 걷기 = 어깨~머리 높이 airHeight, dy 무시. 없으면 땅에 서는 펫 = 방·전투·모험 모두 발바닥을 캐릭터 발바닥 줄에, dy 무시)",
   "places": {
     "pet.hell-butterfly": {
       "dx": -22,
@@ -44,7 +44,8 @@
       "dx": -2,
       "dy": 17,
       "scale": 1.4,
-      "facing": "right"
+      "facing": "right",
+      "idleFacing": "right"
     },
     "pet.chappy": {
       "dx": -1,
