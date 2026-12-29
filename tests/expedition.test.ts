@@ -235,10 +235,11 @@ describe('허기', () => {
     // 바퀴마다 출현 풀이 달라 적 종류가 바뀔 수 있으므로, 각자 원본 데이터 대비 배율로 본다 (C.47: 적 수가 늘어 같은 시드에도 다른 적이 나온다)
     const a = grab(1);
     const b = grab(4);
-    expect(a.hpInAttacks).toBeCloseTo(getEnemy(a.id).hpInAttacks);
+    const ease = BALANCE.provisional.difficulty.normalEase[1]!; // C.996 ★1 일반 적 보정
+    expect(a.hpInAttacks).toBeCloseTo(getEnemy(a.id).hpInAttacks * ease.hp);
     expect(b.hpInAttacks).toBeGreaterThan(getEnemy(b.id).hpInAttacks);
-    expect(a.attackInAttacks).toBeCloseTo(getEnemy(a.id).attackInAttacks * carryAttackMult(1)); // C.193 원정 적 공격 보정 (GDD 119장 1)
-    expect(b.attackInAttacks).toBeCloseTo(getEnemy(b.id).attackInAttacks * carryAttackMult(1) * lapScale(4).attack); // 이어하기 적 배율 (121장 5)
+    expect(a.attackInAttacks).toBeCloseTo(getEnemy(a.id).attackInAttacks * ease.attack * carryAttackMult(1)); // C.193 원정 적 공격 보정 (GDD 119장 1)
+    expect(b.attackInAttacks).toBeCloseTo(getEnemy(b.id).attackInAttacks * ease.attack * carryAttackMult(1) * lapScale(4).attack); // 이어하기 적 배율 (121장 5)
   });
 });
 

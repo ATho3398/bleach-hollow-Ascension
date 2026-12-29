@@ -7,7 +7,7 @@ const DX = BALANCE.provisional.difficulty;
 /** 옛 ★ 식 (C.676 까지의 difficultyEnemyScale 그대로) */
 function oldScale(s: number, cls?: string) {
   const k = difficultyFactor(s);
-  const ease = cls === 'elite' ? DX.eliteEase[s] : undefined;
+  const ease = cls === 'elite' ? DX.eliteEase[s] : cls === 'normal' ? DX.normalEase[s] : undefined; // 일반 ★1 보정 = C.996
   const peak = s === PEAK_DIFFICULTY ? (cls === 'elite' ? DX.peak.elite : DX.peak.normal) : undefined;
   const be = cls === 'boss' ? DX.bossEase[s] : undefined; // C.908 ★별 보스 보정(★4)
   return { hp: (1 + (k - 1) * DX.hpGrowth) * (ease?.hp ?? 1) * (peak?.hp ?? 1) * (be?.hp ?? 1), attack: (1 + (k - 1) * DX.attackGrowth) * (ease?.attack ?? 1) * (peak?.attack ?? 1) * (be?.attack ?? 1) };

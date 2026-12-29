@@ -17,7 +17,11 @@ describe('C.908 ★별 보스 보정', () => {
       expect(b.attack).toBeCloseTo(n.attack * e.attack, 9);
       expect(difficultyEnemyScale(s)).toEqual(n);
     }
-    for (const s of [1, 3]) expect(difficultyEnemyScale(s, 'boss')).toEqual(difficultyEnemyScale(s, 'normal'));
+    expect(difficultyEnemyScale(3, 'boss')).toEqual(difficultyEnemyScale(3, 'normal'));
+    // C.996 normalEase = ★1 일반 적만 (보스는 안 탄다)
+    expect(Object.keys(DX.normalEase)).toEqual(['1']);
+    expect(difficultyEnemyScale(1, 'boss')).toEqual({ hp: 1, attack: 1 });
+    expect(difficultyEnemyScale(1, 'normal')).toEqual(DX.normalEase[1]);
   });
   it('자유 원정 보스·시험 보스가 같은 보정을 쓴다', () => {
     const boss = getBoss('forest-lord').enemy;

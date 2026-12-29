@@ -125,8 +125,8 @@ describe('32-1 2번: 적의 세기 = 원정 난이도 ★', () => {
     const st = enemyStatsOf({ refStat: refStatOf(3) }, enemy);
     expect(st.def).toBeCloseTo(refStatOf(3) * (enemy.statBias?.def ?? 1));
     const e4 = enemyAtDifficulty(enemy, 4);
-    expect(e4.hpInAttacks).toBeCloseTo(enemy.hpInAttacks * difficultyEnemyScale(4).hp);
-    expect(e4.attackInAttacks).toBeCloseTo(enemy.attackInAttacks * difficultyEnemyScale(4).attack);
+    expect(e4.hpInAttacks).toBeCloseTo(enemy.hpInAttacks * difficultyEnemyScale(4, enemy.class).hp);
+    expect(e4.attackInAttacks).toBeCloseTo(enemy.attackInAttacks * difficultyEnemyScale(4, enemy.class).attack);
     expect(e4.id).toBe(enemy.id);
   });
   it('같은 1단계 몸이 ★3 적과 싸우면 ★1 보다 적 체력·능력치가 크다 (같은 시드)', () => {

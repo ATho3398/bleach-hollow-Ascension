@@ -139,7 +139,7 @@ describe('24-2 사냥터', () => {
     const base = ENEMIES.find((e) => e.id === p.enemy.id)!;
     const k = enemyScale(exp.lap, exp.groundId);
     expect(k.hp).toBeCloseTo(lapScale(exp.lap).hp * GROUNDS[2]!.strength.hp);
-    expect(p.enemy.hpInAttacks).toBeCloseTo(base.hpInAttacks * k.hp);
+    expect(p.enemy.hpInAttacks).toBeCloseTo(base.hpInAttacks * k.hp * BALANCE.provisional.difficulty.normalEase[1]!.hp);
     expect(() => chooseGround(exp, DEFAULT_GROUND_ID)).toThrow();
     // C.75 (GDD 32-1 6번): 사냥터 강도는 난이도로 일원화(모두 ×1) — 같은 시드면 사냥터가 달라도 적 체력이 같고, 난이도 ★가 다르면 다르다
     expect(GROUNDS.every((g) => g.strength.hp === 1 && g.strength.attack === 1)).toBe(true);

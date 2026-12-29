@@ -13,9 +13,9 @@ export interface BlockPoolParams {
   basicGuardRatio: number;
   basicHealRatio: number;
   basicRoleBlocks: { guard: { powerInAttacks: number; chainBonus: ChainBonus }; heal: { powerInAttacks: number; chainBonus: ChainBonus } };
-  /** 찬 칸 0개(노멀 블록만)일 때 블록 하나가 나오는 간격(초) */
+  /** 빌드를 거치지 않은 전투(각본·시험·기준 몸)에서 블록 하나가 나오는 간격(초) */
   basicSpawnSeconds: number;
-  /** 찬 칸(메인·끼운 블록·착용 불가 자리)이 n개일 때 간격(초) = 표[n-1], 표보다 많으면 마지막 값. 칸끼리 몫은 같다 (GDD 7-6) */
+  /** 찬 칸(메인·착용한 블록(노멀 포함)·착용 불가 자리)이 n개일 때 간격(초) = 표[n-1], 표보다 많으면 마지막 값. 칸끼리 몫은 같다 (GDD 7-6) */
   filledSpawnSeconds: readonly number[];
   /** 메인 블록 등장 확률 보너스를 다 합친 상한 (견성겸 포함, GDD 7-6) */
   mainShareMax: number;
@@ -184,11 +184,11 @@ export interface CombatParams {
   riskStart?: number;
   /** 전투 시작 때 수련 게이지 값 (게이지 소모형 kit.riskDrain + mastery 만 — GDD 12-4 v6.069 이치고 무월수련, 원정 값이 이어진다. 없으면 0) */
   masteryStart?: number;
-  /** 장착 흡수 skill 특성 블록 생성원(슬롯 순서). 기본 블록 5종은 이것과 상관없이 늘 풀에 있다 (GDD 44장) */
+  /** 장착 흡수 skill 특성 블록 생성원(슬롯 순서). 노멀 블록도 여기 들어온다 (GDD 8-3) */
   skills: CombatSkill[];
-  /** 비어 있어 노멀 블록이 나오는 자리의 계열 (GDD 7-6·8-3, 빌드가 정한다). 없으면 종족 계열 전부 */
+  /** 빌드 없는 전투의 기본 블록 계열 — 빌드가 있으면 빈 목록 (GDD 7-6·8-3). 없으면 종족 계열 전부 */
   basicFamilies?: readonly string[];
-  /** 찬 칸 수(메인·끼운 블록·착용 불가 자리) = 생성 간격 표의 열. 없으면 skills 수 */
+  /** 찬 칸 수(메인·착용한 블록·착용 불가 자리) = 생성 간격 표의 열. 없으면 skills 수 */
   filledSlots?: number;
   /** 끼울 수 있는 서브 칸 수 (착용 불가 빼고, 빈 블록 칸은 넣고) — 서브 한 칸 몫의 기준 (GDD 7-6). 없으면 보이는 서브 칸 수 */
   subSeats?: number;
