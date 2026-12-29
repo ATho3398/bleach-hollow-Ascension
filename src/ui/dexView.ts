@@ -19,6 +19,7 @@ import { onScreenReattach } from './bha/screenKeep';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import { elementDot, paintElement } from './bha/element';
 import { imageArt, itemDialog } from './bha/itemUi';
+import { dexHero } from './bha/dexHero';
 import { formCardModel, sortFormsForDex } from './bha/nestLogic';
 import { logoMark } from './bha/logo';
 import { roomCharArt } from './bha/room';
@@ -199,7 +200,7 @@ function formCardOf(faction: FactionConfig, f: FormDef, unlocked: ReadonlySet<st
   if (m.state === 'unknown') {
     return dexCard({
       name: '???', unknown: true, art: formArt(faction, f, false), marks: null, badge: m.hidden ? '히든' : undefined,
-      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보입니다.', art: formArt(faction, f, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보입니다.', art: dexHero(formArt(faction, f, false)), hero: true, cls: 'bha-dexmodal', actions: [] }),
     });
   }
   const name = shownName(formName(f, faction.id));
@@ -207,7 +208,7 @@ function formCardOf(faction: FactionConfig, f: FormDef, unlocked: ReadonlySet<st
     name, unknown: false, art: formArt(faction, f, true), marks: marksOf(f, faction.id),
     badge: m.current ? '지금' : m.hidden ? '히든' : undefined,
     paint: (node) => paintElement(node, m.element),
-    onOpen: () => itemDialog({ heading: tierName, name, desc: '', content: formDetail(faction, f, m.current), art: formArt(faction, f, true), hero: true, cls: 'bha-dexmodal', actions: [] }),
+    onOpen: () => itemDialog({ heading: tierName, name, desc: '', content: formDetail(faction, f, m.current), art: dexHero(formArt(faction, f, true)), hero: true, cls: 'bha-dexmodal', actions: [] }),
   });
 }
 
@@ -221,7 +222,7 @@ function cellCardOf(faction: FactionConfig, cell: LookCell, lookDex: readonly st
   if (found.length === 0) {
     return dexCard({
       name: '???', unknown: true, art: artOf(pick, false), marks: null, badge: cell.hidden ? '히든' : undefined, cls: 'bha-dexcard--model',
-      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보입니다.', art: artOf(pick, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보입니다.', art: dexHero(artOf(pick, false)), hero: true, cls: 'bha-dexmodal', actions: [] }),
     });
   }
   const name = shownName(cellName(faction, cell));
@@ -241,7 +242,7 @@ function cellCardOf(faction: FactionConfig, cell: LookCell, lookDex: readonly st
 function openCellDetail(faction: FactionConfig, cell: LookCell, found: readonly FormDef[], first: FormDef, current: FormDef | null, name: string, tierName: string): void {
   const t = lookUnitTable(faction, cell.tier)!;
   let pick = first;
-  const art = formArt(faction, pick, true, lookSkinOf(t, cell.model, pick));
+  const art = dexHero(formArt(faction, pick, true, lookSkinOf(t, cell.model, pick)));
   const detail = h('div', 'bha-dexdetail__form');
   const chips = h('div', 'bha-row bha-skinpick__chips bha-dexdetail__chips');
   chips.setAttribute('role', 'radiogroup');
@@ -249,8 +250,6 @@ function openCellDetail(faction: FactionConfig, cell: LookCell, found: readonly 
   const sync = (): void => {
     const look = lookSkinOf(t, cell.model, pick);
     fillArt(art, faction, pick, look, true);
-    const head = art.closest('.bha-itemmodal')?.querySelector('.bha-itemmodal__icon');
-    if (head) head.replaceChildren(art.cloneNode(true));
     detail.replaceChildren(...formDetail(faction, pick, current?.id === pick.id));
     chips.querySelectorAll<HTMLButtonElement>('.bha-skinpick__chip').forEach((b) => {
       const on = b.dataset.form === pick.id;

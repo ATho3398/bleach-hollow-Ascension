@@ -108,7 +108,7 @@ function measureArt(img: HTMLImageElement): ArtMeasure {
 }
 
 /** 그림의 보이는 부분(투명 아닌 픽셀) 테두리 — 그림 파일은 큰 투명 여백이 있어서(608×608 등) 그대로 맞추면 작게 보인다. 주소별로 한 번만 센다 */
-function opaqueBox(img: HTMLImageElement): ArtBox | null {
+export function opaqueBox(img: HTMLImageElement): ArtBox | null {
   // 조각 모델(C.431)은 칸마다 바탕까지 채운 꽉 찬 네모 — 훑지 않고 그림 전체 (C.887: 옛 = 새 주소마다 화면 스레드에서 훑고 10KB 넘는 data: 주소로 저장)
   if (img.classList.contains('bha-mosaic')) return img.naturalWidth > 1 ? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight } : null;
   return measureArt(img).box;
@@ -172,7 +172,7 @@ export function pixelFit(root: HTMLElement): void {
   };
   requestAnimationFrame(() => {
     for (const img of root.querySelectorAll<HTMLImageElement>('img.bha-itemart--img, img.bha-eqfigure__img')) {
-      if (img.closest('.bha-itemart--fit')) continue; // fitArt 가 스스로 맞춘다 (C.739)
+      if (img.closest('.bha-itemart--fit, .bha-dexhero')) continue; // fitArt(C.739)·dexHero(C.994) 가 스스로 맞춘다
       if (img.complete) fit(img);
       else img.addEventListener('load', () => fit(img), { once: true });
     }

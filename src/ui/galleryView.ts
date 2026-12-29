@@ -20,6 +20,7 @@ import { lcdHead, lcdPage } from './bha/lcdpage';
 import { logoMark } from './bha/logo';
 import { getOverlayHost, registerLayer } from './bha/overlayHost';
 import { playBirth } from './birthFx';
+import { endScreen } from './bha/screenScope';
 import { evolutionView } from './evolutionPanel';
 import { rebirthView } from './rebirthView';
 import { ascensionResultView } from './rankView';
@@ -29,6 +30,12 @@ const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '
 
 export const ILLUST_EMPTY_TEXT = '아직 일러스트가 없습니다 — 그림이 들어오면 여기에 모입니다.';
 export const ANIM_GROUP_LABEL: Record<AnimEntry['kind'], string> = { birth: '탄생', evolve: '진화', ascension: '각성', rebirth: '환생' };
+
+/** 두 탭 공통: 카드 이름은 모두 한 줄 — 칸 너비를 가장 긴 이름이 들어가게 정한다 (C.994 — 사용자 2026-12-29 "글짜 2줄 1줄 통일 안됨", '…' 로 자르지 않는다) */
+function oneLineNames(grid: HTMLElement, names: readonly string[]): HTMLElement {
+  grid.style.setProperty('--dex-name-len', String(Math.max(0, ...names.map((n) => [...n].length))));
+  return grid;
+}
 
 // ───────────────────────── 일러스트 ─────────────────────────
 
@@ -91,7 +98,7 @@ export function illustView(root: HTMLElement, faction: FactionConfig, save: Save
   const all = illustsFor(faction.id);
   const g = save as unknown as GallerySave;
   const open = all.filter((d) => illustUnlocked(d, g, test));
-  const grid = dexGrid('일러스트');
+  const grid = oneLineNames(dexGrid('일러스트'), open.map((d) => d.title));
   if (all.length === 0) grid.append(h('p', 'bha-faint bha-gallery__empty', ILLUST_EMPTY_TEXT));
   for (const d of all) {
     const ok = illustUnlocked(d, g, test);
@@ -130,7 +137,7 @@ function animArtBox(entry: AnimEntry | null, factionId: string, tierIndex: numbe
   return box;
 }
 
-/** 칸 이름 (종족 설정 이름) */
+/** 칸 이름 (종족 설정 이름). 진화 단계(n→m)는 아래 칩에 — 이름은 모든 칸이 한 줄 (C.994) */
 export function animName(slot: Pick<AnimSlot, 'entry' | 'group' | 'factionId' | 'tiers'>): string {
   const f = getFaction(slot.factionId);
   const e = slot.entry;
@@ -139,62 +146,55 @@ export function animName(slot: Pick<AnimSlot, 'entry' | 'group' | 'factionId' | 
     case 'birth': return `${f.name} 탄생`;
     case 'evolve': {
       const to = tryGetForm(e.toFormId);
-      return `${e.fromTier + 1}→${e.toTier + 1}단계 ${shownName(to ? formName(to, f.id) : f.tierNames[e.toTier] ?? '')}`;
+      return shownName(to ? formName(to, f.id) : f.tierNames[e.toTier] ?? '');
     }
     case 'ascension': return f.ascension.name;
     case 'rebirth': return `${f.rebirth.name} ${e.record.count}회`;
   }
 }
 
-/** 다시 보기: 연출만 튼다(세이브를 건드리지 않는다). 끝나거나 아무 데나 누르면 onClose */
-export function replayAnim(root: HTMLElement, entry: AnimEntry, onClose: () => void): void {
+/** 다시 보기: 연출만 튼다(세이브를 건드리지 않는다). 도감 위에 창 하나로 덮어 재생한다 — 누름·✓·뒤로(◀·Esc·폰 뒤로)는 모두 '재생만 닫기'.
+ *  C.994 (사용자 2026-12-29 "애니 나올 때 터치하거나 뒤로가기 누르면 뒤에 창에서 동작함" · "도감 책장 자체도 첫화면인식되는 버그"): 옛 = 도감 화면 자리에 그려서
+ *  뒤로가 도감을 닫아 방으로 갔고, 남은 누름 처리기가 방 위에 도감을 다시 그려 '도감인데 첫 화면'이 됐다. 누르기 시작에 닫아 이어지는 click 이 뒤 카드로 갔다 */
+export function replayAnim(entry: AnimEntry): void {
   const f = getFaction(entry.factionId);
-  let closed = false;
+  if (entry.kind === 'birth') return void playBirth(f); // 탄생 연출은 스스로 덮는 창이다 (누르면 건너뛰기)
+  const form = entry.kind === 'evolve' ? tryGetForm(entry.toFormId) : null;
+  if (entry.kind === 'evolve' && !form) return;
+  const layer = el('div', 'bha-overlay bha-overlay--in-app bha-replay');
+  layer.setAttribute('role', 'dialog');
+  layer.setAttribute('aria-modal', 'true');
+  layer.setAttribute('aria-label', '연출 다시 보기');
+  const view = el('div', 'bha-replay__view');
+  view.inert = true; // 연출 화면의 버튼은 안 눌린다 — 받는 것은 덮개 하나
+  const cover = el('button', 'bha-replay__cover');
+  cover.type = 'button';
+  cover.setAttribute('aria-label', '닫기');
+  let unregister: () => void = () => {};
   const close = () => {
-    if (closed) return;
-    closed = true;
-    root.removeEventListener('pointerdown', onTap, true);
-    onClose();
+    unregister();
+    layer.remove();
+    endScreen(view);
   };
-  const onTap = (ev: Event) => {
-    ev.stopPropagation();
-    ev.preventDefault();
-    close();
-  };
-  // 연출 화면 표시(오른쪽 위 재화 칩 없음 — app tickCorner 가 data-screen 'replay' 를 본다) + 아무 데나 누르면 닫기
-  const tapToClose = () => {
-    const app = root.querySelector<HTMLElement>('.bha-app');
-    if (app) app.dataset.screen = 'replay';
-    root.querySelector('.bha-corner')?.remove();
-    window.setTimeout(() => { if (!closed) root.addEventListener('pointerdown', onTap, true); }, 0);
-  };
+  cover.onclick = close;
+  layer.append(view, cover);
+  getOverlayHost().append(layer);
+  unregister = registerLayer(layer, close);
   switch (entry.kind) {
-    case 'birth': {
-      // 탄생 연출은 원래 화면을 누르면 건너뛴다 — 끝나면 닫힘
-      if (!playBirth(f, { onDone: close })) close();
-      return;
-    }
-    case 'evolve': {
-      const form = tryGetForm(entry.toFormId);
-      if (!form) return close();
-      evolutionView(root, f, entry.fromTier, entry.toTier, form, close, {
-        elements: form.elements ?? [], ability: null, failLine: form.label.kind === 'fail', look: entry.toLook,
+    case 'evolve':
+      evolutionView(view, f, entry.fromTier, entry.toTier, form!, close, {
+        elements: form!.elements ?? [], ability: null, failLine: form!.label.kind === 'fail', look: entry.toLook,
         art: artOf(f.id, entry.toTier, entry.toLook), fromArt: artOf(f.id, entry.fromTier, entry.fromLook),
       }, { replay: true });
-      tapToClose();
-      return;
-    }
-    case 'ascension': {
-      ascensionResultView(root, f, true, f.ascension.completeText, { onBack: close }, entry.formId, artOf(f.id, ascArtTier(f, entry.tierIndex), null));
-      tapToClose();
-      return;
-    }
-    case 'rebirth': {
-      rebirthView(root, f, entry.record, { jade: 0 }, close);
-      tapToClose();
-      return;
-    }
+      break;
+    case 'ascension':
+      ascensionResultView(view, f, true, f.ascension.completeText, { onBack: close }, entry.formId, artOf(f.id, ascArtTier(f, entry.tierIndex), null));
+      break;
+    case 'rebirth':
+      rebirthView(view, f, entry.record, { jade: 0 }, close);
+      break;
   }
+  cover.focus({ preventScroll: true });
 }
 
 /** 테스트 모드 칸: 지금 종족의 탄생 · 대표 진화(일반 1 + 히든 연출 종류별 1) · 각성 · 환생 */
@@ -204,14 +204,12 @@ function testSlotsOf(faction: FactionConfig): AnimSlot[] {
 }
 
 /** 애니메이션 탭: 종류별 머리줄(탄생·진화·각성·환생) + 카드. 본 것만 열림. 테스트 모드 = 지금 종족만, 연출 종류마다 대표 하나씩
- *  (탄생 · 일반 진화 · 히든 진화 연출 종류별 · 각성 · 환생 — GDD 14-8 v6.383, C.656: 누르면 별도 창 없이 바로 재생). reopen = 다시 보기를 닫고 이 탭으로 */
-export function animView(root: HTMLElement, faction: FactionConfig, save: SaveData, title: string | Node, test = false, reopen?: () => void): void {
+ *  (탄생 · 일반 진화 · 히든 진화 연출 종류별 · 각성 · 환생 — GDD 14-8 v6.383, C.656: 누르면 별도 창 없이 바로 재생) */
+export function animView(root: HTMLElement, faction: FactionConfig, save: SaveData, title: string | Node, test = false): void {
   const factionIds = FACTIONS.map((x) => x.id);
   const slots = test ? testSlotsOf(faction) : animSlots(save as unknown as GallerySave, factionIds, MAX_TIER_INDEX);
   // 지금 종족 먼저
   const order = [faction.id, ...factionIds.filter((x) => x !== faction.id)];
-  const back = reopen ?? (() => animView(root, faction, save, title, test));
-  const play = (e: AnimEntry) => replayAnim(root, e, back);
   const grid = dexGrid('애니메이션');
   const nodes: HTMLElement[] = [];
   for (const fid of order) {
@@ -221,15 +219,18 @@ export function animView(root: HTMLElement, faction: FactionConfig, save: SaveDa
     nodes.push(dexCaption(`${f.name} · 본 연출 ${mine.filter((s) => s.seen).length}/${mine.length}`));
     for (const s of mine) {
       const tierIndex = s.entry?.kind === 'evolve' ? s.entry.toTier : s.group === 'evolve' ? (s.tiers?.[1] ?? 0) : s.group === 'ascension' ? MAX_TIER_INDEX : 0;
-      const name = s.seen ? animName(s) : s.tiers ? `${s.tiers[0] + 1}→${s.tiers[1] + 1}단계 ???` : '???';
-      const chip = s.special ? '히든 진화' : test && s.group === 'evolve' ? '일반 진화' : ANIM_GROUP_LABEL[s.group];
+      const name = s.seen ? animName(s) : '???';
+      const steps = s.entry?.kind === 'evolve' ? [s.entry.fromTier, s.entry.toTier] : s.tiers;
+      const kind = s.special ? '히든 진화' : test && s.group === 'evolve' ? '일반 진화' : ANIM_GROUP_LABEL[s.group];
+      const chip = steps ? `${kind} ${steps[0]! + 1}→${steps[1]! + 1}` : kind;
       nodes.push(dexCard({
         name, unknown: !s.seen, art: animArtBox(s.entry, fid, tierIndex, s.seen), marks: h('span', 'bha-chip', chip),
         cls: `bha-gallery__anim bha-gallery__anim--${s.group}`,
-        onOpen: () => (s.seen && s.entry ? play(s.entry) : itemDialog({ heading: `애니메이션 · ${ANIM_GROUP_LABEL[s.group]}`, name: '???', desc: '본 적 있는 연출만 다시 볼 수 있습니다.', art: animArtBox(null, fid, tierIndex, false), hero: true, cls: 'bha-dexmodal', actions: [] })),
+        onOpen: () => (s.seen && s.entry ? replayAnim(s.entry) : itemDialog({ heading: `애니메이션 · ${ANIM_GROUP_LABEL[s.group]}`, name: '???', desc: '본 적 있는 연출만 다시 볼 수 있습니다.', art: animArtBox(null, fid, tierIndex, false), hero: true, cls: 'bha-dexmodal', actions: [] })),
       }));
     }
   }
+  oneLineNames(grid, slots.filter((s) => s.seen).map(animName));
   grid.replaceChildren(...nodes);
   const seen = slots.filter((s) => s.seen).length;
   const sub = h('span');

@@ -221,7 +221,7 @@ export function startLoop(ctx: BattleCtx): void {
       if (ctx.overlayEl === ov) hideOverlay();
       ctx.overlayOpen = false;
     };
-    ov.addEventListener('pointerdown', close);
+    ov.addEventListener('click', close); // 누르기 시작(pointerdown)에 닫으면 이어지는 click 이 뒤 전투 버튼에 간다 (C.994)
     offBand = registerLayer(ov, close); // 뒤로 = 띠 닫기 (C.666 — 옛: 등록 안 돼 뒤로가 안내 띠만 띄웠다)
     window.setTimeout(close, 1400);
   }
@@ -242,7 +242,7 @@ export function startLoop(ctx: BattleCtx): void {
       syncScript();
     } else if (opts.tutorial) startTutorial(true);
   };
-  encounterOverlay.addEventListener('pointerdown', endEncounter);
+  encounterOverlay.addEventListener('click', endEncounter);
   window.setTimeout(endEncounter, opts.boss ? 2600 : 1500); // 보스 이름 띠는 조금 더 오래
 
   // ── 자동 진행 잠금 (GDD 6-17 자동, C.732) ──

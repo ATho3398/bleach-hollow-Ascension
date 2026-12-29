@@ -94,8 +94,7 @@ export function installShell(ctx: AppCtx): void {
   // ── 오른쪽 위 재화 칩 (GDD 14-4 v6.242, C.561): 모험 밖 모든 화면 = 골드·영옥, 수련장 화면들 = 수련권(지금 트랙), 특수던전 화면들 = 입장권 3종(누르면 이름). 화면이 바뀔 때·1초마다·저장할 때 고친다 ──
   const tickCorner = (): void => {
     const app = root.querySelector<HTMLElement>(':scope > .bha-stage > .bha-app');
-    // 도감 다시 보기(C.570, data-screen 'replay') = 연출 화면이라 칩 없음
-    const kind = ctx.save && ctx.slot !== 0 && app?.dataset.screen !== 'replay' ? cornerKindOf(nav.top?.id) : null;
+    const kind = ctx.save && ctx.slot !== 0 ? cornerKindOf(nav.top?.id) : null;
     if (!app || !kind) return void root.querySelector('.bha-corner')?.remove();
     const s = ctx.save!;
     const labels = specialDungeonLabels(getFaction(s.factionId)), names = labels.tickets;

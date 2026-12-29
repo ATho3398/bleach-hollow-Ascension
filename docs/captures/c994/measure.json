@@ -1,0 +1,2093 @@
+{
+ "replay": {
+  "hollow-touch": {
+   "rows": {
+    "tap: 호로 탄생": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "esc: 길리안": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "phone: 추파카브라": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "device: 나다": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "ok: 카사도르": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "tap: 아유노": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "esc: 칼마": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "phone: 아르바": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "device: 아란칼화": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "ok: 환생 1회": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "재생 뒤 Esc": [
+     "room|방|"
+    ],
+    "방 누름": [
+     "room|방|"
+    ]
+   },
+   "errors": []
+  },
+  "hollow-mouse": {
+   "rows": {
+    "tap: 호로 탄생": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "esc: 길리안": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "phone: 추파카브라": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "device: 나다": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "ok: 카사도르": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "tap: 아유노": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "esc: 칼마": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "phone: 아르바": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "device: 아란칼화": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "ok: 환생 1회": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "재생 뒤 Esc": [
+     "room|방|"
+    ],
+    "방 누름": [
+     "room|방|"
+    ]
+   },
+   "errors": []
+  },
+  "shinigami-mouse": {
+   "rows": {
+    "tap: 사신 탄생": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "esc: 영술원 학생": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "phone: 공화": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "device: 추성": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "ok: 한매": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "tap: 정심": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "esc: 환혼": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "phone: 만해 구상화": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "device: 환생 1회": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "재생 뒤 Esc": [
+     "room|방|"
+    ],
+    "방 누름": [
+     "room|방|"
+    ]
+   },
+   "errors": []
+  },
+  "shinigami-touch": {
+   "rows": {
+    "tap: 사신 탄생": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "esc: 영술원 학생": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "phone: 공화": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "device: 추성": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "ok: 한매": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "tap: 정심": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "esc: 환혼": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "phone: 만해 구상화": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "device: 환생 1회": [
+     "room>dex|애니메이션|재생",
+     "room>dex|애니메이션|"
+    ],
+    "재생 뒤 Esc": [
+     "room|방|"
+    ],
+    "방 누름": [
+     "room|방|"
+    ]
+   },
+   "errors": []
+  }
+ },
+ "tabs": {
+  "hollow": {
+   "back": {
+    "esc: 진화체 도감": [
+     "room>dex|진화체 도감|",
+     "room|방|"
+    ],
+    "esc: 칭호 도감": [
+     "room>dex|칭호 도감|",
+     "room|방|"
+    ],
+    "esc: 적 도감": [
+     "room>dex|적 도감|",
+     "room|방|"
+    ],
+    "esc: 일러스트": [
+     "room>dex|일러스트|",
+     "room|방|"
+    ],
+    "esc: 애니메이션": [
+     "room>dex|애니메이션|",
+     "room|방|"
+    ],
+    "phone: 진화체 도감": [
+     "room>dex|진화체 도감|",
+     "room|방|"
+    ],
+    "phone: 칭호 도감": [
+     "room>dex|칭호 도감|",
+     "room|방|"
+    ],
+    "phone: 적 도감": [
+     "room>dex|적 도감|",
+     "room|방|"
+    ],
+    "phone: 일러스트": [
+     "room>dex|일러스트|",
+     "room|방|"
+    ],
+    "phone: 애니메이션": [
+     "room>dex|애니메이션|",
+     "room|방|"
+    ],
+    "device: 진화체 도감": [
+     "room>dex|진화체 도감|",
+     "room|방|"
+    ],
+    "device: 칭호 도감": [
+     "room>dex|칭호 도감|",
+     "room|방|"
+    ],
+    "device: 적 도감": [
+     "room>dex|적 도감|",
+     "room|방|"
+    ],
+    "device: 일러스트": [
+     "room>dex|일러스트|",
+     "room|방|"
+    ],
+    "device: 애니메이션": [
+     "room>dex|애니메이션|",
+     "room|방|"
+    ],
+    "새로고침 뒤": [
+     "title"
+    ]
+   },
+   "lines": {
+    "cards": [
+     {
+      "name": "호로 탄생",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "길리안",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "추파카브라",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "나다",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "카사도르",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "아유노",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "칼마",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "아르바",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "아란칼화",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "환생 1회",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     }
+    ]
+   },
+   "titles": {
+    "hidden": [
+     "조건 · ???"
+    ],
+    "open": [
+     "조건 · 수련장에서 본능 수련을 완료합니다.",
+     "해금 2026-12-29 18:35",
+     "장착 효과: 해방 시간 +3초"
+    ]
+   },
+   "errors": []
+  },
+  "shinigami": {
+   "back": {
+    "esc: 진화체 도감": [
+     "room>dex|진화체 도감|",
+     "room|방|"
+    ],
+    "esc: 칭호 도감": [
+     "room>dex|칭호 도감|",
+     "room|방|"
+    ],
+    "esc: 적 도감": [
+     "room>dex|적 도감|",
+     "room|방|"
+    ],
+    "esc: 일러스트": [
+     "room>dex|일러스트|",
+     "room|방|"
+    ],
+    "esc: 애니메이션": [
+     "room>dex|애니메이션|",
+     "room|방|"
+    ],
+    "phone: 진화체 도감": [
+     "room>dex|진화체 도감|",
+     "room|방|"
+    ],
+    "phone: 칭호 도감": [
+     "room>dex|칭호 도감|",
+     "room|방|"
+    ],
+    "phone: 적 도감": [
+     "room>dex|적 도감|",
+     "room|방|"
+    ],
+    "phone: 일러스트": [
+     "room>dex|일러스트|",
+     "room|방|"
+    ],
+    "phone: 애니메이션": [
+     "room>dex|애니메이션|",
+     "room|방|"
+    ],
+    "device: 진화체 도감": [
+     "room>dex|진화체 도감|",
+     "room|방|"
+    ],
+    "device: 칭호 도감": [
+     "room>dex|칭호 도감|",
+     "room|방|"
+    ],
+    "device: 적 도감": [
+     "room>dex|적 도감|",
+     "room|방|"
+    ],
+    "device: 일러스트": [
+     "room>dex|일러스트|",
+     "room|방|"
+    ],
+    "device: 애니메이션": [
+     "room>dex|애니메이션|",
+     "room|방|"
+    ],
+    "새로고침 뒤": [
+     "title"
+    ]
+   },
+   "lines": {
+    "cards": [
+     {
+      "name": "사신 탄생",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "영술원 학생",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "공화",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "추성",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "한매",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "정심",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "환혼",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "만해 구상화",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     },
+     {
+      "name": "환생 1회",
+      "h": 167,
+      "nameH": 14,
+      "artTop": 16,
+      "cut": false
+     }
+    ]
+   },
+   "titles": {
+    "hidden": [
+     "조건 · ???"
+    ],
+    "open": [
+     "조건 · 수련장에서 참백도 수련을 완료합니다.",
+     "해금 2026-12-29 18:36",
+     "장착 효과: 해방 시간 +3초"
+    ]
+   },
+   "errors": []
+  }
+ },
+ "detail": {
+  "hollow-known": [
+   {
+    "name": "길리안",
+    "look": "gillian",
+    "sil": false,
+    "z": 0.999,
+    "body": 224,
+    "pane": 258,
+    "share": 0.868,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "가시형 아쥬커스",
+    "look": "carapace",
+    "sil": false,
+    "z": 0.75,
+    "body": 225,
+    "pane": 258,
+    "share": 0.872,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "뱀형 아쥬커스",
+    "look": "stag",
+    "sil": false,
+    "z": 1.499,
+    "body": 225,
+    "pane": 258,
+    "share": 0.872,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "외팔형 아쥬커스",
+    "look": "rhino",
+    "sil": false,
+    "z": 0.999,
+    "body": 224,
+    "pane": 258,
+    "share": 0.868,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "거미형 아쥬커스",
+    "look": "wyrm",
+    "sil": false,
+    "z": 0.75,
+    "body": 246,
+    "pane": 258,
+    "share": 0.953,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "속도형 아쥬커스",
+    "look": "panther",
+    "sil": false,
+    "z": 0.866,
+    "body": 243,
+    "pane": 258,
+    "share": 0.94,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "짐승형 아쥬커스",
+    "look": "scorpion",
+    "sil": false,
+    "z": 1.625,
+    "body": 208,
+    "pane": 258,
+    "share": 0.806,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "호로",
+    "look": "wraith",
+    "sil": false,
+    "z": 0.75,
+    "body": 237,
+    "pane": 258,
+    "share": 0.918,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "아쥬커스 히든",
+    "look": "wraith",
+    "sil": false,
+    "z": 0.75,
+    "body": 237,
+    "pane": 258,
+    "share": 0.918,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "마르티요",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "부오",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "에스칼레라",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "라나",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "니에블라",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "바라쿠다",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "소로",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "루시에르나가",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "브라사",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "에스카라바호",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "무랄라",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "토르투가",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "콜리브리",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "토르멘타",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "게파르도",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "추파카브라",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "비보라",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "바시오",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "판타노",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "센테야",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "아르코이리스",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "아라포",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "아르바",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "프레네시",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "아유노",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "칼마",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "카사도르",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "나다",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   }
+  ],
+  "hollow-locked": [
+   {
+    "name": "미발견",
+    "look": "gillian",
+    "sil": true,
+    "z": 0.999,
+    "body": 224,
+    "pane": 258,
+    "share": 0.868,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "carapace",
+    "sil": true,
+    "z": 0.75,
+    "body": 225,
+    "pane": 258,
+    "share": 0.872,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "stag",
+    "sil": true,
+    "z": 1.499,
+    "body": 225,
+    "pane": 258,
+    "share": 0.872,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "rhino",
+    "sil": true,
+    "z": 0.999,
+    "body": 224,
+    "pane": 258,
+    "share": 0.868,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "wyrm",
+    "sil": true,
+    "z": 0.75,
+    "body": 246,
+    "pane": 258,
+    "share": 0.953,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "panther",
+    "sil": true,
+    "z": 0.866,
+    "body": 243,
+    "pane": 258,
+    "share": 0.94,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "scorpion",
+    "sil": true,
+    "z": 1.625,
+    "body": 208,
+    "pane": 258,
+    "share": 0.806,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "wraith",
+    "sil": true,
+    "z": 0.75,
+    "body": 237,
+    "pane": 258,
+    "share": 0.918,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "wraith",
+    "sil": true,
+    "z": 0.75,
+    "body": 237,
+    "pane": 258,
+    "share": 0.918,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "마르티요",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   }
+  ],
+  "shinigami-known": [
+   {
+    "name": "영술원 학생",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "평대원 노멀",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "평대원 물",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "평대원 불",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "평대원 흙",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "평대원 뇌",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "혼백",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "평대원 히든",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "백련",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "현음",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "천평환",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "노도",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "연우",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "백랑파",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "봉수대",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "석양홍",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "천일야장도",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "반석",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "만리장",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "태산압정",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "섬뢰각",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "운중뢰",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "비전",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "주홍장",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "칠보단혼사",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "허곡",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "이소",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "벽력화륜",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "만화경",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "둔도",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "환혼",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "흑귀",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "한매",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "정심",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "추성",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "공화",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   }
+  ],
+  "shinigami-locked": [
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "백련",
+    "look": "",
+    "sil": false,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   },
+   {
+    "name": "미발견",
+    "look": "",
+    "sil": true,
+    "z": 0.75,
+    "body": 243,
+    "pane": 258,
+    "share": 0.941,
+    "inside": true,
+    "paneShare": 0.57
+   }
+  ]
+ }
+}
