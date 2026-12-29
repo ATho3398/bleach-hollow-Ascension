@@ -27,7 +27,7 @@ export function canPlayHitAnim(playing: AnimAction | null): boolean {
   return playing === null || playing === 'idle' || playing === 'move' || playing === 'hit';
 }
 
-/** 이 연출에 쓸 프레임 동작: 필살·콤보·계열 공격·강공격은 skill, 그 밖은 attack. 그 동작이 없으면 null(= 기존 연출. 다른 동작으로 대신하지 않는다) */
+/** 이 연출에 쓸 프레임 동작: 필살·계열 공격·강공격은 skill, 그 밖은 attack. 그 동작이 없으면 null(= 기존 연출. 다른 동작으로 대신하지 않는다) */
 export function animActionOf(cue: Pick<AttackCue, 'ult' | 'fx' | 'tier'>, has: (a: 'attack' | 'skill') => boolean): 'attack' | 'skill' | null {
   const a = cue.ult || cue.fx || cue.tier === 'special' ? 'skill' : 'attack';
   return has(a) ? a : null;

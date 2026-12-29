@@ -7,7 +7,6 @@ import { blockSealed, canSwitchStance, halted, liberationActive, stanceCloneCoun
 import { currentAttackSeconds } from './stats';
 import { endLiberation } from './gauge';
 import { strike } from './hits';
-import { updateCombos } from './spawns';
 import { counterIfStance } from './counter';
 
 /** 이번 평타의 자세 강화: 천쇄참월 중 = 기본 강화(이름 없음) · 발도 충전이 있으면 그 배율(발도 이름) */
@@ -145,7 +144,6 @@ export function releaseDraw(s: CombatState): boolean {
   k.drawPower = Math.max(k.drawPower, 1 + (d.maxPower - 1) * Math.min(1, held / Math.max(1e-6, d.fullSeconds)));
   addStanceStacks(s, Math.floor(held / d.stackEverySeconds + 1e-9) * d.stacks);
   emit(s, { kind: 'block', block: 'skill', traitId: id, family: null, element: null, matchup: 'neutral', role: 'attack', chain: 1, damage: 0, weak: false, heal: 0, guardSeconds: 0, bonus: null, kitName: d.name, kitFx: kb?.fx ?? '', kitCharge: Math.round(k.drawPower * 100) / 100 });
-  updateCombos(s, null, 0);
   counterIfStance(s);
   return true;
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { useImmediateHits } from './helpers/hitDelay';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
-import { COMBOS, FORM_TABLE, getForm, parseCombos } from '../src/data/evolution';
+import { FORM_TABLE, getForm } from '../src/data/evolution';
 import { FACTIONS } from '../src/data/factions';
 import { PHYS_ELEMENT_IDS, physAbilityName, physBlockName, physElementOf } from '../src/data/evolution/physBlocks';
 import { pickFaction } from '../src/data/schema';
@@ -75,20 +75,14 @@ describe('예약한 블록 (C3·C4)', () => {
 });
 
 describe('새 종족 json 만 넣은 상태 (T1·T2, GDD 2-1)', () => {
-  it('표시 글이 없는 종족도 이름을 고른다 · 콤보 검사가 앱을 멈추지 않는다', () => {
+  it('표시 글이 없는 종족도 이름을 고른다', () => {
     expect(pickFaction({ a: '가', b: '나' }, 'c')).toBe('가');
     expect(pickFaction({ a: '가', '*': '공통' }, 'c')).toBe('공통');
     for (const el of PHYS_ELEMENT_IDS) expect(physBlockName(el, 'new-faction') && physAbilityName(el, 'new-faction')).toBeTruthy();
-    const raw = JSON.parse(JSON.stringify(COMBOS)) as { name: Record<string, string> }[];
-    for (const c of raw) delete c.name[FACTIONS[1]!.id];
-    expect(() => parseCombos(raw)).not.toThrow();
-    raw[0]!.name = {};
-    expect(() => parseCombos(raw)).toThrow(/이름 없음/);
   });
   it('지금 있는 종족은 표시 글이 모두 있다 (빠지면 여기서 잡는다)', () => {
     const miss: string[] = [];
     const chk = (what: string, m: Record<string, unknown>) => { for (const f of FACTIONS) if ((m[f.id] ?? m['*']) === undefined) miss.push(`${what}: ${f.id}`); };
-    for (const c of COMBOS) chk(c.id, c.name);
     for (const t of TRAITS) { chk(t.id, t.name); chk(`${t.id} 설명`, t.description as Record<string, unknown>); }
     for (const t of TITLES) if (!t.factions) chk(t.id, t.name);
     for (const el of PHYS_ELEMENT_IDS) { const d = physElementOf(el)!; chk(el, d.block.name); chk(el, d.ability.name); chk(el, d.block.proc); chk(el, d.ability.proc); }

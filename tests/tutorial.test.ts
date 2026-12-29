@@ -128,15 +128,15 @@ describe('도움말·튜토리얼 텍스트 데이터', () => {
     for (const t of BATTLE_HELP_TARGETS) expect(src).toContain(`'${t}'`);
   });
 
-  it('용어 사전은 요구된 용어(13개 + 계열·콤보 블록·등급전 − SP·필살 블록 2개, C.118 + 막기·회복 버튼 C.174 − 영압 안정도 C.391)를 모두 갖고 id 중복이 없다', () => {
+  it('용어 사전은 요구된 용어(13개 + 계열·등급전 − SP·필살 블록 2개, C.118 + 막기·회복 버튼 C.174 − 영압 안정도 C.391)를 모두 갖고 id 중복이 없다', () => {
     const ids = GLOSSARY.map((x) => x.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(16); // + 블록 칸 (C.980)
+    expect(ids.length).toBe(15); // + 블록 칸 (C.980) − 콤보 블록 (C.989)
     expect(ids).toContain('battle-buttons');
     expect(ids).not.toContain('stability'); // C.391 (GDD 239장) 삭제
     expect(ids).not.toContain('sp');
     expect(ids).not.toContain('special-block');
-    expect(ids).toEqual(expect.arrayContaining(['family', 'combo', 'rank']));
+    expect(ids).toEqual(expect.arrayContaining(['family', 'rank']));
     for (const t of GLOSSARY) {
       expect(t.title.length).toBeGreaterThan(0);
       expect(t.body.length).toBeGreaterThan(10);

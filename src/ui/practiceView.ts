@@ -2,12 +2,12 @@
 import { pickFaction, type EnemyDef, type EnemyPatternKind } from '../data/schema';
 import { traitName } from '../data/traits';
 import { ENEMY_PATTERN_NAMES } from '../data/enemies';
-import { comboOf, isBasicBlockId, elapsedSeconds, sourceOf, type CombatState } from '../engine/combat';
+import { isBasicBlockId, elapsedSeconds, sourceOf, type CombatState } from '../engine/combat';
 import type { FactionConfig } from '../engine/faction';
 import { button, el, icon, panel } from './bha/dom';
 import { splitApp } from './bha/split';
 import { iconInfo, val, type IconInfoRow } from './bha/expedition';
-import { battleLabels, comboBlockLabel, liberationBlockLabel, skillBlockLabel } from './labels';
+import { battleLabels, liberationBlockLabel, skillBlockLabel } from './labels';
 import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
 
@@ -26,7 +26,7 @@ export function practiceResultView(root: HTMLElement, faction: FactionConfig, en
   const labels = battleLabels(faction);
   const won = s.status === 'won';
   const fin = s.finisher;
-  // 마무리 일격 이름 (GDD 20장 v5.4): 스킬 = 계열 약어·막기·회복(84장 4번), 콤보 = `콤보_계열`
+  // 마무리 일격 이름 (GDD 20장 v5.4): 스킬 = 계열 약어·막기·회복(84장 4번)
   const finSkill = () => {
     const src = sourceOf(s.params, fin!.traitId);
     return skillBlockLabel(labels, fin!.family ?? src?.family, src?.role ?? 'attack') ?? (fin!.traitId && !isBasicBlockId(fin!.traitId) ? traitName(fin!.traitId, faction.id) : labels.skillBlock);
@@ -35,7 +35,7 @@ export function practiceResultView(root: HTMLElement, faction: FactionConfig, en
     ? '-'
     : fin.kind === 'skill'
       ? finSkill()
-      : { 'basic-attack': '일반 공격', special: '필살(옛 기록)', void: labels.voidBlock, reflect: '반사', stored: '저장 필살(옛 기록)', combo: comboBlockLabel(labels, comboOf(s.params, fin.traitId)?.family), dot: '독', liberation: liberationBlockLabel(faction.id, fin.element), gear: '장비 발동', pet: '펫 공격', skill: '' }[fin.kind];
+      : { 'basic-attack': '일반 공격', special: '필살(옛 기록)', void: labels.voidBlock, reflect: '반사', stored: '저장 필살(옛 기록)', combo: '콤보(옛 기록)', dot: '독', liberation: liberationBlockLabel(faction.id, fin.element), gear: '장비 발동', pet: '펫 공격', skill: '' }[fin.kind];
   const name = shownName(pickFaction(enemy.name, faction.id));
 
   const head = el('header', `bha-result bha-result--${won ? 'win' : 'lose'}`);
@@ -55,7 +55,6 @@ export function practiceResultView(root: HTMLElement, faction: FactionConfig, en
     ...(Object.keys(s.chainsByFamily).length > 0
       ? [{ label: `계열별 ${labels.chain} (1 / 2 / 3)`, icon: 'i-chain-2', value: Object.entries(s.chainsByFamily).map(([f, v]) => `${labels.families.find((x) => x.id === f)?.abbr ?? f} ${v.join('/')}`).join(' · ') }]
       : []),
-    ...(s.params.combos.length > 0 ? [{ label: '콤보 (발동 / 사용)', icon: 'i-special', value: `${s.combosTriggered}회 / ${s.comboBlocksUsed}회` }] : []),
     { label: '강공격 막기', icon: 'i-guard', value: `${s.guardSuccesses}회` },
     { label: s.params.kit?.liberationName ?? labels.liberation.name, icon: 'i-special', mod: 'em', value: `${s.liberation.uses}회 사용 (해방 중 ${labels.chain} ${s.liberation.chains}회)` },
     { label: `${labels.voidBlock} (${labels.riskGauge} 상승)`, icon: 'i-void', value: val(`${s.voidUsed}회`, `(+${s.riskGained})`) },

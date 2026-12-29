@@ -10,12 +10,12 @@ import { BASIC_GUARD_ID, CX, PLAYER_BASIC_CATEGORY, PLAYER_BLOCK_CATEGORY, emit,
 import { blockHitDelayOf, blockHitKey, blockMotionOf } from './motion';
 import { blockSealed, canGuard, canUseGear, canUseItem, chainCapOf, halted, liberationActive, maxChain, stanceOf } from './status';
 import { blockElementOf, convertBlockPowerOf, currentAttackSeconds, spawnIntervalOf } from './stats';
-import { comboOf, isFormBlockUse } from './pool';
+import { isFormBlockUse } from './pool';
 import { abilityPowerOf, blockDamage, blockEffect, evoBasicUnitOf, evoBlockMultOf, hogyokuAddOf, liberationHit, playerHit, playerHitMultiplier, roleBoostOf, tierEffect, unitDamage } from './damage';
 import { inputTickLead } from './tickLead';
 import { addGauge } from './gauge';
 import { dealDamage, strike } from './hits';
-import { applyChainBonus, applyChainHaste, spawnFlowBlock, syncPrismBlocks, updateCombos } from './spawns';
+import { applyChainBonus, applyChainHaste, spawnFlowBlock, syncPrismBlocks } from './spawns';
 import { counterIfStance } from './counter';
 import { liberate, useKitBlock } from './kit';
 import { releaseDraw, startDraw, switchStance } from './stance';
@@ -129,9 +129,8 @@ function useWithMotion(s: CombatState, cell: number): boolean {
   return true;
 }
 
-/** 블록 사건 → 몸동작 키 (타격 지연 키와 같음): 콤보·해방 블록·공격 계열(계열:단계), 그 밖 null(기본값) */
+/** 블록 사건 → 몸동작 키 (타격 지연 키와 같음): 해방 블록·공격 계열(계열:단계), 그 밖 null(기본값) */
 function motionKeyOf(e: Extract<CombatEvent, { kind: 'block' }>): string | null {
-  if (e.block === 'combo') return 'combo';
   if (e.block === 'liberation') return 'liberation';
   return blockHitKey(e.role === 'attack' ? e.family : null, e.chain);
 }
@@ -187,20 +186,6 @@ function useBlockInner(s: CombatState, index: number): boolean {
     emit(s, { kind: 'block', block: 'void', traitId: null, family: null, element: null, matchup: 'neutral', role: null, chain: 1, damage, weak: false, heal: 0, guardSeconds: 0, bonus: null });
     dealDamage(s, damage, { kind: 'void', traitId: null, element: null });
     evoBlockPost(s, evo, false, damage);
-    updateCombos(s, null, 0);
-    counterIfStance(s);
-    return true;
-  }
-  if (b.kind === 'combo') {
-    s.tray.splice(index, 1);
-    s.comboBlocksUsed++;
-    addGauge(s, p.liberationGaugePerBlock);
-    const evo = evoBlockPre(s, { kind: 'combo', element: null, chain: 1, block: b });
-    const { damage: dmg0, crit, elem } = playerHit(s, blockDamage(s, b) * evoBlockMultOf(s, 1, evo), true, [], 0, evo?.critBonus ?? 0);
-    const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BLOCK_CATEGORY, comboOf(p, b.traitId)?.powerInAttacks ?? 0) : dmg0; // 붕옥 데미지 (C.679)
-    strike(s, blockHitDelayOf(p, 'combo'), { target: 'enemy', amount: damage, event: { kind: 'block', block: 'combo', traitId: b.traitId, family: null, element: null, matchup: 'neutral', role: null, chain: 1, damage, weak: false, heal: 0, guardSeconds: 0, bonus: null, crit, elem }, finisher: { kind: 'combo', traitId: b.traitId, element: null } });
-    evoBlockPost(s, evo, crit, damage);
-    updateCombos(s, null, 0);
     counterIfStance(s);
     return true;
   }
@@ -214,7 +199,6 @@ function useBlockInner(s: CombatState, index: number): boolean {
     if (liberationActive(s)) s.liberation.chains++;
     strike(s, blockHitDelayOf(p, 'liberation'), { target: 'enemy', amount: damage, event: { kind: 'block', block: 'liberation', traitId: null, family: null, element: hit.element, matchup: hit.matchup, role: null, chain: 1, damage, weak: hit.weak, heal: 0, guardSeconds: 0, bonus: null, crit, elem }, finisher: { kind: 'liberation', traitId: null, element: hit.element, weak: hit.weak, matchup: hit.matchup }, elements: [...p.playerElements] });
     evoBlockPost(s, evo, crit, damage);
-    updateCombos(s, null, 0);
     counterIfStance(s);
     return true;
   }
@@ -311,7 +295,6 @@ function useBlockInner(s: CombatState, index: number): boolean {
     if (s.status !== 'playing') return true;
   }
   applyChainHaste(s, chain);
-  updateCombos(s, skill.family ?? null, chain);
   counterIfStance(s);
   return true;
 }

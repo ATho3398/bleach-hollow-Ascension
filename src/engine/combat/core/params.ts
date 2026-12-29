@@ -25,7 +25,6 @@ export function defaultCombatParams(): CombatParams {
     categoryPower: { physical: 1, special: 1, mixed: 1 },
     categoryTaken: { physical: 1, special: 1, mixed: 1 },
     families: {},
-    combos: [],
     riskPerVoidBlock: BALANCE.provisional.risk.perVoidBlock,
     skills: [],
     attackPowerMultiplier: 1,

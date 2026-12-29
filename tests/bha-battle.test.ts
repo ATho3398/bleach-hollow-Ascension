@@ -104,8 +104,8 @@ describe('블록 약어 선택 (GDD 15-2 결정 2)', () => {
 });
 
 describe('블록 외형', () => {
-  it('콤보·공허·기본·스킬 역할', () => {
-    expect(blockVisual('combo', false, null)).toBe('special');
+  it('해방·공허·기본·스킬 역할', () => {
+    expect(blockVisual('liberation', false, null)).toBe('special');
     expect(blockVisual('void', false, null)).toBe('void');
     expect(blockVisual('skill', true, 'attack')).toBe('basic');
     expect(blockVisual('skill', false, 'heal')).toBe('heal');

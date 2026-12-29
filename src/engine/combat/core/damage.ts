@@ -15,7 +15,7 @@ import type { CombatState, PendingHit } from './stateTypes';
 import { BASIC_SKILL_ID, CRIT_SEED_SALT, CX, PLAYER_BASIC_CATEGORY, PLAYER_BLOCK_CATEGORY, elapsedSeconds, elementDamageBonus, emit, isBasicBlockId, kitBlockOf } from './base';
 import { kitBare, kitCounterOpen, kitEvadeBuffOn, kitMasteryOn } from './status';
 import { statRatio } from './stats';
-import { comboOf, physBodyOn, sourceOf, temperamentOf } from './pool';
+import { physBodyOn, sourceOf, temperamentOf } from './pool';
 
 /** 적 체력 구간 배율 (GDD 8-8 v6.162): 비율(0~1)이 above 초과인 첫 구간. 구간이 없거나 못 찾으면 마지막 구간(없으면 1) */
 export function foeHpBandMult(bands: readonly { above: number; mult: number }[] | undefined, hpFraction: number): number {
@@ -96,7 +96,7 @@ export function blockEffect(s: CombatState, b: Block, chain = 1): { skill: Comba
   if (b.kind !== 'skill') return null;
   const src = sourceOf(s.params, b.traitId);
   if (!src) return null;
-  // 기본 블록은 블록마다 계열을 가진다 (GDD 20장 v5.4): 그 계열 단계 기술(특공)·체인 기록·콤보가 그 계열로 나간다. 위력(powerInAttacks)·분류·속성은 기본 블록 값
+  // 기본 블록은 블록마다 계열을 가진다 (GDD 20장 v5.4): 그 계열 단계 기술(특공)·체인 기록이 그 계열로 나간다. 위력(powerInAttacks)·분류·속성은 기본 블록 값
   const skill0 = src.id === BASIC_SKILL_ID && b.family && !src.family ? { ...src, family: b.family } : src;
   // 속성이 바뀌는 전용 블록 (C.808 히든 완성형): 쓰는 순간의 속성으로 상성·자기 속성 보정
   const skill = skill0.prism ? { ...skill0, element: evoPrismElement(s) ?? b.element ?? skill0.element } : skill0;
@@ -122,7 +122,7 @@ export function liberationHit(s: CombatState): { mult: number; matchup: Matchup;
   return { mult: hit.mult * p.stabMultiplier, matchup: hit.matchup, weak, element: els[0] ?? null };
 }
 
-/** 속성 없는 큰 블록(필살·공허·콤보·저장 필살)의 능력치 비: 블록 공격이라 특공 */
+/** 속성 없는 큰 블록(필살·공허·저장 필살)의 능력치 비: 블록 공격이라 특공 */
 export function plainHitMultiplier(s: CombatState): number {
   return playerHitMultiplier(s, [], PLAYER_BLOCK_CATEGORY).mult;
 }
@@ -132,7 +132,6 @@ export function blockDamage(s: CombatState, b: Block, chain = 1): number {
   const p = s.params;
   const guardPose = stanceMultiplier(s);
   if (b.kind === 'void') return p.voidPowerInAttacks * unitDamage(p) * plainHitMultiplier(s) * guardPose;
-  if (b.kind === 'combo') return (comboOf(p, b.traitId)?.powerInAttacks ?? 0) * unitDamage(p) * plainHitMultiplier(s) * guardPose;
   if (b.kind === 'liberation') return p.liberationPowerInAttacks * unitDamage(p) * liberationHit(s).mult * guardPose;
   const kb = b.kind === 'skill' ? kitBlockOf(p, b.traitId) : undefined;
   if (kb) return kitDamageOf(s, kb, chain, kitWillFinish(s, kb, chain), !!kb.counter && kitCounterOpen(s));

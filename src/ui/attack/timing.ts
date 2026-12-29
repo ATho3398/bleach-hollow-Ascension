@@ -93,7 +93,7 @@ export function chainBodyHitMs(body: PixelPlan['body'], anim: AnimTiming, fallba
 }
 
 /**
- * 엔진 타격 지연 표(초) (GDD 214장, C.357): 실제 동작 데이터로 — 내 평타·블록(계열:단계·콤보·해방)·적 기본 공격·강공격·반격.
+ * 엔진 타격 지연 표(초) (GDD 214장, C.357): 실제 동작 데이터로 — 내 평타·블록(계열:단계·해방)·적 기본 공격·강공격·반격.
  * 동작이 없는 쪽은 몸통박치기 계획의 닿는 시각. fallback 은 표에 없는 키의 값(balance 기본)
  */
 export function hitDelaysOf(o: {
@@ -120,7 +120,6 @@ export function hitDelaysOf(o: {
     }
   }
   const blockHit = (cue: Pick<AttackCue, 'tier' | 'ult'>) => sec(cueHitParts(cue, o.player, o.slot).hitMs);
-  blockBy.combo = blockHit({ tier: 'special', ult: true });
   blockBy.liberation = blockHit({ tier: 'chain1' });
   return {
     basic: sec(cueHitMs({ tier: 'basic' }, o.player, o.slot)),
@@ -159,7 +158,7 @@ export function blockBodyMs(cue: Pick<AttackCue, 'tier' | 'fx' | 'ult' | 'pixel'
 }
 
 /**
- * 엔진 몸동작 표(초) (GDD 7-2 '빠른 간격의 모션'·'모션 중엔 평타 없음', C.448): 실제 동작 데이터로 — 내 평타·블록(계열:단계·콤보·해방).
+ * 엔진 몸동작 표(초) (GDD 7-2 '빠른 간격의 모션'·'모션 중엔 평타 없음', C.448): 실제 동작 데이터로 — 내 평타·블록(계열:단계·해방).
  * 블록은 blockBodyMs(실제 몸동작 길이) — 엔진이 기준 길이(blockLength)로 늘이거나 줄인다(C.476). 몸 그림이 없으면 블록 몸동작 0(줄에 안 섬). 평타를 모르면 fallback 값
  */
 export function motionsOf(o: {
@@ -190,8 +189,6 @@ export function motionsOf(o: {
       if (v) blockBy[blockHitKey(id, stage)!] = v;
     }
   }
-  const combo = spec({ tier: 'special', ult: true });
-  if (combo) blockBy.combo = combo;
   const lib = spec({ tier: 'chain1' });
   if (lib) blockBy.liberation = lib;
   return { ...o.fallback, basic: clipSpec({ tier: 'basic' }) ?? o.fallback.basic, block: spec({ tier: 'chain1' }) ?? o.fallback.block, blockBy };

@@ -44,7 +44,7 @@ export interface BattleViewBaseOptions {
   tierIndex?: number;
   /** 지금 진화체 id (GDD 198장): 고유 해방 컷인을 진화체 레스렉시온·만해 이름으로 채운다. 없으면 종족 기본 컷인 */
   formId?: string | null;
-  /** 블록·계열·콤보·해방 이름을 읽는 종족 설정 (GDD 12-4 v6.037 전투 기반, C.436): 초월자 트랙이면 고른 기반의 종족. 없으면 faction */
+  /** 블록·계열·해방 이름을 읽는 종족 설정 (GDD 12-4 v6.037 전투 기반, C.436): 초월자 트랙이면 고른 기반의 종족. 없으면 faction */
   combatFaction?: FactionConfig;
   /** 입고 있는 스킨 id (GDD 26-5) */
   skinId?: string | null;

@@ -17,15 +17,14 @@ export const V2_PATH = {
   guard: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
   heal: 'M12 5v14M5 12h14',
   void: 'M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1-6 6',
-  combo: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z',
   release: 'M12 2l3 5h6l-3 5 3 5h-6l-3 5-3-5H3l3-5-3-5h6z',
 } as const;
 
-/** 역할 블록의 계열 글자 (README 5: 막기 방 · 회복 회 · 공허 허 · 콤보 콤 · 해방 해 · 봉인 봉) */
-export const V2_GLYPH = { guard: '방', heal: '회', void: '폭', combo: '콤', release: '해', seal: '봉' } as const;
+/** 역할 블록의 계열 글자 (README 5: 막기 방 · 회복 회 · 공허 허 · 해방 해 · 봉인 봉) */
+export const V2_GLYPH = { guard: '방', heal: '회', void: '폭', release: '해', seal: '봉' } as const;
 
-/** 블록 종류 (`bha-block--*`): 공격 = 속성 id, 나머지 = 고정 색. 핸드오프에 없는 속성(허무)은 어댑터의 `--kyo` */
-export type V2BlockKind = 'normal' | 'fire' | 'thunder' | 'water' | 'earth' | 'poison' | 'blood' | 'kyo' | 'guard' | 'heal' | 'void' | 'combo' | 'release';
+/** 블록 종류 (`bha-block--*`): 공격 = 속성 id, 나머지 = 고정 색 (kit = 초월자 전용 블록). 핸드오프에 없는 속성(허무)은 어댑터의 `--kyo` */
+export type V2BlockKind = 'normal' | 'fire' | 'thunder' | 'water' | 'earth' | 'poison' | 'blood' | 'kyo' | 'guard' | 'heal' | 'void' | 'kit' | 'release';
 const ATTR_KINDS: ReadonlySet<string> = new Set(['normal', 'fire', 'thunder', 'water', 'earth', 'poison', 'blood', 'kyo']);
 
 /** 속성 id → 블록 종류 (순수). 모르는 속성은 노멀 */
@@ -44,7 +43,7 @@ export interface V2BlockSpec {
   art?: string | null;
   /** 화면 낭독용 이름 */
   label: string;
-  /** 그림이 없을 때 블록 안 글자 (C.665 — 계열 약어 / 폭주 / 콤보·특수 블록 자기 이름). 그림이 있으면 쓰지 않는다 */
+  /** 그림이 없을 때 블록 안 글자 (C.665 — 계열 약어 / 폭주 / 특수 블록 자기 이름). 그림이 있으면 쓰지 않는다 */
   text?: string;
   uid: number;
   weak: boolean;

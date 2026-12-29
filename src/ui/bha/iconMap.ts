@@ -14,7 +14,7 @@ export const V2_ICON: Readonly<Record<string, string>> = {
   'i-guard': 'shield',
   'i-heal': 'heal',
   'i-basic': 'sword', // 임시
-  'i-special': 'star', // 임시 (해방·콤보)
+  'i-special': 'star', // 임시 (해방)
   'i-void': 'blob', // 공허 블록 — 짝 없음, 임시
   'i-stored': 'box', // 임시
   'i-chain-1': 'stack', // 임시

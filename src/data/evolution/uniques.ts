@@ -177,7 +177,7 @@ export interface EvoRule {
   element?: string[];
   notElement?: string[];
   /** block·blockPre·spawn: 블록 종류 (없으면 skill — 흡수·기본·물공 블록) */
-  kind?: ('skill' | 'void' | 'combo' | 'liberation' | 'special')[];
+  kind?: ('skill' | 'void' | 'liberation' | 'special')[];
   /** block·blockPre: 블록 계열 id (그 종족 계열 — '이 진화체 블록' 거르기, C.514 석양홍 귀 블록) */
   family?: string[];
   /** block·blockPre: 굳은 묶음이었다(true)/아니었다(false) — 능력 칸 harden (C.514 만리장) */
@@ -193,7 +193,7 @@ export interface EvoRule {
   /** block·blockPre: 쓴 체인의 속성 구성이 정확히 이 수 (섞인 체인 chainMix — C.638 벽력화륜 '불2뇌1' = { fire: 2, thunder: 1 }, 순서 무관) */
   mix?: Record<string, number>;
   /** block·blockPre: 바로 앞에 쓴 블록이 이 거르기에 맞았다 (C.515 토르멘타 '2체인을 쓴 바로 다음에 3체인') */
-  after?: { chain?: number[]; kind?: ('skill' | 'void' | 'combo' | 'liberation' | 'special')[]; element?: string[] };
+  after?: { chain?: number[]; kind?: ('skill' | 'void' | 'liberation' | 'special')[]; element?: string[] };
   /** hurt·shieldHit: 강공격으로 받은 피해였다(true)/아니었다(false) (C.515 토르투가 '강공격은 반사 안 함') */
   heavy?: boolean;
   /** 이 확률로만 (0~1, 다른 거르기를 다 넘은 뒤 굴림 — C.643 실패형 '실수') */
@@ -772,7 +772,7 @@ function numKeysOfRule(r: EvoRule): EvoNum[] {
 }
 
 /** 규칙 거르기의 블록 종류 (EvoRule.kind) */
-export const EVO_BLOCK_KINDS = ['skill', 'void', 'combo', 'liberation', 'special'] as const;
+export const EVO_BLOCK_KINDS = ['skill', 'void', 'liberation', 'special'] as const;
 const EVO_WHEN = ['release', 'normal'];
 /** 블록 속성 거르기에 쓸 수 있는 값: 속성 id + void(공허 블록) */
 const VOID_ELEMENT = 'void';

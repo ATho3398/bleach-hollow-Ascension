@@ -155,7 +155,7 @@
 | 전투 파라미터 기본값 defaultCombatParams | `params.ts` | defaultCombatParams |
 | 블록 생성표 — 어떤 블록이 몇 초마다 나오나, 뽑기 | `pool.ts` | isFormBlockUse · physBodyOn · basicSources · blockSources |
 | 각본 전투(튜토리얼)가 쓰는 동작 | `script.ts` | scriptLandHit · scriptSpawnBlock · scriptFillLiberation · scriptHeavyCast |
-| 블록을 바에 넣기 — 생성·시작 블록·해방 블록·체인 보너스·콤보 | `spawns.ts` | applyChainHaste · spawn · placeEvoBlock · spawnEvoDraw |
+| 블록을 바에 넣기 — 생성·시작 블록·해방 블록·체인 보너스 | `spawns.ts` | applyChainHaste · spawn · placeEvoBlock · spawnEvoDraw |
 | 자세(검은 뽑기·등불·분신) 동작 | `stance.ts` | stanceBasicShot · addStanceStacks · stanceHit · stanceAfterBasic |
 | 전투 중 상태의 구조 — CombatState·CombatEvent·입력·각본·해방·보스 상태 타입 | `stateTypes.ts` | CombatState · PendingHit · LiberationState · CombatScript |
 | 능력치·공격 속도·블록 생성 간격 계산 | `stats.ts` | spawnIntervalOf · tieredSpeedFactor · bodySpeedStatOf · refSpawnSeconds |

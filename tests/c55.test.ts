@@ -214,7 +214,7 @@ describe('재생기 (순수 코어)', () => {
 
 describe('공격 연출이 고르는 동작 (26-3, 다른 동작으로 대신하지 않는다)', () => {
   const has = (...k: string[]) => (a: 'attack' | 'skill') => k.includes(a);
-  it('일반 공격은 attack, 필살·콤보·계열 공격·강공격은 skill', () => {
+  it('일반 공격은 attack, 필살·계열 공격·강공격은 skill', () => {
     expect(animActionOf({ tier: 'basic' }, has('attack', 'skill'))).toBe('attack');
     expect(animActionOf({ tier: 'chain2' }, has('attack', 'skill'))).toBe('attack');
     expect(animActionOf({ tier: 'special', ult: true }, has('attack', 'skill'))).toBe('skill');

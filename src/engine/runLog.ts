@@ -66,7 +66,7 @@ export function emptyLegacyMatches(): Record<LegacyTileRole, number> {
   return { damage: 0, spirit: 0, shield: 0, absorb: 0, risk: 0 };
 }
 
-/** 마무리 일격(적을 쓰러뜨린 공격) 종류 (C.6) */
+/** 마무리 일격(적을 쓰러뜨린 공격) 종류 (C.6). special·stored·combo 는 옛 기록에만 있다(그 블록들은 삭제) */
 export type FinisherKind = 'basic-attack' | 'skill' | 'special' | 'void' | 'reflect' | 'stored' | 'combo' | 'dot' | 'liberation' | 'gear' | 'pet';
 
 export interface BattleRecord {
@@ -107,7 +107,8 @@ export interface BattleRecord {
   blocksByChain: [number, number, number];
   /** 체인3 발동 횟수 */
   chain3Count: number;
-  /** C.34 에서 더한 필드 (세이브 형식 12, 체인 계열 개편 GDD 17-3): 계열별 체인 발동 횟수(계열 id → [체인1, 체인2, 체인3]), 콤보 발동(특수 블록 생성) 횟수, 콤보 블록 사용 횟수. 옛 기록은 빈 객체/0 */
+  /** C.34 에서 더한 필드 (세이브 형식 12, 체인 계열 개편 GDD 17-3): 계열별 체인 발동 횟수(계열 id → [체인1, 체인2, 체인3]), 콤보 발동·콤보 블록 사용 횟수. 옛 기록은 빈 객체/0.
+   *  콤보 블록은 C.989 에 삭제 (GDD 7-7 v6.703) — 두 칸은 옛 기록을 읽는 용도로만 남기고 새 기록은 늘 0 */
   chainsByFamily: Record<string, [number, number, number]>;
   combosTriggered: number;
   comboBlocksUsed: number;

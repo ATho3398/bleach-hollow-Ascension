@@ -18,7 +18,7 @@ const CONDITIONS: Record<string, (exp: ExpeditionState) => boolean> = {
   },
 };
 
-/** 그 전투에서 쓴 블록 수 (폭주·콤보 블록 포함) */
+/** 그 전투에서 쓴 블록 수 (폭주 블록 포함, 옛 모험 기록의 콤보 블록도 센다) */
 export function blocksUsedIn(b: Pick<BattleOf, 'blocksByChain' | 'skillsUsed' | 'voidUsed' | 'comboBlocksUsed'>): number {
   return Math.max(b.skillsUsed.length, b.blocksByChain.reduce((a, n) => a + n, 0)) + b.voidUsed + b.comboBlocksUsed;
 }
