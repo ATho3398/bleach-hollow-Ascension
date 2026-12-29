@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // pixelfx 커스텀 이펙트 → 움직이는 PNG(APNG) 한 장 (C.767). 무기 부위 그림(public/art/weapon-*.png)처럼 <img> 로 바로 쓰는 그림용.
 //   node scripts/pixelfx/apng.mjs <이펙트 id> <출력.png> [--opts '{"style":"white"}'] [--fps 15] [--trim] [--meta 파일.json]
+// --crop x0,y0,x1,y1: 그 사각형만 남김(C.991)
 // --meta: 그림 크기와 모든 장을 합친 그림 상자 { w, h, box: [x0, y0, x1, y1], cols: 첫 장 열마다 [y0, y1] } 를 JSON 으로 씀(C.922 무기 탭 메인 칼 배율·자리 계산용)
 // 예) node scripts/pixelfx/apng.mjs custom/katana-blade-diag public/art/weapon-blade-dark.png
 // 투명 배경 · 같은 장이 이어지면 한 장으로 합쳐 시간만 늘림 · 바뀐 곳만 담음(dispose none · blend source) · 무한 반복.
@@ -33,6 +34,17 @@ if ('trim' in flags) {
   const x0 = Math.max(0, Math.floor(cx - rx)), y0 = Math.max(0, Math.floor(cy - ry)), x1 = Math.min(w - 1, x0 + Math.round(2 * rx)), y1 = Math.min(h - 1, y0 + Math.round(2 * ry));
   if (u0 === 0 || v0 === 0 || u1 === w - 1 || v1 === h - 1) console.warn('경고: 그림이 이펙트 틀 끝에 닿음(잘렸을 수 있음) — meta.size 를 키울 것');
   const nw = x1 - x0 + 1, nh = y1 - y0 + 1;
+  for (const f of r.frames) {
+    const c = new Uint8ClampedArray(nw * nh * 4);
+    for (let y = 0; y < nh; y++) c.set(f.clear.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x0 + nw) * 4), y * nw * 4);
+    f.clear = c;
+  }
+  w = nw; h = nh;
+}
+
+// --crop x0,y0,x1,y1: 그 사각형만(끝 x1·y1 제외) — 칼 옆모습에서 손잡이·코등이 구간만 떼어 테스트 모드 부품 그림으로(C.991)
+if (flags.crop) {
+  const [x0, y0, x1, y1] = flags.crop.split(',').map(Number), nw = x1 - x0, nh = y1 - y0;
   for (const f of r.frames) {
     const c = new Uint8ClampedArray(nw * nh * 4);
     for (let y = 0; y < nh; y++) c.set(f.clear.subarray(((y + y0) * w + x0) * 4, ((y + y0) * w + x0 + nw) * 4), y * nw * 4);

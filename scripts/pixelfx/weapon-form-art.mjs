@@ -68,6 +68,7 @@ function render(key, out) {
   return JSON.parse(readFileSync(meta, 'utf8'));
 }
 const file = (k) => join(ROOT, 'public/art', `${k.replace(/\./g, '-')}.png`);
+const partsOnly = process.argv.includes('--parts-only'); // 테스트 모드 부품만(C.991)
 const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null; // 그림 키 일부만(시험)
 
 // 메인 칼 상자는 기존 값을 두고(테스트 모드 칼날 목록 parts.json 이 옛 칼 키를 씀) 새로 찍은 것만 덮어씀
@@ -77,7 +78,7 @@ for (const f of FACTIONS) {
   const cfg = JSON.parse(readFileSync(join(ROOT, `src/data/factions/${f}.json`), 'utf8'));
   for (const { katana: k, blade: b, guard: g, handle: hd } of Object.values(cfg.weaponFormArt ?? {})) {
     for (const key of [k, b, g, hd]) {
-      if (!key || done.has(key) || (only && !only.includes(key))) continue;
+      if (!key || done.has(key) || partsOnly || (only && !only.includes(key))) continue;
       done.add(key);
       const m = render(key, file(key));
       if (key === k) katana[k] = m;
@@ -93,3 +94,41 @@ const sorted = Object.fromEntries(Object.entries(katana).sort(([a], [b]) => a.lo
 // 한 그림 = 한 줄(열 목록이 길어서)
 writeFileSync(join(ROOT, 'src/data/art/katanaArt.json'), `{\n${Object.entries(sorted).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`);
 console.log(`메인 칼 ${Object.keys(sorted).length}개 → src/data/art/katanaArt.json`);
+
+// ── 테스트 모드 무기 형태 변경 부품 (C.991, 사용자 2026-12-29 "손잡이도 테스트에 무기 형태변경 반영하고, 그 전체 카타나 형상에선 코등이 모양 신경쓰지 말고, 색만 맞춰. 코등이 누를때만 디자인 보이면 됨")
+//   칼 그림 위에 얹는 것 = 칼 옆모습에서 떼어 낸 구간(손잡이 = 끈 색 · 코등이 = 금속 색만) weapon.hilt.handle-<색> · weapon.hilt.guard-<금속>
+//   확대 칸 = 손잡이 대각선 판 weapon.tsuka.<색> · 코등이 정면 weapon.tsuba.<번호>(남은 107장 전부) → src/data/weapons/parts.json guards.items · handles.items
+const PARTS = join(ROOT, 'src/data/weapons/parts.json');
+const parts = JSON.parse(readFileSync(PARTS, 'utf8'));
+const A = parts.anchor;
+const cut = (key, opts, crop) => execFileSync('node', [APNG, 'custom/katana', file(key), '--opts', JSON.stringify({ style: 'dark', ...opts }), '--crop', crop.join(',')], { stdio: ['ignore', 'inherit', 'inherit'] });
+// 진화체 이름(표 보기용 목록 이름): docs/design/tsuka/assign.md 표 "| `form` | 사신 이름 — 색 | 호로 이름 — 색 |"
+const formNames = {};
+for (const m of readFileSync(join(ROOT, 'docs/design/tsuka/assign.md'), 'utf8').matchAll(/^\| `([^`]+)` \| (.+?) — .+? \| (.+?) — .+? \|$/gm)) formNames[m[1]] = { shinigami: m[2], hollow: m[3] };
+const colors = JSON.parse(readFileSync(join(ROOT, 'docs/design/tsuka/tsuka-colors.json'), 'utf8')).colors;
+const handles = [];
+for (const c of colors) {
+  if (!only || only.includes(`weapon.hilt.handle-${c.id}`)) cut(`weapon.hilt.handle-${c.id}`, { ito: c.ito }, [0, 0, A.handleEnd, 32]);
+  if (!done.has(`weapon.tsuka.${c.id}`) && (!only || only.includes(`weapon.tsuka.${c.id}`))) render(`weapon.tsuka.${c.id}`, file(`weapon.tsuka.${c.id}`));
+  handles.push({ id: `ito-${c.id}`, name: `${c.name} 끈`, art: `weapon.hilt.handle-${c.id}`, zoom: `weapon.tsuka.${c.id}` });
+}
+const metalName = { gold: '금', silver: '은', bronze: '청동', obsidian: '흑요' };
+for (const m of Object.keys(metalName)) if (!only || only.includes(`weapon.hilt.guard-${m}`)) cut(`weapon.hilt.guard-${m}`, { gold: MATERIALS[m] }, [A.handleEnd, 0, A.guardEnd, 32]);
+const users = {};
+for (const f of FACTIONS) {
+  const cfg = JSON.parse(readFileSync(join(ROOT, `src/data/factions/${f}.json`), 'utf8'));
+  for (const [form, v] of Object.entries(cfg.weaponFormArt ?? {})) if (v.guard) users[+v.guard.split('.')[2]] = formNames[form]?.[f] ?? form;
+}
+const guards = [];
+for (const no of Object.keys(V3).map(Number).sort((a, b) => a - b)) {
+  const e = V3[no];
+  if (e.drop) continue;
+  const metal = e.mat === 'keep' ? TSUBA_SPEC_MAT[`${CAT[no].form}|${CAT[no].faction}`] : e.mat;
+  const key = `weapon.tsuba.${no}`;
+  if (!done.has(key) && (!only || only.includes(key))) render(key, file(key));
+  guards.push({ id: `t${no}`, name: `${no}번 ${metalName[metal]}${users[no] ? ` · ${users[no]}` : ' · 예비'}`, art: `weapon.hilt.guard-${metal}`, zoom: key });
+}
+parts.guards.items = guards;
+parts.handles.items = handles;
+writeFileSync(PARTS, `${JSON.stringify(parts, null, 2)}\n`);
+console.log(`테스트 모드 부품: 코등이 ${guards.length} · 손잡이 ${handles.length} → src/data/weapons/parts.json`);

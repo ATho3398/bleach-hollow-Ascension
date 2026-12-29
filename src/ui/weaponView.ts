@@ -67,7 +67,7 @@ export function partArtKey(faction: Pick<FactionConfig, 'weaponPartArt'> & Parti
 export function lookPartArtKey(look: WeaponLook | null, p: WeaponSpot): string | null {
   if (!look) return null;
   if (p === 'blade') return look.blade ? bladeOptions().find((b) => b.id === look.blade)?.blade ?? null : null;
-  if (p === 'guard' || p === 'handle') return look[p] !== BUILTIN ? partFiles(p).find((f) => f.id === look[p])?.art ?? null : null;
+  if (p === 'guard' || p === 'handle') { if (look[p] === BUILTIN) return null; const f = partFiles(p).find((o) => o.id === look[p]); return f ? f.zoom ?? f.art : null; } // C.991 확대 칸 = 디자인(zoom)
   return null;
 }
 /** 메인 칼 그림 키 + 무기 형태 변경 (C.924): 테스트 모드에서 칼날을 골랐으면 그 칼 그림 */

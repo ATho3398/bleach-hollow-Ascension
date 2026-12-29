@@ -22,8 +22,9 @@ describe('부품 목록', () => {
     }
   });
   it('코등이·손잡이 = 기본(그림에 포함) + public/art/weapon-<부위>-<id> 파일 (정면도 weapon-guard.png·하위 폴더·대문자/띄어쓰기 이름은 안 셈)', () => {
-    expect(partFiles('guard', FAKE).map((f) => f.id)).toEqual(['mine', 'ph-round']);
-    expect(partFiles('handle', FAKE).map((f) => f.id)).toEqual(['a', 'ph-red']);
+    const files = (p: 'guard' | 'handle') => partFiles(p, FAKE).filter((f) => !f.zoom).map((f) => f.id); // C.991: 앞쪽 parts.json items(확대 그림 zoom 있음) 뒤에 파일
+    expect(files('guard')).toEqual(['mine', 'ph-round']);
+    expect(files('handle')).toEqual(['a', 'ph-red']);
     expect(lookOptions('guard', FAKE)[0]!.id).toBe(BUILTIN);
     const ph = partFiles('guard', FAKE).find((f) => f.id === 'ph-round')!;
     expect(ph.provisional).toBe(true);
@@ -47,7 +48,7 @@ describe('조합 바꾸기 · 없는 키', () => {
   it('이전·다음은 목록을 돌고 다른 부품은 그대로', () => {
     let l = { ...DEFAULT_WEAPON_LOOK };
     l = cycleLook(l, 'guard', 1, FAKE);
-    expect(l).toEqual({ blade: '', guard: 'mine', handle: BUILTIN });
+    expect(l).toEqual({ blade: '', guard: 't1', handle: BUILTIN }); // C.991 목록 첫 칸 = 1번 코등이
     l = cycleLook(l, 'guard', -1, FAKE);
     l = cycleLook(l, 'guard', -1, FAKE);
     expect(l.guard).toBe('ph-round'); // 맨 앞에서 뒤로 = 끝

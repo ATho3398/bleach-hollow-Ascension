@@ -53,3 +53,22 @@ describe('진화체마다 코등이·손잡이', () => {
     expect(mainArtKey(s, 'h4:void')).toBe(fa('shinigami')['h4:void']!.katana);
   });
 });
+
+// C.991 (사용자 2026-12-29 "손잡이도 테스트에 무기 형태변경 반영하고, 그 전체 카타나 형상에선 코등이 모양 신경쓰지 말고, 색만 맞춰. 코등이 누를때만 디자인 보이면 됨")
+describe('테스트 모드 무기 형태 변경 — 코등이·손잡이 목록', async () => {
+  const { partFiles } = await import('../src/engine/weaponLook');
+  const { lookPartArtKey } = await import('../src/ui/weaponView');
+  it('코등이 = 남은 107장 · 칼 위 그림 = 금속 색 구간(모양 없음) · 확대 칸 = 그 코등이 디자인', () => {
+    const g = partFiles('guard').filter((f) => f.zoom);
+    expect(g.length).toBe(107);
+    expect(new Set(g.map((f) => f.art))).toEqual(new Set(['weapon.hilt.guard-gold', 'weapon.hilt.guard-silver', 'weapon.hilt.guard-bronze', 'weapon.hilt.guard-obsidian']));
+    for (const f of g) { expect(existsSync(file(f.art)), f.art).toBe(true); expect(existsSync(file(f.zoom!)), f.zoom).toBe(true); }
+    expect(lookPartArtKey({ blade: '', guard: 't55', handle: 'builtin' }, 'guard')).toBe('weapon.tsuba.55');
+  });
+  it('손잡이 = 끈 색 20 · 칼 위 = 그 색 손잡이 구간 · 확대 칸 = 대각선 판', () => {
+    const hs = partFiles('handle').filter((f) => f.zoom);
+    expect(hs.length).toBe(20);
+    for (const f of hs) { expect(existsSync(file(f.art)), f.art).toBe(true); expect(existsSync(file(f.zoom!)), f.zoom).toBe(true); }
+    expect(lookPartArtKey({ blade: '', guard: 'builtin', handle: 'ito-crimson' }, 'handle')).toBe('weapon.tsuka.crimson');
+  });
+});

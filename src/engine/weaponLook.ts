@@ -14,9 +14,10 @@ export const BUILTIN = 'builtin';
 
 export interface LookOption { id: string; name: string; provisional?: boolean }
 export interface BladeOption extends LookOption { katana: string; blade: string }
-export interface PartFile extends LookOption { art: string; dx: number; dy: number }
+/** art = 칼 그림 위에 얹는 그림 · zoom = 부위 확대 칸 그림(없으면 art) — C.991 코등이·손잡이 목록(parts.json items)은 칼 위엔 색만(옆모습 구간), 확대 칸엔 디자인 */
+export interface PartFile extends LookOption { art: string; dx: number; dy: number; zoom?: string }
 
-interface PartGroup { names: Record<string, string>; provisional: string[]; offsets: Record<string, { dx?: number; dy?: number }> }
+interface PartGroup { names: Record<string, string>; provisional: string[]; offsets: Record<string, { dx?: number; dy?: number }>; items?: { id: string; name: string; art: string; zoom?: string }[] }
 interface PartsData { anchor: { handleEnd: number; guardEnd: number; guardX: number }; blades: BladeOption[]; guards: PartGroup; handles: PartGroup }
 const DATA = partsRaw as unknown as PartsData;
 
@@ -37,7 +38,9 @@ export function partFiles(part: 'guard' | 'handle', files: readonly string[] = A
   const g = part === 'guard' ? DATA.guards : DATA.handles;
   const re = new RegExp(`^${FILE_PREFIX[part]}([a-z0-9-]+)\\.(png|webp)$`);
   const ids = [...new Set(files.map((f) => re.exec(f)?.[1]).filter((x): x is string => !!x))].sort();
-  return ids.map((id) => ({ id, name: g.names[id] ?? id, art: `weapon.${part}.${id}`, dx: g.offsets[id]?.dx ?? 0, dy: g.offsets[id]?.dy ?? 0, ...(g.provisional.includes(id) ? { provisional: true } : {}) }));
+  // C.991: 목록 앞 = parts.json items(진화체 코등이 107장 · 손잡이 끈 색 20 — scripts/pixelfx/weapon-form-art.mjs 가 만듦), 뒤 = 파일
+  const items: PartFile[] = (g.items ?? []).map((it) => ({ id: it.id, name: it.name, art: it.art, dx: 0, dy: 0, ...(it.zoom ? { zoom: it.zoom } : {}) }));
+  return [...items, ...ids.filter((id) => !items.some((it) => it.id === id)).map((id) => ({ id, name: g.names[id] ?? id, art: `weapon.${part}.${id}`, dx: g.offsets[id]?.dx ?? 0, dy: g.offsets[id]?.dy ?? 0, ...(g.provisional.includes(id) ? { provisional: true } : {}) }))];
 }
 
 export function lookOptions(part: WeaponLookPart, files: readonly string[] = ART_FILES): LookOption[] {

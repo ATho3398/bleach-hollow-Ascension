@@ -133,7 +133,651 @@
       "ph-square",
       "ph-wide"
     ],
-    "offsets": {}
+    "offsets": {},
+    "items": [
+      {
+        "id": "t1",
+        "name": "1번 금 · 영술원 학생",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.1"
+      },
+      {
+        "id": "t2",
+        "name": "2번 금 · 백련",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.2"
+      },
+      {
+        "id": "t3",
+        "name": "3번 금 · 현음",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.3"
+      },
+      {
+        "id": "t4",
+        "name": "4번 금 · 천평환",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.4"
+      },
+      {
+        "id": "t5",
+        "name": "5번 금 · 노도",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.5"
+      },
+      {
+        "id": "t6",
+        "name": "6번 은 · 니에블라",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.6"
+      },
+      {
+        "id": "t7",
+        "name": "7번 금 · 백랑파",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.7"
+      },
+      {
+        "id": "t8",
+        "name": "8번 금 · 봉수대",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.8"
+      },
+      {
+        "id": "t9",
+        "name": "9번 금 · 석양홍",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.9"
+      },
+      {
+        "id": "t10",
+        "name": "10번 금 · 천일야장도",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.10"
+      },
+      {
+        "id": "t11",
+        "name": "11번 금 · 반석",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.11"
+      },
+      {
+        "id": "t12",
+        "name": "12번 청동 · 만리장",
+        "art": "weapon.hilt.guard-bronze",
+        "zoom": "weapon.tsuba.12"
+      },
+      {
+        "id": "t13",
+        "name": "13번 금 · 태산압정",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.13"
+      },
+      {
+        "id": "t14",
+        "name": "14번 금 · 섬뢰각",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.14"
+      },
+      {
+        "id": "t15",
+        "name": "15번 금 · 운중뢰",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.15"
+      },
+      {
+        "id": "t16",
+        "name": "16번 금 · 비전",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.16"
+      },
+      {
+        "id": "t17",
+        "name": "17번 금 · 주홍장",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.17"
+      },
+      {
+        "id": "t18",
+        "name": "18번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.18"
+      },
+      {
+        "id": "t19",
+        "name": "19번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.19"
+      },
+      {
+        "id": "t20",
+        "name": "20번 금 · 이소",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.20"
+      },
+      {
+        "id": "t21",
+        "name": "21번 금 · 벽력화륜",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.21"
+      },
+      {
+        "id": "t22",
+        "name": "22번 금 · 만화경",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.22"
+      },
+      {
+        "id": "t23",
+        "name": "23번 금 · 둔도",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.23"
+      },
+      {
+        "id": "t24",
+        "name": "24번 금 · 환혼",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.24"
+      },
+      {
+        "id": "t25",
+        "name": "25번 금 · 흑귀",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.25"
+      },
+      {
+        "id": "t26",
+        "name": "26번 금 · 한매",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.26"
+      },
+      {
+        "id": "t27",
+        "name": "27번 금 · 정심",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.27"
+      },
+      {
+        "id": "t28",
+        "name": "28번 금 · 추성",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.28"
+      },
+      {
+        "id": "t29",
+        "name": "29번 금 · 평대원_히든",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.29"
+      },
+      {
+        "id": "t31",
+        "name": "31번 은 · 부오",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.31"
+      },
+      {
+        "id": "t32",
+        "name": "32번 은 · 에스칼레라",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.32"
+      },
+      {
+        "id": "t33",
+        "name": "33번 은 · 라나",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.33"
+      },
+      {
+        "id": "t34",
+        "name": "34번 은 · 아쥬커스_물",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.34"
+      },
+      {
+        "id": "t35",
+        "name": "35번 은 · 바라쿠다",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.35"
+      },
+      {
+        "id": "t36",
+        "name": "36번 은 · 소로",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.36"
+      },
+      {
+        "id": "t37",
+        "name": "37번 흑요 · 루시에르나가",
+        "art": "weapon.hilt.guard-obsidian",
+        "zoom": "weapon.tsuba.37"
+      },
+      {
+        "id": "t38",
+        "name": "38번 은 · 브라사",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.38"
+      },
+      {
+        "id": "t39",
+        "name": "39번 은 · 비보라",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.39"
+      },
+      {
+        "id": "t40",
+        "name": "40번 은 · 무랄라",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.40"
+      },
+      {
+        "id": "t41",
+        "name": "41번 은 · 토르투가",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.41"
+      },
+      {
+        "id": "t42",
+        "name": "42번 은 · 콜리브리",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.42"
+      },
+      {
+        "id": "t43",
+        "name": "43번 은 · 토르멘타",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.43"
+      },
+      {
+        "id": "t44",
+        "name": "44번 은 · 게파르도",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.44"
+      },
+      {
+        "id": "t45",
+        "name": "45번 은 · 추파카브라",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.45"
+      },
+      {
+        "id": "t46",
+        "name": "46번 금 · 칠보단혼사",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.46"
+      },
+      {
+        "id": "t47",
+        "name": "47번 은 · 아쥬커스_히든",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.47"
+      },
+      {
+        "id": "t48",
+        "name": "48번 은 · 판타노",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.48"
+      },
+      {
+        "id": "t49",
+        "name": "49번 은 · 센테야",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.49"
+      },
+      {
+        "id": "t50",
+        "name": "50번 은 · 아르코이리스",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.50"
+      },
+      {
+        "id": "t51",
+        "name": "51번 은 · 아라포",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.51"
+      },
+      {
+        "id": "t52",
+        "name": "52번 은 · 아르바",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.52"
+      },
+      {
+        "id": "t53",
+        "name": "53번 은 · 프레네시",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.53"
+      },
+      {
+        "id": "t54",
+        "name": "54번 은 · 아유노",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.54"
+      },
+      {
+        "id": "t55",
+        "name": "55번 금 · 공화",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.55"
+      },
+      {
+        "id": "t57",
+        "name": "57번 은 · 나다",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.57"
+      },
+      {
+        "id": "t58",
+        "name": "58번 금 · 평대원_노멀",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.58"
+      },
+      {
+        "id": "t59",
+        "name": "59번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.59"
+      },
+      {
+        "id": "t60",
+        "name": "60번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.60"
+      },
+      {
+        "id": "t61",
+        "name": "61번 금 · 평대원_물",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.61"
+      },
+      {
+        "id": "t63",
+        "name": "63번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.63"
+      },
+      {
+        "id": "t64",
+        "name": "64번 금 · 평대원_불",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.64"
+      },
+      {
+        "id": "t65",
+        "name": "65번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.65"
+      },
+      {
+        "id": "t66",
+        "name": "66번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.66"
+      },
+      {
+        "id": "t67",
+        "name": "67번 금 · 평대원_흙",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.67"
+      },
+      {
+        "id": "t69",
+        "name": "69번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.69"
+      },
+      {
+        "id": "t70",
+        "name": "70번 금 · 평대원_뇌",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.70"
+      },
+      {
+        "id": "t71",
+        "name": "71번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.71"
+      },
+      {
+        "id": "t72",
+        "name": "72번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.72"
+      },
+      {
+        "id": "t73",
+        "name": "73번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.73"
+      },
+      {
+        "id": "t74",
+        "name": "74번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.74"
+      },
+      {
+        "id": "t75",
+        "name": "75번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.75"
+      },
+      {
+        "id": "t76",
+        "name": "76번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.76"
+      },
+      {
+        "id": "t77",
+        "name": "77번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.77"
+      },
+      {
+        "id": "t78",
+        "name": "78번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.78"
+      },
+      {
+        "id": "t79",
+        "name": "79번 금 · 혼백",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.79"
+      },
+      {
+        "id": "t80",
+        "name": "80번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.80"
+      },
+      {
+        "id": "t81",
+        "name": "81번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.81"
+      },
+      {
+        "id": "t82",
+        "name": "82번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.82"
+      },
+      {
+        "id": "t83",
+        "name": "83번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.83"
+      },
+      {
+        "id": "t84",
+        "name": "84번 금 · 예비",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.84"
+      },
+      {
+        "id": "t85",
+        "name": "85번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.85"
+      },
+      {
+        "id": "t86",
+        "name": "86번 은 · 마르티요",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.86"
+      },
+      {
+        "id": "t87",
+        "name": "87번 은 · 길리안",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.87"
+      },
+      {
+        "id": "t88",
+        "name": "88번 은 · 아쥬커스_노멀",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.88"
+      },
+      {
+        "id": "t89",
+        "name": "89번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.89"
+      },
+      {
+        "id": "t90",
+        "name": "90번 금 · 연우",
+        "art": "weapon.hilt.guard-gold",
+        "zoom": "weapon.tsuba.90"
+      },
+      {
+        "id": "t92",
+        "name": "92번 은 · 아쥬커스_불",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.92"
+      },
+      {
+        "id": "t94",
+        "name": "94번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.94"
+      },
+      {
+        "id": "t95",
+        "name": "95번 은 · 에스카라바호",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.95"
+      },
+      {
+        "id": "t96",
+        "name": "96번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.96"
+      },
+      {
+        "id": "t97",
+        "name": "97번 은 · 아쥬커스_흙",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.97"
+      },
+      {
+        "id": "t98",
+        "name": "98번 은 · 아쥬커스_뇌",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.98"
+      },
+      {
+        "id": "t99",
+        "name": "99번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.99"
+      },
+      {
+        "id": "t100",
+        "name": "100번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.100"
+      },
+      {
+        "id": "t101",
+        "name": "101번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.101"
+      },
+      {
+        "id": "t102",
+        "name": "102번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.102"
+      },
+      {
+        "id": "t103",
+        "name": "103번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.103"
+      },
+      {
+        "id": "t104",
+        "name": "104번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.104"
+      },
+      {
+        "id": "t105",
+        "name": "105번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.105"
+      },
+      {
+        "id": "t106",
+        "name": "106번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.106"
+      },
+      {
+        "id": "t107",
+        "name": "107번 은 · 호로",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.107"
+      },
+      {
+        "id": "t108",
+        "name": "108번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.108"
+      },
+      {
+        "id": "t109",
+        "name": "109번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.109"
+      },
+      {
+        "id": "t110",
+        "name": "110번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.110"
+      },
+      {
+        "id": "t111",
+        "name": "111번 은 · 칼마",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.111"
+      },
+      {
+        "id": "t112",
+        "name": "112번 은 · 카사도르",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.112"
+      },
+      {
+        "id": "t113",
+        "name": "113번 은 · 예비",
+        "art": "weapon.hilt.guard-silver",
+        "zoom": "weapon.tsuba.113"
+      }
+    ]
   },
   "handles": {
     "names": {
@@ -146,6 +790,128 @@
       "ph-red",
       "ph-white"
     ],
-    "offsets": {}
+    "offsets": {},
+    "items": [
+      {
+        "id": "ito-black",
+        "name": "먹 끈",
+        "art": "weapon.hilt.handle-black",
+        "zoom": "weapon.tsuka.black"
+      },
+      {
+        "id": "ito-crimson",
+        "name": "진홍 끈",
+        "art": "weapon.hilt.handle-crimson",
+        "zoom": "weapon.tsuka.crimson"
+      },
+      {
+        "id": "ito-vermilion",
+        "name": "주홍 끈",
+        "art": "weapon.hilt.handle-vermilion",
+        "zoom": "weapon.tsuka.vermilion"
+      },
+      {
+        "id": "ito-orange",
+        "name": "주황 끈",
+        "art": "weapon.hilt.handle-orange",
+        "zoom": "weapon.tsuka.orange"
+      },
+      {
+        "id": "ito-ochre",
+        "name": "황토 끈",
+        "art": "weapon.hilt.handle-ochre",
+        "zoom": "weapon.tsuka.ochre"
+      },
+      {
+        "id": "ito-gold",
+        "name": "금빛 끈",
+        "art": "weapon.hilt.handle-gold",
+        "zoom": "weapon.tsuka.gold"
+      },
+      {
+        "id": "ito-olive",
+        "name": "올리브 끈",
+        "art": "weapon.hilt.handle-olive",
+        "zoom": "weapon.tsuka.olive"
+      },
+      {
+        "id": "ito-lime",
+        "name": "연두 끈",
+        "art": "weapon.hilt.handle-lime",
+        "zoom": "weapon.tsuka.lime"
+      },
+      {
+        "id": "ito-green",
+        "name": "초록 끈",
+        "art": "weapon.hilt.handle-green",
+        "zoom": "weapon.tsuka.green"
+      },
+      {
+        "id": "ito-teal",
+        "name": "청록 끈",
+        "art": "weapon.hilt.handle-teal",
+        "zoom": "weapon.tsuka.teal"
+      },
+      {
+        "id": "ito-sky",
+        "name": "하늘 끈",
+        "art": "weapon.hilt.handle-sky",
+        "zoom": "weapon.tsuka.sky"
+      },
+      {
+        "id": "ito-navy",
+        "name": "군청 끈",
+        "art": "weapon.hilt.handle-navy",
+        "zoom": "weapon.tsuka.navy"
+      },
+      {
+        "id": "ito-indigo",
+        "name": "남색 끈",
+        "art": "weapon.hilt.handle-indigo",
+        "zoom": "weapon.tsuka.indigo"
+      },
+      {
+        "id": "ito-violet",
+        "name": "보라 끈",
+        "art": "weapon.hilt.handle-violet",
+        "zoom": "weapon.tsuka.violet"
+      },
+      {
+        "id": "ito-magenta",
+        "name": "자주 끈",
+        "art": "weapon.hilt.handle-magenta",
+        "zoom": "weapon.tsuka.magenta"
+      },
+      {
+        "id": "ito-pink",
+        "name": "분홍 끈",
+        "art": "weapon.hilt.handle-pink",
+        "zoom": "weapon.tsuka.pink"
+      },
+      {
+        "id": "ito-brown",
+        "name": "갈색 끈",
+        "art": "weapon.hilt.handle-brown",
+        "zoom": "weapon.tsuka.brown"
+      },
+      {
+        "id": "ito-gray",
+        "name": "회색 끈",
+        "art": "weapon.hilt.handle-gray",
+        "zoom": "weapon.tsuka.gray"
+      },
+      {
+        "id": "ito-white",
+        "name": "은백 끈",
+        "art": "weapon.hilt.handle-white",
+        "zoom": "weapon.tsuka.white"
+      },
+      {
+        "id": "ito-wine",
+        "name": "와인 끈",
+        "art": "weapon.hilt.handle-wine",
+        "zoom": "weapon.tsuka.wine"
+      }
+    ]
   }
 }
