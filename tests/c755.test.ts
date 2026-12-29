@@ -118,19 +118,15 @@ describe('③ 테스트 블록 탭', () => {
 });
 
 describe('④ 가방 슬롯 탭 화면', () => {
-  it('이름 = 속성 + 계열(보스는 자기 이름) · 카드 설명 없음 · 머리 = 미착용 블록 n개 · 상세 창 속성 강화 한 번', () => {
+  it('이름 = 속성 + 계열(보스는 자기 이름) · 카드 설명 없음 · 상세 창 속성 강화 한 번', () => {
     const h = getFaction('hollow');
     expect(traitBlockName(h, 't-fire-a')).not.toBe(traitBlockName(h, 't-water-a'));
     expect(traitBlockName(h, 'boss-sand-maw')).toBe(traitName('boss-sand-maw', 'hollow'));
-    const src = read('src/ui/buildPanel.ts');
-    expect(src).toContain('`미착용 블록 ${spare.length}개`');
+    const src = read('src/ui/blockWear.ts');
     expect(src).not.toContain('detail: traitBrief(faction, id, formId)');
     expect(src).not.toContain('have: `속성 강화');
   });
-  it('칸 CSS 되살림: 칸 사이 토큰 간격 · 선택 테두리는 칸 안쪽 · 로고는 이름과 다른 줄', () => {
-    const css = read('src/ui/bha/screens-lcd.css');
-    expect(css).toMatch(/\.bha-chest-page \.bha-sgrow \{[^}]*gap: var\(--bha-sp-2\)/);
-    expect(css).toMatch(/\.bha-sgcell:focus-visible, \.bha-sgcell\.is-target \{[^}]*outline-offset: -4px/);
-    expect(css).toMatch(/\.bha-sgcell > \.bha-eldot \{ position: absolute; top: var\(--bha-sp-1\)/);
+  it('칸·카드 속성 로고 = 안쪽 오른쪽 위', () => {
+    expect(read('src/ui/bha/block-wear.css')).toMatch(/\.bha-blkslot > \.bha-eldot, \.bha-blkcard > \.bha-eldot \{ position: absolute; top: var\(--bha-sp-2\); right: var\(--bha-sp-2\)/);
   });
 });

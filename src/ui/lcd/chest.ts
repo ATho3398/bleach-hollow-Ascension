@@ -12,7 +12,7 @@ import { screenSignal } from '../bha/screenScope';
 import { ITEM_CATEGORY_NAMES } from '../../data/shop';
 import { gateOpen } from '../../unlockGate';
 import { categoryTabs } from '../bha/itemUi';
-import { traitsTab, type TraitsTabState } from '../buildPanel';
+import { blockWearTab, type BlockWearState } from '../blockWear';
 import { transcendentTraitBlock } from '../evolutionPanel';
 import { button, h, icon, panel } from '../bha/dom';
 import { featureLockScreen } from '../bha/lockScreen';
@@ -35,7 +35,7 @@ import { itemsTab } from './items';
 
 // 위 탭 (C.793 GDD 5-2 v6.517): 무기·장비·펫·슬롯·타일·소모품·스킨 — 옛 '기타' 탭은 소모품 안 하위 탭 '기타'·'입장권'으로, 펫은 장비 탭 하위 탭에서 위 탭으로
 type ChestTab = 'weapon' | 'gear' | 'pet' | 'slots' | 'tiles' | 'items' | 'skin';
-const chestUi: { tab: ChestTab; traits: TraitsTabState } = { tab: 'gear', traits: {} };
+const chestUi: { tab: ChestTab; blocks: BlockWearState } = { tab: 'gear', blocks: {} };
 
 /** 가방을 장비 탭으로 연다 (상태 화면 장비 바로가기, GDD 109장 4번) */
 /** 가방을 물건 탭의 소모품 분류로 연다 (튜토리얼 회복 안내 — 구급상자·체력 포션, GDD 123장 5 수정) */
@@ -100,9 +100,9 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     const body = page.left.parentElement!;
     if (!(['weapon', 'gear', 'pet', 'slots', 'tiles', 'items', 'skin'] as ChestTab[]).includes(chestUi.tab)) chestUi.tab = 'gear';
     const oneCol = chestUi.tab === 'items' || chestUi.tab === 'skin' || chestUi.tab === 'pet' || chestUi.tab === 'weapon';
-    body.style.gridTemplateColumns = oneCol ? 'minmax(0, 1fr)' : chestUi.tab === 'gear' ? '252px minmax(0, 1fr)' : '1fr 1fr';
+    body.style.gridTemplateColumns = oneCol ? 'minmax(0, 1fr)' : chestUi.tab === 'gear' || chestUi.tab === 'slots' ? '252px minmax(0, 1fr)' : '1fr 1fr';
     page.right.hidden = oneCol;
-    page.app.classList.toggle('bha-equip-page', chestUi.tab === 'gear');
+    page.app.classList.toggle('bha-equip-page', chestUi.tab === 'gear' || chestUi.tab === 'slots');
     page.app.classList.toggle('bha-weapon-page', chestUi.tab === 'weapon');
     page.app.querySelector(':scope > .bha-eqfoot')?.remove();
     // 잠긴 탭 = 내용 영역 전체 잠김 화면 하나 (C.675, GDD 14 v6.402 — 사용자 "화면 전체를 잠금표시 해놓고, 아쥬커스 진화 후 해방 일케 해야지").
@@ -151,15 +151,16 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     if (chestUi.tab === 'slots') {
       // 초월자 전투 기반 (GDD 12-4 v6.037): 블록 이름·분류는 고른 기반의 종족 설정으로
       const blockFaction = getFaction(combatFactionIdOf(save));
-      const [slotsPanel, ownedPanel] = traitsTab(blockFaction, save, chestUi.traits, () => {
-        persist();
-        fill();
+      const t = blockWearTab(blockFaction, save, chestUi.blocks, {
+        onChange: () => { persist(); fill(); }, redraw: fill, scope: () => page.app, signal: tabCtl.signal,
       }, save.evolution.tierIndex, kitActive(save.evolution) ? null : combatEvolutionOf(save.evolution).formId); // 지금 몸의 진화체 고유 블록 이름 (C.532 → C.757) — 초월자 kit 몸은 바뀜 없음(엔진과 같게)
       // 초월 특성 칸 (GDD 12-4 v6.039, C.436): 빌드 탭에도 — 기반과 상관없이 늘 붙는다
       const tt = transcendentTraitBlock(save.evolution);
-      if (tt) slotsPanel!.append(tt);
-      page.left.replaceChildren(slotsPanel!);
-      page.right.replaceChildren(ownedPanel!);
+      if (tt) t.left.append(tt);
+      page.left.replaceChildren(t.left);
+      page.right.replaceChildren(t.right);
+      page.app.append(t.foot);
+      t.restore();
       return;
     }
     // 물건 탭은 한 열 (카드 격자가 폭을 다 쓴다), 나머지는 두 열

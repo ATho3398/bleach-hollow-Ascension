@@ -381,7 +381,7 @@ export function equippedSkills(b: BuildState, factionId?: string): CombatSkill[]
   return skills;
 }
 
-function skillsOf(b: BuildState, ids: readonly (string | null)[], factionId?: string): CombatSkill[] {
+function skillsOf(b: Pick<BuildState, 'enhance'>, ids: readonly (string | null)[], factionId?: string): CombatSkill[] {
   const out: CombatSkill[] = [];
   for (const id of ids) {
     if (!id) continue;
@@ -407,6 +407,13 @@ function skillsOf(b: BuildState, ids: readonly (string | null)[], factionId?: st
     });
   }
   return out;
+}
+
+/** 이 블록의 실제 위력(일반 공격 n회분, 강화 포함) — 가방 카드·상세·착용 비교가 같이 쓴다. 노멀 블록 = 흐린 자리의 기본 블록 값, 메인 칸이면 메인 블록 값 */
+export function blockPowerInAttacks(b: SlotView & Pick<BuildState, 'enhance'>, id: string): number {
+  if (isBasicBlockTrait(id)) return (b.main === id ? getTrait(id).powerInAttacks ?? 0 : BALANCE.provisional.combat.basicBlockPowerInAttacks) * basicAttackMultiplier(b);
+  const s = skillsOf(b, [id])[0];
+  return s ? s.powerInAttacks * (s.powerMultiplier ?? 1) : 0;
 }
 
 /** passive 특성: 기본 공격 위력·속도, 받는 피해, 블록 생성 속도 배율 (같은 값은 곱) */

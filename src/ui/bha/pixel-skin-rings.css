@@ -75,7 +75,6 @@
 :where(html[data-bha-skin="pixel"]) .bha-care-page .bha-stats > .bha-statrow { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
 :where(html[data-bha-skin="pixel"]) .bha-care-page .bha-statrow > .bha-care__celltip.is-open,
 :where(html[data-bha-skin="pixel"]) .bha-care-page .bha-statrow > .bha-care__celltip:active { box-shadow: 0 0 0 var(--bha-px) var(--bha-text-3); }
-:where(html[data-bha-skin="pixel"]) .bha-sgcell__lock { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-text-1); }
 :where(html[data-bha-skin="pixel"]) .bha-setswitch__track { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
 :where(html[data-bha-skin="pixel"]) .bha-cloud-email__input { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
 :where(html[data-bha-skin="pixel"]) .bha-absorbpage .bha-absorb__actions--modes .bha-btn.is-on { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-focus); }

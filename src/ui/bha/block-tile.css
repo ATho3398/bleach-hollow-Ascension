@@ -33,6 +33,5 @@
 
 /* 장착 칸·가방 블록 카드·흡수 후보 카드 (C.658): 블록 칸 그림을 그대로 놓고 속성 글자 동그라미는 오른쪽 아래 모서리로 */
 .bha-itemart--block{position:relative;display:grid;place-items:center}
-.bha-sgcell>.bha-btile{display:block;margin:2px auto}
 .bha-cand__mark.has-tile{position:relative;background:none}
 .bha-cand__mark.has-tile .bha-eldot{position:absolute;right:-6px;bottom:-4px}

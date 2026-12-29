@@ -289,10 +289,10 @@ describe('83장 5번 화면·문구', () => {
   });
 
   it('방 슬롯 화면: 해방 블록 칸은 C.167(98장 B)에 폐지 — 본체 칸만 (화면 시험은 DOM 없음 — 소스로 연결만 본다)', () => {
-    const v = src('src/ui/buildPanel.ts');
+    const v = src('src/ui/buildPanel.ts') + src('src/ui/blockWear.ts');
     expect(v).not.toContain('해방 블록 — ');
     expect(v).not.toMatch(/setLiberationSlot|liberationSlotCount|area: 'lib'/);
-    expect(uiSource('lcdScreens')).toMatch(/traitsTab\([^)]*\) => \{[\s\S]*?\}, save\.evolution\.tierIndex[,)]/); // C.532: 뒤에 지금 몸 진화체(오리지널 블록 이름) 인자가 붙었다
+    expect(uiSource('lcdScreens')).toMatch(/blockWearTab\([\s\S]*?\}, save\.evolution\.tierIndex[,)]/); // C.532: 뒤에 지금 몸 진화체(오리지널 블록 이름) 인자가 붙었다
   });
 
   it('튜토리얼·도움말: 저장 필살 설명이 해방으로 바뀌었다', () => {

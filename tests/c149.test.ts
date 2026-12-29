@@ -51,16 +51,15 @@ describe('C.149 블록 이름·아이콘·문구', () => {
     expect(traitBrief(hollow, 't-fire-a')).not.toContain('[임시]');
   });
   it('슬롯 화면: 리스트·분류 줄·임시 문구는 플레이어 화면에 없다 (테스트 모드에서만), 빈 문구', () => {
-    const src = read('src/ui/buildPanel.ts');
+    const src = read('src/ui/buildPanel.ts') + read('src/ui/blockWear.ts');
     expect(src).not.toContain('공격 분류');
     expect(src).not.toContain('bha-owned__row');
-    expect(src).toContain('미착용 블록이 없습니다'); // C.755 '남는' → '안 낀' → C.987 '미착용'
     expect(src).not.toContain('PROVISIONAL_NOTE'); // C.247 (GDD 168장 4): 개발 메모 줄은 테스트 모드에서도 삭제
     expect(src).not.toContain('provisionalTag'); // C.765: 화면에 '임시' 표시 없음 (테스트 모드 포함)
   });
-  it('칸·카드에 속성 강화 n강 (C.176 GDD 106장 1, n/3 속성 칩 없음)', () => {
-    const src = read('src/ui/buildPanel.ts');
-    expect(src.match(/\$\{enhanceLevel\(build, [^}]*\}강/g)!.length).toBeGreaterThanOrEqual(2);
+  it('카드에 속성 강화 n강 (C.176 GDD 106장 1, n/3 속성 칩 없음)', () => {
+    const src = read('src/ui/blockWear.ts');
+    expect(src).toMatch(/\$\{enhanceLevel\(build, t\.element\)\}강/);
     expect(src).not.toContain('elementBonusCount');
   });
   it('위쪽 탭 [블록 · 타일 · 물건 · 펫] (드롭다운 대신), 물건 탭 분류에서 펫 제외', () => {
@@ -70,9 +69,9 @@ describe('C.149 블록 이름·아이콘·문구', () => {
     expect(src).not.toContain('viewTitle');
     expect(src).toContain("mode === 'pet' ? all.filter((e) => e.category === 'pet')");
   });
-  it('끌어놓기는 공용 dragdrop, 장착·해제는 기존 엔진 함수만', () => {
+  it('끌어놓기는 공용 dragdrop, 착용·해제는 기존 엔진 함수만', () => {
     const src = read('src/ui/buildPanel.ts');
-    expect(src).toContain("from './bha/dragdrop'");
+    expect(read('src/ui/blockWear.ts')).toContain('wearDrag({'); // 착용 화면 공용 끌기 (bha/wear.ts)
     expect(src).toMatch(/putAt\(b, to\.index, id\)/);
     expect(read('src/ui/bha/dragdrop.ts')).toContain('HOLD_MS = 200');
   });

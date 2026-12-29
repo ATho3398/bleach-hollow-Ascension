@@ -202,7 +202,7 @@ html[data-bha-skin="pixel"] .bha-root:not(.bha-battle) {
 html[data-bha-skin="pixel"] .bha-dev { -webkit-font-smoothing: none; }
 
 /* 8-0b) 화면 안 모든 상자 모서리 반경 0 (그림·자리 그대로) — 동그라미가 뜻인 것(속성 점·지도 칸·ⓘ·자물쇠·점 줄)과 블록 칸(모양 마스크)·전투는 뺀다 */
-html[data-bha-skin="pixel"] .bha-lcd :where(*):not(.bha-battle, .bha-battle *, .bha-eldot, .bha-dot, .bha-chmap__node, .bha-info, .bha-sgcell__lock, .bha-dots__dot, .bha-pips > *, [class*="orb"], [class*="btile"], [class*="v2chain"], [class*="v2cell"], .bha-blk, .bha-blk *, svg, svg *, img, canvas) {
+html[data-bha-skin="pixel"] .bha-lcd :where(*):not(.bha-battle, .bha-battle *, .bha-eldot, .bha-dot, .bha-chmap__node, .bha-info, .bha-dots__dot, .bha-pips > *, [class*="orb"], [class*="btile"], [class*="v2chain"], [class*="v2cell"], .bha-blk, .bha-blk *, svg, svg *, img, canvas) {
   border-radius: 0 !important;
 }
 

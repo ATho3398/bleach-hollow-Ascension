@@ -220,6 +220,8 @@
 | 서브 칸 수(3) / 넘친 블록 옮기기 / 메인 칸 열고 닫기 | `src/config/balance/confirmed.ts` absorb.slotCount / `src/engine/absorb/build.ts` fitSlots / `src/engine/evolution/formBlock.ts` syncFormMain |
 | 출현표(메인 40%·노멀 진화체 50%·서브 몫·메인 블록 확률·상한 100%) | `src/engine/combat/core/pool.ts` (spawnTableOf·mainBaseShareOf) · 수치 = `src/config/balance/combat.ts` blockPool (mainShare·mainShareNormal·mainShareMax) |
 | 칸마다 등장 % (화면·끼우기 전후 비교) · 메인 확률 옵션 설명 줄 | `src/blockShares.ts` |
+| 가방 블록 탭 화면(칸·카드·분류·정렬·아래 줄) / 모양 / 놓기·이름·그림·상세 수치 | `src/ui/blockWear.ts` / `src/ui/bha/block-wear.css` / `src/ui/buildPanel.ts` |
+| 블록 실제 위력(강화 포함) | `src/engine/absorb/build.ts` blockPowerInAttacks |
 | 칸 이름·번호·문구(가방·흡수·모험·상태 공용) | `src/ui/blockCells.ts` |
 | 빈 블록 이름·설명·얻는 조건 / 조건 판정 | `src/data/traits/blankBlock.json` / `src/game/blankBlock.ts` |
 | 칸 구성·메인 %별 승률 비교 | `scripts/block-mix.ts` |

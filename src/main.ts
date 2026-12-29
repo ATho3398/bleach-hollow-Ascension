@@ -37,6 +37,7 @@ import './ui/bha/pixel-fx.css'; // pixelfx 시트 재생 (C.249)
 import './ui/bha/battle-c281.css'; // 전투 = C.281 모양: 옛 공용 토큰·부품을 전투 루트 안에만 (C.302, GDD 190장 2 — scripts/c302-gen-battle-c281.py 생성)
 import './ui/bha/v2/bha.css'; // LCD 인게임 UI v2 (C.151): .bha-root 안에서만 적용
 import './ui/bha/block-tile-masks.css'; // 블록 칸 모양 마스크 (C.658 — scripts/block-icons/bake.cjs)
+import './ui/bha/block-wear.css'; // 가방 블록 탭 (GDD 8-3)
 import './ui/bha/block-tile.css'; // 블록 칸 그림 = 바탕 → 안 그림 → 테두리 3줄 (GDD 7-6, C.658)
 import './ui/bha/pixel-skin-keep.css'; // 픽셀 스킨 옛 글꼴 유지 목록 (C.842, scripts/pixel-skin/gen-keepfont.cjs 생성)
 import './ui/bha/pixel-skin-rings.css'; // 픽셀 스킨 3차: 화면 전용 1px 고리 → 도트 1칸 (C.857, scripts/pixel-skin/gen-rings.cjs 생성) — pixel-skin.css 바로 앞

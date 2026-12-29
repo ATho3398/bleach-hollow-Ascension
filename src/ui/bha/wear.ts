@@ -15,11 +15,11 @@ import { scrollArrows } from './scrollArrows';
 
 export type WearSort = 'grade' | 'kind' | 'plus';
 export const WEAR_SORT_NAMES: Record<WearSort, string> = { grade: '등급순', kind: '종류순', plus: '강화순' };
-const SORTS: readonly WearSort[] = ['grade', 'kind', 'plus'];
 
-/** [등급순] 정렬 버튼: 누를 때마다 등급 → 종류 → 강화 */
-export function sortButton(sort: WearSort, onSort: (next: WearSort) => void): HTMLButtonElement {
-  const b = button({ label: WEAR_SORT_NAMES[sort], icon: 'i-swap', size: 'small', onClick: () => onSort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]!) });
+/** 정렬 버튼: 누를 때마다 다음 기준 (기본 = 등급 → 종류 → 강화, names 순서대로) */
+export function sortButton<S extends string = WearSort>(sort: S, onSort: (next: S) => void, names: Record<S, string> = WEAR_SORT_NAMES as Record<S, string>): HTMLButtonElement {
+  const all = Object.keys(names) as S[];
+  const b = button({ label: names[sort], icon: 'i-swap', size: 'small', onClick: () => onSort(all[(all.indexOf(sort) + 1) % all.length]!) });
   b.dataset.act = 'sort';
   return b;
 }
@@ -214,8 +214,8 @@ export function wearItemActions(o: WearActionsSpec): ItemDialogSpec['actions'] {
   return out;
 }
 
-/** 끌어다 놓기: 카드 → 칸 = 착용, 칸 → 오른쪽 바둑판 = 해제 */
-export function wearDrag(o: { page: HTMLElement; roots: readonly HTMLElement[]; locked: boolean; worn: (slot: string) => boolean; slots: readonly string[]; onWear: (id: string, slot: string) => void; onTakeOff: (slot: string) => void }): void {
+/** 끌어다 놓기: 카드 → 칸 = 착용, 칸 → 오른쪽 바둑판 = 해제, 칸 → 다른 칸 = 옮기기(onMove 가 있을 때) */
+export function wearDrag(o: { page: HTMLElement; roots: readonly HTMLElement[]; locked: boolean; worn: (slot: string) => boolean; slots: readonly string[]; onWear: (id: string, slot: string) => void; onTakeOff: (slot: string) => void; onMove?: (from: string, to: string) => void }): void {
   for (const root of o.roots) enableDrag<{ slot?: string; id?: string }>({
     root,
     scope: () => o.page,
@@ -228,6 +228,7 @@ export function wearDrag(o: { page: HTMLElement; roots: readonly HTMLElement[]; 
     onDrop: (src, target) => {
       const to = target?.dataset.slot;
       if (src.id && to && o.slots.includes(to)) o.onWear(src.id, to);
+      else if (src.slot && to && o.slots.includes(to)) o.onMove?.(src.slot, to);
       else if (src.slot && target?.classList.contains('bha-eqright')) o.onTakeOff(src.slot);
     },
   });

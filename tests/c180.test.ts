@@ -46,7 +46,7 @@ describe('4 장비 → 가방', () => {
     const lcd = uiSource('lcdScreens');
     expect(lcd).toMatch(/\{ id: 'gear', label: equipTitle\(faction\)[^\n]*\{ id: 'pet', label: '펫'[^\n]*\{ id: 'slots', label: '블록'[^\n]*\{ id: 'tiles'[^\n]*\{ id: 'items'[^\n]*\{ id: 'skin'/);
     expect(lcd).not.toMatch(/\{ id: 'material'/);
-    expect(lcd).toMatch(/tab: 'gear', traits/);
+    expect(lcd).toMatch(/tab: 'gear', blocks/);
     expect(bagGroupOf({ id: 'g1', category: 'equipment' })).toBeNull(); // C.239: 소모품 탭에 장비 없음
   });
   it('방 [가방] 버튼은 종족 설정 이름, 화면 문구에 보관함 없음', () => {

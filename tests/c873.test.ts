@@ -13,9 +13,6 @@ describe('C.873 ui:audit 남은 문제', () => {
   it('펫 일괄 강화 줄 = 위 맞춤 (효과 글 줄 수가 달라도 이름·버튼 자리 같음)', () => {
     expect(css('screens-lcd.css')).toMatch(/\.bha-petbulk__row \{[^}]*align-items: start;/);
   });
-  it('아이템 창 아이콘 칸 블록 속성 로고는 36px 칸 안', () => {
-    expect(css('shop.css')).toContain('.bha-itemmodal__icon .bha-sgart .bha-eldot { right: calc(-1 * var(--bha-sp-1)); }');
-  });
   it('챕터 목록 줄 터치 24px · 막대 자리 고정 · 스크롤 화살표', () => {
     const c = css('chapterMap.css');
     expect(c).toContain('.bha-chmap__chrow { min-height: var(--bha-sp-8); }');
