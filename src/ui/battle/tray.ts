@@ -1,8 +1,10 @@
 // 블록 칸 그리기 (battleView.ts 에서 나눔, C.940)
 
 import { formRelease, tryGetForm } from '../../data/evolution';
-import { BASIC_SKILL_ID, blockEffect, blockElementOf, chainGroupsOf, liberationActive, runsOf, type Block, halted as combatHalted, kitBlockOf, kitCounterOpen, stanceOf, canSwitchStance, stanceSwitchWaitOf, statusMarksOf, evoSpecialOf, evoSpecialUsable, evoResting, evoHardenedStarts, evoChainLinkOf } from '../../engine/combat';
+import { BASIC_SKILL_ID, blockEffect, blockElementOf, chainGroupsOf, liberationActive, runsOf, type Block, halted as combatHalted, kitBlockOf, kitCounterOpen, stanceOf, canSwitchStance, stanceSwitchWaitOf, statusMarksOf, evoSpecialOf, evoSpecialUsable, evoResting, evoHardenedStarts, evoChainLinkOf, sourceOf, isFormBlockUse } from '../../engine/combat';
+import { blockArtUrls, pickBlockArt } from '../blockArt';
 import { el, icon } from '../bha/dom';
+import { preDecodeNow } from '../bha/preDecode';
 import { setV2Locked, v2AttackKind, v2BlockEl, v2ChainEl, v2CutEl, type V2BlockKind } from '../bha/v2/battle';
 import { blockVisual, groupCuts, playOnce, runSpecs, setText, type RunSpec } from '../bha/battle';
 import { NORMAL_ELEMENT } from '../../data/elements';
@@ -34,6 +36,8 @@ export function setupTray(ctx: BattleCtx): void {
 
   /** 해방 블록 안 그림 (GDD 7-6 v6.385, C.658): 지금 몸의 해방 데이터 blockArt — 없으면 빈 칸 */
   const releaseArt = formRelease(opts.formId ? tryGetForm(opts.formId) : undefined, bf.id)?.blockArt;
+  // 이 몸에서 나올 블록 그림을 먼저 푼다 — 전투가 시작된 뒤 그림이 늦게 뜨지 않게 (C.998)
+  void preDecodeNow(blockArtUrls(bf, s.params.skills.map((x) => x.id), opts.formId ?? null));
   const makeBlock = (b: Block): HTMLElement => {
     const eff = blockEffect(s, b);
     const isBasic = b.kind === 'skill' && (b.traitId === BASIC_SKILL_ID || !b.traitId);
@@ -56,9 +60,11 @@ export function setupTray(ctx: BattleCtx): void {
     const kb = kitBlockOf(s.params, b.traitId);
     if (kb) return v2BlockEl({ kind: kb.voidSlot?.riskGain ? 'void' : kb.counter || kb.releaseOnly ? 'release' : 'kit', label, text, uid: b.uid, weak: false });
     // 블록 색 = 그 블록의 실제 속성 (C.131, GDD 77장 ⑦·79장): 기본 블록은 내 속성이 아니라 노말.
-    // 안 그림 = 계열 그림 하나 고정 (GDD 7-6 v6.428 사용자 2026-12-08 "블록 색만 바뀌는거지 안에 그림은 그대로", C.700 — 옛 C.658 기본 블록만): 노멀·속성 상관없이 같은 계열이면 같은 그림(종족 설정 families[].blockArt), 그림 없는 계열(사신 권)은 글자
+    // 안 그림 = 배정표 (GDD 7-6, C.998): 진화체 고유 블록 → 물공 → 블록 id → 계열 기본, 없으면 글자 (사신 노멀 권)
     const elId = isBasic ? NORMAL_ELEMENT : (b.element ?? blockElementOf(s.params, b));
-    const art = b.family ? bf.families.find((f) => f.id === b.family)?.blockArt : undefined;
+    const src = sourceOf(s.params, b.traitId);
+    const family = b.family ?? src?.family;
+    const art = pickBlockArt(bf, { traitId: b.traitId, family, formId: opts.formId, own: src?.role === 'attack' && isFormBlockUse(s.params, src.id, family, src.element) });
     return v2BlockEl({ kind: v2AttackKind(elId), art, label, text, uid: b.uid, weak });
   };
 

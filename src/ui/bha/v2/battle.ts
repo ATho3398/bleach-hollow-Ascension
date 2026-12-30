@@ -39,7 +39,7 @@ export function v2FamilyPath(fx: string | undefined): string {
 
 export interface V2BlockSpec {
   kind: V2BlockKind;
-  /** 블록 안 그림 키 (GDD 7-6 v6.385, C.658 — src/data/blockArt.json). 없으면 안을 비운다 */
+  /** 블록 안 그림 키 (GDD 7-6 v6.385, C.658 — src/data/blockArt.json). 없으면 글자(text) */
   art?: string | null;
   /** 화면 낭독용 이름 */
   label: string;

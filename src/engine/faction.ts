@@ -124,7 +124,7 @@ export interface FamilyConfig {
   motion?: FamilyMotionKind;
   /** 블록 도트 이펙트·연결 동작 (이펙트 배치 도구 확정 값). 없으면 옛 연출(SVG 자국·계열 몸동작) */
   pixelFx?: FamilyPixelFx;
-  /** 기본 블록 안 그림 키 (GDD 7-6 v6.385, C.658 — src/data/blockArt.json place 의 키, public/art/block/<키>.png). 없으면 블록 안을 비운다(사용자 확정 그림만) */
+  /** 기본 블록 안 그림 키 (GDD 7-6 v6.385, C.658 — src/data/blockArt.json place 의 키, public/art/block-<키>.webp) — 배정표 blockArtMap.json 에 없는 블록이 쓴다. 없으면 글자 */
   blockArt?: string;
   /** 공격 분류 (GDD 20-1·118장 2): 물리(조·권) / 특수(탄·귀) / 혼합(교·참). 피해 계산에 쓰는 능력치를 정한다 */
   category: AttackCategory;

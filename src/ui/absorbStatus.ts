@@ -11,6 +11,7 @@ import { combatEvolutionOf, dominantElement, judgeElementCounts, kitActive } fro
 import type { ExpeditionState } from '../engine/expedition';
 import type { FactionConfig } from '../engine/faction';
 import { blockCells } from './blockCells';
+import { traitBlockTile } from './buildPanel';
 import { confirmDialog } from './confirmDialog';
 import { el, icon } from './bha/dom';
 import { elementDot, paintElement } from './bha/element';
@@ -50,7 +51,7 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
   const blockRow = (where: string, id: string): HTMLElement => {
     const t = getTrait(id);
     const li = paintElement(el('li'), t.element);
-    li.append(elementDot(t.element, faction.id), el('span', '', `${where} ${absorbBlockName(faction, id, formNow)}`), el('small', 'bha-faint bha-num', enhanceFraction(b, t.element)));
+    li.append(traitBlockTile(faction, id, 'xs', formNow) ?? elementDot(t.element, faction.id), el('span', '', `${where} ${absorbBlockName(faction, id, formNow)}`), el('small', 'bha-faint bha-num', enhanceFraction(b, t.element)));
     return li;
   };
   const slots = el('ul', 'bha-absorbstat__list');

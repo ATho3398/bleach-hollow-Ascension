@@ -12,12 +12,13 @@ import { fixParticles } from '../engine/josa';
 import { statName } from '../data/elements';
 import { getFaction } from '../data/factions';
 import type { FactionConfig } from '../engine/faction';
-import { combatEvolutionOf } from '../engine/evolution';
+import { combatEvolutionOf, kitActive } from '../engine/evolution';
 import { weaponCostBetween, weaponEnhanceCost, weaponMaxReachable, weaponPartStats, WEAPON_PARTS, WEAPON_SPOTS, type WeaponPart, type WeaponSpot } from '../engine/weapon';
 import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
 import { enhanceWeapon, enhanceWeaponTo, engraveFillText, engraveName, weaponKeysOf, weaponPartText, withWeapon, WEAPON_MAX_LEVEL } from '../weapon';
 import { evoInvestNowOf } from './evoInvest';
+import { ownBlockRow } from './blockArt';
 import { appendTextLines, evoUniqueLines } from './evolutionPanel';
 import { button, h, icon, seg } from './bha/dom';
 import { registerLayer } from './bha/overlayHost';
@@ -300,6 +301,8 @@ export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLEl
   box.append(h('b', 'bha-wpability__title', '무기 능력'));
   const body = h('div', 'bha-wpability__body');
   if (ability.length === 0) body.append(h('p', 'bha-wpability__none', '고유 능력 없음 — 4단계 진화체부터 무기 능력이 붙습니다'));
+  const own = ownBlockRow(faction, kitActive(save.evolution) ? null : evo.formId);
+  if (own) body.append(own);
   for (const l of ability) {
     const p = h('p', 'bha-wpability__line');
     p.append(h('b', '', `${l.label} `));

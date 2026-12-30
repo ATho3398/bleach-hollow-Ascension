@@ -1,0 +1,182 @@
+[
+ {
+  "id": "fire-icon-1-torch",
+  "group": "속성",
+  "name": "불 ① 횃불",
+  "kind": "effect",
+  "note": "송진 감은 끝에서 혀처럼 핥아 오르는 불꽃",
+  "fx": "custom/icon-fi-el-torch",
+  "frame": 8,
+  "src": "fire/torch"
+ },
+ {
+  "id": "fire-icon-2-tornado",
+  "group": "속성",
+  "name": "불 ② 불 회오리",
+  "kind": "effect",
+  "note": "휘감아 도는 불기둥 소용돌이",
+  "fx": "custom/icon-fi-el-tornado",
+  "frame": 10,
+  "src": "fire/fire-tornado"
+ },
+ {
+  "id": "fire-icon-3-blast",
+  "group": "속성",
+  "name": "불 ③ 화염 폭발",
+  "kind": "effect",
+  "note": "바닥에서 터지는 불덩이와 파편",
+  "fx": "custom/icon-fi-el-blast",
+  "frame": 4,
+  "src": "explosions/small-explosion"
+ },
+ {
+  "id": "fire-icon-4-meteor",
+  "group": "속성",
+  "name": "불 ④ 운석",
+  "kind": "illust",
+  "note": "밤하늘을 긋고 돌바닥으로 떨어지는 불타는 운석",
+  "fx": "custom/icon-fi-el-meteor",
+  "frame": 12,
+  "src": "fire/meteor + backdrop sky·ground"
+ },
+ {
+  "id": "fire-icon-5-campfire",
+  "group": "속성",
+  "name": "불 ⑤ 모닥불",
+  "kind": "illust",
+  "note": "별밤 돌바닥 위 모닥불",
+  "fx": "custom/icon-fi-el-camp",
+  "frame": 8,
+  "src": "fire/campfire + backdrop sky·ground"
+ },
+ {
+  "id": "fire-art-skull",
+  "group": "그림",
+  "name": "불 해골",
+  "kind": "effect",
+  "note": "정수리에서 불이 치솟는 금 간 해골",
+  "fx": "custom/icon-fi-n-skull",
+  "frame": 12,
+  "src": "critters/flying-skull"
+ },
+ {
+  "id": "fire-art-candle",
+  "group": "그림",
+  "name": "촛불",
+  "kind": "effect",
+  "note": "놋쇠 받침 위 잔잔한 촛불",
+  "fx": "custom/icon-fi-n-candle",
+  "frame": 15,
+  "src": "fire/candle"
+ },
+ {
+  "id": "fire-art-blackflame",
+  "group": "그림",
+  "name": "검은 심 불꽃",
+  "kind": "effect",
+  "note": "속이 검게 빈 뒤집힌 불꽃",
+  "fx": "custom/icon-fi-n-blackflame",
+  "frame": 14,
+  "src": "shadow/shadow-flames (불 램프)"
+ },
+ {
+  "id": "fire-art-sun",
+  "group": "그림",
+  "name": "작열하는 해",
+  "kind": "effect",
+  "note": "흰 심과 불 코로나, 도는 햇살",
+  "fx": "custom/icon-fi-n-sun",
+  "frame": 15,
+  "src": "holy/sunburst (PAL.fire)"
+ },
+ {
+  "id": "fire-art-lava",
+  "group": "그림",
+  "name": "용암 웅덩이",
+  "kind": "effect",
+  "note": "속에서 빛나는 용암, 터지는 기포",
+  "fx": "custom/icon-fi-n-lava",
+  "frame": 24,
+  "src": "nature/toxic-puddle (용암 램프)"
+ },
+ {
+  "id": "fire-art-quake",
+  "group": "그림",
+  "name": "갈라진 땅",
+  "kind": "illust",
+  "note": "붉은 밤, 쪼개진 땅 틈의 용암 빛",
+  "fx": "custom/icon-fi-n-quake",
+  "frame": 2,
+  "src": "nature/quake + backdrop sky·ground"
+ },
+ {
+  "id": "fire-art-butterfly",
+  "group": "그림",
+  "name": "불나비",
+  "kind": "effect",
+  "note": "불티 무늬 날개의 나비",
+  "fx": "custom/icon-fi-n-butterfly",
+  "frame": 10,
+  "src": "custom/hell-butterfly (불 램프)"
+ },
+ {
+  "id": "hollow-fire-physical-janbul",
+  "group": "스킬",
+  "name": "잔불 할퀴기",
+  "kind": "effect",
+  "note": "호로 물공(physBlocks fire) · 불티 튀는 X 할퀴기",
+  "fx": "custom/icon-fi-s-phys-h",
+  "frame": 2,
+  "src": "melee/double-slash (PAL.ember)"
+ },
+ {
+  "id": "shinigami-fire-physical-janbul",
+  "group": "스킬",
+  "name": "잔불 베기",
+  "kind": "illust",
+  "note": "사신 물공 · 밤 돌바닥에 내리꽂는 잔불 호",
+  "fx": "custom/icon-fi-s-phys-s",
+  "frame": 8,
+  "src": "melee/heavy-cleave + backdrop sky·ground"
+ },
+ {
+  "id": "hollow-fire-special-ggoineun",
+  "group": "스킬",
+  "name": "꾀는 불빛",
+  "kind": "illust",
+  "note": "호로 t4:fire:special · 어두운 들판에 떠도는 불 도깨비",
+  "fx": "custom/icon-fi-s-spec-h",
+  "frame": 16,
+  "src": "critters/wisp (불 램프) + backdrop sky·ground"
+ },
+ {
+  "id": "shinigami-fire-special-seokyang",
+  "group": "스킬",
+  "name": "석양 불꽃",
+  "kind": "illust",
+  "note": "사신 t4:fire:special · 노을 하늘 지평선에 걸린 불별",
+  "fx": "custom/icon-fi-s-spec-s",
+  "frame": 28,
+  "src": "projectiles/flare (불 램프) + 물든 backdrop sky"
+ },
+ {
+  "id": "hollow-fire-mixed-sutbul",
+  "group": "스킬",
+  "name": "숯불 물기",
+  "kind": "effect",
+  "note": "호로 t4:fire:mixed · 숯불 위로 닫히는 용암빛 송곳니",
+  "fx": "custom/icon-fi-s-mix-h",
+  "frame": 4,
+  "src": "custom/bite (PAL.lava) + fire/campfire"
+ },
+ {
+  "id": "shinigami-fire-mixed-bulkal",
+  "group": "스킬",
+  "name": "불칼 베기",
+  "kind": "effect",
+  "note": "사신 t4:fire:mixed · 칼날 + 불 초승달 베기",
+  "fx": "custom/icon-fi-s-mix-s",
+  "frame": 1,
+  "src": "custom/katana-blade-diag + melee/sword-slash"
+ }
+]

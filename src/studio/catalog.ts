@@ -23,12 +23,17 @@ import { artStem } from '../data/art/files';
 import { TOWER_FLOOR_ART, towerFloorKey, towerFloorProvisional } from '../data/art/towerArt';
 import { TOWER_FLOORS, towerFloorKind } from '../engine/tower';
 import { ART_CANVAS } from './png';
+import { blockArtUses } from '../ui/blockArt';
+import { blockArtKey, type BlockTileKind } from '../ui/bha/blockTile';
+
+/** 블록 안 그림 규격 — 구운 그림 크기 (blockArt.json frame, 62칸의 2배) */
+export const BLOCK_ART_CANVAS = { w: 124, h: 124 };
 
 /** 목록 분류 (가방 소모품 하위 탭 순서 → 장비 → 재료) */
-export type StudioGroup = 'food' | 'medicine' | 'battle' | 'sortie' | 'engrave' | 'etc' | 'ticket' | 'gear' | 'material' | 'tower';
+export type StudioGroup = 'food' | 'medicine' | 'battle' | 'sortie' | 'engrave' | 'etc' | 'ticket' | 'gear' | 'material' | 'block' | 'tower';
 export const STUDIO_GROUPS: readonly [StudioGroup, string][] = [
   ['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', '출정품'], ['engrave', '각인'], ['etc', '기타'], ['ticket', '입장권'],
-  ['gear', '장비'], ['material', '재료'], ['tower', '탑 층'],
+  ['gear', '장비'], ['material', '재료'], ['block', '블록'], ['tower', '탑 층'],
 ];
 
 export interface StudioItem {
@@ -47,6 +52,8 @@ export interface StudioItem {
   note?: string;
   /** 그림 규격이 아이템(64×64)과 다르면 그 크기 */
   canvas?: { w: number; h: number };
+  /** 블록 안 그림이면 그 블록의 칸 종류 — 미리보기를 둥근 블록 칸으로 보인다 */
+  tile?: BlockTileKind;
 }
 
 /** 종족마다 다른 이름이면 ' / ' 로 잇는다 */
@@ -93,6 +100,7 @@ export function studioCatalog(): StudioItem[] {
   for (const t of ARMOR_TYPES) gear(`gear-armor-${t}`, ARMOR_ITEM_NAMES[t] ?? `${ARMOR_TYPE_NAMES[t]} 방어구`, 'armor', `노말~영웅 ${ARMOR_TYPE_NAMES[t]} 방어구`);
   for (const k of ['armor', 'accessory'] as const) if (isGearItemKind(k)) gear(`gear-${k}`, `${GEAR_KIND_LABEL[k]} 기본`, k, '노말~영웅 — 따로 그림이 없는 것 모두');
   for (const m of MATERIALS) out.push(make(m.id, m.name, 'material', itemArtKey(m.id), m.icon));
+  for (const u of blockArtUses()) out.push(make(`block-${u.key}`, u.names.join(' / '), 'block', blockArtKey(u.key), 'i-slot', { canvas: BLOCK_ART_CANVAS, tile: u.kind, note: '둥근 칸 밖은 잘립니다' }));
   // 도전의 탑 층 그림 (GDD 6-16): 스크립트가 만든 임시 그림(webp) → 여기서 올리면 png 로 바뀌고 '임시' 표시가 사라진다
   for (let n = 1; n <= TOWER_FLOORS; n++) {
     const kind = { normal: '', elite: ' · 강적', boss: n === TOWER_FLOORS ? ' · 꼭대기' : ' · 보스' }[towerFloorKind(n)];

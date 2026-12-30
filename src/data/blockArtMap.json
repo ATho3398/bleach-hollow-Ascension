@@ -1,0 +1,53 @@
+{
+  "about": "블록 → 그림 키 배정표 (GDD 7-6, C.998). 고르는 순서 = forms(진화체 전용) → phys(물공 블록, 속성별) → traits(블록 id) → 종족 설정 families[].blockArt(계열 기본) → 글자. 종족마다 { 종족 id: 키 }, '*' = 모든 종족. provisional = 이름이 같은 그림이 아니라 어울리는 그림을 임시로 붙인 칸",
+  "provisional": ["t-fire-a", "t-fire-b", "t-fire-c", "boss-forest-lord", "boss-canyon-king", "boss-sand-maw"],
+  "forms": {
+    "t4:normal:special": {"hollow": "hollow-tan-basic", "shinigami": "shinigami-gwi-basic"},
+    "t4:normal:mixed": {"hollow": "hollow-gyo-basic", "shinigami": "shinigami-cham-basic"},
+    "t4:water:special": {"hollow": "water-angae", "shinigami": "water-jangma"},
+    "t4:water:mixed": {"hollow": "water-changkkochi", "shinigami": "water-baekrang"},
+    "t4:fire:special": {"hollow": "hollow-fire-special-ggoineun", "shinigami": "shinigami-fire-special-seokyang"},
+    "t4:fire:mixed": {"hollow": "hollow-fire-mixed-sutbul", "shinigami": "shinigami-fire-mixed-bulkal"},
+    "t4:earth:special": {"hollow": "hollow-earth-seongbyeok", "shinigami": "shinigami-earth-jangbyeok"},
+    "t4:earth:mixed": {"hollow": "hollow-earth-deungkkeopjil", "shinigami": "shinigami-earth-taesan"},
+    "t4:thunder:special": {"hollow": "hollow-thunder-special-pokpung", "shinigami": "shinigami-thunder-special-unroe"},
+    "t4:thunder:mixed": {"hollow": "hollow-thunder-mixed-jilju", "shinigami": "shinigami-thunder-mixed-bijeon"},
+    "t4:poison:special": {"hollow": "hollow-poison-maengdok", "shinigami": "shinigami-poison-chilbo"},
+    "h4:fusion:water+earth": {"hollow": "hollow-water-earth-neup", "shinigami": "shinigami-water-earth-jinheuk"},
+    "h4:fusion:fire+thunder": {"hollow": "hollow-fire-thunder-hwamyeong", "shinigami": "shinigami-fire-thunder-hwaryun"},
+    "h4:fail": {"hollow": "hidden-fail-h-jichin", "shinigami": "hidden-fail-s-heotson"},
+    "h4:awakened": {"hollow": "hidden-aw-h-bite", "shinigami": "hidden-aw-s-cham"},
+    "h4:frenzy": {"hollow": "hidden-fr-h-claw", "shinigami": "hidden-fr-s-fist"},
+    "h4:restraint": {"hollow": "hidden-re-h-moonshot", "shinigami": "hidden-re-s-petal"},
+    "h4:stable": {"hollow": "hidden-st-h-shot", "shinigami": "hidden-st-s-ilseom"},
+    "h4:hunter": {"hollow": "hidden-hunter-h-sanyang", "shinigami": "hidden-hunter-s-pyosik"}
+  },
+  "phys": {
+    "fire": {"hollow": "hollow-fire-physical-janbul", "shinigami": "shinigami-fire-physical-janbul"},
+    "water": {"hollow": "water-mulgyeol-ga", "shinigami": "water-mulgyeol-be"},
+    "earth": {"hollow": "hollow-earth-bawi", "shinigami": "shinigami-earth-amban"},
+    "thunder": {"hollow": "hollow-thunder-physical-jeongwang", "shinigami": "shinigami-thunder-physical-jeongwang"},
+    "blood": {"hollow": "hollow-blood-pitwigi", "shinigami": "shinigami-blood-hyeolcham"}
+  },
+  "traits": {
+    "t-water-a": {"hollow": "water-jo", "shinigami": "water-cham"},
+    "t-water-b": {"hollow": "water-gyo", "shinigami": "water-gwon"},
+    "t-water-c": {"hollow": "water-tan", "shinigami": "water-gwi"},
+    "t-earth-a": {"hollow": "hollow-earth-jo", "shinigami": "shinigami-earth-cham"},
+    "t-earth-b": {"hollow": "hollow-earth-gyo", "shinigami": "shinigami-earth-gwon"},
+    "t-earth-c": {"hollow": "hollow-earth-tan", "shinigami": "shinigami-earth-gwi"},
+    "t-thunder-a": {"hollow": "hollow-thunder-jo", "shinigami": "shinigami-thunder-cham"},
+    "t-thunder-b": {"hollow": "hollow-thunder-gyo", "shinigami": "shinigami-thunder-gwon"},
+    "t-thunder-c": {"hollow": "hollow-thunder-tan", "shinigami": "shinigami-thunder-gwi"},
+    "t-fire-a": {"hollow": "fire-art-blackflame", "shinigami": "fire-icon-2-tornado"},
+    "t-fire-b": {"hollow": "fire-art-skull", "shinigami": "fire-icon-3-blast"},
+    "t-fire-c": {"hollow": "fire-icon-4-meteor", "shinigami": "fire-art-sun"},
+    "t-blood": {"hollow": "hollow-blood-vessel", "shinigami": "blood-hyeol"},
+    "t-poison": {"*": "poison-block"},
+    "t-kyo": {"hollow": "hidden-void-h-jeongmak", "shinigami": "hidden-void-s-jeokhwa"},
+    "t-prism": {"hollow": "hidden-complete-h-4el", "shinigami": "hidden-complete-s-4el"},
+    "boss-forest-lord": {"*": "thunder-icon-3-cloud"},
+    "boss-canyon-king": {"*": "fire-art-butterfly"},
+    "boss-sand-maw": {"*": "earth-icon-1-spike"}
+  }
+}

@@ -19,7 +19,7 @@ const TEXT_KEYS = new Set(['name', 'name4', 'short', 'abbr', 'title', 'body', 't
 const MEMO = /^_|^(note|about|concept|nature|when|resultNote)$|Note$|^_comment/;
 /** 그림·이펙트·자리 자료 — 그림·배치 도구 몫. 안의 글(물건 이름)은 남긴다 */
 const ART_BOX = new Set(['pixelFx', 'birthFx', 'evolveFx', 'layout', 'floor', 'characterFoot', 'bg', 'boxes', 'centers', 'places', 'place', 'bodyForms', 'weaponFormArt', 'byBody', 'motion', 'glitch', 'anchor', 'formLooks', 'skinColors', 'worldmap', 'market', 'room', 'art', 'hair', 'look']);
-const ART_TREE = /^data\/(rooms\/|pets\/(place|cardFit)$|enemies\/(eliteHeavyFx|bodies|eliteBodies)$|weapons\/parts$|blockArt$|evolution\/\w+Profiles$)/;
+const ART_TREE = /^data\/(rooms\/|pets\/(place|cardFit)$|enemies\/(eliteHeavyFx|bodies|eliteBodies)$|weapons\/parts$|blockArt(Map)?$|evolution\/\w+Profiles$)/;
 /** 툴·점검이 쓰는 값: 게임에 안 보인다 */
 const DEV_BOX = new Set(['testMode', 'evoProfile', 'analysis', 'ladder', 'storyGuard', 'storyTarget', 'legacySplit', 'provisional', 'testOnly', 'snackFoodPerRunGuard', 'curves', 'leans', 'evoInvest', 'guardByKey']);
 const REF_KEYS = new Set(['id', 'kind', 'icon', 'no', 'order', 'tier', 'unlockTierIndex', 'category', 'noValue', 'grid']);

@@ -321,6 +321,12 @@ let absorbSeq = 0;
 
 export function absorbView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onDone: (absorbed: boolean) => void, hooks?: AbsorbHooks): void {
   const formNow = kitActive(exp.evolution) ? null : combatEvolutionOf(exp.evolution).formId; // 진화체 고유 블록 이름 (C.757 — 초월자 kit 몸은 바뀜 없음)
+  /** 칸 이름 줄: 작은 블록 그림 + '1번 물 권' */
+  const slotName = (no: string, id: string): HTMLElement => {
+    const n = el('span', 'bha-slot__name');
+    n.append(...[traitBlockTile(faction, id, 'xs', formNow)].filter((x) => x !== null), ` ${no} ${absorbBlockName(faction, id, formNow)}`);
+    return n;
+  };
   const offer = exp.absorbOffer;
   if (!offer) return onDone(false);
   const enemy = findEnemyDef(offer.enemyId) // 보스(GDD 25-3)도 흡수 화면에 온다;
@@ -385,7 +391,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       // GDD 158장 4: 첫 줄 "1번 물 권", 아래 줄 속성 강화 "n/100" — 위력 등 수치는 가방 블록 상세에서
       const t = getTrait(id);
       const s = paintElement(el('div', 'bha-slot bha-slot--filled'), t.element);
-      s.append(el('span', 'bha-slot__name', `${no} ${absorbBlockName(faction, id, formNow)}`), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(b, t.element)}`));
+      s.append(slotName(no, id), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(b, t.element)}`));
       grid.append(s);
     });
     box.append(grid);
@@ -468,7 +474,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     c.dataset.cand = id;
     const mark = el('span', 'bha-cand__mark');
     // 블록 칸 그림 (GDD 7-6 v6.385, C.658 — 전투 블록 바와 같은 함수) + 속성 글자 동그라미(색에만 기대지 않게)
-    const tile = traitBlockTile(faction, id, 'md');
+    const tile = traitBlockTile(faction, id, 'md', formNow);
     if (tile) mark.classList.add('has-tile');
     mark.append(...(tile ? [tile] : []), elementDot(t.element, faction.id));
     const top = el('span', 'bha-cand__top');
@@ -540,7 +546,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
         b.dataset.candStep = have ? 'owned' : 'new';
         b.dataset.cand = id;
         const name = el('span', 'bha-absorb__candname');
-        name.append(elementDot(t.element, faction.id), absorbBlockName(faction, id, formNow));
+        name.append(traitBlockTile(faction, id, 'xs', formNow) ?? elementDot(t.element, faction.id), absorbBlockName(faction, id, formNow));
         b.append(name, el('small', 'bha-absorb__candsub', have ? '가진 블록 · 강화만' : `새 블록 · ${faction.traitKindNames[t.kind]}`));
         if (have) b.onclick = () => finish(chooseAbsorb(exp, id, undefined, mode), true);
         else {
@@ -577,7 +583,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
         const t = getTrait(id);
         const b = paintElement(el('button', 'bha-slot bha-slot--filled'), t.element);
         b.type = 'button';
-        b.append(el('span', 'bha-slot__name', `${no} ${absorbBlockName(faction, id, formNow)}`), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(exp.build, t.element)} · 이것과 바꾸기`), ...((info) => (info ? [el('span', 'bha-slot__diff', info)] : []))(absorbInfoLine(faction, id!))); // 설명 줄 삭제 (C.699)
+        b.append(slotName(no, id), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(exp.build, t.element)} · 이것과 바꾸기`), ...((info) => (info ? [el('span', 'bha-slot__diff', info)] : []))(absorbInfoLine(faction, id!))); // 설명 줄 삭제 (C.699)
         b.onclick = () => finish(chooseAbsorb(exp, picked, i, mode), true);
         dests.append(b);
       });

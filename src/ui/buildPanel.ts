@@ -6,6 +6,7 @@ import { getTrait, traitDescription, traitName } from '../data/traits';
 import { blockPowerInAttacks, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, setBlank, setSlot, slotKind, type BuildResult, type BuildState } from '../engine/absorb';
 import { numLine } from '../data/help/textFormat';
 import type { FactionConfig } from '../engine/faction';
+import { traitBlockArt } from './blockArt';
 import { blockTileEl } from './bha/blockTile';
 import { fitAbbr } from './bha/battle';
 import { v2AttackKind } from './bha/v2/battle';
@@ -77,17 +78,15 @@ export function traitBrief(faction: FactionConfig, id: string, formId: string | 
   return `${kind} · 위력 ${t.powerInAttacks}회분`;
 }
 
-/** 블록 특성의 블록 칸 그림 (GDD 7-6 v6.385, C.658 — 전투 블록 바와 같은 blockTileEl): 색 = 역할(막기·회복) 또는 속성, 안 그림 = 기본 블록만 계열 그림(종족 설정 families[].blockArt).
+/** 블록 특성의 블록 칸 그림 (GDD 7-6 v6.385, C.658 — 전투 블록 바와 같은 blockTileEl): 색 = 역할(막기·회복) 또는 속성, 안 그림 = blockArt.ts 배정(formId = 지금 몸의 진화체 → 고유 블록 그림).
  *  블록이 아닌 특성(외형·패시브) = null */
-export function traitBlockTile(faction: FactionConfig, id: string, size: 'sm' | 'md' | 'lg' = 'sm'): HTMLElement | null {
+export function traitBlockTile(faction: FactionConfig, id: string, size: 'xs' | 'sm' | 'md' | 'lg' = 'sm', formId: string | null = null): HTMLElement | null {
   const t = getTrait(id);
   if (t.kind !== 'skill') return null;
   // 그림 없는 블록 = 글자 (GDD 7-6 v6.392, C.665): 블록 이름 약어(계열 약어·막기·회복·자기 이름)
-  const text = fitAbbr(traitBlockShort(faction, id));
+  const text = fitAbbr(traitBlockShort(faction, id, 0, formId));
   if (t.role === 'guard' || t.role === 'heal') return blockTileEl(t.role, null, size, text);
-  // 안 그림 = 계열 그림 하나 고정, 색만 속성 (GDD 7-6, 사용자 2026-12-08, C.700 — 옛 C.658 기본 블록만). 그림 없는 계열은 글자
-  const art = t.family ? faction.families.find((f) => f.id === t.family)?.blockArt : undefined;
-  return blockTileEl(v2AttackKind(t.element), art, size, text);
+  return blockTileEl(v2AttackKind(t.element), traitBlockArt(faction, id, formId), size, text);
 }
 
 /** 블록 위력 글자 (소수 한 자리) */

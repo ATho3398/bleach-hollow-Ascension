@@ -4,16 +4,22 @@
 .bha-btile{position:relative;display:inline-block;flex:none;width:62px;height:62px;vertical-align:middle;pointer-events:none}
 .bha-btile--lg{width:124px;height:124px}
 .bha-btile--sm{width:31px;height:31px}
+.bha-btile--xs{width:20px;height:20px}
 .bha-btile::before,.bha-btile__ring,.bha-btile__shade{content:"";position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .bha-btile::before{background:color-mix(in srgb,var(--blk) 20%,var(--bha-bg-1));-webkit-mask-image:var(--bha-btile-mask);mask-image:var(--bha-btile-mask)}
+.bha-btile__pic{position:absolute;inset:0;border-radius:32.3%;overflow:hidden}
 .bha-btile__art{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;-webkit-user-drag:none;user-select:none}
 .bha-btile__ring{background:var(--blk);-webkit-mask-image:var(--bha-btile-ring);mask-image:var(--bha-btile-ring)}
 .bha-btile__shade{background:color-mix(in srgb,var(--blk) 58%,var(--bha-bg-0));-webkit-mask-image:var(--bha-btile-shade);mask-image:var(--bha-btile-shade)}
-.bha-btile--sm .bha-btile__art{image-rendering:auto}
+.bha-btile__art[data-place]{transform:translate(calc(var(--bha-place-x)*100%),calc(var(--bha-place-y)*100%)) rotate(var(--bha-place-rot)) scale(var(--bha-place-scale))}
+/* 구운 그림은 124px(2배) — 그보다 작게 보일 때는 계단을 건너뛰지 않고 고르게 줄인다 */
+.bha-btile--xs .bha-btile__art,.bha-btile--sm .bha-btile__art{image-rendering:auto}
+@media (max-resolution:1.5dppx){.bha-btile--md .bha-btile__art{image-rendering:auto}}
 /* 그림 없는 블록 글자 (GDD 7-6 v6.392, C.665): 칸 가운데, 테두리 안쪽. 1배 기준(62px)으로 맞추고 ½·2배는 통째로 줄이고 키운다 — 크기·색·글꼴 모두 토큰 */
 .bha-btile__text{position:absolute;left:0;top:0;width:62px;height:62px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;line-height:1.1;font-family:var(--bha-font-display);font-weight:800;font-size:var(--bha-fs-sm);color:var(--bha-text-1);text-shadow:0 1px 0 var(--bha-bg-0),0 0 3px var(--bha-bg-0);transform-origin:0 0;user-select:none;letter-spacing:0}
 .bha-btile__text[data-fit="big"]{font-size:var(--bha-fs-xl)}
 .bha-btile--sm .bha-btile__text{transform:scale(.5)}
+.bha-btile--xs .bha-btile__text{transform:scale(.3226)}
 .bha-btile--lg .bha-btile__text{transform:scale(2)}
 :where(.bha-btile--md, .bha-btile--lg)::before,:where(.bha-btile--md, .bha-btile--lg) .bha-btile__ring,:where(.bha-btile--md, .bha-btile--lg) .bha-btile__shade{image-rendering:pixelated}
 
@@ -35,3 +41,9 @@
 .bha-itemart--block{position:relative;display:grid;place-items:center}
 .bha-cand__mark.has-tile{position:relative;background:none}
 .bha-cand__mark.has-tile .bha-eldot{position:absolute;right:-6px;bottom:-4px}
+
+/* 고유 블록·해방 그림 줄 (도감 상세 · 무기 능력 · 상태 화면) */
+.bha-ownblk{display:flex;flex-wrap:wrap;gap:var(--bha-sp-2) var(--bha-sp-5);margin:var(--bha-sp-1) 0}
+.bha-ownblk__cell{display:inline-flex;align-items:center;gap:var(--bha-sp-2);min-width:0}
+.bha-ownblk__text{display:flex;flex-direction:column;line-height:1.2;font-size:var(--bha-fs-sm);color:var(--bha-text-1)}
+.bha-ownblk__text small{font-size:var(--bha-fs-xs);color:var(--bha-text-2)}

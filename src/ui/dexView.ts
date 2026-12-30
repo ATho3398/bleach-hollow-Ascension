@@ -23,6 +23,7 @@ import { dexHero } from './bha/dexHero';
 import { formCardModel, sortFormsForDex } from './bha/nestLogic';
 import { logoMark } from './bha/logo';
 import { roomCharArt } from './bha/room';
+import { ownBlockRow } from './blockArt';
 import { abilityParagraph, dexAbilityLines, evoUniqueLines, evoUniqueLinesParagraph, formEffectLines } from './evolutionPanel';
 import { shownName } from './displayName';
 
@@ -92,7 +93,8 @@ function formDetail(faction: FactionConfig, f: FormDef, current: boolean): Node[
   if (rel) body.append(h('br'), rel);
   // 4단계 고유 능력 (C.584 — 흙 '지각 파열' 등 능력 문구를 도감에서도): 기본값(투자 0) 그대로
   const uniq = evoUniqueLinesParagraph(evoUniqueLines(f.id, faction.id, faction.liberation.name));
-  return [head, body, abilityParagraph(dexAbilityLines(f, faction.id)), ...(uniq ? [uniq] : [])];
+  const own = ownBlockRow(faction, f.id);
+  return [head, body, abilityParagraph(dexAbilityLines(f, faction.id)), ...(own ? [own] : []), ...(uniq ? [uniq] : [])];
 }
 
 /** 도감 한 칸: 진화체 하나, 또는 모델 단위 단계(종족 설정 tierLooks[단계].lookUnit — 호로 아쥬커스)의 모델 하나 */

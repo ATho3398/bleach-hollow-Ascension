@@ -191,7 +191,8 @@
       "shinigami": {
         "name": "칠보단혼사",
         "command": "숨결을 흐려라",
-        "final": "칠보단혼사골"
+        "final": "칠보단혼사골",
+        "blockArt": "shinigami-poison-danhon"
       }
     },
     "t4:kyo:mixed": {
@@ -230,87 +231,103 @@
     "h4:complete": {
       "hollow": {
         "name": "아르코이리스",
-        "command": "군림하라"
+        "command": "군림하라",
+        "blockArt": "hidden-complete-h-arco"
       },
       "shinigami": {
         "name": "만화경",
         "command": "자, 어느 바람부터 맞겠느냐",
-        "final": "천변만화경"
+        "final": "천변만화경",
+        "blockArt": "hidden-complete-s-mangyeong"
       }
     },
     "h4:fail": {
       "hollow": {
         "name": "아라포",
-        "command": "뒤엉켜라"
+        "command": "뒤엉켜라",
+        "blockArt": "hidden-fail-h-arapo"
       },
       "shinigami": {
         "name": "둔도",
-        "command": "그래도 휘둘러라"
+        "command": "그래도 휘둘러라",
+        "blockArt": "hidden-fail-s-dundo"
       }
     },
     "h4:awakened": {
       "hollow": {
         "name": "아르바",
-        "command": "되살아나라"
+        "command": "되살아나라",
+        "blockArt": "hidden-aw-h-alba"
       },
       "shinigami": {
         "name": "환혼",
         "command": "다시 일어서라",
-        "final": "구사환혼"
+        "final": "구사환혼",
+        "blockArt": "hidden-aw-s-hwanhon"
       }
     },
     "h4:frenzy": {
       "hollow": {
         "name": "프레네시",
-        "command": "날뛰어라"
+        "command": "날뛰어라",
+        "blockArt": "hidden-fr-h-frenesi"
       },
       "shinigami": {
         "name": "흑귀",
-        "final": "대흑귀나찰"
+        "final": "대흑귀나찰",
+        "blockArt": "hidden-fr-s-heukgwi"
       }
     },
     "h4:restraint": {
       "hollow": {
         "name": "아유노",
-        "command": "빈 그릇에 달을 담고, 채우지 않은 채 날을 세워라"
+        "command": "빈 그릇에 달을 담고, 채우지 않은 채 날을 세워라",
+        "blockArt": "hidden-re-h-ayuno"
       },
       "shinigami": {
         "name": "한매",
         "command": "마른 가지에 꽃을 바라지 말고, 굶주림으로 칼날을 갈아라",
-        "final": "설중매향"
+        "final": "설중매향",
+        "blockArt": "hidden-re-s-hanmae"
       }
     },
     "h4:stable": {
       "hollow": {
         "name": "칼마",
-        "command": "물결을 재워라"
+        "command": "물결을 재워라",
+        "blockArt": "hidden-st-h-calma"
       },
       "shinigami": {
         "name": "정심",
         "command": "잔잔히",
-        "final": "명경정심"
+        "final": "명경정심",
+        "blockArt": "hidden-st-s-jeongsim"
       }
     },
     "h4:hunter": {
       "hollow": {
         "name": "카사도르",
-        "command": "달이 차오르면 목을 거두고, 남은 울음은 바람에 실어 보내라"
+        "command": "달이 차오르면 목을 거두고, 남은 울음은 바람에 실어 보내라",
+        "blockArt": "hidden-hunter-h-casador"
       },
       "shinigami": {
         "name": "추성",
         "command": "별이 지는 쪽으로",
-        "final": "추성낙월"
+        "final": "추성낙월",
+        "blockArt": "hidden-hunter-s-chuseong"
       }
     },
     "h4:void": {
       "hollow": {
         "name": "나다",
-        "command": "적멸위락"
+        "command": "적멸위락",
+        "blockArt": "hidden-void-h-nada"
       },
       "shinigami": {
         "name": "공화",
         "command": "제행무상",
-        "final": "적화"
+        "final": "적화",
+        "blockArt": "hidden-void-s-gonghwa"
       }
     }
   }

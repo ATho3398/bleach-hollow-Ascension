@@ -28,12 +28,12 @@ function deps(over: Partial<BootLoadDeps> = {}): BootLoadDeps & { idled: string[
 }
 
 describe('C.902 켤 때 그림 목록', () => {
-  const files = ['place-home-hollow.png', 'prop-chest.png', 'pet-chappy.webp', 'pet-chappy-still.webp', 'enemy-blood-basic.png', 'device-badge-front.webp', 'scene-spa.webp', 'block/a.png'];
+  const files = ['place-home-hollow.png', 'prop-chest.png', 'pet-chappy.webp', 'pet-chappy-still.webp', 'enemy-blood-basic.png', 'device-badge-front.webp', 'scene-spa.webp', 'block-a.webp'];
   const thumbs = { 'device-badge-front.webp': { thumb: 'art-thumb/device-badge-front.png', w: 1, h: 1, srcW: 1, srcH: 1, sha1: '' } };
   it('필수 = 작은 그림 분류·정지 그림·카드용 작은 그림 / 나중 = 그 밖 / 기기 원본은 받지 않음', () => {
     const p = bootStaticArt(files, thumbs, '/');
-    expect(p.must).toEqual(expect.arrayContaining(['/art-thumb/device-badge-front.png', '/art/place-home-hollow.png', '/art/prop-chest.png', '/art/pet-chappy-still.webp', '/art/block/a.png']));
-    expect(p.later).toEqual(expect.arrayContaining(['/art/pet-chappy.webp', '/art/enemy-blood-basic.png', '/art/scene-spa.webp']));
+    expect(p.must).toEqual(expect.arrayContaining(['/art-thumb/device-badge-front.png', '/art/place-home-hollow.png', '/art/prop-chest.png', '/art/pet-chappy-still.webp']));
+    expect(p.later).toEqual(expect.arrayContaining(['/art/pet-chappy.webp', '/art/enemy-blood-basic.png', '/art/scene-spa.webp', '/art/block-a.webp']));
     expect([...p.must, ...p.later].some((u) => u.includes('/art/device-'))).toBe(false);
   });
   it('세이브 그림: 방 배경·지금 캐릭터·책장/스킨 카드 · 상자 재기 목록', () => {
@@ -43,6 +43,7 @@ describe('C.902 켤 때 그림 목록', () => {
     expect(r.must.length).toBeGreaterThan(0);
     expect(r.must.some((u) => u.includes('scene') || u.includes('place'))).toBe(true);
     for (const c of r.cards) expect(r.boxes).toContain(c);
+    expect(r.must.some((u) => u.includes('block-hollow-jo-basic'))).toBe(true); // 착용한 블록 그림은 필수 (C.998)
   });
   it('최대 대기는 provisional 8초', () => {
     expect(BOOT_PRELOAD_MAX_MS).toBe(8000);

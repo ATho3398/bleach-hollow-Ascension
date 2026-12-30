@@ -2,9 +2,9 @@
 
 **규칙 (사용자 2026-11-19 "여기선 무조건 픽셀 fx기반으로 뽑아" · "이미 니가 짠 블록 위에 덧그리지 말고, 아예 처음부터 픽셀fx써서 다시그려")**: 블록 아이콘은 pixelfx 에 있는 이펙트·그림을 그대로 불러 48×48 칸에 놓은 이펙트(`scripts/pixelfx/custom/custom/icon-*.js`)의 한 프레임이다. 모양을 직접 짜서 그리고 그 위에 pixelfx 효과만 얹는 것은 안 된다. `vendor/pixelfx` 에서 `node tools/render.mjs custom/icon-<이름> --bg none --sheet` 로 뽑는다. 애니메이션은 만들지 않는다(정지 그림 한 장).
 
-사용자 2026-11-19 "내가 픽스하는것들 한군데 모아뒀다가 달라그러면 줘" — 확정된 블록 안 이펙트 도트를 여기에 모은다(1배 PNG, 투명 배경). 게임에 넣는 것은 사용자가 넣으라고 할 때만.
+사용자 2026-11-19 "내가 픽스하는것들 한군데 모아뒀다가 달라그러면 줘" — 확정된 블록 안 이펙트 도트를 여기에 모은다(1배 PNG, 투명 배경). 게임에 넣는 것은 사용자가 넣으라고 할 때만(2026-12-30 "아니 블록 이미지 왜 안넣어" → C.998 에서 그려 둔 그림 전부 연결).
 
-**게임 반영 (C.658, 2026-12-05 사용자 "블록 테두리랑 임티 게임에 적용 안됐던데?? 일단 적용하고 아직 그림 없는건 비워놔도 돼")**: 아래 표의 확정 그림 6장과 `block-frame-fill` 사각형을 게임에 넣었다(기획서 7-6 v6.385). 배치 값 = 도구 db 최신 저장분(2026-11-19 05:33 KST)을 `src/data/blockArt.json` 에 옮김 → `node scripts/block-icons/bake.cjs` 가 `public/art/block/<키>.png`(62×62, 둥근 사각형 밖 잘라 냄)와 모양 마스크 `src/ui/bha/block-tile-masks.css` 를 굽는다. 그림 키 = 종족 설정 `families[].blockArt`(기본 블록) · `releases.json` 의 `blockArt`(니에블라 = 호로 물 특수 4단계 해방 블록). 후보(`candidates/`)는 넣지 않았다. **새 그림을 확정하면** 파일을 여기 두고 → 도구 db 값을 `blockArt.json` place 에 적고 → 굽기 → 종족 설정에 키를 단다.
+**게임 반영 (C.658, 2026-12-05 사용자 "블록 테두리랑 임티 게임에 적용 안됐던데?? 일단 적용하고 아직 그림 없는건 비워놔도 돼")**: 아래 표의 확정 그림 6장과 `block-frame-fill` 사각형을 게임에 넣었다(기획서 7-6 v6.385). 배치 값 = 도구 db 최신 저장분(2026-11-19 05:33 KST)을 `src/data/blockArt.json` 에 옮김 → `node scripts/block-icons/bake.cjs` 가 `public/art/block-<키>.webp`(C.998부터 124×124 무손실, 둥근 사각형 밖 잘라 냄)와 모양 마스크 `src/ui/bha/block-tile-masks.css` 를 굽는다. 그림 키 = 종족 설정 `families[].blockArt`(기본 블록) · `releases.json` 의 `blockArt`(니에블라 = 호로 물 특수 4단계 해방 블록). 후보(`candidates/`)는 넣지 않았다. **새 그림을 확정하면** 파일을 여기 두고 → 도구 db 값을 `blockArt.json` place 에 적고 → 굽기 → 종족 설정에 키를 단다.
 
 | 파일 | 크기 | 쓰임 | 확정 | 만든 법 |
 |---|---|---|---|---|
@@ -20,6 +20,27 @@
 | `hollow-fire-physical-release.png` | 48×48 | **호로 불+물리** 해방 블록 — 여우불(큰 불꽃 1 + 작은 2). 게임 키 = `releases.json` t4:fire:physical hollow `blockArt`. 그림 브랜치에서 이 진화체용 '확정'이던 `soro.png` 는 **2026-12-10 foxfire-b 로 바뀜** | 2026-12-10 "2,3,4번 이미지 각각 호로 불+물리, 사신 불+혼합, 호로 불+혼합으로 넣어" (후보 foxfire-b) | pixelfx `custom/icon-foxfire`(`scripts/pixelfx/custom/custom/icon-foxfire.js`) |
 | `shinigami-fire-mixed-release.png` | 48×48 | **사신 불+혼합** 해방 블록 — 불 고리(화륜). 게임 키 = t4:fire:mixed shinigami `blockArt` | 2026-12-10 같은 말 (후보 firewheel) | pixelfx `custom/icon-firewheel` |
 | `hollow-fire-mixed-release.png` | 48×48 | **호로 불+혼합** 해방 블록 — 잉걸불 더미. 게임 키 = t4:fire:mixed hollow `blockArt` | 2026-12-10 같은 말 (후보 embers) | pixelfx `custom/icon-embers` |
+| `thunder-icon-1-bolt.png` | 48×48 | **뇌 속성 아이콘 후보 ①** — 굵은 번개 한 줄기(금빛). 어디에 쓸지(속성 표시 등)는 아직 안 정함 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-el-bolt` 프레임 3 (공용 `_th.js`, 색 = PAL.volt) |
+| `thunder-icon-5-strike.png` | 48×48 | **뇌 속성 아이콘 후보 ⑤ 낙뢰** — 밤하늘(pixelfx backdrop sky)·돌바닥(backdrop ground)에 내리꽂히는 갈래 번개 + 그을음. 일러스트(칸 꽉 채움). 쓰임 아직 안 정함 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-el-strike` 프레임 1 (공용 `_th.js`, 색 = PAL.volt) |
+| `hollow-thunder-tan.png` | 48×48 | **호로 뇌 탄** 기본 블록(`t-thunder-c`) — 꼬리 끄는 번개 탄 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-tan` 프레임 2 (공용 `_th.js`, 색 = PAL.volt) |
+| `shinigami-thunder-gwi.png` | 48×48 | **사신 뇌 귀** 기본 블록(`t-thunder-c`) — 귀도 진 위로 솟는 번개 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-gwi` 프레임 2 (공용 `_th.js`, 색 = PAL.volt) |
+| `hollow-thunder-gyo.png` | 48×48 | **호로 뇌 교** 기본 블록(`t-thunder-b`) — 위아래 번개 송곳니 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-gyo` 프레임 4 (공용 `_th.js`, 색 = PAL.volt) |
+| `shinigami-fire-thunder-hwaryun.png` | 48×48 | **화륜 베기** — 사신 불+뇌 합성 진화(`h4:fusion:fire+thunder`) 고유 블록. 붉게 물든 밤하늘(backdrop sky) + 불 바퀴(`custom/icon-firewheel`) + 번개 베기. 일러스트 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-hwaryun` 프레임 3 (공용 `_th.js`, 색 = PAL.volt) |
+| `hollow-fire-thunder-hwamyeong.png` | 48×48 | **화명 송곳니** — 호로 불+뇌 합성 진화(`h4:fusion:fire+thunder`) 고유 블록. 불 송곳니 둘을 감는 금빛 번개 + 아래 불꽃 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-hwamyeong` 프레임 2 (공용 `_th.js`, 색 = PAL.volt) |
+| `thunder-icon-2-zap.png` | 48×48 | **뇌 속성 아이콘 후보 ② 전류 매듭** — 날아든 전류가 한 점에서 터지며 고사리 무늬로 번짐 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-el-zap` = `lightning/zap-hit` 프레임 2 (색 = PAL.volt) |
+| `thunder-icon-3-cloud.png` | 48×48 | **뇌 속성 아이콘 후보 ③ 먹구름 벼락** — 비 뿌리는 먹구름에서 떨어지는 벼락. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-el-cloud` = `lightning/storm-cloud`(+ backdrop sky) 프레임 18 (색 = PAL.volt) |
+| `thunder-icon-4-burst.png` | 48×48 | **뇌 속성 아이콘 후보 ④ 플라스마 폭발** — 번개 갈래가 튀는 빛 폭발 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-el-burst` = `explosions/plasma-explosion` 프레임 1 (색 = PAL.volt) |
+| `hollow-thunder-jo.png` | 48×48 | **호로 뇌 조** 기본 블록(`t-thunder-a`) — 발톱 세 줄 + 잔전류 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jo` = `melee/claw-swipe` 프레임 1 (색 = PAL.volt) |
+| `shinigami-thunder-cham.png` | 48×48 | **사신 뇌 참** 기본 블록(`t-thunder-a`) — 금빛 베기 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-cham` = `melee/sword-slash`(radius 24) 프레임 1 (색 = PAL.volt) |
+| `shinigami-thunder-gwon.png` | 48×48 | **사신 뇌 권** 기본 블록(`t-thunder-b`) — 주먹 충격 + 전류 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-gwon` = `custom/punch` + `lightning/zap-hit` 프레임 2 (색 = PAL.volt) |
+| `hollow-thunder-physical-jeongwang.png` | 48×48 | **전광 발톱** — 호로 뇌 물공 블록(physBlocks thunder) — X 베기 + 번쩍임 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jeongwang-bal` = `melee/double-slash` + `zap-hit` 프레임 2 (색 = PAL.volt) |
+| `shinigami-thunder-physical-jeongwang.png` | 48×48 | **전광 일섬** — 사신 뇌 물공 블록 — 달밤 구름 + 한 줄 섬광. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jeongwang-il` = `weather/clouds` + `laser-bolt` 프레임 2 (색 = PAL.volt) |
+| `hollow-thunder-special-pokpung.png` | 48×48 | **폭풍 자기장** — 호로 `t4:thunder:special` 고유 블록 — 보랏빛 하늘의 금빛 소용돌이. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-pokpung` = `ice/blizzard-vortex`(금빛) 프레임 6 (색 = PAL.volt) |
+| `shinigami-thunder-special-unroe.png` | 48×48 | **운뢰 일섬** — 사신 `t4:thunder:special` 고유 블록 — 먹구름 벼락 + 강철빛 베기. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-unroe` = `lightning/storm-cloud` + `sword-slash` 프레임 18 (색 = PAL.volt) |
+| `hollow-thunder-mixed-jilju.png` | 48×48 | **질주 송곳니** — 호로 `t4:thunder:mixed` 고유 블록 — 송곳니가 돌진 줄기를 물어 닫음 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jilju` = `custom/bite` + `laser-bolt` 프레임 6 (색 = PAL.volt) |
+| `shinigami-thunder-mixed-bijeon.png` | 48×48 | **비전 섬광** — 사신 `t4:thunder:mixed` 고유 블록 — 45° 금빛 줄기 + 잔전류 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-bijeon` = `projectiles/laser-bolt` 프레임 2 (색 = PAL.volt) |
+| `poison-icon-3-fog.png` | 48×48 | **독 속성 아이콘 후보 ③ 독안개 A** — 퍼졌다 흩어지는 흐릿하고 불규칙한 독 안개(이펙트, 투명 바탕). 쓰임 아직 안 정함 | 2026-12-22 "독안개 둘 다 저장" | pixelfx `custom/icon-poison-el-fog-c`(explosions/smoke-bomb) 프레임 24 (공용 `_po.js`, 색 = PAL.poison) |
+| `poison-icon-3-fog-b.png` | 48×48 | **독 속성 아이콘 후보 ③ 독안개 B** — 녹빛 밤하늘에 여러 겹 독안개가 흘러가고 바닥에 독기가 깔림. 일러스트(칸 꽉 채움). 쓰임 아직 안 정함 | 2026-12-22 "독안개 둘 다 저장" | pixelfx `custom/icon-poison-el-fog-b`(backdrop sky + weather/fog + nature/poison-cloud) 프레임 9 (공용 `_po.js`, 색 = PAL.poison) |
 
 **이름으로 기억한다 (사용자 2026-11-19 "이런식으로 이름으로 기억해놨다가 게임에 넣어")**: 사용자가 그림에 게임 이름(니에블라 등)을 붙여 주면 파일 이름·이 표에 그 이름을 적어 두고, 게임에 넣으라고 할 때 그 이름의 기술·블록에 연결한다. 자세한 그림을 주문받을 때 필요한 정보는 `REQUEST-GUIDE.md`.
 
@@ -27,7 +48,7 @@
 
 ## 아이콘 배치 도구
 
-62×62 블록 사각형 안에서 아이콘 크기·자리를 맞추는 도구(사용자 2026-11-19 "아이콘 사이즈랑 위치 조정할 수 있는 아이콘 배치 툴을 만들어"): https://claude.ai/artifact/H6gv6opJ5fjwwDzP1DEHvT — 원본 `tool/block-icon-place.html`(그림은 data URI 로 박혀 있다. 아이콘·사각형이 늘면 FRAMES·ICONS 목록에 더해 같은 주소로 다시 올린다). 사용자가 [저장]을 누르면 값이 도구의 db `placements/current` 에 남는다(Claude 가 ArtifactData 로 읽는다). 크기·자리·회전은 **그림마다 따로**(사용자 "그림별로 위치정보가 다 달라야지"), 처음 값은 그림의 칠해진 부분이 가운데 오도록 잡는다. 블록 1개·체인2·체인3 탭마다 아이콘과 값을 따로 두고(사용자 "체인별로 내부 그림 바꾸는 경우가 생김"), 속성 색을 골라 테·체인 판 색을 본다.
+62×62 블록 사각형 안에서 아이콘 크기·자리를 맞추는 도구(사용자 2026-11-19 "아이콘 사이즈랑 위치 조정할 수 있는 아이콘 배치 툴을 만들어"): https://claude.ai/artifact/H6gv6opJ5fjwwDzP1DEHvT — 원본 `tool/index.html` + `tool/build.py`(2026-12-22 사용자 "아이콘 툴 … 저장시켜서 내가 넣고싶은거에 넣을 수 있게해": 그린 아이콘 전부(확정 + `docs/design/icon-draft/*` 시안)를 그림판에 싣고, 게임 블록 목록(기본·물공·진화체·히든·합성·해방·속성 표시)에서 블록을 골라 그림을 넣는다. 그림이 늘면 `python3 tool/build.py` → `icons.js`·`blocks.js`·`files.txt` 를 같은 주소로 다시 올린다(publish_files)). 블록별로 넣은 그림 = db `placements/current` 의 `assign`(블록 key → {1,2,3: 그림 id}, key = `trait:<특성 id>:<종족>` · `phys:<속성>:<종족>` · `form:<진화체 id>:<종족>` · `release:<진화체 id>:<종족>` · `element:<속성>`, 시안 그림 id = `<폴더>:<id>`). 사용자가 [저장]을 누르면 값이 도구의 db `placements/current` 에 남는다(Claude 가 ArtifactData 로 읽는다). 크기·자리·회전은 **그림마다 따로**(사용자 "그림별로 위치정보가 다 달라야지"), 처음 값은 그림의 칠해진 부분이 가운데 오도록 잡는다. 블록 1개·체인2·체인3 탭마다 아이콘과 값을 따로 두고(사용자 "체인별로 내부 그림 바꾸는 경우가 생김"), 속성 색을 골라 테·체인 판 색을 본다.
 
 ## 후보 (아직 확정 아님)
 
@@ -47,3 +68,79 @@
 ## 확정 배치 값
 
 `placements.json` — 배치 도구 [저장] 값(db `placements/current`)을 옮겨 적은 것. **2026-11-19 05:33 KST 저장분(db 최신, C.658 에서 다시 읽음)**: 호로 조 48px x+3 y+2 · 호로 교 48px x0 y+1 · 호로 탄 62px x+14 y−4 회전 20° · 사신 참 49px x0 y+2 · 사신 귀 62px x−5 y+5 · 니에블라 62px x−1 y+3. 사신 불+물리 62px x0 y0 · 사신 불+특수 58px x0 y+4 = C.812 처음 값 · 호로 불+물리 58px x−1 y+2 · 사신 불+혼합 54px x0 y−2 · 호로 불+혼합 52px x−1 y+1 = C.813 처음 값(칠해진 부분이 가운데, provisional — 배치 도구로 맞추면 바꿈). (05:11 저장분 = 조·교·귀 48px 만 있던 옛 값.) 게임 쪽 기준은 `src/data/blockArt.json`.
+
+## 게임 배정표 (C.998, 2026-12-30 — 데이터 `src/data/blockArtMap.json`, 배치 `src/data/blockArt.json`)
+
+고르는 순서 = 진화체 고유 → 물공 → 블록 → 계열 기본(종족 설정) → 글자. 배정은 모두 바꿀 수 있는 임시값이고, 마지막 칸 "임시" = 이름이 다른 그림을 어울리는 대로 붙인 것. 원본 = `docs/design/icon-draft/`(만든 법은 각 HOW.md), 구운 그림 = `public/art/block-<키>.webp`.
+
+| 종류 | 키 | 호로 | 사신 | |
+|---|---|---|---|---|
+| 진화체 고유 | `t4:normal:special` | `hollow-tan-basic` | `shinigami-gwi-basic` | |
+| 진화체 고유 | `t4:normal:mixed` | `hollow-gyo-basic` | `shinigami-cham-basic` | |
+| 진화체 고유 | `t4:water:special` | `water-angae` | `water-jangma` | |
+| 진화체 고유 | `t4:water:mixed` | `water-changkkochi` | `water-baekrang` | |
+| 진화체 고유 | `t4:fire:special` | `hollow-fire-special-ggoineun` | `shinigami-fire-special-seokyang` | |
+| 진화체 고유 | `t4:fire:mixed` | `hollow-fire-mixed-sutbul` | `shinigami-fire-mixed-bulkal` | |
+| 진화체 고유 | `t4:earth:special` | `hollow-earth-seongbyeok` | `shinigami-earth-jangbyeok` | |
+| 진화체 고유 | `t4:earth:mixed` | `hollow-earth-deungkkeopjil` | `shinigami-earth-taesan` | |
+| 진화체 고유 | `t4:thunder:special` | `hollow-thunder-special-pokpung` | `shinigami-thunder-special-unroe` | |
+| 진화체 고유 | `t4:thunder:mixed` | `hollow-thunder-mixed-jilju` | `shinigami-thunder-mixed-bijeon` | |
+| 진화체 고유 | `t4:poison:special` | `hollow-poison-maengdok` | `shinigami-poison-chilbo` | |
+| 진화체 고유 | `h4:fusion:water+earth` | `hollow-water-earth-neup` | `shinigami-water-earth-jinheuk` | |
+| 진화체 고유 | `h4:fusion:fire+thunder` | `hollow-fire-thunder-hwamyeong` | `shinigami-fire-thunder-hwaryun` | |
+| 진화체 고유 | `h4:fail` | `hidden-fail-h-jichin` | `hidden-fail-s-heotson` | |
+| 진화체 고유 | `h4:awakened` | `hidden-aw-h-bite` | `hidden-aw-s-cham` | |
+| 진화체 고유 | `h4:frenzy` | `hidden-fr-h-claw` | `hidden-fr-s-fist` | |
+| 진화체 고유 | `h4:restraint` | `hidden-re-h-moonshot` | `hidden-re-s-petal` | |
+| 진화체 고유 | `h4:stable` | `hidden-st-h-shot` | `hidden-st-s-ilseom` | |
+| 진화체 고유 | `h4:hunter` | `hidden-hunter-h-sanyang` | `hidden-hunter-s-pyosik` | |
+| 물공 | `fire` | `hollow-fire-physical-janbul` | `shinigami-fire-physical-janbul` | |
+| 물공 | `water` | `water-mulgyeol-ga` | `water-mulgyeol-be` | |
+| 물공 | `earth` | `hollow-earth-bawi` | `shinigami-earth-amban` | |
+| 물공 | `thunder` | `hollow-thunder-physical-jeongwang` | `shinigami-thunder-physical-jeongwang` | |
+| 물공 | `blood` | `hollow-blood-pitwigi` | `shinigami-blood-hyeolcham` | |
+| 블록 | `t-water-a` | `water-jo` | `water-cham` | |
+| 블록 | `t-water-b` | `water-gyo` | `water-gwon` | |
+| 블록 | `t-water-c` | `water-tan` | `water-gwi` | |
+| 블록 | `t-earth-a` | `hollow-earth-jo` | `shinigami-earth-cham` | |
+| 블록 | `t-earth-b` | `hollow-earth-gyo` | `shinigami-earth-gwon` | |
+| 블록 | `t-earth-c` | `hollow-earth-tan` | `shinigami-earth-gwi` | |
+| 블록 | `t-thunder-a` | `hollow-thunder-jo` | `shinigami-thunder-cham` | |
+| 블록 | `t-thunder-b` | `hollow-thunder-gyo` | `shinigami-thunder-gwon` | |
+| 블록 | `t-thunder-c` | `hollow-thunder-tan` | `shinigami-thunder-gwi` | |
+| 블록 | `t-fire-a` | `fire-art-blackflame` | `fire-icon-2-tornado` | 임시 |
+| 블록 | `t-fire-b` | `fire-art-skull` | `fire-icon-3-blast` | 임시 |
+| 블록 | `t-fire-c` | `fire-icon-4-meteor` | `fire-art-sun` | 임시 |
+| 블록 | `t-blood` | `hollow-blood-vessel` | `blood-hyeol` | |
+| 블록 | `t-poison` | `poison-block` | `poison-block` | |
+| 블록 | `t-kyo` | `hidden-void-h-jeongmak` | `hidden-void-s-jeokhwa` | |
+| 블록 | `t-prism` | `hidden-complete-h-4el` | `hidden-complete-s-4el` | |
+| 블록 | `boss-forest-lord` | `thunder-icon-3-cloud` | `thunder-icon-3-cloud` | 임시 |
+| 블록 | `boss-canyon-king` | `fire-art-butterfly` | `fire-art-butterfly` | 임시 |
+| 블록 | `boss-sand-maw` | `earth-icon-1-spike` | `earth-icon-1-spike` | 임시 |
+
+해방 (`src/data/evolution/releases.json` `blockArt`):
+
+- forms t4:water:special hollow 니에블라: `niebla`
+- forms t4:fire:physical hollow 소로: `hollow-fire-physical-release`
+- forms t4:fire:physical shinigami 봉수대: `shinigami-fire-physical-release`
+- forms t4:fire:special shinigami 석양홍: `shinigami-fire-special-release`
+- forms t4:fire:mixed hollow 브라사: `hollow-fire-mixed-release`
+- forms t4:fire:mixed shinigami 천일야장도: `shinigami-fire-mixed-release`
+- forms t4:poison:special shinigami 칠보단혼사: `shinigami-poison-danhon`
+- forms h4:complete hollow 아르코이리스: `hidden-complete-h-arco`
+- forms h4:complete shinigami 만화경: `hidden-complete-s-mangyeong`
+- forms h4:fail hollow 아라포: `hidden-fail-h-arapo`
+- forms h4:fail shinigami 둔도: `hidden-fail-s-dundo`
+- forms h4:awakened hollow 아르바: `hidden-aw-h-alba`
+- forms h4:awakened shinigami 환혼: `hidden-aw-s-hwanhon`
+- forms h4:frenzy hollow 프레네시: `hidden-fr-h-frenesi`
+- forms h4:frenzy shinigami 흑귀: `hidden-fr-s-heukgwi`
+- forms h4:restraint hollow 아유노: `hidden-re-h-ayuno`
+- forms h4:restraint shinigami 한매: `hidden-re-s-hanmae`
+- forms h4:stable hollow 칼마: `hidden-st-h-calma`
+- forms h4:stable shinigami 정심: `hidden-st-s-jeongsim`
+- forms h4:hunter hollow 카사도르: `hidden-hunter-h-casador`
+- forms h4:hunter shinigami 추성: `hidden-hunter-s-chuseong`
+- forms h4:void hollow 나다: `hidden-void-h-nada`
+- forms h4:void shinigami 공화: `hidden-void-s-gonghwa`

@@ -1,0 +1,102 @@
+[
+ {
+  "id": "poison-icon-1-orb",
+  "group": "속성",
+  "name": "독 ① 독 구슬",
+  "kind": "effect",
+  "note": "water/water-orb — 안에서 소용돌이치며 방울 떨구는 독 구슬",
+  "fx": "custom/icon-poison-el-drop",
+  "frame": 7,
+  "fixed": false
+ },
+ {
+  "id": "poison-icon-2-acid",
+  "group": "속성",
+  "name": "독 ② 산성 튀김",
+  "kind": "effect",
+  "note": "nature/acid-splash — 왕관처럼 튀어 오르는 산성 방울",
+  "fx": "custom/icon-poison-el-acid",
+  "frame": 4,
+  "fixed": false
+ },
+ {
+  "id": "poison-icon-3-fog",
+  "group": "속성",
+  "name": "독 ③ 독안개 A",
+  "kind": "effect",
+  "note": "explosions/smoke-bomb — 퍼졌다 흩어지는 흐릿하고 불규칙한 독 안개",
+  "fx": "custom/icon-poison-el-fog-c",
+  "frame": 24,
+  "fixed": false
+ },
+ {
+  "id": "poison-icon-3-fog-b",
+  "group": "속성",
+  "name": "독 ③ 독안개 B",
+  "kind": "illust",
+  "note": "backdrop sky + weather/fog + nature/poison-cloud — 여러 겹 독안개가 흘러가는 밤",
+  "fx": "custom/icon-poison-el-fog-b",
+  "frame": 9,
+  "fixed": false
+ },
+ {
+  "id": "poison-icon-4-swamp",
+  "group": "속성",
+  "name": "독 ④ 독늪",
+  "kind": "illust",
+  "note": "backdrop sky·ground + nature/toxic-puddle — 녹빛 밤하늘 아래 거품 끓는 독늪",
+  "fx": "custom/icon-poison-el-swamp",
+  "frame": 9,
+  "fixed": false
+ },
+ {
+  "id": "poison-icon-5-spore",
+  "group": "속성",
+  "name": "독 ⑤ 독버섯",
+  "kind": "illust",
+  "note": "backdrop sky·ground + nature/spore-burst — 버섯이 독 포자 구름을 뿜음",
+  "fx": "custom/icon-poison-el-spore",
+  "frame": 12,
+  "fixed": false
+ },
+ {
+  "id": "poison-block",
+  "group": "스킬",
+  "name": "독 블록",
+  "kind": "effect",
+  "note": "호로·사신 같은 이름(traits t-poison) · pickups/potion 독 플라스크",
+  "fx": "custom/icon-poison-s-block",
+  "frame": 20,
+  "fixed": false
+ },
+ {
+  "id": "hollow-poison-maengdok",
+  "group": "스킬",
+  "name": "맹독 송곳니",
+  "kind": "effect",
+  "note": "호로 t4:poison:special · custom/bite 독 송곳니가 맞물림",
+  "fx": "custom/icon-poison-s-maengdok",
+  "frame": 2,
+  "fixed": false
+ },
+ {
+  "id": "shinigami-poison-chilbo",
+  "group": "스킬",
+  "name": "칠보 독침",
+  "kind": "effect",
+  "note": "사신 t4:poison:special · projectiles/laser-bolt 독침 셋 + impacts/hit-spark",
+  "fx": "custom/icon-poison-s-chilbo",
+  "frame": 3,
+  "fixed": false
+ },
+ {
+  "id": "shinigami-poison-danhon",
+  "group": "스킬",
+  "name": "단혼",
+  "kind": "illust",
+  "note": "사신 칠보 독침의 특수 블록 · backdrop sky + shadow/necro-skulls 해골 도는 독 불꽃",
+  "fx": "custom/icon-poison-s-danhon",
+  "frame": 16,
+  "fixed": false
+ }
+]

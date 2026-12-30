@@ -80,14 +80,14 @@ export function sortBlocks(build: BuildState, ids: readonly string[], sort: Bloc
 }
 
 /** 블록 그림: 그림 없는 블록은 이름과 겹치는 글자 대신 계열 아이콘, 계열도 없으면 속성 로고 */
-function blockArt(faction: FactionConfig, id: string, size: 'sm' | 'md' | 'lg'): HTMLElement {
+function blockArt(faction: FactionConfig, id: string, size: 'sm' | 'md' | 'lg', formId: string | null): HTMLElement {
   const box = h('span', `bha-blkart bha-blkart--${size}`);
   if (id === BLANK_ID) {
     box.append(icon('i-minus'));
     return box;
   }
   const t = getTrait(id);
-  const tile = paintElement(traitBlockTile(faction, id, size) ?? h('span'), t.element);
+  const tile = paintElement(traitBlockTile(faction, id, size, formId) ?? h('span'), t.element);
   const text = tile.querySelector('.bha-btile__text');
   if (text) {
     const mark = h('span', 'bha-blkart__mark');
@@ -157,7 +157,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     const extra = !at && !locked && slot && here ? wearVersus(`${slot.no} 칸`, nameOf(here), [{ label: '위력', mark: powerChange(id) }]) : undefined;
     if (id === BLANK_ID) {
       close = itemDialog({
-        heading, name: BLANK_BLOCK.name, art: blockArt(faction, id, 'sm'), actions, extra,
+        heading, name: BLANK_BLOCK.name, art: blockArt(faction, id, 'sm', formId), actions, extra,
         desc: [BLANK_BLOCK.description, ownsBlank ? '강화·판매·합성하지 않는 블록입니다' : `얻는 조건: ${BLANK_BLOCK.condition.text}`].join('\n'),
       });
       return;
@@ -169,7 +169,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     const text = fb ? [`진화체 고유 블록 · 원래 ${traitBlockName(faction, id, tierIndex, null)}`, ...(fb.description ? [plainText(fb.description)] : [])]
       : [plainText(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n')];
     close = itemDialog({
-      heading: `${heading}${main ? ' · 진화체 메인 블록' : ''}`, name: nameOf(id), art: blockArt(faction, id, 'sm'), actions, extra,
+      heading: `${heading}${main ? ' · 진화체 메인 블록' : ''}`, name: nameOf(id), art: blockArt(faction, id, 'sm', formId), actions, extra,
       desc: [
         [t.boss ? '보스' : '', faction.families.find((f) => f.id === t.family)?.name ?? '공격', `${elementName(t.element, faction.id)} 속성`].filter(Boolean).join(' · '),
         main ? '진화체가 바뀔 때까지 바꿀 수 없습니다' : '',
@@ -209,7 +209,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     const name = id === null ? '' : id === BLANK_ID ? '—' : main ? nameOf(id) : shortOf(id);
     const b = wearSlot({
       slot: String(c.index), label: c.text, icon: 'i-minus', locked: c.kind === 'locked', fixed: main, on: !main && c.index === state.slot,
-      ...(id ? { name, art: blockArt(faction, id, main ? 'lg' : 'sm') } : {}),
+      ...(id ? { name, art: blockArt(faction, id, main ? 'lg' : 'sm', formId) } : {}),
       cls: `bha-blkslot bha-blkslot--${c.kind}${boss ? ' is-boss' : ''}`,
       aria: `${faction.slotName} ${c.no} 칸 ${id ? nameOf(id) : c.text}${main ? ' · 고정' : ''}${shares && c.kind !== 'locked' ? ` · 등장 ${pct(shares[c.index]!)}` : ''}`,
       title: id ? nameOf(id) : c.text,
@@ -249,7 +249,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     const t = blank ? null : getTrait(id);
     const lock = blank && !ownsBlank;
     const el = wearCard({
-      id, name: shortOf(id), art: blockArt(faction, id, 'sm'), drag: 'block', grade: 'normal',
+      id, name: shortOf(id), art: blockArt(faction, id, 'sm', formId), drag: 'block', grade: 'normal',
       badge: t?.boss ? `보스${at ? ` ${at.no}` : ''}` : at ? `${at.no} 착용` : undefined, state: lock ? 'locked' : at ? 'worn' : undefined,
       foot: t ? `위력 ${blockPowerText(powerOf(id))}` : lock ? '잠김' : '등장 0%',
       nums: t ? [`${enhanceLevel(build, t.element)}강`] : undefined,

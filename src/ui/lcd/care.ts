@@ -18,6 +18,7 @@ import { wornTitle } from '../../titleWear';
 import { titleName } from '../../data/titles';
 import { bonusLine } from '../hogyokuView';
 import { evoInvestNowOf } from '../evoInvest';
+import { ownBlockRow } from '../blockArt';
 import { abilityParagraph, evoUniqueParagraph, evolutionColumns, transcendentTraitBlock } from '../evolutionPanel';
 import { button, h, icon, panel, seg } from '../bha/dom';
 import { powerRow } from '../bha/combatPower';
@@ -25,7 +26,7 @@ import type { FactionConfig } from '../../engine/faction';
 import { lcdHead, lcdPage } from '../bha/lcdpage';
 import type { Device } from '../bha/device';
 import { evText, statRow, statsBlock, statusBlock } from '../bha/nest';
-import { evCapsOf, effectiveCarry, kitActive, abilityEffectsOf, combatAbilitiesOf, currentStats, transcendentTraitEffects, evCounted, evTotal, playerElementsOf, refStatOf, zeroStats } from '../../engine/evolution';
+import { combatEvolutionOf, evCapsOf, effectiveCarry, kitActive, abilityEffectsOf, combatAbilitiesOf, currentStats, transcendentTraitEffects, evCounted, evTotal, playerElementsOf, refStatOf, zeroStats } from '../../engine/evolution';
 import { tryGetForm } from '../../data/evolution';
 import { ATTACK_CATEGORY_WORDS } from '../../data/hogyoku';
 import { STAT_IDS, formCategoryOf, type StatId } from '../../data/schema';
@@ -268,6 +269,8 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     evoPanel.append(...cols.left.slice(0, 1));
     // 4단계 진화체 고유 능력·특수 블록·해방 변형 한 줄씩 (GDD 8-7 1차, C.499) — 진화 정보 칸의 진화체 이름·단계·속성 줄 아래, 숫자 = 지금 내 값 하나 (C.535, GDD 8-7 v6.195)
     const uniq = evoUniqueParagraph(evo, faction, 'bha-faint', evoInvestNowOf(save, faction.id));
+    const blockRow = ownBlockRow(faction, kitActive(evo) ? null : combatEvolutionOf(evo).formId);
+    if (blockRow) evoPanel.append(blockRow);
     if (uniq) evoPanel.append(uniq);
     evoPanel.append(...cols.right);
     return { extraBox, evoPanel };

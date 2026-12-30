@@ -27,15 +27,17 @@ describe('198장 해방 이름 데이터', () => {
   });
 
   it('표본: 기획서 198장 표 글자 그대로', () => {
-    expect(formRelease(getForm('t4:normal:physical'), 'hollow')).toEqual({ name: '마르티요', command: '내리찍어라' });
-    expect(formRelease(getForm('h4:void'), 'hollow')).toEqual({ name: '나다', command: '적멸위락' });
-    expect(formRelease(getForm('t4:normal:physical'), 'shinigami')).toEqual({ name: '백련', command: '담금질하라', final: '천단백련' });
-    expect(formRelease(getForm('h4:awakened'), 'shinigami')).toEqual({ name: '환혼', command: '다시 일어서라', final: '구사환혼' });
+    // 이름·언령만 본다 — 블록 그림 키(blockArt)는 c998 테스트가 본다
+    const names = (...a: Parameters<typeof formRelease>) => { const { blockArt: _art, ...rest } = formRelease(...a)!; return rest; };
+    expect(names(getForm('t4:normal:physical'), 'hollow')).toEqual({ name: '마르티요', command: '내리찍어라' });
+    expect(names(getForm('h4:void'), 'hollow')).toEqual({ name: '나다', command: '적멸위락' });
+    expect(names(getForm('t4:normal:physical'), 'shinigami')).toEqual({ name: '백련', command: '담금질하라', final: '천단백련' });
+    expect(names(getForm('h4:awakened'), 'shinigami')).toEqual({ name: '환혼', command: '다시 일어서라', final: '구사환혼' });
     // 사신 둔도 = 만해 없음, 사신 폭주(호로화)형 = 언령 없음
-    expect(formRelease(getForm('h4:fail'), 'shinigami')).toEqual({ name: '둔도', command: '그래도 휘둘러라' });
-    expect(formRelease(getForm('h4:frenzy'), 'shinigami')).toEqual({ name: '흑귀', final: '대흑귀나찰' });
+    expect(names(getForm('h4:fail'), 'shinigami')).toEqual({ name: '둔도', command: '그래도 휘둘러라' });
+    expect(names(getForm('h4:frenzy'), 'shinigami')).toEqual({ name: '흑귀', final: '대흑귀나찰' });
     // 호로 폭주형은 언령 있음
-    expect(formRelease(getForm('h4:frenzy'), 'hollow')).toEqual({ name: '프레네시', command: '날뛰어라' });
+    expect(names(getForm('h4:frenzy'), 'hollow')).toEqual({ name: '프레네시', command: '날뛰어라' });
   });
 
   it('원작 제외 목록(docs/reference/bleach-original-names.json)의 이름·언령과 겹치지 않는다', () => {

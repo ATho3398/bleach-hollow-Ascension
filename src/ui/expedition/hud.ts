@@ -1,12 +1,14 @@
 // 위 상태 줄·걷는 그림·앞의 것 (expeditionView.ts 에서 나눔, C.940)
 
 import { blockCells } from '../blockCells';
+import { traitBlockName, traitBlockTile } from '../buildPanel';
+import { combatEvolutionOf, kitActive } from '../../engine/evolution';
 import { chapterName, chapterOfStage } from '../../data/adventure';
 import { petBuddy } from '../bha/pet';
 import { petName } from '../../inventory';
 import { charArt } from '../../data/art/manifest';
 import { synergyName } from '../../data/tiles';
-import { getTrait, traitName } from '../../data/traits';
+import { getTrait } from '../../data/traits';
 import { ENDLESS_NAME } from '../departWindow';
 import { groundName, roomOf } from '../../engine/faction';
 import { GROUNDS } from '../../data/grounds';
@@ -55,6 +57,10 @@ export function setupHud(ctx: ExpeditionCtx): void {
   // 발밑 체력 (방 .bha-room__hp 와 같은 C.281 막대, GDD 192장 2): meter player 하나, 숫자 'n%' 는 막대 안 가운데
   const hpBox = el('div', 'bha-exp__hp');
 
+  // 블록 그림·이름 = 지금 진화체에서 바뀐 모습 (가방·흡수 화면과 같게, C.998)
+  const formNow = kitActive(exp.evolution) ? null : combatEvolutionOf(exp.evolution).formId;
+  const blockMark = (id: string): HTMLElement => traitBlockTile(faction, id, 'xs', formNow) ?? elementDot(getTrait(id).element, faction.id);
+  const nameOf = (id: string): string => traitBlockName(faction, id, 0, formNow);
   // 특성 슬롯 한 줄: 왼쪽 위 판(C.281)과 일시정지 창에 하나씩
   const makeSlotsLine = (): HTMLElement => {
     const line = el('div', 'bha-exp__slots');
@@ -62,14 +68,14 @@ export function setupHud(ctx: ExpeditionCtx): void {
     for (const c of blockCells(exp.build)) {
       if (c.id) {
         const m = paintElement(el('span', 'bha-lin'), getTrait(c.id).element);
-        m.append(elementDot(getTrait(c.id).element, faction.id), traitName(c.id, faction.id));
+        m.append(blockMark(c.id), nameOf(c.id));
         line.append(m);
       } else line.append(el('span', 'bha-faint', c.text));
     }
     return line;
   };
   const slotsLine = makeSlotsLine();
-  // 왼쪽 위 판 슬롯 칸 (C.853 사용자 2026-12-14 "왼쪽 위 텍스트 튀어나옴"): 판 폭 고정 — 이름 줄 대신 '본체 슬롯' 한 줄 + 칸마다 속성 표시 한 줄(빈 칸 = 빈 동그라미).
+  // 왼쪽 위 판 슬롯 칸 (C.853 사용자 2026-12-14 "왼쪽 위 텍스트 튀어나옴"): 판 폭 고정 — 이름 줄 대신 '본체 슬롯' 한 줄 + 칸마다 블록 그림 한 줄(빈 칸 = 빈 동그라미).
   // 슬롯 수·이름 길이와 상관없이 두 줄 그대로. 이름은 낭독·마우스 글(aria-label·title), 일시정지 창은 이름 줄 그대로
   const makeSlotsPane = (): HTMLElement => {
     const box = el('div', 'bha-exp__slots bha-exp__slots--pane');
@@ -79,8 +85,8 @@ export function setupHud(ctx: ExpeditionCtx): void {
     const dots = el('div', 'bha-exp__slotdots');
     for (const c of cells) {
       if (c.id) {
-        const d = elementDot(getTrait(c.id).element, faction.id);
-        d.title = traitName(c.id, faction.id);
+        const d = blockMark(c.id);
+        d.title = nameOf(c.id);
         dots.append(d);
       } else {
         const d = c.kind === 'locked' ? icon('i-lock', 'sm') : el('i', 'bha-eldot bha-exp__slotdot--empty');
@@ -89,7 +95,7 @@ export function setupHud(ctx: ExpeditionCtx): void {
       }
     }
     box.append(head, dots);
-    const say = cells.map((c) => (c.id ? `${traitName(c.id, faction.id)}` : c.text)).join(', ');
+    const say = cells.map((c) => (c.id ? nameOf(c.id) : c.text)).join(', ');
     box.setAttribute('aria-label', `${faction.slotName}: ${say}`);
     box.title = say;
     return box;

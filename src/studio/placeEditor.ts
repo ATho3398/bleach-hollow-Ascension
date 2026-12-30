@@ -2,6 +2,7 @@
 // 배율·각도·위치(x·y)를 슬라이더·숫자 칸·끌기·휠·핀치로 바꾸고, 게임과 같은 맞춤 코드(pixelFit / fitArt + artPlace.ts)로 여러 칸을 동시에 보여 준다.
 import { button, el } from '../ui/bha/dom';
 import { fitArt, iconArt, pixelFit } from '../ui/bha/itemUi';
+import { blockTileEl, blockTilePic } from '../ui/bha/blockTile';
 import { isDefaultPlace, PLACE_DEFAULT, tagPlace, type ArtPlace } from '../ui/bha/artPlace';
 import { FACTIONS } from '../data/factions';
 import type { StudioItem } from './catalog';
@@ -21,6 +22,13 @@ export const PLACE_RANGES = {
 } as const;
 type Field = keyof typeof PLACE_RANGES;
 
+/** 블록 안 그림: 블록 상세 · 전투 블록 바 · 장착 칸 크기 */
+const TILE_BOXES = [
+  { key: 'lg', w: 124, h: 124, label: '블록 상세' },
+  { key: 'md', w: 62, h: 62, label: '전투 블록 바' },
+  { key: 'sm', w: 31, h: 31, label: '장착 칸' },
+] as const;
+
 const h = (tag: string, cls?: string, text?: string) => el(tag as 'div', cls, text);
 const clamp = (f: Field, v: number) => Math.min(PLACE_RANGES[f].max, Math.max(PLACE_RANGES[f].min, v));
 /** 각도는 -180~180 으로 접는다 */
@@ -36,6 +44,13 @@ function cell(it: StudioItem, src: string | null, w: number, hgt: number, place:
   if (!src) {
     box.append(iconArt(it.fallbackIcon));
     return { box, refit: () => undefined };
+  }
+  if (it.tile) {
+    const t = blockTileEl(it.tile, null, w >= 124 ? 'lg' : w >= 62 ? 'md' : 'sm');
+    let pic = blockTilePic(src, place);
+    t.prepend(pic);
+    box.append(t);
+    return { box, refit: (p) => { const next = blockTilePic(src, p); pic.replaceWith(next); pic = next; } };
   }
   if (it.iconId) {
     const a = fitArt(src) as HTMLElement & { bhaRefit?: () => void };
@@ -122,7 +137,7 @@ export function placeEditor(o: { item: StudioItem; nowSrc: string | null; nowPla
     const col = h('div', 'bha-studio-theme');
     col.dataset.bhaTheme = theme;
     col.append(h('b', 'bha-studio-theme__name', FACTIONS.filter((f) => f.theme === theme).map((f) => f.name).join('·')));
-    for (const B of PREVIEW_BOXES) {
+    for (const B of o.item.tile ? TILE_BOXES : PREVIEW_BOXES) {
       const row = h('div', 'bha-studio-prow');
       row.dataset.box = B.key;
       const now = h('figure', 'bha-studio-pcell');

@@ -11,6 +11,8 @@ import { artUrls } from '../data/art/manifest';
 import { lookLayers, RIG_PACKS } from '../data/art/rig/pose';
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { artSkinOf, artTierIndexOf, carriedPetsOf, roomKeyOf, type SaveData } from '../game';
+import { combatEvolutionOf, kitActive } from '../engine/evolution';
+import { blockArtUrls } from './blockArt';
 import { deviceArt, getCosmetic } from '../data/shop/index';
 import { roomCharArt } from './bha/room';
 import { petArtSrc, petStillOf } from './bha/pet';
@@ -26,7 +28,7 @@ const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '
 export const BOOT_PRELOAD_MAX_MS = CLOUD_BOOT_WAIT_MS;
 
 /** 방·창에 바로 보이는 작은 그림 (public/art/ 맨 위 파일 이름 앞부분) — 필수 */
-export const BOOT_MUST_PREFIXES: readonly string[] = ['place-', 'prop-', 'logo-', 'el-', 'item-', 'icon-', 'hogyoku-', 'food-', 'gear-', 'weapon-', 'block/'];
+export const BOOT_MUST_PREFIXES: readonly string[] = ['place-', 'prop-', 'logo-', 'el-', 'item-', 'icon-', 'hogyoku-', 'food-', 'gear-', 'weapon-'];
 /** 켤 때 아예 받지 않는 그림 — 기기 디자인 원본(크다 · 입은 것만 필수로 따로) */
 export const BOOT_SKIP_PREFIXES: readonly string[] = ['device-'];
 
@@ -87,6 +89,7 @@ export function bootSaveArt(save: SaveData, faction: FactionConfig, test = false
   const dev = getCosmetic(save.wear?.device);
   const devArt = dev && dev.category === 'device' ? deviceArt(dev) : null;
   if (devArt) must.push(artPath(devArt.front.replace(/^art\//, '')));
+  must.push(...blockArtUrls(faction, save.build.slots, kitActive(save.evolution) ? null : combatEvolutionOf(save.evolution).formId)); // 착용한 블록 그림만 — 나머지는 방이 뜬 뒤 한가할 때 (C.998)
   const cards = [...dexArtUrls(faction, save), ...skinArtUrls(faction, save)];
   must.push(...cards);
   // 카드 그림 상자 미리 재기 (C.886 Worker) — 처음 여는 창에서 화면 스레드 훑기 0
