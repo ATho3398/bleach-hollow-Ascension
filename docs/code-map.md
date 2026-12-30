@@ -224,6 +224,7 @@
 | 가방 블록 탭 화면(칸·카드·분류·정렬·아래 줄) / 모양 / 놓기·이름·그림·상세 수치 | `src/ui/blockWear.ts` / `src/ui/bha/block-wear.css` / `src/ui/buildPanel.ts` |
 | 블록 실제 위력(강화 포함) | `src/engine/absorb/build.ts` blockPowerInAttacks |
 | 블록 그림 배정(어느 블록 = 어느 그림) / 고르는 순서 / 배치·굽기 | `src/data/blockArtMap.json`(해방은 `releases.json` blockArt) / `src/ui/blockArt.ts` / `src/data/blockArt.json`·`scripts/block-icons/bake.cjs` |
+| 흡수 후보 카드의 짧은 설명 / 카드 모양 | `src/data/traits/cardText.json` / `src/ui/bha/absorb-status.css` bha-cand--card |
 | 칸 이름·번호·문구(가방·흡수·모험·상태 공용) | `src/ui/blockCells.ts` |
 | 빈 블록 이름·설명·얻는 조건 / 조건 판정 | `src/data/traits/blankBlock.json` / `src/game/blankBlock.ts` |
 | 칸 구성·메인 %별 승률 비교 | `scripts/block-mix.ts` |

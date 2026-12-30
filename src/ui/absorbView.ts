@@ -486,12 +486,15 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const tags = el('span', 'bha-cand__tags');
     tags.append(badge, ...traitTags(id));
     top.append(el('span', 'bha-cand__name', absorbBlockName(faction, id, formNow)), tags);
-    // 위 = 이름·칩·강화 n/100 · 가운데 = 블록 설명 + 위력·속성 강화 지금 → 고른 뒤 (C.807 — 마스터 지시: 카드 아래 '설명') · 맨 아래 = ✓ 고르기 고정
-    top.append(el('span', 'bha-num bha-cand__enh', `강화 ${enhanceFraction(exp.build, t.element)}`));
+    // 위 = 이름·칩 · 가운데 = 짧은 블록 설명 + 위력 + 강화 n/100·지금 → 고른 뒤 (C.807 — 마스터 지시: 카드 아래 '설명') · 맨 아래 = ✓ 고르기 고정
     const det = absorbCardDetail(faction, exp.build, id, formNow);
     const desc = el('span', 'bha-cand__desc');
     if (det.desc) desc.append(el('span', 'bha-cand__descline', det.desc));
-    for (const l of det.lines) desc.append(el('span', 'bha-cand__numline bha-num', l));
+    for (const l of det.lines) desc.append(el('span', 'bha-cand__numline', l));
+    // 강화 n/100 + 고르면 오르는 값은 한 덩어리로 붙여 둔다 (C.999)
+    const enh = el('span', 'bha-cand__enh');
+    enh.append(el('span', '', `강화 ${enhanceFraction(exp.build, t.element)}`), el('span', 'bha-cand__effect', det.effect));
+    desc.append(enh);
     const foot = el('span', 'bha-cand__foot');
     // 카드 자체가 고르기 버튼이라는 표시 (GDD 100장 #50)
     foot.append(el('b', 'bha-cand__pick', '✓ 고르기'));
@@ -504,6 +507,8 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
 
   /** 새 화면의 기본 선택 (✓ 로 바로 누를 것): 기기 선택은 초점이 있는 항목을 먼저 고른다 */
   let first: HTMLElement | null = null;
+  /** 후보 카드 4장부터: 왼쪽 상대 판을 좁혀 카드 폭을 지킨다 (C.999) */
+  let many = false;
 
   function pickStep(): StepParts {
     // 흡수 연출 꾸밈(GDD 25-11)이 사라지게 할 적이 확정 순간에도 보이도록 적 카드를 같이 둔다
@@ -608,6 +613,8 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       // 후보 목록 = 남은 높이 고정(넘치면 그 안 스크롤) (GDD 173장 2)
       const list = el('div', 'bha-absorb__cands bha-absorb__cands--cards'); // 카드 한 줄 (C.801)
       list.dataset.candCount = String(cands.length);
+      many = cands.length > 3;
+      if (cands.length > 4) { list.classList.add('is-scroll'); scrollArrowsSoon(list); } // 5장째부터는 아래 줄
       for (const id of cands) {
         const c = candCard(id);
         first ??= c;
@@ -624,6 +631,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
 
   function render(): void {
     first = null;
+    many = false;
     const stepNo = step === 'choose' ? 1 : 2;
     const parts = step === 'choose' ? chooseStep() : pickStep();
     const side = [...parts.side];
@@ -646,8 +654,13 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     dock.append(...parts.dock);
     const app = mountApp(root, { cls: `bha-v2 bha-absorbv2 bha-absorbv2--${step}` }, head, left, right, dock);
     app.dataset.owner = owner;
+    app.classList.toggle('is-many', many);
     // 후보 카드 설명이 넘치면 카드 안 스크롤 대신 글자 한 단계 작게 (C.807 — fs-sm → fs-xs)
-    requestAnimationFrame(() => app.querySelectorAll<HTMLElement>('.bha-cand--card').forEach((c) => { if (c.scrollHeight > c.clientHeight + 1) c.classList.add('is-dense'); }));
+    requestAnimationFrame(() => {
+      const cards = [...app.querySelectorAll<HTMLElement>('.bha-cand--card')];
+      const over = (c: HTMLElement) => { const b = c.querySelector<HTMLElement>('.bha-cand__body'); return !!b && b.scrollHeight > b.clientHeight + 1; };
+      if (cards.some(over)) cards.forEach((c) => c.classList.add('is-dense')); // 한 장이라도 넘치면 모두 같은 크기로 (C.999 — 줄이 카드마다 어긋나지 않게)
+    });
     (first as HTMLElement | null)?.focus({ preventScroll: true }); // 기본 선택 = 첫 갈래(163장 1)·첫 후보·첫 슬롯 ([돌아가기] 가 아니라, GDD 100장 #50)
   }
   // 뒤로 (GDD 128장 4, C.202): 열린 창은 기기가 먼저 닫는다 → 2단계는 1단계로 → 첫 단계는 '흡수 안 하고 넘어가기' 확인(기본 아니요)

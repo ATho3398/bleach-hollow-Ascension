@@ -92,20 +92,30 @@
 .bha-absorbv2 .bha-absorb__cands--cards { display: grid; grid-template-columns: repeat(var(--cand-cols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-content: stretch; }
 .bha-absorbv2 .bha-absorb__cands--cards[data-cand-count="1"] { --cand-cols: 1; }
 .bha-absorbv2 .bha-absorb__cands--cards[data-cand-count="2"] { --cand-cols: 2; }
+/* 후보 4장부터 (C.999): 4열 · 왼쪽 상대 판을 좁혀 카드 폭 확보. 5장째부터는 다음 줄(목록 스크롤) */
+.bha-absorbv2 .bha-absorb__cands--cards:not([data-cand-count="1"], [data-cand-count="2"], [data-cand-count="3"]) { --cand-cols: 4; grid-auto-rows: 100%; }
+.bha-absorbv2 .bha-absorb__cands--cards.is-scroll { gap: var(--bha-sp-3); grid-auto-rows: calc(100% - 24px); /* 24 = 스크롤 화살표 띠 — [고르기]를 가리지 않게 */ }
+.bha-absorbv2.is-many .bha-absorb__left { width: 92px; padding: var(--bha-sp-2); }
+.bha-absorbv2.is-many .bha-absorb__right { left: calc(var(--bha-gutter) + 92px + var(--bha-sp-3)); }
+.bha-absorbv2.is-many .bha-absorb__left .bha-foecard { flex-direction: column; text-align: center; }
+.bha-absorbv2.is-many .bha-absorb__left .bha-foecard__tags { justify-content: center; }
 .bha-absorbv2 .bha-cand--card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--bha-sp-1); min-width: 0; padding: var(--bha-sp-2); text-align: center; }
 .bha-absorbv2 .bha-cand--card .bha-cand__mark { flex: none; display: flex; align-items: center; justify-content: center; width: 62px; height: 62px; } /* 블록 칸 그림 md(62) = 도트 정수 배율 */
 .bha-absorbv2 .bha-cand--card .bha-cand__mark .bha-icon { width: 32px; height: 32px; }
 .bha-absorbv2 .bha-cand--card .bha-cand__body { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); width: 100%; min-width: 0; }
 .bha-absorbv2 .bha-cand--card .bha-cand__top { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); min-width: 0; }
 .bha-absorbv2 .bha-cand--card .bha-cand__name { max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; }
-.bha-absorbv2 .bha-cand--card .bha-cand__tags { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--bha-sp-1); }
-.bha-absorbv2 .bha-cand--card .bha-cand__foot { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); margin-top: auto; }
+.bha-absorbv2 .bha-cand--card .bha-cand__tags { display: flex; justify-content: center; gap: var(--bha-sp-1); }
+.bha-absorbv2 .bha-cand--card .bha-cand__tags > * { flex: none; padding-inline: var(--bha-sp-1); }
+.bha-absorbv2 .bha-cand--card .bha-cand__foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); margin-top: auto; }
 .bha-absorbv2 .bha-cand--card .bha-cand__pick { margin-left: 0; }
 .bha-absorbv2 .bha-cand--card { overflow: hidden; }
 .bha-absorbv2 .bha-cand--card .bha-cand__body { flex: 1 1 auto; min-height: 0; }
-.bha-absorbv2 .bha-cand--card .bha-cand__enh { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-absorbv2 .bha-cand--card .bha-cand__enh { display: flex; flex-direction: column; font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
+.bha-absorbv2 .bha-cand--card .bha-cand__effect { color: var(--bha-text-1); }
 .bha-absorbv2 .bha-cand--card .bha-cand__desc { display: flex; flex-direction: column; gap: 2px; width: 100%; font-size: var(--bha-fs-sm); line-height: 1.3; color: var(--bha-text-1); word-break: keep-all; overflow-wrap: anywhere; }
-.bha-absorbv2 .bha-cand--card .bha-cand__numline { color: var(--bha-text-2); }
+.bha-absorbv2 .bha-cand--card .bha-cand__numline { color: var(--bha-text-2); font-size: var(--bha-fs-xs); white-space: nowrap; }
+.bha-absorbv2 .bha-cand--card .bha-cand__descline + .bha-cand__numline { margin-top: var(--bha-sp-1); }
 .bha-absorbv2 .bha-cand--card.is-dense .bha-cand__desc { font-size: var(--bha-fs-xs); line-height: 1.2; gap: 0; }
 /* 슬롯 가득 한 화면 (GDD 193장 13, C.312): 후보 버튼 줄(갈래 버튼과 같은 52 높이, 고르기만) → 넣을 곳 목록(칸 3 + 보유) · 왼쪽 판 = 고른 후보 설명 */
 .bha-absorbv2 .bha-absorb__candbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--bha-sp-3); }

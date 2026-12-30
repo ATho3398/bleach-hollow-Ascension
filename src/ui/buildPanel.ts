@@ -1,4 +1,5 @@
 // 블록 칸 놓기·옮기기 규칙과 블록 이름·그림·상세 수치 (GDD 8-3). 화면은 blockWear.ts, 흡수 카드 설명은 absorbView 가 쓴다. 문구는 종족 설정에서 읽는다.
+import cardTextData from '../data/traits/cardText.json';
 import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
 import { formBlockOfTrait } from '../engine/evolution/formBlock';
@@ -107,18 +108,23 @@ export function traitNumberLines(faction: FactionConfig, build: Pick<BuildState,
   return lines;
 }
 
+type CardText = string | Record<string, string>;
+const CARD_TEXT = cardTextData as unknown as { traits: Record<string, CardText>; forms: Record<string, CardText> };
+const cardText = (v: CardText | undefined, factionId: string): string | undefined => (typeof v === 'object' ? v[factionId] ?? v['*'] : v);
+
 /** 흡수 후보 카드 설명 (GDD 8-3 v6.530, C.807 — 마스터 지시 2026-12-10 '카드 아래 = 블록 설명 + 위력 n회분 · 강화면 지금 → 다음'):
- *  desc = 가방 블록 상세와 같은 설명(진화체 고유 블록이면 그 기술 설명, 데이터 위력 줄은 수치 줄과 겹쳐 뺌) · lines = 위력(공격 블록) · 속성 강화 지금 → 고른 뒤 */
-export function absorbCardDetail(faction: FactionConfig, build: Pick<BuildState, 'enhance'>, id: string, formId: string | null = null): { desc: string; lines: string[] } {
+ *  desc = 짧은 카드 글(data/traits/cardText.json, C.999), 없으면 가방 블록 상세와 같은 설명(진화체 고유 블록이면 그 기술 설명, 데이터 위력 줄은 수치 줄과 겹쳐 뺌) · lines = 위력(공격 블록) · 속성 강화 지금 → 고른 뒤 */
+export function absorbCardDetail(faction: FactionConfig, build: Pick<BuildState, 'enhance'>, id: string, formId: string | null = null): { desc: string; lines: string[]; effect: string } {
   const t = getTrait(id);
   const fb = formBlockOfTrait(formId, faction.id, id);
-  const desc = fb?.description ? plainDesc(fb.description) : plainDesc(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n');
+  const short = cardText(fb?.description ? CARD_TEXT.forms[formId ?? ''] : CARD_TEXT.traits[id], faction.id); // 카드용 짧은 글 (C.999)
+  const desc = short ?? (fb?.description ? plainDesc(fb.description) : plainDesc(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n'));
   const lines: string[] = [];
   if (t.kind === 'skill' && t.role === 'attack' && t.powerInAttacks !== undefined) lines.push(`위력 ${t.powerInAttacks}회분`);
   const max = BALANCE.provisional.absorb.enhance.max;
   const lv = enhanceLevel(build, t.element);
   const pct = (x: number) => `+${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
-  // 짧게 (카드 3장 폭 — 강화 n/100 은 카드 위 줄에 있다): '강화 효과 +0% → +5%' · 최대면 '강화 효과 +500% 최대'
-  lines.push(lv >= max ? `강화 효과 ${pct(enhanceAttackBonus(max))} 최대` : `강화 효과 ${pct(enhanceAttackBonus(lv))} → ${pct(enhanceAttackBonus(lv + 1))}`);
-  return { desc, lines };
+  // 강화 줄 바로 아래 값만 (C.999 — 카드 4장 폭에서 '+490% → +495%' 가 한 줄): '+0% → +5%' · 최대면 '+500% 최대'
+  const effect = lv >= max ? `${pct(enhanceAttackBonus(max))} 최대` : `${pct(enhanceAttackBonus(lv))} → ${pct(enhanceAttackBonus(lv + 1))}`;
+  return { desc, lines, effect };
 }
