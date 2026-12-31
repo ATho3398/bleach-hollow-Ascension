@@ -97,7 +97,7 @@ describe('C.1009 세로 · 세로 오스큐라스', () => {
     expect([DX.cero.hpShare, DX.oscuras.hpShare]).toEqual([0.5, 0.3]);
     expect([...warns(0.6)]).toEqual([]);
     expect([...warns(0.45)]).toEqual(['cero']);
-    expect([...warns(0.25)].sort()).toEqual(['cero', 'oscuras']);
+    expect([...warns(0.25)]).toEqual(['oscuras']); // 이 구간은 오스큐라스만 (C.1012)
   });
 
   const warned = (kind: 'cero' | 'oscuras'): DodgeState => {
@@ -161,9 +161,17 @@ describe('C.1009 한 판 길이', () => {
         expect(s.t).toBeGreaterThan(17);
         expect(s.t).toBeLessThan(25);
       }
-      expect(won).toBeGreaterThanOrEqual(12);
+      expect(won).toBeGreaterThanOrEqual(level === 5 ? 5 : 8);
     }
   }, 60_000);
+
+  // C.1012 (사용자 "그럼 공격 아끼겠지"): 30% 이하에서 게이지를 아끼는 쪽이 이긴다
+  const rate = (level: number, o: Parameters<typeof playDodgeBot>[1]): number =>
+    Array.from({ length: 80 }, (_, i) => playDodgeBot(createDodge(level, (i + 1) * 101), { slip: 0.1, seed: i + 1, ...o })).filter((s) => s.status === 'won').length / 80;
+  it.each([2, 3, 4, 5])('%i단계: 아끼는 봇의 성공률이 차면 바로 쓰는 봇보다 뚜렷이 높다', (level) => {
+    expect(rate(level, { save: true }) - rate(level, {})).toBeGreaterThan(0.08);
+  }, 60_000);
+  it('제자리에서 공격만 누르면 1단계도 40% 이하', () => expect(rate(1, { still: true })).toBeLessThanOrEqual(0.4), 60_000);
 
   it('단계와 시드만 받는다 (내 능력치를 읽지 않는다), 같은 입력이면 같은 판', () => {
     expect(createDodge.length).toBe(2);

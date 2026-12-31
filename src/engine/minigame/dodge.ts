@@ -44,6 +44,8 @@ export interface DodgeState {
   /** 다음 경고 공격 (체력 구간 전이면 null) */
   next: { kind: DodgeSpecial; at: number } | null;
   oscurasSeen: boolean;
+  /** 오스큐라스 구간에 들어선 시각 */
+  lowAt: number | null;
   /** 지금 경고 중인 공격 (한 번에 하나) */
   warn: { kind: DodgeSpecial; lane: Lane; from: number; fireAt: number } | null;
   /** 세로가 지나가는 중 */
@@ -75,7 +77,7 @@ export function createDodge(level: number, seed: number): DodgeState {
   const hp = byLevel(DX.enemyHits, level);
   return {
     level, rng: createRng(seed), t: 0, status: 'playing', lane: 1, movedAt: -9, lives: DX.lives, charge: 0, safeUntil: 0, enemyHp: hp, enemyMax: hp,
-    baras: [], nextCol: Math.ceil(DX.spawnAt), nextId: 1, waves: [], next: null, oscurasSeen: false, warn: null, beam: null,
+    baras: [], nextCol: Math.ceil(DX.spawnAt), nextId: 1, waves: [], next: null, oscurasSeen: false, lowAt: null, warn: null, beam: null,
   };
 }
 
@@ -124,6 +126,9 @@ export function planDodge(s: DodgeState, gap: number, extra: readonly { lane: La
 /** 놓을 때는 부딪히는 폭을 이만큼(칸) 더 넉넉히 잡아 길을 남긴다 */
 const SPAWN_MARGIN = 0.22;
 
+/** 적 체력이 오스큐라스 구간인가 */
+const inDanger = (s: DodgeState): boolean => s.enemyHp / s.enemyMax <= DX.oscuras.hpShare;
+
 /** 새 세로 칸 하나: 바라 0~2개. 막히는 배치면 덜 놓는다 */
 function spawnColumn(s: DodgeState): void {
   const col = s.nextCol++;
@@ -133,7 +138,7 @@ function spawnColumn(s: DodgeState): void {
   const [r1, r2, r3] = [nextFloat(s.rng), nextFloat(s.rng), nextFloat(s.rng)];
   const any = nextInt(s.rng, 3) as Lane;
   const turn = 1 + nextInt(s.rng, 2);
-  if (r1 >= byLevel(DX.baraChance, s.level) * (quiet ? DX.oscuras.baraRate : 1)) return;
+  if (r1 >= byLevel(DX.baraChance, s.level) * (quiet ? DX.oscuras.baraRate : inDanger(s) ? DX.oscuras.lowRate : 1)) return;
   const first = r2 < DX.aimChance ? s.lane : any;
   const want: Lane[] = r3 < byLevel(DX.pairChance, s.level) ? [first, ((first + turn) % 3) as Lane] : [first];
   const put: { lane: Lane; col: number }[] = [];
@@ -155,10 +160,11 @@ function hurt(s: DodgeState, by: 'bara' | DodgeSpecial, out: DodgeEvent[]): void
 function schedule(s: DodgeState, first: boolean): void {
   const share = s.enemyHp / s.enemyMax;
   if (share > DX.cero.hpShare) return;
-  const [lo, hi] = byLevel(DX.specialGap, s.level) as readonly [number, number];
+  const [lo, hi] = (inDanger(s) ? DX.oscuras.gap : byLevel(DX.specialGap, s.level)) as readonly [number, number];
   const [r, g] = [nextFloat(s.rng), nextFloat(s.rng)];
   const osc = share <= DX.oscuras.hpShare && (!s.oscurasSeen || r < DX.oscuras.share);
   s.next = { kind: osc ? 'oscuras' : 'cero', at: s.t + (first ? DX.firstSpecial : lo + g * (hi - lo)) };
+  if (osc && !s.oscurasSeen && s.lowAt !== null) s.next.at = Math.max(s.t + DX.firstSpecial, s.lowAt + lo + g * (hi - lo)); // 첫 오스큐라스 = 구간에 들어선 때부터 센다 (사이에 세로가 껴도 안 밀린다)
 }
 
 function stepSpecial(s: DodgeState, out: DodgeEvent[]): void {
@@ -215,6 +221,8 @@ export function stepDodge(s: DodgeState, dt: number, move?: DodgeMove | null): D
       });
       if (w.x < DX.enemyAt) continue;
       s.enemyHp--;
+      const entered = s.lowAt === null && inDanger(s);
+      if (entered) s.lowAt = s.t;
       out.push({ kind: 'enemyHit', lane: w.lane });
       if (s.enemyHp <= 0) {
         s.status = 'won';
@@ -224,7 +232,7 @@ export function stepDodge(s: DodgeState, dt: number, move?: DodgeMove | null): D
         s.warn = null;
         out.push({ kind: 'cancel' });
         schedule(s, false);
-      }
+      } else if (entered && !s.warn && !s.beam) schedule(s, false); // 구간에 들어선 순간부터 오스큐라스 박자로
     }
     s.waves = s.waves.filter((w) => w.x < DX.enemyAt);
     while (s.nextCol - dodgeScroll(s.level, s.t) <= DX.spawnAt) spawnColumn(s);
@@ -238,20 +246,15 @@ export function stepDodge(s: DodgeState, dt: number, move?: DodgeMove | null): D
 }
 
 /** 점검 봇 (길이·성공률 재기). save = 체력이 오스큐라스 구간이면 게이지를 아껴 두었다가 전체 경고에 쓴다, still = 안 움직인다.
- *  reaction = 새 바라·경고를 알아채는 시간(초), slip = 옮겨야 할 때 머뭇거릴 확률(0.25초 멈칫) */
-export function playDodgeBot(s: DodgeState, o: { save?: boolean; still?: boolean; reaction?: number; slip?: number; gap?: number; seed?: number; onEvent?: (e: DodgeEvent) => void } = {}): DodgeState {
+ *  reaction = 새 바라·경고를 알아채는 시간(초), slip = 옮겨야 할 때 머뭇거릴 확률(0.25초 멈칫), press = 게이지가 차고 누르기까지(초) */
+export function playDodgeBot(s: DodgeState, o: { save?: boolean; still?: boolean; reaction?: number; slip?: number; gap?: number; seed?: number; press?: number; onEvent?: (e: DodgeEvent) => void } = {}): DodgeState {
   const rng = createRng(o.seed ?? 7);
   const reaction = o.reaction ?? 0.3;
   const dt = 1 / 30;
   let frozen = 0;
   let press = 0;
-  let quietFrom = -9;
-  let was = false;
   while (s.status === 'playing' && s.t < 120) {
     let move: DodgeMove | null = null;
-    const special = !!s.warn || !!s.beam;
-    if (was && !special) quietFrom = s.t;
-    was = special;
     const seesWarn = !!s.warn && s.t - s.warn.from >= reaction;
     if (!o.still && s.t >= frozen) {
       move = planDodge(s, o.gap ?? 0.25, [], DX.spawnAt - reaction * dodgeSpeed(s.level, s.t), seesWarn).move;
@@ -263,10 +266,8 @@ export function playDodgeBot(s: DodgeState, o: { save?: boolean; still?: boolean
     }
     if (!move && s.charge >= 1) {
       press += dt;
-      const danger = s.enemyHp / s.enemyMax <= DX.oscuras.hpShare;
-      const lull = s.t - quietFrom < byLevel(DX.specialGap, s.level)[0] + 0.4 - DX.chargeSeconds; // 방금 경고가 끝났다 → 지금 써도 다음 경고 안에 다시 찬다
-      const go = !o.save || !danger || lull || (seesWarn && s.warn?.kind === 'oscuras');
-      if (go && press >= (o.reaction === 0 ? 0 : 0.12)) move = 'attack';
+      const go = !o.save || !inDanger(s) || (seesWarn && s.warn?.kind === 'oscuras');
+      if (go && press >= (o.press ?? 0.12)) move = 'attack';
     }
     if (move === 'attack') press = 0;
     for (const e of stepDodge(s, dt, move)) o.onEvent?.(e);

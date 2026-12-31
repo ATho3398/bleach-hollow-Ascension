@@ -64,7 +64,7 @@ const bot = (page, mode, level) => page.evaluate(async ({ mode, level }) => {
   const num = (n, i) => Number(n.style.transform.match(/-?[\d.]+(?=px)/g)[i]);
   const out = { moves: 0, attacks: 0, maxRow: 0, maxCol: 0, warns: { cero: 0, oscuras: 0 }, stepPx: 0, frames: 0 };
   const t0 = performance.now();
-  let cool = 0, was = null, prev = new Map(), prevAt = t0, quiet = -9;
+  let cool = 0, was = null, prev = new Map(), prevAt = t0;
   while (!document.querySelector('.bha-dodge__end') && performance.now() - t0 < 60000) {
     await new Promise(requestAnimationFrame);
     const now = performance.now(), t = (now - t0) / 1000;
@@ -80,7 +80,6 @@ const bot = (page, mode, level) => page.evaluate(async ({ mode, level }) => {
     const w = f.querySelector('.bha-dodge__warn');
     const kind = w.hidden ? null : w.dataset.kind;
     if (kind && kind !== was) out.warns[kind]++;
-    if (!kind && was) quiet = t;
     was = kind;
     if (mode === 'idle' || now < cool) continue;
     const hp = Number(document.querySelector('.bha-dodge__hp').getAttribute('aria-valuenow')) / Number(document.querySelector('.bha-dodge__hp').getAttribute('aria-valuemax'));
@@ -90,7 +89,7 @@ const bot = (page, mode, level) => page.evaluate(async ({ mode, level }) => {
       warn: kind === 'cero' ? { kind, lane: Math.round((parseFloat(w.style.top) - room) / lh), from: t, fireAt: t + left * DX.cero.warnSeconds[level - 1] } : null };
     const p = T.planDodge(s, 0.25, [], Infinity, true, 0.1);
     if (p.move) { tap(p.move); out.moves++; cool = performance.now() + 250; continue; }
-    const save = hp <= DX.oscuras.hpShare && kind !== 'oscuras' && t - quiet > 0.9;
+    const save = hp <= DX.oscuras.hpShare && kind !== 'oscuras';
     if (f.querySelector('.bha-dodge__charge.is-full') && !save && !(kind === 'oscuras' && left > 0.6)) { tap('ok'); out.attacks++; }
   }
   out.seconds = +((performance.now() - t0) / 1000).toFixed(1);
