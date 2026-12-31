@@ -1,12 +1,12 @@
 // 해금 흐름 (GDD 241-0 사용자 수정 v5.570, C.399): 진화마다 하나씩 열리는 기능의 판정·저장. 종족 무관 — 조건 수치는 BALANCE.provisional.unlocks, 이름은 종족 설정.
 // 화면(타일, 가방 장비 탭·장신구 칸·전투 소모품 칸·펫·출정품 칸, 수련장 드롭다운, 월드맵 번호 쟁탈전)은 featureUnlocked 로 잠김을 정하고 unlockHintText 로 이유 한 줄을 띄운다.
 // 저장 = save.shared.unlocks(슬롯 공유, 열린 시각). 한 번 열리면 영구 — 환생·트랙 바꿈에도 닫히지 않는다.
-// 단 본능 수련(instinct)·번호 쟁탈전(rankBattle)의 '이번 생에 할 수 있나'는 옛 규칙 그대로 지금 단계로 본다(engine/training trainingGate · engine/rank rankUnlocked) — 여기 기록은 '처음 열렸다'(안내 카드 한 번)만 뜻한다.
+// 단 본능 수련(instinct)·번호 쟁탈전(rankBattle)의 '이번 생에 할 수 있나'는 지금 몸으로 본다(engine/training trainingGate · engine/rank rankUnlocked) — 여기 기록은 '처음 열렸다'(안내 카드 한 번)만 뜻한다.
 import { BALANCE } from '../config/balance';
 import { fixParticles } from './josa';
 
 /** 해금되는 기능 (표 순서). tiles = 지형 타일(배치·합성·프리셋, 2단계) · battleItem = 전투 소모품 칸(2단계, C.518 — 타일 안내 다음) · gear = 장비(무기·방어구·신발) + 장비 상점(3단계)
- *  · instinct = 본능 수련(수련장 드롭다운) · rankBattle = 번호 쟁탈전(월드맵, 4단계) · accessory = 장신구 3칸(해방 클리어 = 아란칼화/만해 구상화) · pet = 펫 · sortie = 출정품 칸(첫 환생) */
+ *  · instinct = 본능 수련(수련장 드롭다운) · rankBattle = 번호 쟁탈전(월드맵, 해방 클리어 — C.1007) · accessory = 장신구 3칸(해방 클리어 = 아란칼화/만해 구상화) · pet = 펫 · sortie = 출정품 칸(첫 환생) */
 export const FEATURE_IDS = ['tiles', 'battleItem', 'gear', 'instinct', 'rankBattle', 'weapon', 'accessory', 'smith', 'pet', 'sortie'] as const; // smith = 시장 대장장이(전설 제작·소모품 제작, 해방 클리어 — GDD 9-2 v6.390, C.663) // weapon = 가방 무기 탭·무기 효과 (GDD 9-1 v6.298, C.595)
 export type FeatureId = (typeof FEATURE_IDS)[number];
 

@@ -8,7 +8,8 @@ import { elementName } from '../data/elements';
 import type { SkillRole } from '../data/schema';
 import type { CombatParams } from '../engine/combat';
 import { fixParticles } from '../engine/josa';
-import { formHasUniqueRelease, formRelease, tryGetForm } from '../data/evolution';
+import { formRelease, tryGetForm } from '../data/evolution';
+import { hasUniqueLiberation } from '../engine/evolution';
 import { FACTIONS } from '../data/factions';
 import { HOGYOKU_MATERIAL_NAMES } from '../data/hogyoku';
 
@@ -52,12 +53,22 @@ export function liberationLabels(f: Pick<FactionConfig, 'liberation'>, unique: b
     : { name: lb.baseName, cutin: lb.baseCutin, endText: lb.baseEndText, unique: false };
 }
 
+/** 이 진화체가 깨면 고유 해방을 얻나 (진화체 데이터로만 판정) */
+const releasable = (f: Pick<FactionConfig, 'id'>, formId: string | null | undefined): boolean => hasUniqueLiberation({ ascended: true, formId: formId ?? null }, f.id);
+
+/** 아란칼화 / 만해 구상화 안내·완료 글 (C.1007): 고유 해방이 없는 진화체면 종족 설정 ascension.noRelease 의 글. card = 수련장 카드 한 줄 */
+export function ascensionTexts(f: FactionConfig, formId: string | null | undefined): { desc: string; card: string; complete: readonly string[] } {
+  const A = f.ascension;
+  if (!releasable(f, formId)) return { desc: A.noRelease.desc, card: A.noRelease.desc, complete: A.noRelease.completeText };
+  return { desc: A.desc, card: f.training.hall?.ascendDesc ?? A.desc, complete: A.completeText };
+}
+
 /** 아란칼화 / 만해 구상화를 깬 뒤 한 줄 (GDD 198장): "레스렉시온 '마르티요'을(를) 쓸 수 있다." — 진화체 이름이 없으면 종족 이름만,
- *  그 진화체에 고유 해방이 없으면(사신 둔도) 기본 해방 그대로라고 말한다 */
+ *  그 진화체에 고유 해방이 없으면 빈 글 (ascensionTexts 의 글이 대신 말한다, C.1007) */
 export function ascensionUnlockText(f: FactionConfig, formId: string | null | undefined): string {
   const lb = f.liberation;
   const form = formId ? tryGetForm(formId) : undefined;
-  if (!formHasUniqueRelease(form, f.id)) return fixParticles(`${lb.name}은(는) 없습니다. 해방은 ${lb.baseName} 그대로입니다.`);
+  if (!releasable(f, formId)) return '';
   const named = lb.formKey ? formRelease(form, f.id)?.[lb.formKey] : undefined;
   return fixParticles(named ? `${lb.name} '${named}'을(를) 쓸 수 있습니다.` : `${lb.name}을(를) 쓸 수 있습니다.`);
 }

@@ -97,7 +97,7 @@ describe('198장 쓰는 곳', () => {
     expect(hasUniqueLiberation(ascended('h4:fail'), 'shinigami')).toBe(false);
     expect(hasUniqueLiberation(ascended('h4:fail'), 'hollow')).toBe(true);
     expect(hasUniqueLiberation(ascended('t4:water:mixed'), 'shinigami')).toBe(true);
-    expect(ascensionUnlockText(getFaction('shinigami'), 'h4:fail')).toBe('만해는 없습니다. 해방은 한정 해제 그대로입니다.');
+    expect(ascensionUnlockText(getFaction('shinigami'), 'h4:fail')).toBe(''); // C.1007: 글은 ascension.noRelease 가 말한다
     expect(ascensionUnlockText(getFaction('shinigami'), 't4:water:mixed')).toBe("만해 '백랑파천'을 쓸 수 있습니다.");
     expect(ascensionUnlockText(getFaction('hollow'), 't4:water:mixed')).toBe("레스렉시온 '바라쿠다'를 쓸 수 있습니다.");
   });

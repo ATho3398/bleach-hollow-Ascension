@@ -59,9 +59,15 @@ export function resetRankKeepHistory(r: RankState): RankState {
   return newRankState(r.history);
 }
 
-/** 등급전이 열렸는가: 아란칼(5단계) 이상 */
-export function rankUnlocked(tierIndex: number): boolean {
-  return tierIndex >= BALANCE.rank.unlockTierIndex;
+/** 등급전 해금 판정에 쓰는 몸: 이번 생의 단계와 해방 클리어 표시 (EvolutionState 의 일부) */
+export interface RankBody {
+  tierIndex: number;
+  ascended?: boolean;
+}
+
+/** 등급전이 열렸는가 (GDD 11-1, C.1007): 4단계 + 이번 생에 해방(아란칼화 / 만해 구상화)을 클리어함. 환생하면 다시 잠긴다 */
+export function rankUnlocked(body: RankBody): boolean {
+  return body.tierIndex >= BALANCE.rank.unlockTierIndex && body.ascended === true;
 }
 
 /** 참가자의 지금 번호 (1~10), 무번호면 null */
@@ -84,9 +90,9 @@ export function challengeTarget(r: RankState): { opponentId: string; targetRank:
 
 export type ChallengeBlock = 'locked' | 'top' | 'rematch';
 
-/** 도전할 수 있는가. 막히면 이유: locked = 아란칼 전, top = 이미 No.1, rematch = 진 상대 재도전 대기(다음 원정 후) */
-export function canChallenge(r: RankState, tierIndex: number, runsCompleted: number): { ok: true; opponentId: string; targetRank: number } | { ok: false; reason: ChallengeBlock; opponentId?: string } {
-  if (!rankUnlocked(tierIndex)) return { ok: false, reason: 'locked' };
+/** 도전할 수 있는가. 막히면 이유: locked = 4단계 + 해방 클리어 전, top = 이미 No.1, rematch = 진 상대 재도전 대기(다음 원정 후) */
+export function canChallenge(r: RankState, body: RankBody, runsCompleted: number): { ok: true; opponentId: string; targetRank: number } | { ok: false; reason: ChallengeBlock; opponentId?: string } {
+  if (!rankUnlocked(body)) return { ok: false, reason: 'locked' };
   const t = challengeTarget(r);
   if (!t) return { ok: false, reason: 'top' };
   const lost = r.lostTo[t.opponentId];
@@ -94,9 +100,9 @@ export function canChallenge(r: RankState, tierIndex: number, runsCompleted: num
   return { ok: true, ...t };
 }
 
-/** 이긴 번호 재도전 (GDD 11-1): 이긴 적 있는 번호(= 최고 기록 이하, 사다리는 한 칸씩만 오르므로)만. 상대 = 처음 그 번호의 보유자, 대기 없음. 환생 뒤에는 해금 단계부터 */
-export function canRematch(r: Pick<RankState, 'history'>, tierIndex: number, n: number): boolean {
-  return rankUnlocked(tierIndex) && Number.isInteger(n) && n <= RANK_COUNT && r.history.best !== null && n >= r.history.best;
+/** 이긴 번호 재도전 (GDD 11-1): 이긴 적 있는 번호(= 최고 기록 이하, 사다리는 한 칸씩만 오르므로)만. 상대 = 처음 그 번호의 보유자, 대기 없음. 환생 뒤에는 다시 해금 조건(rankUnlocked)부터 */
+export function canRematch(r: Pick<RankState, 'history'>, body: RankBody, n: number): boolean {
+  return rankUnlocked(body) && Number.isInteger(n) && n <= RANK_COUNT && r.history.best !== null && n >= r.history.best;
 }
 
 /** 번호 n 재도전 상대: 처음 그 번호의 보유자 */

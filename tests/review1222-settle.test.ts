@@ -9,7 +9,7 @@ import { settleOnce } from '../src/ui/settleOnce';
 
 function fighter(): SaveData {
   const s = newSaveData('hollow', 0);
-  s.evolution.tierIndex = 3;
+  Object.assign(s.evolution, { tierIndex: 3, ascended: true }); // 등급전 해금 = 해방 클리어 (C.1007)
   s.shared.items = { 'heal-patch': 4 };
   s.shared.battleItem = 'heal-patch';
   return s;

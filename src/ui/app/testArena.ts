@@ -27,6 +27,7 @@ import { applyPracticeRisk, PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlags
 import { isTestMode } from '../testMode';
 import { testPanelView, type TestTab } from '../testModePanel';
 import { battleBasis } from './labels';
+import { ascensionTexts } from '../labels';
 import type { AppCtx } from './ctx';
 
 /** 테스트 모드·수련장 훈련 인형 */
@@ -210,7 +211,7 @@ export function installTestArena(ctx: AppCtx): void {
     trainingHallView(root, faction, {
       altarName: roomOf(faction).props.altar, trainLocked: ctx.trainLocked(s),
       points: s.training.points, pointsMax: BALANCE.provisional.training.pointsToComplete, practiceCount: s.evolution.practices ?? 0,
-      ascend: access.ok ? 'open' : access.reason,
+      ascend: access.ok ? 'open' : access.reason, formId: s.evolution.formId,
     }, {
       onTrain: () => { if (!ctx.trainLocked(s) && !ctx.careBlocked(s)) ctx.open('training', () => ctx.renderTraining(faction, s)); },
       onAscend: () => askAscension(faction, s),
@@ -223,7 +224,7 @@ export function installTestArena(ctx: AppCtx): void {
     if (ctx.careBlocked(s) || !ascensionAccess(s).ok) return;
     const A = faction.ascension;
     confirmDialog({
-      title: `${A.name}에 도전`, body: `${A.desc} 상대: ${A.foe} · 져도 잃는 것이 없습니다.`, yes: '도전', no: '그만두기',
+      title: `${A.name}에 도전`, body: `${ascensionTexts(faction, s.evolution.formId).desc} 상대: ${A.foe} · 져도 잃는 것이 없습니다.`, yes: '도전', no: '그만두기',
       onYes: () => { if (!ctx.careBlocked(s)) ctx.open('ascension-battle', () => ctx.runAscensionBattle(faction), true); },
     });
   }

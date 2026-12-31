@@ -675,12 +675,12 @@
     {
       "id": "unlock-rank.open.body",
       "when": "등급전 해금 안내 · 1/2장 본문",
-      "text": "{tier4}이(가) 돼서 {rankBattleName}에 나갈 수 있어유!\n{worldmap.name}의 {rankBattleName} 자리로 가 봐유."
+      "text": "{ascension.name}을(를) 해내서 {rankBattleName}에 나갈 수 있어유!\n{worldmap.name}의 {rankBattleName} 자리로 가 봐유."
     },
     {
       "id": "unlock-rank.open.step1",
       "when": "등급전 해금 안내 · 1/2장 따라 하기 1단계",
-      "text": "{tier4}이(가) 돼서 {rankBattleName}에 나갈 수 있어유!\n[{room.props.outside}]을(를) 눌러 봐유!"
+      "text": "{ascension.name}을(를) 해내서 {rankBattleName}에 나갈 수 있어유!\n[{room.props.outside}]을(를) 눌러 봐유!"
     },
     {
       "id": "unlock-rank.open.step2",

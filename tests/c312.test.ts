@@ -42,7 +42,7 @@ describe('193장 5: 블록마다 다른 점 한 줄 (traitDiffLine)', () => {
       }
     }
     expect(traitDiffLine(H, 't-earth-a')).toBe('조(爪) 계열 · 할퀴기 → 갈퀴 연타 → 맹조 난무');
-    expect(traitDiffLine(S, 't-fire-c')).toBe('귀(鬼) 계열 · 파도 1 충 → 파도 2 백뢰 → 파도 금강폭');
+    expect(traitDiffLine(S, 't-fire-c')).toBe('귀(鬼) 계열 · 파도 1 충 → 파도 4 백뢰 → 파도 금강폭');
     expect(traitDiffLine(H, 'boss-sand-maw')).toBe(traitDiffLine(H, 't-earth-a')); // 보스 특성도 계열 줄 (같은 계열이면 같은 줄)
     expect(traitDiffLine(H, 't-earth-b', { short: true })).toBe('교(咬) 계열'); // 좁은 슬롯 줄용 (C.703: 3단계 효과 없음)
   });

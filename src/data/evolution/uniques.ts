@@ -428,7 +428,7 @@ export interface EvoFormEntry {
   /** 고유 능력으로 옮긴 옛 한 줄 특성 (traits 키, 코딩381): 이 진화체 몸이면 늘 그 효과(센 값) — 허무형 소멸선·천평환 치우치지 않는 힘 */
   innateTrait?: string;
   ability?: EvoAbilityDef;
-  /** none = 해방 없음(레스렉시온/만해·기본 해방 모두 막음, 해방 버튼·도전 숨김) */
+  /** none = 해방 없음(레스렉시온/만해·기본 해방 모두 막음, 해방 버튼 숨김. 아란칼화/구상화 도전은 한다, C.1007) */
   release?: 'none';
   /** 펫 칸 + (C.506: 칸이 있으면 2번째 펫을 데리고 가 같이 공격한다 — shared.pets.active2) */
   extraPetSlots?: EvoNum;
@@ -675,7 +675,7 @@ export function evoTraitIsHome(formId: string | null | undefined, traitKey: stri
   return Object.values(DATA.forms[formId] ?? {}).some((e) => e.trait === traitKey || e.innateTrait === traitKey);
 }
 
-/** 해방 없음 진화체인가 (GDD 8-7 프레네시 — 해방 버튼·아란칼화/구상화 도전 숨김) */
+/** 해방 없음 진화체인가 (GDD 8-7 프레네시 — 해방 버튼 숨김. 아란칼화/구상화 도전은 할 수 있다, C.1007) */
 export function evoReleaseBlocked(formId: string | null | undefined, factionId: string): boolean {
   return evoFormEntry(formId, factionId)?.release === 'none';
 }

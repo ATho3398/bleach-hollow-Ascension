@@ -109,11 +109,12 @@ export function startView(root: HTMLElement, summaries: readonly SlotSummary[], 
   // C.170 (GDD 100장 #1): 세이브가 없으면 [이어하기]를 숨기고 [새로 시작]이 첫 줄 (비활성 밝은 버튼이 가장 눈에 띄던 문제)
   // 버튼은 모두 같은 어두운 모양, 고른 버튼은 초점 테두리 하나로만 (GDD 159장 16: 밝게 채운 버튼과 초점이 따로 보였다)
   if (last !== null) menu.append(button({ label: '이어하기', icon: 'i-loop', onClick: h.onContinue }));
-  menu.append(
-    // GDD 241-A 1: 이어하기 · 불러오기 · 새로 시작 순
-    button({ label: '불러오기', icon: 'i-deck', onClick: h.onImport }),
-    button({ label: '새로 시작', icon: 'i-play', onClick: h.onNew }),
-  );
+  // GDD 241-A 1: 이어하기 · 불러오기 · 새로 시작 순
+  menu.append(button({ label: '불러오기', icon: 'i-deck', onClick: h.onImport }));
+  const fresh = button({ label: '새로 시작', icon: 'i-play', onClick: h.onNew });
+  // 저장이 하나도 없으면 첫 선택 = [새로 시작] (순서·모양은 그대로, C.1007)
+  if (summaries.every((x) => x.state === 'empty')) fresh.dataset.devStart = '';
+  menu.append(fresh);
   if (h.onSettings) {
     const set = button({ label: '설정', icon: 'i-settings', onClick: h.onSettings });
     set.dataset.sc = 'start.settings';

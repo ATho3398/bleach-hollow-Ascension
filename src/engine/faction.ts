@@ -216,6 +216,8 @@ export interface AscensionConfig {
   cutin: string;
   /** 깼을 때 두 줄 */
   completeText: [string, string];
+  /** 고유 해방(레스렉시온/만해)이 없는 진화체일 때 desc·completeText 대신 쓰는 글 (C.1007 — 판정은 진화체 데이터, evolution hasUniqueLiberation) */
+  noRelease: { desc: string; completeText: [string, string] };
   lookChange: boolean;
   artTier?: number;
   /** 깬 뒤 그림 단계(artTier)의 단계 이름 (GDD 15절·17절 v6.036: 호로 5단계 = '아란칼') — 모델 고르기 목록의 'n단계 이름'. 없으면 ascension.name */
@@ -972,6 +974,9 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   const asc = (r.ascension ?? {}) as Record<string, unknown>;
   for (const k of ['name', 'desc', 'foe', 'cutin']) if (!isString(asc[k])) errors.push(`ascension.${k}: 비어 있지 않은 문자열이어야 한다`);
   if (!isStringTuple(asc.completeText, 2)) errors.push('ascension.completeText: 문자열 2개여야 한다');
+  const nr = (asc.noRelease ?? {}) as Record<string, unknown>;
+  if (!isString(nr.desc)) errors.push('ascension.noRelease.desc: 비어 있지 않은 문자열이어야 한다');
+  if (!isStringTuple(nr.completeText, 2)) errors.push('ascension.noRelease.completeText: 문자열 2개여야 한다');
   if (typeof asc.lookChange !== 'boolean') errors.push('ascension.lookChange: boolean');
   if (asc.artTier !== undefined && !(Number.isInteger(asc.artTier) && (asc.artTier as number) >= 1)) errors.push('ascension.artTier: 1 이상 정수');
   if (asc.lookName !== undefined && !isString(asc.lookName)) errors.push('ascension.lookName: 비어 있지 않은 문자열');

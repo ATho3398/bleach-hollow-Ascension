@@ -220,7 +220,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     if (isRec(save.shared) && !Array.isArray((save.shared as unknown as Record<string, unknown>).sortie)) save.shared.sortie = newSortieSlots();
   },
   // 형식 74 → 75 (C.403, GDD 241-0): 기능 해금 shared.unlocks. 옛 세이브는 이미 열려 있던 것을 닫지 않는다 — 장비·전투 소모품 칸·장신구 칸(처음부터 열려 있었다)·펫(가졌거나 선물을 받았으면)·타일(받았으면),
-  // 그리고 이미 4단계에 닿아 본 슬롯의 본능 수련·번호 쟁탈전은 안내 없이 연 것으로. 출정품(새 기능)과 나머지는 불러온 뒤 checkUnlocks 가 조건대로 열고 안내를 건다
+  // 그리고 이미 4단계에 닿아 본 슬롯의 본능 수련은 안내 없이 연 것으로(번호 쟁탈전은 C.1007 부터 해방 클리어 조건이라 checkUnlocks 가 연다). 출정품(새 기능)과 나머지는 불러온 뒤 checkUnlocks 가 조건대로 열고 안내를 건다
   74: (save) => {
     const sh = save.shared as unknown;
     if (!isRec(sh)) return;

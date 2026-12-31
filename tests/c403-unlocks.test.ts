@@ -28,10 +28,10 @@ describe('241-0 해금 표 (사용자 수정 v5.570, 수치 = BALANCE.provisiona
   // C.518 (사용자 2026-11-22 "전투소모품은 2단겨 ㄱㄱ", GDD v6.158): 전투 소모품 칸 3단계 → 2단계 — 표 순서도 타일 · 전투 소모품 · 장비로 바뀌어 아래 기대값을 고쳤다
   it('2단계 타일·전투 소모품 · 3단계 장비 · 4단계 본능 수련·번호 쟁탈전 · 해방 클리어 장신구 · 첫 환생 펫·출정품', () => {
     expect([...FEATURE_IDS]).toEqual(['tiles', 'battleItem', 'gear', 'instinct', 'rankBattle', 'weapon', 'accessory', 'smith', 'pet', 'sortie']); // C.595 weapon (GDD 9-1 v6.298) · C.663 smith = 대장장이(해방 클리어)
-    expect(BALANCE.provisional.unlocks).toEqual({ tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { tierIndex: 3 }, accessory: { ascended: true }, smith: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 }, weapon: { tierIndex: 3 } }); // C.595 weapon
+    expect(BALANCE.provisional.unlocks).toEqual({ tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { ascended: true }, accessory: { ascended: true }, smith: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 }, weapon: { tierIndex: 3 } }); // C.595 weapon
     // 이번 생에 할 수 있나를 보는 옛 수치와 같은 단계
     expect(unlockRule('instinct')).toEqual({ tierIndex: BALANCE.provisional.liberation.minTierIndex });
-    expect(unlockRule('rankBattle')).toEqual({ tierIndex: BALANCE.rank.unlockTierIndex });
+    expect(unlockRule('rankBattle')).toEqual({ ascended: true }); // C.1007
   });
   it('순수 판정: 조건을 채운 것만 표 순서로 열고, 다시 부르면 더 안 연다', () => {
     const st = {};
@@ -61,17 +61,18 @@ describe('241-0 해금 표 (사용자 수정 v5.570, 수치 = BALANCE.provisiona
     evolve(s, 20); // 3단계 = 장비
     expect(open()).toEqual(['tiles', 'battleItem', 'gear']);
     expect(guidePending(s.help, 'unlock-gear')).toBe(true);
-    evolve(s, 30); // 4단계 = 본능 수련 · 번호 쟁탈전
-    expect(open()).toEqual(['tiles', 'battleItem', 'gear', 'instinct', 'rankBattle', 'weapon']); // C.595 weapon = 4단계
+    evolve(s, 30); // 4단계 = 본능 수련 · 무기
+    expect(open()).toEqual(['tiles', 'battleItem', 'gear', 'instinct', 'weapon']); // C.595 weapon = 4단계
     expect(guidePending(s.help, 'unlock-instinct')).toBe(true);
-    expect(guidePending(s.help, 'unlock-rank')).toBe(true);
-    // 해방 클리어 = 장신구 3칸
+    expect(guidePending(s.help, 'unlock-rank')).toBe(false);
+    // 해방 클리어 = 번호 쟁탈전(C.1007) · 장신구 3칸
     s.evolution.ascended = true;
-    expect(checkUnlocks(s, 35)).toEqual(['accessory', 'smith']); // C.663 대장장이도 해방 클리어
+    expect(checkUnlocks(s, 35)).toEqual(['rankBattle', 'accessory', 'smith']); // C.663 대장장이도 해방 클리어
+    expect(guidePending(s.help, 'unlock-rank')).toBe(true);
     expect(guidePending(s.help, 'unlock-smith')).toBe(true);
     expect(guidePending(s.help, 'unlock-accessory')).toBe(true);
     expect(petsUnlocked(s)).toBe(false);
-    expect(s.runLog.unlocks!.map((u) => [u.featureId, u.tierIndex])).toEqual([['tiles', 1], ['battleItem', 1], ['gear', 2], ['instinct', 3], ['rankBattle', 3], ['weapon', 3], ['accessory', 3], ['smith', 3]]); // C.595 weapon
+    expect(s.runLog.unlocks!.map((u) => [u.featureId, u.tierIndex])).toEqual([['tiles', 1], ['battleItem', 1], ['gear', 2], ['instinct', 3], ['weapon', 3], ['rankBattle', 3], ['accessory', 3], ['smith', 3]]); // C.595 weapon
     // 첫 환생 = 펫(선물 1마리) + 출정품
     s.rebirth.count = 1;
     expect(checkUnlocks(s, 40)).toEqual(['pet', 'sortie']);
@@ -133,14 +134,14 @@ describe('세이브 형식 75 (74 → 75 마이그레이션): 옛 세이브는 �
     expect(m.tiles.collection).toEqual({ 'prey-nest-a': 1 });
     expect(guidePending(m.help, 'tile-intro')).toBe(false);
   });
-  it('4단계·환생 옛 세이브: 본능 수련·번호 쟁탈전은 안내 없이 열린 것, 새 기능 출정품만 안내 카드', () => {
+  it('4단계·환생 옛 세이브: 본능 수련은 안내 없이 열린 것, 새 기능 출정품만 안내 카드', () => {
     const m = old74((s) => {
       s.evolution.tierIndex = 3;
       s.rebirth.count = 1;
       s.tiles.unlocked = true;
       s.shared.pets.gifted = true;
     });
-    expect(Object.keys(m.shared.unlocks).sort()).toEqual(FEATURE_IDS.filter((id) => id !== 'smith').sort()); // 대장장이(C.663)는 해방 클리어가 있어야
+    expect(Object.keys(m.shared.unlocks).sort()).toEqual(FEATURE_IDS.filter((id) => id !== 'smith' && id !== 'rankBattle').sort()); // 대장장이(C.663)·번호 쟁탈전(C.1007)은 해방 클리어가 있어야
     expect(m.shared.unlocks.instinct).toBe(0);
     expect(guidePending(m.help, 'unlock-instinct')).toBe(false);
     expect(guidePending(m.help, 'unlock-rank')).toBe(false);
@@ -177,13 +178,13 @@ describe('241-C 1 해금 안내 카드', () => {
     expect(unlockHintText(H, 'gear')).toBe('아쥬커스가 되면 장비가 열립니다');
     expect(unlockHintText(H, 'battleItem')).toBe('길리안이 되면 전투 소모품이 열립니다'); // C.518: 3단계 → 2단계
     expect(unlockHintText(H, 'instinct')).toBe('바스트로데가 되면 본능 수련이 열립니다');
-    expect(unlockHintText(H, 'rankBattle')).toBe('바스트로데가 되면 번호 쟁탈전이 열립니다');
+    expect(unlockHintText(H, 'rankBattle')).toBe('아란칼화 클리어 후 번호 쟁탈전이 열립니다');
     expect(unlockHintText(H, 'accessory')).toBe('아란칼화 클리어 후 장신구 칸이 열립니다');
     expect(unlockHintText(H, 'pet')).toBe('첫 환생 후 펫이 열립니다');
     expect(unlockHintText(H, 'sortie')).toBe('첫 환생 후 출정품이 열립니다');
     expect(unlockHintText(S, 'gear')).toBe('평대원이 되면 장비가 열립니다');
     expect(unlockHintText(S, 'instinct')).toBe('수석 대원이 되면 참백도 수련이 열립니다');
-    expect(unlockHintText(S, 'rankBattle')).toBe('수석 대원이 되면 진급 시험이 열립니다');
+    expect(unlockHintText(S, 'rankBattle')).toBe('만해 구상화 클리어 후 진급 시험이 열립니다');
     expect(unlockHintText(S, 'accessory')).toBe(`${S.ascension.name} 클리어 후 장신구 칸이 열립니다`);
     for (const id of FEATURE_IDS as readonly FeatureId[]) expect(featureName(H, id)).toBeTruthy();
     expect(read('src/engine/unlocks.ts')).not.toMatch(/'hollow'|'shinigami'/);

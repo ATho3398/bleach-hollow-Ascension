@@ -14,6 +14,8 @@ import { useLegacyMigrations } from './helpers/legacyGate';
 useLegacyMigrations(); // 옛 형식 마이그레이션 시험 (C.120, GDD 61장)
 
 const UNLOCK = BALANCE.rank.unlockTierIndex;
+/** 해금된 몸 = 4단계 + 이번 생 해방 클리어 (C.1007) */
+const OPEN = { tierIndex: UNLOCK, ascended: true };
 
 describe('번호 보유자 데이터 (provisional)', () => {
   it('번호 1~10 에 한 명씩, 원정 적과 별개, 흡수 노력치 없음', () => {
@@ -55,11 +57,13 @@ describe('사다리 규칙 (GDD 21-1 v4.4)', () => {
     for (const h of RANK_HOLDERS) expect(rankOf(r, h.id)).toBe(h.rank);
     expect(challengeTarget(r)).toEqual({ opponentId: holderAt(r, 10), targetRank: 10 });
   });
-  it('해금: 아란칼(5단계) 전에는 도전할 수 없다', () => {
+  it('해금: 4단계여도 이번 생에 해방(아란칼화/만해 구상화)을 깨기 전에는 도전할 수 없다', () => {
     const r = newRankState();
-    expect(rankUnlocked(UNLOCK - 1)).toBe(false);
-    expect(canChallenge(r, UNLOCK - 1, 0)).toEqual({ ok: false, reason: 'locked' });
-    expect(canChallenge(r, UNLOCK, 0)).toMatchObject({ ok: true, targetRank: 10 });
+    for (const body of [{ tierIndex: UNLOCK - 1 }, { tierIndex: UNLOCK }, { tierIndex: UNLOCK - 1, ascended: true }]) {
+      expect(rankUnlocked(body)).toBe(false);
+      expect(canChallenge(r, body, 0)).toEqual({ ok: false, reason: 'locked' });
+    }
+    expect(canChallenge(r, OPEN, 0)).toMatchObject({ ok: true, targetRank: 10 });
   });
   it('이기면 그 번호를 뺏고 상대는 한 칸 내려간다. 바로 위 1칸씩만', () => {
     const r = newRankState();
@@ -92,8 +96,8 @@ describe('사다리 규칙 (GDD 21-1 v4.4)', () => {
     const r = newRankState();
     const no10 = holderAt(r, 10)!;
     applyChallenge(r, false, 3); // 무번호에서 짐: 상대는 그대로 No.10
-    expect(canChallenge(r, UNLOCK, 3)).toEqual({ ok: false, reason: 'rematch', opponentId: no10 });
-    expect(canChallenge(r, UNLOCK, 3 + BALANCE.rank.rematchAfterRuns)).toMatchObject({ ok: true, opponentId: no10 });
+    expect(canChallenge(r, OPEN, 3)).toEqual({ ok: false, reason: 'rematch', opponentId: no10 });
+    expect(canChallenge(r, OPEN, 3 + BALANCE.rank.rematchAfterRuns)).toMatchObject({ ok: true, opponentId: no10 });
     applyChallenge(r, true, 4);
     expect(r.lostTo[no10]).toBeUndefined();
   });
@@ -102,7 +106,7 @@ describe('사다리 규칙 (GDD 21-1 v4.4)', () => {
     for (let i = 0; i < RANK_COUNT; i++) applyChallenge(r, true, 0);
     expect(rankOf(r)).toBe(1);
     expect(r.history.best).toBe(1);
-    expect(canChallenge(r, UNLOCK, 0)).toEqual({ ok: false, reason: 'top' });
+    expect(canChallenge(r, OPEN, 0)).toEqual({ ok: false, reason: 'top' });
     expect(() => applyChallenge(r, true, 0)).toThrow();
   });
   it('환생용 초기화: 사다리·전적은 처음으로, 등급 이력은 유지 (22-2 해방 자격)', () => {
@@ -132,7 +136,7 @@ describe('세이브 반영 (형식 15)', () => {
   };
   const aran = () => {
     const save = newSaveData('hollow', 0);
-    Object.assign(save.evolution, { tierIndex: UNLOCK, formId: 't4:fire:physical' });
+    Object.assign(save.evolution, { ...OPEN, formId: 't4:fire:physical' });
     return save;
   };
   it('등급전 승리: 번호·등급 이력·런 로그(등급전 기록 + 전투 기록 enemyClass rank)·등급 칭호 (붕옥 재료 없음 — C.425)', () => {

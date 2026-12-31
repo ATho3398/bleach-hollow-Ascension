@@ -16,8 +16,9 @@ import { stageEquivOf } from '../engine/contentLevels';
 import { challengeTarget, holderRA, rankOf, rematchHolder, type ChallengeResult } from '../engine/rank';
 import { artSkinOf, artTierIndexOf, rankChallenge, rankRematchable, type SaveData } from '../game';
 import { combatPowerOfSave } from '../home';
-import { recPowerLine } from './bha/combatPower';
+import { recPowerVsLine } from './bha/combatPower';
 import { fixParticles } from '../engine/josa';
+import { unlockLockText } from '../engine/unlocks';
 import { button, el, icon, panel, tag } from './bha/dom';
 import { elementColor, elementDot } from './bha/element';
 import { arenaSceneBg } from './bha/sceneBg';
@@ -76,9 +77,9 @@ export function rankQuitText(faction: Pick<FactionConfig, 'unrankedName'>, me: n
   return `그만두면 패배입니다. ${me === null ? `${faction.unrankedName} 그대로이고,` : '한 칸 내려가고,'} 모험을 한 번 다녀온 뒤에 다시 도전할 수 있습니다.`;
 }
 
-/** 진급 시험 잠김 한 줄 (GDD 174장 3): 방 물건 툴팁·토스트·화면 안내가 같이 쓴다. 해금 단계 = BALANCE.rank.unlockTierIndex, 이름 = 종족 설정 */
-export function rankLockedText(faction: Pick<FactionConfig, 'tierNames' | 'rankBattleName'>): string {
-  return `${faction.tierNames[BALANCE.rank.unlockTierIndex]} 진화 후 해방`; // 잠김 한 줄 통일 (C.675 — 옛 '…이(가) 되면 …이(가) 열린다')
+/** 진급 시험 잠김 한 줄 (GDD 174장 3): 방 물건 툴팁·토스트·화면 안내가 같이 쓴다. 조건 = 해금 표(unlocks.rankBattle), 이름 = 종족 설정 */
+export function rankLockedText(faction: Pick<FactionConfig, 'tierNames' | 'ascension'>): string {
+  return unlockLockText(faction, 'rankBattle'); // 잠김 한 줄 통일 (C.675)
 }
 
 /** 패배 문구 (C.68): 원래 무번호였으면 "한 칸 내려갔다" 대신 그대로라고 쓴다 */
@@ -139,7 +140,7 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
       eyebrow: again ? `${seat} · 재도전 상대` : seat, name: foeName(foe),
     });
     const info = el('div', 'bha-sdg__info');
-    info.append(stageLine('i-attack', `${holderMeta(foe, faction)} · 비슷한 스테이지 ${stageEquivOf(holderRA(foe).R)}`), recPowerLine(myPower, holderRA(foe).R), ...ruleLine(foe, faction));
+    info.append(stageLine('i-attack', `${holderMeta(foe, faction)} · 비슷한 스테이지 ${stageEquivOf(holderRA(foe).R)}`), recPowerVsLine(myPower, holderRA(foe).R), ...ruleLine(foe, faction));
     const row = el('div', 'bha-sdg__go');
     const note = (text: string, iconId = 'i-lock'): HTMLElement => stageLine(iconId, text, 'bha-sdg__left bha-rankseat__note');
     if (again) {
@@ -231,7 +232,8 @@ export function ascensionResultView(root: HTMLElement, faction: FactionConfig, w
     body.append(fig);
   }
   for (const line of lines) body.append(el('p', 'bha-result__reason', line));
-  if (won) body.append(el('p', 'bha-small', `이제 전투에서 ${ascensionUnlockText(faction, formId)}`)); // GDD 198장: 진화체 레스렉시온·만해 이름
+  const unlocked = won ? ascensionUnlockText(faction, formId) : ''; // GDD 198장: 진화체 레스렉시온·만해 이름. 고유 해방이 없는 진화체면 빈 글(C.1007)
+  if (unlocked) body.append(el('p', 'bha-small', `이제 전투에서 ${unlocked}`));
   const dock = el('div', 'bha-dock');
   dock.append(asBack(button({ label: toward(faction.ascension.name), icon: 'i-return', variant: 'primary', size: 'lg', onClick: h.onBack })));
   const app = splitApp(root, { cls: 'bha-resultpage', sticky: true }, null, [head, dock], [body]);

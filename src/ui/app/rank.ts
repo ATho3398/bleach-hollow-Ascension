@@ -29,6 +29,7 @@ import { applyGearToParams } from '../../engine/gear';
 import { loadoutCarry } from '../../weapon';
 import { applyPetsToParams, carriedPet } from '../../engine/pet';
 import { battleBasis } from './labels';
+import { ascensionTexts } from '../labels';
 import type { AppCtx } from './ctx';
 
 /** 승급전·각성전 */
@@ -150,7 +151,7 @@ export function installRank(ctx: AppCtx): void {
     function onAscensionEnd(done: CombatState): void {
       {
         const res = decide(done);
-        const lines = res.won ? [...faction.ascension.completeText] : [`${faction.ascension.foe}에게 졌습니다. 잃은 것은 없습니다 — 다시 도전할 수 있습니다.`];
+        const lines = res.won ? ascensionTexts(faction, s0.evolution.formId).complete : [`${faction.ascension.foe}에게 졌습니다. 잃은 것은 없습니다 — 다시 도전할 수 있습니다.`];
         nav.replace({ id: 'ascension-result', locked: true, render: () => { ascensionResultView(root, faction, res.won, lines, { onBack: () => nav.pop() }, s0.evolution.formId, res.won ? evolvedArtOf(roomOf(faction), s0) : undefined /* 깬 뒤 모습 — 아란칼화 = 아란칼 모델 (GDD 246장 1) */); root.scrollTop = 0; } });
         showTitleToasts(s0, faction, ctx.persist);
       }

@@ -1,10 +1,11 @@
 // 수련장 화면 = 카드 3장 (GDD 8-9 v6.242, C.561 — 사용자 2026-11-27 "수련장 들어오면, 카드형식으로 본능 수련, 아란칼화 수련, 훈련인형 띄우고,
 // 본능수련 누르면 그 때 좌측에 본능수련 리스트, 우측에 해당 수련 이미지랑 정보, 각 수련치 이런거 적으면 되잖니"): 방 수련장 물건 → 이 화면.
 //  - 카드 = 그림 + 이름 + 한 줄(종족 설정 training.hall) + 작은 상태 글. 본능 수련(사신 참백도 수련) · 아란칼화(사신 만해 구상화) · 훈련 인형 순
-//  - 잠긴 카드 = 자물쇠 + 조건 한 줄(누를 수 없음). 해방 없음 진화체(GDD 8-7 프레네시)는 아란칼화 카드가 없다(옛 수련 화면 칸과 같은 규칙)
+//  - 잠긴 카드 = 자물쇠 + 조건 한 줄(누를 수 없음). 해방 없음 진화체도 아란칼화 카드가 있다(깨면 등급전·장신구가 열린다, C.1007)
 //  - 본능 수련 → 특수던전식 목록(trainingView), 아란칼화 → 도전 확인 창 → 보스전(임시), 훈련 인형 → 적 설정 창 전투. 뒤로 = 방
 //  - 기기: ▲▼ = 카드 사이, ✓ = 고르기 (잠긴 카드는 건너뜀 — 공용 버튼 규칙)
 // 옛 C.542 '왼쪽 목록(훈련 인형·수련) + 오른쪽 그림·[시작]' 화면은 이 카드 화면 + 본능 수련 목록으로 대체. 종족 id 로 분기하지 않는다.
+import { ascensionTexts } from './labels';
 import { artUrls } from '../data/art/manifest';
 import { PRACTICE_DUMMY } from '../data/enemies';
 import { pickFaction } from '../data/schema';
@@ -37,8 +38,10 @@ export interface TrainingHallState {
   pointsMax: number;
   /** 이번 생 훈련 인형과 싸운 판 수 */
   practiceCount: number;
-  /** 아란칼화 도전: open = 도전 가능, tier = 4단계 전, done = 이미 깸, dead = 돌봄 막힘, none = 해방 없음 진화체(카드 없음) */
-  ascend: 'open' | 'tier' | 'done' | 'dead' | 'none';
+  /** 아란칼화 도전: open = 도전 가능, tier = 4단계 전, done = 이미 깸, dead = 돌봄 막힘 */
+  ascend: 'open' | 'tier' | 'done' | 'dead';
+  /** 지금 진화체 — 고유 해방이 없으면 카드 글이 다르다 (C.1007) */
+  formId?: string | null;
 }
 
 export interface HallCard {
@@ -71,13 +74,10 @@ export function trainingHallCards(faction: FactionConfig, st: TrainingHallState,
       open: !st.trainLocked, lockText: st.trainLocked ? trainingLockedText(faction) : '', go: h.onTrain,
     },
   ];
-  if (st.ascend !== 'none') {
-    cards.push({
-      id: 'ascend', name: A.name, line: H?.ascendDesc ?? A.desc, sub: st.ascend === 'done' ? '완료' : `상대: ${A.foe}`, icon: 'i-attack', art: hallArt('ascend'),
-      open: st.ascend === 'open' || st.ascend === 'dead', lockText: st.ascend === 'tier' ? trainingLockedText(faction, A.name) : '', go: h.onAscend,
-    });
-  }
   cards.push({
+    id: 'ascend', name: A.name, line: ascensionTexts(faction, st.formId).card, sub: st.ascend === 'done' ? '완료' : `상대: ${A.foe}`, icon: 'i-attack', art: hallArt('ascend'),
+    open: st.ascend === 'open' || st.ascend === 'dead', lockText: st.ascend === 'tier' ? trainingLockedText(faction, A.name) : '', go: h.onAscend,
+  }, {
     id: 'practice', name: shownName(pickFaction(PRACTICE_DUMMY.name, faction.id)), line: H?.practiceDesc ?? '도감에서 만난 적을 불러 싸워 봅니다. 져도 잃는 것이 없습니다.',
     sub: `이번 생 ${st.practiceCount}판`, icon: 'i-attack', art: hallArt('practice'), open: true, lockText: '', go: h.onPractice,
   });

@@ -50,11 +50,11 @@ describe('C.257 174장 3 잠금 그대로', () => {
     expect(wm).toContain("b.classList.add('is-locked');");
     expect(wm).toContain('lockProp(b);'); // C.265: 자물쇠는 그림 칸 안 귀퉁이 (room.ts lockProp)
     const app = uiSource('app');
-    expect(app).toContain('...(rankUnlocked(s.evolution.tierIndex) ? {} : { rank: rankLockedText(faction) }),');
+    expect(app).toContain('...(rankUnlocked(s.evolution) ? {} : { rank: rankLockedText(faction) }),');
     for (const f of FACTIONS) {
       const t = rankLockedText(f);
-      expect(t).toContain(f.tierNames[BALANCE.rank.unlockTierIndex]!);
-      expect(t.endsWith(' 진화 후 해방')).toBe(true); // C.675: 잠김 한 줄 꼴 통일 (옛 '…이(가) 되면 {월드맵 이름}이(가) 열린다')
+      expect(t).toContain(f.ascension.name); // C.1007: 4단계 → 해방 클리어
+      expect(t.endsWith(' 클리어 후 해방')).toBe(true); // C.675: 잠김 한 줄 꼴 통일 (옛 '…이(가) 되면 {월드맵 이름}이(가) 열린다')
       expect(t.endsWith('.')).toBe(false); // 한 줄(토스트·툴팁) — 마침표 없음
       expect(t).not.toContain('(가)');
     }
@@ -64,7 +64,7 @@ describe('C.257 174장 3 잠금 그대로', () => {
 describe('C.257 174장 4 문구', () => {
   it('도움말 진급 시험 줄 = 방 책장 아래 (수련장 아님)', () => {
     const g = read('src/data/help/glossary.json');
-    expect(g).toContain('{tier4}이(가) 되면 {worldmap.name}에서 열린다.'); // C.407: 번호 쟁탈전·진급 시험 = 월드맵 (GDD 241-C 3)
+    expect(g).toContain('{ascensionName} 클리어 후 {worldmap.name}에서 열린다.'); // C.407: 번호 쟁탈전·진급 시험 = 월드맵 (GDD 241-C 3)
     expect(g).not.toContain('월드맵의 수련장 안에서 열린다');
   });
 });

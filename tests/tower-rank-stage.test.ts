@@ -91,7 +91,7 @@ describe('진급 시험 · 번호 쟁탈전 블록', () => {
     const l = save.rank.ladder.filter((x) => x !== 'player');
     l.splice(4, 0, 'player');
     save.rank.ladder = l;
-    save.evolution.tierIndex = 3;
+    Object.assign(save.evolution, { tierIndex: 3, ascended: true }); // 재도전도 해방 클리어 뒤 (C.1007)
     save.rank.history.best = 5;
     save.rank.history.everRanked = true;
     const by = new Map(rankSeats(save).map((x) => [x.n, x.state]));

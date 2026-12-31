@@ -84,7 +84,7 @@
     "outskirts": {
       "bg": "forest",
       "name": "루콘가 외곽",
-      "desc": "소울 소사이어티 바깥의 마을."
+      "desc": "정령정 바깥의 마을."
     },
     "canyon": {
       "bg": "karakura",
@@ -183,7 +183,7 @@
           "multiplier": 1
         },
         {
-          "name": "파도 2 백뢰",
+          "name": "파도 4 백뢰",
           "fx": "beam",
           "fxLook": "byakurai",
           "multiplier": 2.2
@@ -446,7 +446,7 @@
       "keyring-bell": "bell"
     }
   },
-  "ascension": { "name": "만해 구상화", "desc": "클리어 후 만해를 쓸 수 있습니다.", "foe": "참백도의 정령", "cutin": "만해 구상화!", "completeText": ["참백도의 정령을 이겼습니다.", "만해를 쓸 수 있습니다."], "lookChange": false },
+  "ascension": { "name": "만해 구상화", "desc": "클리어 후 만해를 쓸 수 있습니다.", "foe": "참백도의 정령", "cutin": "만해 구상화!", "completeText": ["참백도의 정령을 이겼습니다.", "만해를 쓸 수 있습니다."], "noRelease": { "desc": "만해는 없지만 클리어 후 진급 시험이 열립니다.", "completeText": ["참백도의 정령을 이겼습니다.", "이 참백도에는 만해가 없습니다."] }, "lookChange": false },
   "liberation": {
     "baseName": "한정 해제",
     "baseCutin": "한정 해제!",

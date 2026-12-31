@@ -53,9 +53,9 @@ export const NEST = {
   tutorialRecover: { spaTo: 1, food: 'tutorial' as const, rewardEach: 3, cureReward: { 'med-cure': 3, 'med-iv': 3, 'med-energy': 3, 'heal-patch': 3, 'battle-potion': 2, 'heal-salve': 1 } as Record<string, number> }, // GDD v6.005: 시작 가방 물건 전부(소모품·싸구려 간식) = 빈사 치료 뒤 // GDD 241-B 5: 안내 먹이 = 전용 '첫 끼니'(배부름 가득), 먹인 뒤 보상 = 일반 먹이 6종 각 rewardEach 개 (GDD 245장 2: 1 → 3 — 새 게임 시작 일반 먹이 지급을 이리로 옮김). 온천 spaTo = 체력 가득까지(245장 7 — 옛 0.8)
   /** 해금 흐름 (GDD 241-0 사용자 수정 v5.570, C.399, provisional): 진화마다 하나씩 열린다. tierIndex = 어느 트랙이든 그 단계에 닿은 적이 있으면(0 = 1단계), ascended = 해방 클리어(아란칼화/만해 구상화), rebirths = 환생 수. 한 번 열리면 영구(슬롯 공유).
    *  tiles = 지형 타일(2단계 — 옛 '첫 진화' 그대로) · gear = 장비(방어구 — 신발 삭제 C.657)·장비 상점 · battleItem = 전투 소모품 칸(2단계 — C.518 사용자 2026-11-22 "전투소모품은 2단겨 ㄱㄱ", 옛 3단계)
-   *  · instinct = 본능 수련·rankBattle = 번호 쟁탈전(4단계 — 이번 생에 할 수 있나는 liberation.minTierIndex·rank.unlockTierIndex 가 따로 본다, 같은 값으로 맞춘다) · accessory = 장신구 3칸(해방 클리어) · pet = 펫·sortie = 출정품 칸(첫 환생) */
+   *  · instinct = 본능 수련(4단계 — 이번 생에 할 수 있나는 liberation.minTierIndex 가 따로 본다, 같은 값으로 맞춘다) · rankBattle = 번호 쟁탈전(해방 클리어, C.1007 — 이번 생에 할 수 있나는 engine/rank rankUnlocked) · accessory = 장신구 3칸(해방 클리어) · pet = 펫·sortie = 출정품 칸(첫 환생) */
   unlocks: {
-    tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { tierIndex: 3 }, accessory: { ascended: true }, smith: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 },
+    tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { ascended: true }, accessory: { ascended: true }, smith: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 },
     weapon: { tierIndex: 3 }, // C.595 (GDD 9-1 v6.298 사용자 2026-12-01 "무기는 바스트로데부터 열고"): 가방 무기 탭·무기 효과 = 4단계부터
   } as Record<'tiles' | 'gear' | 'battleItem' | 'instinct' | 'rankBattle' | 'accessory' | 'smith' | 'pet' | 'sortie' | 'weapon', { tierIndex: number } | { ascended: true } | { rebirths: number }>,
   /** 둥지 최소 버전(P2): 허기·컨디션 두 수치만 (GDD 7장) */

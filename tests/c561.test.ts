@@ -51,7 +51,7 @@ describe('수련장 = 카드 3장 (GDD 8-9 v6.242)', () => {
     expect(ask).toContain("yes: '도전', no: '그만두기',");
     expect(ask).toContain("open('ascension-battle', () => runAscensionBattle(faction), true)");
   });
-  it('잠긴 카드 = 자물쇠 + 조건 한 줄, 눌리지 않음 · 아란칼화 완료 = 완료 · 해방 없음 진화체 = 카드 없음', () => {
+  it('잠긴 카드 = 자물쇠 + 조건 한 줄, 눌리지 않음 · 아란칼화 완료 = 완료 · 해방 없음 진화체도 카드 있음, 글만 다름(C.1007)', () => {
     const f = getFaction('hollow');
     const locked = trainingHallCards(f, st({ trainLocked: true, ascend: 'tier' }), hd);
     expect(locked.map((x) => x.open)).toEqual([false, false, true]);
@@ -63,8 +63,11 @@ describe('수련장 = 카드 3장 (GDD 8-9 v6.242)', () => {
     expect(done[1]!.open).toBe(false);
     expect(done[1]!.sub).toBe('완료');
     expect(done[1]!.lockText).toBe('');
-    expect(trainingHallCards(f, st({ ascend: 'none' }), hd).map((x) => x.id)).toEqual(['train', 'practice']);
-    expect(app).toContain("ascend: access.ok ? 'open' : access.reason,");
+    const S = getFaction('shinigami');
+    const none = trainingHallCards(S, st({ formId: 'h4:fail' }), hd);
+    expect(none.map((x) => x.id)).toEqual(['train', 'ascend', 'practice']);
+    expect(none[1]!.line).toBe(S.ascension.noRelease.desc);
+    expect(app).toContain("ascend: access.ok ? 'open' : access.reason, formId: s.evolution.formId,");
   });
   it('카드 CSS = bha 토큰만, 새 색 없음', () => {
     const css = read('src/ui/bha/story.css');

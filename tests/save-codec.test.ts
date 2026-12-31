@@ -68,7 +68,7 @@ function bigSave(runs = 1000): SaveData {
 
 describe('LZ 압축', () => {
   it('왕복: 빈 글·한 글자·반복·한글·이모지(서로게이트)·제어 문자·JSON', () => {
-    const cases = ['', 'a', 'aaaaaaaaaaaaaaaaaaaaaaaaa', '호로 사신 웨코문도 세군도 에타파 🌙🗡️', '\u0000\u0001\n\t"\\', JSON.stringify(BASE.runLog.battles)];
+    const cases = ['', 'a', 'aaaaaaaaaaaaaaaaaaaaaaaaa', '호로 사신 웨코문도 세군다 에타파 🌙🗡️', '\u0000\u0001\n\t"\\', JSON.stringify(BASE.runLog.battles)];
     let seed = 5;
     const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32;
     for (let i = 0; i < 30; i++) cases.push(Array.from({ length: Math.floor(rnd() * 3000) }, () => String.fromCharCode(Math.floor(rnd() * (rnd() < 0.5 ? 128 : 65536)))).join(''));

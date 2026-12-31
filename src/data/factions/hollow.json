@@ -182,7 +182,7 @@
     "outskirts": {
       "bg": "desert",
       "name": "웨코문도 외곽",
-      "desc": "웨코문도 바깥의 모래 언덕."
+      "desc": "웨코문도 변두리의 모래 언덕."
     },
     "canyon": {
       "bg": "desert",
@@ -541,7 +541,7 @@
       "keyring-bell": "bonebell"
     }
   },
-  "ascension": { "name": "아란칼화", "desc": "클리어 후 레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀝니다.", "foe": "내 안의 본능", "cutin": "아란칼화!", "completeText": ["아란칼화를 마쳤습니다.", "레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀌었습니다."], "lookChange": true, "artTier": 5, "lookName": "아란칼", "formNameKey": "name" },
+  "ascension": { "name": "아란칼화", "desc": "클리어 후 레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀝니다.", "foe": "내 안의 본능", "cutin": "아란칼화!", "completeText": ["아란칼화를 마쳤습니다.", "레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀌었습니다."], "noRelease": { "desc": "레스렉시온은 없지만 클리어 후 모습이 아란칼로 바뀌고 번호 쟁탈전이 열립니다.", "completeText": ["아란칼화를 마쳤습니다.", "모습이 아란칼로 바뀌었습니다. 레스렉시온은 없습니다."] }, "lookChange": true, "artTier": 5, "lookName": "아란칼", "formNameKey": "name" },
   "liberation": {
     "baseName": "영력 해방",
     "baseCutin": "영력 해방!",

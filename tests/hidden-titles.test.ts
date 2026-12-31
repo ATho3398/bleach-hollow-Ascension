@@ -23,7 +23,7 @@ import { titleCellView } from '../src/ui/titleDexView';
 import { titleConditionText } from '../src/titleText';
 import { clearStory } from './helpers/storyClear';
 
-const T4 = { tierIndex: 3, formId: 't4:fire:physical', formHistory: ['t2:base', 't3:fire', 't4:fire:physical'] };
+const T4 = { tierIndex: 3, ascended: true, formId: 't4:fire:physical', formHistory: ['t2:base', 't3:fire', 't4:fire:physical'] };
 const char = (fid: string): SaveData => { const s = newSaveData(fid, 0); Object.assign(s.evolution, structuredClone(T4)); return s; };
 const battle = (o: Partial<BattleRecord>): BattleRecord => ({ won: true, enemyClass: 'normal', durationSeconds: 5, blocksByChain: [0, 0, 0], guardSuccesses: 0, liberationUsed: false, ...o }) as BattleRecord;
 const run = (o: Partial<RunRecord>): RunRecord => ({ runId: 1, laps: 1, outcome: 'returned', endReason: 'returned', ...o }) as RunRecord;
@@ -135,7 +135,7 @@ describe('칭호별 조건', () => {
     s.runLog.battles.push(battle({ blocksByChain: [0, 0, 150] }));
     expect(got(s, 'hidden-rank-3-shinigami')).toBe(true);
   });
-  it('세군도 에타파: 보스가 정해지기 전에는 잠김, 보스 id 를 넣으면 이긴 뒤 해방 10번부터', () => {
+  it('세군다 에타파: 보스가 정해지기 전에는 잠김, 보스 id 를 넣으면 이긴 뒤 해방 10번부터', () => {
     const s = char('hollow');
     s.hogyoku.tabOpen = true;
     s.runLog.battles.push(battle({ enemyId: 'some-boss' }), ...Array.from({ length: 30 }, () => battle({ liberationUses: 1 } as never)));
@@ -249,7 +249,7 @@ describe('합체 뒤에도 누계가 이어진다', () => {
 });
 
 describe('이긴 번호 재도전 (GDD 11-1)', () => {
-  it('이긴 적 있는 번호만, 4단계부터, 1번을 딴 뒤에도 되고, 환생 뒤에는 4단계에 다시 오르면 된다', () => {
+  it('이긴 적 있는 번호만, 해방 클리어 뒤부터, 1번을 딴 뒤에도 되고, 환생 뒤에는 해방을 다시 깨면 된다', () => {
     const s = char('hollow');
     expect([8, 10].map((n) => rankRematchable(s, n))).toEqual([false, false]);
     for (let i = 0; i < 3; i++) recordRankBattle(s, fight('won'), i);

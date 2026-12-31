@@ -51,6 +51,14 @@ export function recPowerLine(mine: number, R: number, cls = ''): HTMLElement {
   return recPowerLineOf(mine, contentRecommendedPower(R), cls);
 }
 
+/** 내 전투력까지 함께 적는 한 줄 '내 전투력 1,994 / 권장 6,390' (GDD 11-2, C.1007 — 진급 시험·번호 쟁탈전 상세만). 비교 색은 권장 줄과 같다 */
+export function recPowerVsLine(mine: number, R: number): HTMLElement {
+  const line = recPowerLine(mine, R);
+  line.querySelector('.bha-recpower__label')!.textContent = '/ 권장';
+  line.querySelector('.bha-icon')!.after(el('span', 'bha-recpower__label', '내 전투력'), el('b', 'bha-num', powerText(mine)));
+  return line;
+}
+
 /** 권장 전투력 줄 — 권장 값을 바로 받는다 (스토리 스테이지 = 측정 표, C.960) */
 export function recPowerLineOf(mine: number, rec: number, cls = ''): HTMLElement {
   const grade = powerGrade(mine, rec);

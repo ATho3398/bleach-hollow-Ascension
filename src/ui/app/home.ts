@@ -163,7 +163,7 @@ export function installHome(ctx: AppCtx): void {
       focus: ctx.forceAdventure ? 'adventure' : worldAt,
       onHome: () => nestScreen(),
       onMarket: () => { worldAt = 'market'; openMarket(faction, s); },
-      // 번호 쟁탈전·진급 시험 (GDD 241-C 3·241-E 3, C.394): 옛 수련장 자리. 뒤로 = 월드맵. 사망이면 막힘. 4단계 전이면 잠김(lockReasons)
+      // 번호 쟁탈전·진급 시험 (GDD 241-C 3·241-E 3, C.394): 옛 수련장 자리. 뒤로 = 월드맵. 사망이면 막힘. 해금 전이면 잠김(lockReasons)
       onRank: () => { if (ctx.careBlocked(s) || !trackRulesOf(s).rank) return; worldAt = 'rank'; ctx.open('rank', () => ctx.rankScreen(faction)); },
       onAdventure: () => { worldAt = 'adventure'; departFromHome(faction, s); },
       // 탑 (GDD 139장 1): 모험 화면 탭에서 월드맵 장소로. 사망이면 막힘 안내
@@ -174,7 +174,7 @@ export function installHome(ctx: AppCtx): void {
       locked: ctx.forceAdventure ? ['home', 'market', 'rank', 'tower', 'spa'] : undefined,
       lockReasons: {
         ...(towerOpen(s.adventure, s.tower.best) ? {} : { tower: towerLabels(faction).locked }),
-        ...(rankUnlocked(s.evolution.tierIndex) ? {} : { rank: rankLockedText(faction) }), // 번호 쟁탈전 = 4단계부터 (GDD 241-0)
+        ...(rankUnlocked(s.evolution) ? {} : { rank: rankLockedText(faction) }), // 번호 쟁탈전 = 4단계 + 이번 생 해방 클리어 (GDD 11-1, C.1007)
         ...(trackRulesOf(s).rank ? {} : { rank: ctx.trackLockedText(s) }), // 등급전 없는 트랙 (초월자, GDD 12-4 v6.028) — 자물쇠 + 이유
       },
       onLocked: (p) => showToast(ctx.forceAdventure ? FORCE_HINT

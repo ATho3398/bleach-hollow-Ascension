@@ -18,7 +18,7 @@ const mem = () => {
 describe('칭호 분류', () => {
   const names = (f: string, kind: string) => titlesForFaction(f).filter((t) => t.kind === kind).map((t) => titleName(t, f));
   it('히든 = 사용자가 조건을 정한 것, 에픽 = 나머지 특별 태그', () => {
-    expect(names('hollow', 'hidden-rank')).toEqual(['에스파다 0번', '웨코문도의 왕', '에스파다 No.100', '최초의 호로', '모든 것을 먹은 자', '세군도 에타파', '슈퍼 부대장']);
+    expect(names('hollow', 'hidden-rank')).toEqual(['에스파다 0번', '웨코문도의 왕', '에스파다 No.100', '최초의 호로', '모든 것을 먹은 자', '세군다 에타파', '슈퍼 부대장']);
     expect(names('shinigami', 'hidden-rank')).toEqual(['총대장', '0번대', '대귀도장', '은밀기동대장', '기술개발국장', '켄파치', '슈퍼 부대장']);
     expect(names('hollow', 'tag')).toEqual(['본능 지배', '붕옥 완성']);
     expect(names('shinigami', 'tag')).toEqual(['굴복', '붕옥 완성']);

@@ -9,6 +9,7 @@ import { FORM_TABLE, formName, tryGetForm } from '../data/evolution';
 import { FACTIONS, getFaction } from '../data/factions';
 import { type IllustDef } from '../data/gallery';
 import { MAX_TIER_INDEX } from '../engine/evolution';
+import { ascensionTexts } from './labels';
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { animSlots, illustsFor, illustUnlocked, illustUnlockText, testAnimSlots, testEvolveSamples, type AnimEntry, type AnimSlot, type GallerySave } from '../engine/gallery';
 import type { SaveData } from '../game';
@@ -188,7 +189,7 @@ export function replayAnim(entry: AnimEntry): void {
       }, { replay: true });
       break;
     case 'ascension':
-      ascensionResultView(view, f, true, f.ascension.completeText, { onBack: close }, entry.formId, artOf(f.id, ascArtTier(f, entry.tierIndex), null));
+      ascensionResultView(view, f, true, ascensionTexts(f, entry.formId).complete, { onBack: close }, entry.formId, artOf(f.id, ascArtTier(f, entry.tierIndex), null));
       break;
     case 'rebirth':
       rebirthView(view, f, entry.record, { jade: 0 }, close);

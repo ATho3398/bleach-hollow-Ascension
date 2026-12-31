@@ -205,7 +205,7 @@ function unlockTrack(save: SaveData, nowMs: number): void {
   save.help.tutorialSeen = true;
 }
 
-/** 전체 해금 (38-3, 켤 때·[초기화] 때 한 번): 모든 진화체 도감·사냥터(최고 단계로 열림)·★1~★5·수련·환생·등급전·꾸밈 전부·재화 넉넉히·먹이 상한·보스 도감.
+/** 전체 해금 (38-3, 켤 때·[초기화] 때 한 번): 모든 진화체 도감·사냥터(최고 단계로 열림)·★1~★5·수련·환생·등급 이력(도전은 아란칼화/만해 구상화 뒤 — 진짜와 같다, C.1007)·꾸밈 전부·재화 넉넉히·먹이 상한·보스 도감.
  *  탑은 세이브에 `tower.best` 자리가 있으면 최고 층 바로 아래까지 연다(탑 데이터가 들어오면 그대로 따라온다) */
 export function fillAllUnlocked(save: SaveData, nowMs: number = Date.now()): SaveData {
   unlockTrack(save, nowMs);

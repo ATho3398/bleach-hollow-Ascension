@@ -229,6 +229,6 @@ describe('C.407 241-C 10 문구 검수', () => {
   it('도움말에 개발용 (임시) 표시가 없다 · 번호 쟁탈전 위치 = 월드맵', () => {
     const g = read2('src/data/help/glossary.json');
     expect(g).not.toMatch(/\(임시\)|\(수치는 임시\)|\(조건은 임시\)|오오라/);
-    expect(g).toContain('{tier4}이(가) 되면 {worldmap.name}에서 열린다.');
+    expect(g).toContain('{ascensionName} 클리어 후 {worldmap.name}에서 열린다.');
   });
 });

@@ -21,6 +21,7 @@ import { guidePending, markGuideDone, markTutorialSeen, shouldAutoShowTutorial, 
 import { playBirth } from '../birthFx';
 import { showGuide } from '../guideView';
 import { tutorialGoalsView } from '../tutorialGoalsView';
+import { rankUnlocked } from '../../engine/rank';
 import { FEATURE_IDS, featureName, featureUnlocked, UNLOCK_GUIDES } from '../../engine/unlocks';
 import { trackFaction, battleBasis } from './labels';
 import type { AppCtx } from './ctx';
@@ -129,8 +130,9 @@ export function installGuides(ctx: AppCtx): void {
   function runActedGuide(id: TextGuideId, faction: FactionConfig): boolean {
     if (!ctx.save || ctx.guideOpen || !guidePending(ctx.save.help, id)) return false;
     const s = ctx.save;
-    ctx.guideOpen = true;
     const feature = FEATURE_IDS.find((f) => UNLOCK_GUIDES[f] === id);
+    if (feature === 'rankBattle' && !rankUnlocked(s.evolution)) return false; // 이번 생에 잠겨 있으면 따라 할 곳이 없다 — 열린 뒤에 띄운다 (C.1007)
+    ctx.guideOpen = true;
     runActGuide(faction, id, {
       label: feature === 'tiles' ? '타일 안내' : feature ? `${featureName(faction, feature)} 안내` : id.startsWith('hogyoku') ? '붕옥 안내' : '안내',
       onShow: (sceneId): Record<string, string> | void => {

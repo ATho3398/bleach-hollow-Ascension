@@ -151,8 +151,8 @@
 | `unlock-instinct.play.step1` | 수련(본능) 해금 안내 · 2/2장 따라 하기 1단계 | [{room.props.altar}]을(를) 눌러 봐유! |
 | `unlock-instinct.play.step2` | 수련(본능) 해금 안내 · 2/2장 따라 하기 2단계 | [{training.title}]을(를) 골라 봐유! |
 | `unlock-rank.open.title` | 등급전 해금 안내 · 1/2장 제목 | {rankBattleName}이(가) 열렸어유! |
-| `unlock-rank.open.body` | 등급전 해금 안내 · 1/2장 본문 | {tier4}이(가) 돼서 {rankBattleName}에 나갈 수 있어유!<br>{worldmap.name}의 {rankBattleName} 자리로 가 봐유. |
-| `unlock-rank.open.step1` | 등급전 해금 안내 · 1/2장 따라 하기 1단계 | {tier4}이(가) 돼서 {rankBattleName}에 나갈 수 있어유!<br>[{room.props.outside}]을(를) 눌러 봐유! |
+| `unlock-rank.open.body` | 등급전 해금 안내 · 1/2장 본문 | {ascension.name}을(를) 해내서 {rankBattleName}에 나갈 수 있어유!<br>{worldmap.name}의 {rankBattleName} 자리로 가 봐유. |
+| `unlock-rank.open.step1` | 등급전 해금 안내 · 1/2장 따라 하기 1단계 | {ascension.name}을(를) 해내서 {rankBattleName}에 나갈 수 있어유!<br>[{room.props.outside}]을(를) 눌러 봐유! |
 | `unlock-rank.open.step2` | 등급전 해금 안내 · 1/2장 따라 하기 2단계 | [{rankBattleName}](으)로 가 봐유! |
 | `unlock-rank.challenge.title` | 등급전 해금 안내 · 2/2장 제목 | 도전해 봐유! |
 | `unlock-rank.challenge.body` | 등급전 해금 안내 · 2/2장 본문 | 바로 위 순위의 상대에게 도전해서 이기면 그 자리를 차지할 수 있어유!<br>져도 모험을 한 번 다녀오면 다시 도전할 수 있구유. |

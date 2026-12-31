@@ -3,10 +3,9 @@
 import { BALANCE } from '../config/balance';
 import { currentStats, evCapFilled } from '../engine/evolution';
 import { tryGetForm } from '../data/evolution';
-import { evoReleaseBlocked } from '../data/evolution/uniques';
 import { pickLook } from '../engine/evolution/tierLook';
 import type { RankBattleRecord } from '../engine/runLog';
-import { applyChallenge, canChallenge, canRematch, holderRA, PLAYER_ID, rematchHolder, rematchResult, type ChallengeResult } from '../engine/rank';
+import { applyChallenge, canChallenge, canRematch, holderRA, PLAYER_ID, rankUnlocked, rematchHolder, rematchResult, type ChallengeResult } from '../engine/rank';
 import { RANK_HOLDERS } from '../data/ranks';
 import { duelRuleOfHolder } from '../data/ranks/rules';
 import { getFaction } from '../data/factions';
@@ -65,9 +64,9 @@ export function checkTitles(save: SaveData, trigger: TitleTrigger, nowMs: number
   return fresh;
 }
 
-/** 등급전 도전 가능 여부 (GDD 21장): 아란칼 이상 · 바로 위 1칸 · 진 상대는 다음 원정 1회 후 */
+/** 등급전 도전 가능 여부 (GDD 21장): 4단계 + 이번 생 해방 클리어 · 바로 위 1칸 · 진 상대는 다음 원정 1회 후 */
 export function rankChallenge(save: SaveData): ReturnType<typeof canChallenge> {
-  return canChallenge(save.rank, save.evolution.tierIndex, runsCompleted(save));
+  return canChallenge(save.rank, save.evolution, runsCompleted(save));
 }
 
 /** 번호 쟁탈전에 들어간다: 싸우는 중 표시를 남기고 전투 시드를 준다. 도중에 껐다 다시 온 도전이면 그때 시드 그대로 */
@@ -84,19 +83,23 @@ export function resumeRankBattle(save: SaveData): string | null {
   const p = save.rank.pending;
   if (!p) return null;
   const c = p.rematch ? { ok: rankRematchable(save, p.rematch), opponentId: rematchHolder(p.rematch).id } : rankChallenge(save);
+  const refund = (): void => {
+    if (p.itemId !== null && p.itemCount > 0) save.shared.items[p.itemId] = p.itemCount;
+    save.shared.battleItem = p.itemId;
+  };
   if (save.nest.dead || !c.ok || c.opponentId !== p.opponentId) {
+    if (!rankUnlocked(save.evolution)) refund(); // 해금 조건이 바뀌어 잠긴 도전(C.1007): 진 것으로 치지 않고 쓴 소모품도 돌려준다
     delete save.rank.pending;
     return null;
   }
-  if (p.itemId !== null && p.itemCount > 0) save.shared.items[p.itemId] = p.itemCount;
-  save.shared.battleItem = p.itemId;
+  refund();
   (save.runLog.battleRestarts ??= []).push({ at: Date.now(), factionId: save.factionId, runId: 0, lap: 0, cell: 0, enemyId: p.opponentId }); // 원정 밖 = runId 0
   return p.opponentId;
 }
 
 /** 이긴 번호 재도전을 할 수 있나 (GDD 11-1) */
 export function rankRematchable(save: SaveData, n: number): boolean {
-  return canRematch(save.rank, save.evolution.tierIndex, n);
+  return canRematch(save.rank, save.evolution, n);
 }
 
 /** 등급전 결과를 세이브에 반영한다: 사다리(번호 뺏기/한 칸 하락)·등급 이력, 전투 기록(enemyClass 'rank')과 등급전 기록을 런 로그에,
@@ -128,11 +131,10 @@ export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number =
   return { ...r, jade };
 }
 
-/** 아란칼화 / 만해 구상화 도전 가능 여부 (GDD 126장 3): 4단계(liberation.minTierIndex)부터, 이번 생에 아직 안 깼고, 사망이 아님 */
-export function ascensionAccess(save: Pick<SaveData, 'evolution' | 'nest'> & Partial<Pick<SaveData, 'factionId'>>): { ok: true } | { ok: false; reason: 'tier' | 'done' | 'dead' | 'none' } {
+/** 아란칼화 / 만해 구상화 도전 가능 여부 (GDD 126장 3): 4단계(liberation.minTierIndex)부터, 이번 생에 아직 안 깼고, 사망이 아님.
+ *  고유 해방이 없는 진화체도 도전한다(C.1007 — 등급전·장신구가 이 클리어로 열린다. 깨도 해방은 생기지 않음) */
+export function ascensionAccess(save: Pick<SaveData, 'evolution' | 'nest'>): { ok: true } | { ok: false; reason: 'tier' | 'done' | 'dead' } {
   if (save.evolution.ascended) return { ok: false, reason: 'done' };
-  // 해방 없음 진화체 (GDD 8-7 프레네시, C.499): 도전 자체가 없다(칸을 숨긴다)
-  if (save.factionId && evoReleaseBlocked(save.evolution.formId, save.factionId)) return { ok: false, reason: 'none' };
   if (save.evolution.tierIndex < BALANCE.provisional.liberation.minTierIndex) return { ok: false, reason: 'tier' };
   if (careBlock(save)) return { ok: false, reason: 'dead' };
   return { ok: true };
