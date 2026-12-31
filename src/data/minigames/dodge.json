@@ -1,8 +1,10 @@
 {
-  "_doc": "미니게임 '피하기' 겉모습 (GDD 17-4, C.1009) — 두 종족이 같이 쓴다. 적·이펙트는 전부 이미 있는 그림이고 여기서 바꾼다(provisional). enemy = 적 id(그림 목록 enemy.<id>), fx = public/fx 시트 이름",
+  "_doc": "미니게임 '피하기' 겉모습 (GDD 17-4, C.1009) — 두 종족이 같이 쓴다. 적·이펙트는 전부 이미 있는 그림이고 여기서 바꾼다(provisional). enemy = 적 id(그림 목록 enemy.<id>), fx = public/fx 시트 이름, baraBall = 바라로 쓰는 둥근 자리(시트의 프레임·가운데·반지름, 그림 픽셀), ground = 땅 층 높이(%)·보이는 자리(그림 폭 비율)",
   "bg": "desert",
+  "ground": { "height": 103, "x": 0.598 },
   "enemy": "normal-heavy-seal",
-  "bara": "projectiles-bullet-tracer-blood",
+  "bara": "arcane-arcane-missiles-blood",
+  "baraBall": { "frame": 37, "center": [179.5, 60.5], "r": 14 },
   "cero": "custom-cero-blood",
   "oscuras": "custom-cero-oscuras-poison",
   "strike": "melee-sword-slash-normal",

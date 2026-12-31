@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '../docs/captures/c1009'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '../docs/captures/c1015'));
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -68,8 +68,7 @@ const bot = (page, mode, level) => page.evaluate(async ({ mode, level }) => {
   while (!document.querySelector('.bha-dodge__end') && performance.now() - t0 < 60000) {
     await new Promise(requestAnimationFrame);
     const now = performance.now(), t = (now - t0) / 1000;
-    const room = f.clientHeight * 0.08, lh = (f.clientHeight - room) / 3;
-    const lane = Math.round((num(f.querySelector('.bha-dodge__me'), 1) - room) / lh - 0.5);
+    const lane = Number(f.querySelector('.bha-dodge__me').dataset.lane);
     const obs = [...f.querySelectorAll('.bha-dodge__bara')].map((n) => ({ n, lane: +n.dataset.lane, x: +n.dataset.x }));
     for (const l of [0, 1, 2]) out.maxRow = Math.max(out.maxRow, obs.filter((o) => o.lane === l && o.x > 0).length);
     for (const o of obs) out.maxCol = Math.max(out.maxCol, obs.filter((q) => Math.abs(q.x - o.x) < 0.2).length);
@@ -78,15 +77,15 @@ const bot = (page, mode, level) => page.evaluate(async ({ mode, level }) => {
     for (const o of obs) { pos.set(o.n, o.x); if (prev.has(o.n) && now - prevAt < 20) { out.frames++; out.stepPx = Math.max(out.stepPx, prev.get(o.n) - o.x); } }
     prev = pos; prevAt = now;
     const w = f.querySelector('.bha-dodge__warn');
-    const kind = w.hidden ? null : w.dataset.kind;
+    const kind = w.dataset.kind || null;
     if (kind && kind !== was) out.warns[kind]++;
     was = kind;
     if (mode === 'idle' || now < cool) continue;
     const hp = Number(document.querySelector('.bha-dodge__hp').getAttribute('aria-valuenow')) / Number(document.querySelector('.bha-dodge__hp').getAttribute('aria-valuemax'));
-    const left = 1 - Number(w.style.getPropertyValue('--fill') || 0);
+    const left = 1 - Number(w.dataset.part || 0);
     const scroll = T.dodgeScroll(level, t);
     const s = { level, t, lane, movedAt: -9, safeUntil: 0, beam: null, baras: obs.map((o) => ({ lane: o.lane, col: o.x + scroll })),
-      warn: kind === 'cero' ? { kind, lane: Math.round((parseFloat(w.style.top) - room) / lh), from: t, fireAt: t + left * DX.cero.warnSeconds[level - 1] } : null };
+      warn: kind === 'cero' ? { kind, lane: Number(w.dataset.lane), from: t, fireAt: t + left * DX.cero.warnSeconds[level - 1] } : null };
     const p = T.planDodge(s, 0.25, [], Infinity, true, 0.1);
     if (p.move) { tap(p.move); out.moves++; cool = performance.now() + 250; continue; }
     const save = hp <= DX.oscuras.hpShare && kind !== 'oscuras';
@@ -106,13 +105,34 @@ async function latency(page) {
     window.__lat = { d: [], n: 0 };
     let at = 0;
     addEventListener('pointerdown', () => { at = performance.now(); }, true);
-    new MutationObserver(() => { if (at) { window.__lat.d.push(+(performance.now() - at).toFixed(2)); window.__lat.n++; at = 0; } }).observe(document.querySelector('.bha-dodge__row'), { attributes: true, attributeFilter: ['style'] });
+    new MutationObserver(() => { if (at) { window.__lat.d.push(+(performance.now() - at).toFixed(2)); window.__lat.n++; at = 0; } }).observe(document.querySelector('.bha-dodge__row'), { attributes: true, attributeFilter: ['points'] });
   });
   for (const k of ['위', '아래', '아래', '위', '위', '아래']) {
     const b = await page.locator(`.bha-dev__btn[aria-label="${k}"]`).boundingBox();
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   }
   return page.evaluate(() => ({ ms: window.__lat.d }));
+}
+
+/** 시계를 멈추고 한 장면씩: 위로 옮기는 도중(연속) · 세 줄의 바라 */
+async function frames(browser, url, facts, errors) {
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`frames: ${e.message.slice(0, 200)}`));
+  await page.clock.install();
+  await open(page, url, 'hollow');
+  await openPanel(page);
+  await start(page, 2);
+  const shot = (n) => page.screenshot({ path: path.join(OUT, `${n}.png`) });
+  await page.clock.pauseAt(Date.now() + 3600_000).catch(() => {});
+  const pos = () => page.evaluate(() => { const m = document.querySelector('.bha-dodge__me').style.transform.match(/-?[\d.]+/g); return [Math.round(m[1]), Math.round(m[2])]; });
+  const lanes = () => page.evaluate(() => new Set([...document.querySelectorAll('.bha-dodge__bara')].filter((n) => +n.dataset.x > 0.8 && +n.dataset.x < 5.2).map((n) => n.dataset.lane)).size);
+  for (let i = 0; i < 200 && (await lanes()) < 3; i++) await page.clock.runFor(17);
+  await shot('01-hollow-three-lanes');
+  facts.slide = [await pos()];
+  await page.locator('.bha-dev__btn[aria-label="위"]').click();
+  for (let i = 0; i < 6; i++) { facts.slide.push(await pos()); await shot(`strip-${i}`); await page.clock.runFor(17); }
+  await ctx.close();
 }
 
 async function run(browser, url, facts, errors, name, viewport, factionId, level, shots) {
@@ -150,13 +170,14 @@ if (require.main === module) (async () => {
   const facts = {}, errors = [];
   const only = process.argv[3];
   const wide = { width: 844, height: 390 };
-  const PLAY = '.bha-dodge__bara', CERO = '.bha-dodge__warn[data-kind="cero"]:not([hidden])', OSC = '.bha-dodge__warn[data-kind="oscuras"]:not([hidden])';
+  const CERO = '.bha-dodge__warn[data-kind="cero"]', OSC = '.bha-dodge__warn[data-kind="oscuras"]';
   const jobs = [
-    ['hollow', wide, 'hollow', 1, { '01-hollow-play': [PLAY, 1500], '02-hollow-cero-warn': [CERO, 450] }],
-    ['shinigami', wide, 'shinigami', 3, { '03-shinigami-wave': ['.bha-dodge__wave', 40], '04-shinigami-oscuras-warn': [OSC, 150], '05-shinigami-cero-fire': ['.bha-dodge__beam', 60] }],
-    ['portrait', { width: 390, height: 844 }, 'hollow', 2, { '06-portrait-phone': [CERO, 300] }],
+    ['hollow', wide, 'hollow', 1, { '02-hollow-cero-warn': [CERO, 450] }],
+    ['shinigami', wide, 'shinigami', 3, { '03-shinigami-cero-fire': ['.bha-dodge__beam', 170], '04-shinigami-oscuras-warn': [OSC, 330] }],
+    ['portrait', { width: 390, height: 844 }, 'hollow', 2, { '05-portrait-phone': [CERO, 300] }],
+    ['frames'],
   ].filter((j) => !only || j[0] === only);
-  const res = await Promise.allSettled(jobs.map((j) => run(browser, server.url, facts, errors, ...j)));
+  const res = await Promise.allSettled(jobs.map((j) => (j[0] === 'frames' ? frames : run)(browser, server.url, facts, errors, ...j)));
   for (const r of res) if (r.status === 'rejected') errors.push(String(r.reason).slice(0, 400));
   await browser.close();
   server.stop();
