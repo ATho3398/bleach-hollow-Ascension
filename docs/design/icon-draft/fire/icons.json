@@ -122,7 +122,7 @@
  {
   "id": "hollow-fire-physical-janbul",
   "group": "스킬",
-  "name": "잔불 할퀴기",
+  "name": "푸에고 파투오",
   "kind": "effect",
   "note": "호로 물공(physBlocks fire) · 불티 튀는 X 할퀴기",
   "fx": "custom/icon-fi-s-phys-h",
@@ -132,7 +132,7 @@
  {
   "id": "shinigami-fire-physical-janbul",
   "group": "스킬",
-  "name": "잔불 베기",
+  "name": "봉화연천",
   "kind": "illust",
   "note": "사신 물공 · 밤 돌바닥에 내리꽂는 잔불 호",
   "fx": "custom/icon-fi-s-phys-s",
@@ -142,7 +142,7 @@
  {
   "id": "hollow-fire-special-ggoineun",
   "group": "스킬",
-  "name": "꾀는 불빛",
+  "name": "루스 에란테",
   "kind": "illust",
   "note": "호로 t4:fire:special · 어두운 들판에 떠도는 불 도깨비",
   "fx": "custom/icon-fi-s-spec-h",
@@ -152,7 +152,7 @@
  {
   "id": "shinigami-fire-special-seokyang",
   "group": "스킬",
-  "name": "석양 불꽃",
+  "name": "낙일홍염",
   "kind": "illust",
   "note": "사신 t4:fire:special · 노을 하늘 지평선에 걸린 불별",
   "fx": "custom/icon-fi-s-spec-s",
@@ -162,7 +162,7 @@
  {
   "id": "hollow-fire-mixed-sutbul",
   "group": "스킬",
-  "name": "숯불 물기",
+  "name": "콜미요 아르디엔테",
   "kind": "effect",
   "note": "호로 t4:fire:mixed · 숯불 위로 닫히는 용암빛 송곳니",
   "fx": "custom/icon-fi-s-mix-h",
@@ -172,7 +172,7 @@
  {
   "id": "shinigami-fire-mixed-bulkal",
   "group": "스킬",
-  "name": "불칼 베기",
+  "name": "단조적인",
   "kind": "effect",
   "note": "사신 t4:fire:mixed · 칼날 + 불 초승달 베기",
   "fx": "custom/icon-fi-s-mix-s",

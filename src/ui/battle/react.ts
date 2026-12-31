@@ -20,6 +20,8 @@ export function setupReact(ctx: BattleCtx): void {
   ctx.heavyInFlight = false;
   /** 튜토리얼 마무리 체인의 블록 사건 (GDD 146장): 착탄까지 숫자를 미룬다 */
   let heldBlock: Extract<CombatEvent, { kind: 'block' }> | null = null;
+  /** 고유 블록을 쓴 순간 이미 크게 뜬 이름과 같은 발동 글자 (C.1001 '부동중압!') — 두 번 띄우지 않는다(기록에는 남는다). 오리지널 블록(허무형)은 큰 이름이 없어 그대로 띄운다 */
+  const saidBig = (text: string): boolean => !p.evo?.ability.originalBlock && !!p.formBlock?.name && text === `${p.formBlock.name}!`;
   const react = (e: CombatEvent) => {
     // 휘두르기 (GDD 214장, C.357): 공격 모션은 지금 시작하고, 피해 숫자·체력 막대·맞음 반응은 엔진 피해가 들어가는 틱(atTick)에.
     // 연출에는 남은 ms 를 넘겨 타격 프레임을 그 순간에 맞춘다(이 프레임에 이미 지났으면 0 = 타격부터)
@@ -163,12 +165,12 @@ export function setupReact(ctx: BattleCtx): void {
         break;
       case 'ability':
         // 진화체 특성 발동 글자 (GDD 39장 5번): 연타! / 되갚기! / 다시 일어남! / 연쇄!
-        spawnFloat('chain', abilityProcText(e.effect, bf.id), { chain3: e.effect !== 'chainHaste' });
+        if (!saidBig(abilityProcText(e.effect, bf.id))) spawnFloat('chain', abilityProcText(e.effect, bf.id), { chain3: e.effect !== 'chainHaste' });
         if (e.effect === 'thorns') spawnFloat('attack', `−${n0(e.damage)}`, { size: 'big' });
         break;
       case 'evo-proc':
         // 진화체 고유 능력 발동 작은 글자 (GDD 8-7 1차, C.499): 백련! / 노도! / 처형! — 추가 피해가 있으면 숫자도
-        spawnFloat('chain', e.text);
+        if (!saidBig(e.text)) spawnFloat('chain', e.text);
         if (e.damage > 0) spawnFloat('attack', `−${n0(e.damage)}`);
         break;
       case 'evo-rest':

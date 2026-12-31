@@ -202,7 +202,7 @@ export function setupFloats(ctx: BattleCtx): void {
     } else if (e.block === 'skill' && e.role === 'heal') {
       spawnFloat('heal', n0(e.heal));
     } else if (e.noDamage) {
-      // 피해 없는 진화체 블록 (GDD v6.133, C.499): 피해 숫자 없음. 공격 연출도 없어 고유 블록 이름은 여기서 띄운다 (C.1000 잔잔한 탄)
+      // 피해 없는 진화체 블록 (GDD v6.133, C.499): 피해 숫자 없음. 공격 연출도 없어 고유 블록 이름은 여기서 띄운다 (C.1000 마르 엔 칼마)
       if (ownBlockName(e, bf.id, s.params)) spawnFloat('chain', bigSkillName(e, overTierName(e.chain), labels, bf.id, s.params)!, { chain3: e.chain >= top });
     } else {
       const ult = e.block === 'liberation';

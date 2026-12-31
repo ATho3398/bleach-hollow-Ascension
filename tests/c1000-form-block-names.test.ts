@@ -104,7 +104,7 @@ describe('진화체 고유 블록 = 정해 둔 이름', () => {
   }
   it('자기 이름이 있는 블록(보스·무지개) 앞에 속성을 붙이지 않는다', () => {
     expect(absorbBlockName({ id: 'hollow' }, 'boss-sand-maw')).toBe('아레나 보라스의 턱');
-    expect(traitNameWithElement('t-prism', 'shinigami')).toBe('칠색 일섬');
+    expect(traitNameWithElement('t-prism', 'shinigami')).toBe('사색윤광');
     expect(absorbBlockName({ id: 'hollow' }, 't-earth-b')).toBe('흙 교');
   });
 });

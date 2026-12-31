@@ -408,7 +408,7 @@ describe('사신 공화 (h4:void, 히든 허무형)', () => {
   const EX = { abilityEffects: { execute: { line: 0.08, eliteMult: 1.5 } } };
   it('바 맨 앞 2칸 허무 블록 · 3체인 1초 안 2번 = 허무 +1(C.517 표시 이름 공허 → 허무) · 2개당 블록 처형선 +1%(최대 30%) · 선 아래면 켜지고 누르면 처형 · 강적은 꺼짐 · 원정 유지', () => {
     const s = mk({ ...EX, enemyImmortal: false, evo: evo('h4:void') });
-    // C.757 (GDD 8-7 v6.487): 낙화 블록 고정 칸 폐지 — 허무 블록이 생길 차례에 생긴다(옛 '바 맨 앞 n.fixed 칸'). 여기선 맨 앞에 1개 놓고 본다
+    // C.757 (GDD 8-7 v6.487): 낙화무흔 고정 칸 폐지 — 허무 블록이 생길 차례에 생긴다(옛 '바 맨 앞 n.fixed 칸'). 여기선 맨 앞에 1개 놓고 본다
     expect(s.tray.filter((b) => b.fixed && b.traitId === 'evo:nil').length).toBe(0);
     s.tray.unshift({ uid: 99001, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true });
     for (let k = 0; k < 2; k++) {

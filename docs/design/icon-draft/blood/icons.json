@@ -62,7 +62,7 @@
  {
   "id": "hollow-blood-pitwigi",
   "group": "스킬",
-  "name": "피 튀기기",
+  "name": "세드 데 상그레",
   "kind": "effect",
   "note": "호로 물공 · melee/claw-swipe 발톱 + bleed-burst 피",
   "fx": "custom/icon-blood-s-pitwigi",
@@ -72,7 +72,7 @@
  {
   "id": "shinigami-blood-hyeolcham",
   "group": "스킬",
-  "name": "혈참",
+  "name": "적혈반조",
   "kind": "effect",
   "note": "사신 물공 · melee/sword-slash 핏빛 베기",
   "fx": "custom/icon-blood-s-hyeolcham",

@@ -82,7 +82,7 @@ describe('C.105 물공 블록 생성원 타이머 (GDD 49-11)', () => {
 });
 
 describe('C.105 흙 버티기 · 혈 속도 (GDD 49-9)', () => {
-  it('받은 피해 집계: damageTaken = 바위 자세 감소 뒤의 양 (보호막 전)', () => {
+  it('받은 피해 집계: damageTaken = 코라사 감소 뒤의 양 (보호막 전)', () => {
     const a = mk({ playerElements: ['earth'], physBlock: physOf('t4:earth:physical')!, abilityEffects: fxOf('t4:earth:physical') });
     a.tray.push(blk(BASIC_SKILL_ID));
     applyInput(a, { type: 'use', cell: 0 });
@@ -94,7 +94,7 @@ describe('C.105 흙 버티기 · 혈 속도 (GDD 49-9)', () => {
     expect(a.damageTaken).toBeCloseTo(before - a.player.hp, 5);
   });
 
-  it('흙: 바위 자세가 켜진 동안 받는 피해가 같은 몸(물공 없음)보다 확실히 적다 (−55%)', () => {
+  it('흙: 코라사가 켜진 동안 받는 피해가 같은 몸(물공 없음)보다 확실히 적다 (−55%)', () => {
     const on = mk({ playerElements: ['earth'], physBlock: physOf('t4:earth:physical')!, abilityEffects: fxOf('t4:earth:physical'), playerAttackSeconds: 1e6 }, 7);
     const off = mk({ playerElements: ['earth'], playerAttackSeconds: 1e6 }, 7);
     on.tray.push(blk(BASIC_SKILL_ID));
@@ -105,8 +105,8 @@ describe('C.105 흙 버티기 · 혈 속도 (GDD 49-9)', () => {
     expect(on.damageTaken!).toBeLessThan(off.damageTaken! * 0.6);
   });
 
-  // C.757 (마스터AW 결정 B·D): 측정 몸 = 대응 블록(혈 블록)을 낀 몸 — 혈 블록을 쓸 때 피 튀기기, 평타형 대가는 대응 블록을 가졌을 때만
-  it('혈: 혈 블록(고유 블록)을 쓰면 피 튀기기 — 평타 n회 + · 혈 블록을 낀 물공 몸이 물공 없는 같은 몸보다 빨리 잡는다', () => {
+  // C.757 (마스터AW 결정 B·D): 측정 몸 = 대응 블록(혈 블록)을 낀 몸 — 혈 블록을 쓸 때 세드 데 상그레, 평타형 대가는 대응 블록을 가졌을 때만
+  it('혈: 혈 블록(고유 블록)을 쓰면 세드 데 상그레 — 평타 n회 + · 혈 블록을 낀 물공 몸이 물공 없는 같은 몸보다 빨리 잡는다', () => {
     const FB = { formBlock: { element: 'blood', family: 'family-a' } };
     const withBlood = (): Partial<CombatParams> => {
       const b = newBuild();
@@ -118,7 +118,7 @@ describe('C.105 흙 버티기 · 혈 속도 (GDD 49-9)', () => {
     const c = mk({ ...withBlood(), ...FB, playerElements: ['blood'], physBlock: physOf('t4:blood:physical')!, abilityEffects: fxOf('t4:blood:physical') }, 11);
     c.tray.push(blk(BASIC_SKILL_ID));
     applyInput(c, { type: 'use', cell: 0 });
-    expect(basicPowerOf(c)).toBeCloseTo(1); // 기본 공격 블록은 고유 블록이 아니다 — 피 튀기기 없음
+    expect(basicPowerOf(c)).toBeCloseTo(1); // 기본 공격 블록은 고유 블록이 아니다 — 세드 데 상그레 없음
     a.tray.push(blk('t-blood', null));
     applyInput(a, { type: 'use', cell: 0 });
     expect(basicPowerOf(a)).toBeCloseTo(1 + PB.knockback.bonus);

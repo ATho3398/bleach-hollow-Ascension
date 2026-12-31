@@ -86,7 +86,7 @@ export const EVO_UNIQUES = {
         /** 호로 니에블라 '물안개 잔상' (C.503): 체인 2 블록 치명 +crit2·체인 3 +crit3, 치명 블록 → 잔상(1체인) 바 끝. 레스렉시온 = 보너스 2배 */
         hollow: { crit2: 0.02, crit3: 0.04, critGrow: 2, release: { crit2: 0.03, crit3: 0.09, critGrow: 1.5 } }, // C.625 치명 기울기 5 → 3 (새 측정 넓이 +19% → +15%) · 해방 기울기 2 → 1.5 (다 키운 해방 ≤ 다 키운 평소 ×2, C.527)
       },
-      /** 호로 루시에르나가 '꾀는 불빛' (C.503): 1체인 → 불빛 +1(최대 max, 영구), 3체인 → 불빛 전부 소모, 1개당 위력 +perGlow·화상 burnPerGlow 초(+burn). 레스렉시온 = 최대 5·2체인도 소모 */
+      /** 호로 루시에르나가 '루스 에란테' (C.503): 1체인 → 불빛 +1(최대 max, 영구), 3체인 → 불빛 전부 소모, 1개당 위력 +perGlow·화상 burnPerGlow 초(+burn). 레스렉시온 = 최대 5·2체인도 소모 */
       't4:fire:special': {
         hollow: { max: 3, perGlow: 0.06, ...FIRE_BURN, burnPerGlow: 1, glowGrow: 2, release: { max: 5, perGlow: 0.2, glowGrow: 0.36 / 0.2 - 1 } }, // C.638 불빛 1개당 화상 스택 burnPerGlow(옛 화상 3초·+12%) // C.625 불빛 기울기 3 → 2 (새 측정 넓이 +16% → +15%) · 다 키운 해방 0.96 → 0.7 (≤ 다 키운 평소 0.36 ×2, C.527)
         /** 사신 석양홍 (C.514, 2차): 화상 걸린 적에게 귀 블록 → 다음 평타 1회 「석양」(지능 기준 ×shotMult, 불), 충전 최대 shotMax. 만해 = 체인 수만큼·최대 3·×2.5.
@@ -109,7 +109,7 @@ export const EVO_UNIQUES = {
       'h4:void': {
         shinigami: { fixed: 2, streak: 2, within: 1, stackMax: 60, perTwo: 0.01, lineMax: 0.3 },
         /** 호로 나다 (C.503, 히든 허무형 — 해방 = 기본 강화만): 블록 → seconds 초 평타 피해 +체인 수×perChain(갱신). 바 bar 칸 가득인 동안 every 초마다 평타 처형선 +perLine(전투 동안, 최대 maxLine) */
-        /* C.531 (GDD 8-8 v6.160 ③): 오리지널 블록 '적막 블록' — 쓰면 silenceSeconds 초 동안 평타 처형선 +silenceLine (피해 없음) */
+        /* C.531 (GDD 8-8 v6.160 ③): 오리지널 블록 '실렌시오' — 쓰면 silenceSeconds 초 동안 평타 처형선 +silenceLine (피해 없음) */
         hollow: { seconds: 2, perChain: 0.04, hollowGrow: 10, hollowSecondsGrow: 2, bar: 8, every: 3, perLine: 0.01, maxLine: 0.25, maxStacks: 25, silenceSeconds: 8, silenceLine: 0.03 },
       },
       // ── C.506 사신 13종 (evo-impl-1119 1절 표 수치 그대로, 마스터 추천안 provisional) ──

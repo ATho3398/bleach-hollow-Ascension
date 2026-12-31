@@ -13,12 +13,17 @@ import { kindSlot } from '../../data/evolution';
 import raw from '../../data/evolution/formBlocks.json';
 import { autoPlace, fitSlots, isBasicBlockTrait, type BuildState } from '../absorb/build';
 
+/** 고유 블록 이름의 뜻: ruby = 뜻 한자 · meaning = 우리말 뜻 */
+export interface BlockGloss { ruby: string; meaning: string }
+
 interface FormBlocksFile {
   provisional: boolean;
   none: string[];
   /** 진화체 → 전용 고유 블록 id (C.808) */
   blocks?: Record<string, string>;
   names: Record<string, PerFaction<string>>;
+  /** 진화체 → 이름 아래 작은 줄 (C.1001 — 고유 블록이 있는 몸 전부) */
+  glosses: Record<string, PerFaction<BlockGloss>>;
 }
 const DATA = raw as unknown as FormBlocksFile;
 export const FORM_BLOCKS_PROVISIONAL: boolean = DATA.provisional;
@@ -100,9 +105,15 @@ export function formBlockOfTrait(formId: string | null | undefined, factionId: s
   return traitIsFormBlock(formId, factionId, traitId) ? formBlockText(formBlockTarget(formId, factionId), factionId) : null;
 }
 
-/** 화면에 쓰는 블록 이름 (C.1000 — 모든 화면이 이 함수 하나): 지금 진화체의 고유 블록 = 정해 둔 이름('전광 발톱'), 보스 블록 등 = 자기 이름, 그 밖 = '물 조' */
+/** 화면에 쓰는 블록 이름 (C.1000 — 모든 화면이 이 함수 하나): 지금 진화체의 고유 블록 = 정해 둔 이름('알레테오'), 보스 블록 등 = 자기 이름, 그 밖 = '물 조' */
 export function blockDisplayName(factionId: string, traitId: string, formId: string | null | undefined): string {
   return formBlockOfTrait(formId, factionId, traitId)?.name ?? traitNameWithElement(traitId, factionId);
+}
+
+/** 이 블록이 지금 진화체의 고유 블록이면 이름 아래 작은 줄의 뜻 (블록 상세·무기 능력, C.1001). 아니면 null */
+export function formBlockGloss(formId: string | null | undefined, factionId: string, traitId: string): BlockGloss | null {
+  const g = formId ? DATA.glosses[formId] : undefined;
+  return g && (DATA.blocks?.[formId!] === traitId || traitIsFormBlock(formId, factionId, traitId)) ? pickFaction(g, factionId) : null;
 }
 
 /** 옆에 속성 그림이 있는 자리의 블록 이름: 고유 블록·자기 이름은 같고, 일반 블록만 속성 글자를 뺀 '조' */

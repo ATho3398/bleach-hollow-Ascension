@@ -101,7 +101,7 @@
  {
   "id": "s-mulgyeol-ga",
   "group": "스킬",
-  "name": "물결 가르기",
+  "name": "살토 데 아구아",
   "kind": "effect",
   "note": "호로 · melee/double-slash X 가르기 + water/splash 물보라",
   "fx": "custom/icon-water-s-mulgyeol-ga",
@@ -110,7 +110,7 @@
  {
   "id": "s-mulgyeol-be",
   "group": "스킬",
-  "name": "물결 베기",
+  "name": "노도쇄안",
   "kind": "illust",
   "note": "사신 · water/ripples 수면 물결 + sword-slash 베기",
   "fx": "custom/icon-water-s-mulgyeol-be",
@@ -119,7 +119,7 @@
  {
   "id": "s-angae",
   "group": "스킬",
-  "name": "안개 잔상",
+  "name": "에스페히스모",
   "kind": "effect",
   "note": "호로 · 물보라가 가라앉은 물 위로 claw-swipe 잔상 두 겹",
   "fx": "custom/icon-water-s-angae",
@@ -128,7 +128,7 @@
  {
   "id": "s-jangma",
   "group": "스킬",
-  "name": "장마 일섬",
+  "name": "임우천적",
   "kind": "illust",
   "note": "사신 · weather/rain 장대비(물빛) + sword-slash 일섬",
   "fx": "custom/icon-water-s-jangma",
@@ -137,7 +137,7 @@
  {
   "id": "s-changkkochi",
   "group": "스킬",
-  "name": "창꼬치 이빨",
+  "name": "덴테야다",
   "kind": "effect",
   "note": "호로 · water/water-jet 돌진 물줄기 + custom/bite 이빨",
   "fx": "custom/icon-water-s-changkkochi",
@@ -146,7 +146,7 @@
  {
   "id": "s-baekrang",
   "group": "스킬",
-  "name": "백랑 가르기",
+  "name": "반조백랑",
   "kind": "illust",
   "note": "사신 · wave-crash 파도 + heavy-cleave 흰 물살 가르기",
   "fx": "custom/icon-water-s-baekrang",

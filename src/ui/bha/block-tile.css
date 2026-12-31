@@ -47,3 +47,5 @@
 .bha-ownblk__cell{display:inline-flex;align-items:center;gap:var(--bha-sp-2);min-width:0}
 .bha-ownblk__text{display:flex;flex-direction:column;line-height:1.2;font-size:var(--bha-fs-sm);color:var(--bha-text-1)}
 .bha-ownblk__text small{font-size:var(--bha-fs-xs);color:var(--bha-text-2)}
+/* 고유 블록 이름 아래 뜻 줄 (C.1001): 한자는 갈무리11 보통 굵기 서브셋에만 있다 — 늘 그 글꼴 12px (다른 글꼴로 섞이지 않게) */
+.bha-gloss{font-family:var(--bha-px-font,"Galmuri11",var(--bha-font-body));font-weight:var(--bha-fw-regular);font-size:var(--bha-fs-xs);line-height:1.3;color:var(--bha-text-2);word-break:keep-all}

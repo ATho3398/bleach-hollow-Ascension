@@ -298,8 +298,8 @@
           },
           "rules": [
             { "on": "block", "chain": [1], "do": [{ "act": "add", "stack": "glow", "value": 1 }] },
-            { "on": "blockPre", "chain": [3], "need": [{ "stack": "glow" }], "do": [{ "act": "consume", "stack": "glow" }, { "act": "blockMult", "value": "perGlow", "per": "consumed", "grow": { "value": "glowGrow", "per": "blockLv" } }, { "act": "add", "stack": "burn", "value": "burnPerGlow", "per": "consumed" }], "proc": "꾀는 불빛!" },
-            { "on": "blockPre", "chain": [2], "when": "release", "need": [{ "stack": "glow" }], "do": [{ "act": "consume", "stack": "glow" }, { "act": "blockMult", "value": "perGlow", "per": "consumed", "grow": { "value": "glowGrow", "per": "blockLv" } }, { "act": "add", "stack": "burn", "value": "burnPerGlow", "per": "consumed" }], "proc": "꾀는 불빛!" }
+            { "on": "blockPre", "chain": [3], "need": [{ "stack": "glow" }], "do": [{ "act": "consume", "stack": "glow" }, { "act": "blockMult", "value": "perGlow", "per": "consumed", "grow": { "value": "glowGrow", "per": "blockLv" } }, { "act": "add", "stack": "burn", "value": "burnPerGlow", "per": "consumed" }], "proc": "루스 에란테!" },
+            { "on": "blockPre", "chain": [2], "when": "release", "need": [{ "stack": "glow" }], "do": [{ "act": "consume", "stack": "glow" }, { "act": "blockMult", "value": "perGlow", "per": "consumed", "grow": { "value": "glowGrow", "per": "blockLv" } }, { "act": "add", "stack": "burn", "value": "burnPerGlow", "per": "consumed" }], "proc": "루스 에란테!" }
           ]
         }
       },
@@ -359,14 +359,14 @@
         "innateTrait": "obliteration",
         "ability": {
           "effortBasis": "attackInterval",
-          "description": { "*": "블록 사용 시 {seconds@hollowSecondsGrow}초 동안 일반 공격 피해 +(체인 수 × {perChain@hollowGrow%}) (다시 쓰면 갱신)\n바 {bar}칸이 가득 찬 동안 {every}초마다 일반 공격 처형선 +{perLine%}p (최대 +{maxLine%}p, 전투 동안 유지)\n허무 블록이 적막 블록으로 바뀜: 사용 시 {silenceSeconds}초 동안 일반 공격 처형선 +{silenceLine%}p (피해 없음)\n소멸선: 적 체력이 처형선 아래일 때 일반 공격 적중 시 처형\n· 강적·보스는 처형 대신 처형선 아래에서 주는 피해 증가" },
+          "description": { "*": "블록 사용 시 {seconds@hollowSecondsGrow}초 동안 일반 공격 피해 +(체인 수 × {perChain@hollowGrow%}) (다시 쓰면 갱신)\n바 {bar}칸이 가득 찬 동안 {every}초마다 일반 공격 처형선 +{perLine%}p (최대 +{maxLine%}p, 전투 동안 유지)\n허무 블록이 실렌시오로 바뀜: 사용 시 {silenceSeconds}초 동안 일반 공격 처형선 +{silenceLine%}p (피해 없음)\n소멸선: 적 체력이 처형선 아래일 때 일반 공격 적중 시 처형\n· 강적·보스는 처형 대신 처형선 아래에서 주는 피해 증가" },
           "originalBlock": { "element": "kyo", "special": "silence", "mode": "spawn" },
           "buffs": {
             "hollow": { "mark": { "icon": "i-basic", "unit": "pct", "name": { "*": "허무" } } },
             "silence": { "mark": { "icon": "i-target", "name": { "*": "적막" } } }
           },
           "specials": {
-            "silence": { "name": { "*": "적막 블록" }, "short": "적", "element": "kyo", "description": { "*": "사용 시 {silenceSeconds}초 동안 일반 공격 처형선 +{silenceLine%}p (피해 없음, 다시 쓰면 갱신)" } }
+            "silence": { "name": { "*": "실렌시오" }, "short": "실", "element": "kyo", "description": { "*": "사용 시 {silenceSeconds}초 동안 일반 공격 처형선 +{silenceLine%}p (피해 없음, 다시 쓰면 갱신)" } }
           },
           "stacks": {
             "edge": { "max": "maxStacks", "mark": { "icon": "i-target", "name": { "*": "처형선" } } }
@@ -374,7 +374,7 @@
           "rules": [
             { "on": "block", "kind": ["skill", "void", "liberation"], "do": [{ "act": "buff", "buff": "hollow", "value": "perChain", "per": "chain", "seconds": "seconds", "grow": { "value": "hollowGrow", "per": "effort" }, "secondsGrow": { "value": "hollowSecondsGrow", "per": "effort" } }] },
             { "on": "every", "seconds": "every", "need": [{ "barFull": true }], "do": [{ "act": "add", "stack": "edge", "value": 1 }], "proc": "소멸선 +" },
-            { "on": "special", "special": "silence", "do": [{ "act": "buff", "buff": "silence", "value": "silenceLine", "seconds": "silenceSeconds" }], "proc": "적막" }
+            { "on": "special", "special": "silence", "do": [{ "act": "buff", "buff": "silence", "value": "silenceLine", "seconds": "silenceSeconds" }], "proc": "실렌시오" }
           ],
           "passives": [
             { "stat": "basicPower", "value": 1, "per": "buff:hollow" },
@@ -386,13 +386,13 @@
       "shinigami": {
         "innateTrait": "obliteration",
         "ability": {
-          "description": { "*": "바 맨 앞 {fixed}칸에 낙화 블록 고정\n3체인을 {within}초 안에 {streak}회 연달아 사용 시 허무 스택 +1 (모험 동안 유지)\n허무 2스택당 블록 처형선 +{perTwo%} (최대 {lineMax%})\n적 체력이 블록 처형선 아래일 때 낙화 블록 사용 시 처형 (강적·보스에게는 사용 불가)\n허무 블록은 낙화 블록으로 바뀜 (따로 생기지 않음)\n소멸선: 적 체력이 처형선 아래일 때 일반 공격 적중 시 처형\n· 강적·보스는 처형 대신 처형선 아래에서 주는 피해 증가" },
+          "description": { "*": "바 맨 앞 {fixed}칸에 낙화무흔 고정\n3체인을 {within}초 안에 {streak}회 연달아 사용 시 허무 스택 +1 (모험 동안 유지)\n허무 2스택당 블록 처형선 +{perTwo%} (최대 {lineMax%})\n적 체력이 블록 처형선 아래일 때 낙화무흔 사용 시 처형 (강적·보스에게는 사용 불가)\n허무 블록은 낙화무흔으로 바뀜 (따로 생기지 않음)\n소멸선: 적 체력이 처형선 아래일 때 일반 공격 적중 시 처형\n· 강적·보스는 처형 대신 처형선 아래에서 주는 피해 증가" },
           "originalBlock": { "element": "kyo", "special": "nil", "mode": "spawn" },
           "stacks": {
             "hollow": { "max": "stackMax", "carry": true, "mark": { "icon": "i-void", "name": { "*": "허무" } } }
           },
           "specials": {
-            "nil": { "name": { "*": "낙화 블록" }, "short": "낙", "description": { "*": "적 체력이 블록 처형선 아래일 때 사용 시 처형 (강적·보스에게는 사용 불가, 써도 칸 유지)" }, "maxOnBar": 1, "keep": true, "usable": "execBlock", "offNote": { "*": "허무 2개부터 켜진다 (3체인 {within}초 안 {streak}번 = 허무 +1)" } }
+            "nil": { "name": { "*": "낙화무흔" }, "short": "낙", "description": { "*": "적 체력이 블록 처형선 아래일 때 사용 시 처형 (강적·보스에게는 사용 불가, 써도 칸 유지)" }, "maxOnBar": 1, "keep": true, "usable": "execBlock", "offNote": { "*": "허무 2개부터 켜진다 (3체인 {within}초 안 {streak}번 = 허무 +1)" } }
           },
           "rules": [
             { "on": "block", "chain": [3], "streak": { "count": "streak", "withinSeconds": "within" }, "do": [{ "act": "add", "stack": "hollow", "value": 1 }], "proc": "허무!" },

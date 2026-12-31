@@ -1,7 +1,7 @@
 // C.531 허무(kyo) 재설계 구현 (GDD 8-8 v6.160~v6.168 · 8-2·8-3·7-5·6-7, 사용자 2026-11-23 "허무도 흡수 가능해. 허무기본블록 나오고. … 허무 적도 나를 처형 가능 …" · 2026-11-24 "재설계는 지금 해."):
 // ① 허무 블록 = 흡수해서 얻는 계열 없는 1종, 같은 블록끼리 체인, 폭주 블록과 별개 ② 진화 전 허무 블록 = 처형 없음·적 체력 20% 구간 강화
 // ③ 허무 적의 처형(3·5·7%, 6초, 원 1.2초·판정 ±0.15초, 막으면 1초 스턴·받는 피해 ×1.2, 실패 = 패배) ④ 허무형 조건 = 허무 블록 10개 + 미루기 3회(c497·c56·evolution 테스트)
-// ⑤ 오리지널 블록: 나다 '적막 블록'·공화 '낙화 블록' ⑥ 6-7 ★1~2 기본 0.1 ⑦ 세이브 형식 96 ⑧ 블록 특성 [미정] 자리
+// ⑤ 오리지널 블록: 나다 '실렌시오'·공화 '낙화무흔' ⑥ 6-7 ★1~2 기본 0.1 ⑦ 세이브 형식 96 ⑧ 블록 특성 [미정] 자리
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { useImmediateHits } from './helpers/hitDelay';
@@ -297,17 +297,17 @@ describe('③ 허무 적의 처형 (GDD 8-8 v6.160 ④)', () => {
 });
 
 describe('⑤ 진화하면 허무 블록 = 진화체 오리지널 블록 (GDD 8-8 v6.160 ③)', () => {
-  it('데이터: 호로 허무·물리(나다) = 적막 블록(생길 차례에 대신), 사신 허무·특수(공화) = 낙화 블록(고정 칸) · 검사 통과', () => {
+  it('데이터: 호로 허무·물리(나다) = 실렌시오(생길 차례에 대신), 사신 허무·특수(공화) = 낙화무흔(고정 칸) · 검사 통과', () => {
     expect(validateEvoUniques()).toEqual([]);
     const nada = evoParamsOf(getForm('h4:void'), 'hollow')!;
     expect(nada.ability.originalBlock).toEqual({ element: 'kyo', special: 'silence', mode: 'spawn' });
-    expect(nada.ability.specials!.silence!.name).toEqual({ '*': '적막 블록' });
+    expect(nada.ability.specials!.silence!.name).toEqual({ '*': '실렌시오' });
     expect([nada.nums.silenceSeconds, nada.nums.silenceLine]).toEqual([8, 0.03]);
     const gonghwa = evoParamsOf(getForm('h4:void'), 'shinigami')!;
     expect(gonghwa.ability.originalBlock).toEqual({ element: 'kyo', special: 'nil', mode: 'spawn' }); // C.757 (GDD 8-7 v6.487): 고정 칸 폐지 — 허무 블록이 생길 차례에 (옛 'fixed')
-    expect(gonghwa.ability.specials!.nil!.name).toEqual({ '*': '낙화 블록' });
+    expect(gonghwa.ability.specials!.nil!.name).toEqual({ '*': '낙화무흔' });
   });
-  it('나다: 허무 블록이 생길 차례에 적막 블록이 생긴다 · 쓰면 8초 동안 평타 처형선 +3%p, 피해 없음', () => {
+  it('나다: 허무 블록이 생길 차례에 실렌시오가 생긴다 · 쓰면 8초 동안 평타 처형선 +3%p, 피해 없음', () => {
     const s = quiet(createCombat(5, { enemy: getEnemy('test-a'), params: { ...STILL, enemyPassive: true, ...skillsOf('t-kyo'), evo: evoParamsOf(getForm('h4:void'), 'hollow')! } }));
     expect(scriptSpawnBlock(s, 't-kyo', null)).toBe(true);
     expect(s.tray).toHaveLength(1);
@@ -328,9 +328,9 @@ describe('⑤ 진화하면 허무 블록 = 진화체 오리지널 블록 (GDD 8-
     expect(scriptSpawnBlock(t, 't-fire-a', 'family-a')).toBe(true);
     expect(t.tray[0]!.traitId).toBe('t-fire-a');
   });
-  // C.757 (GDD 8-7 v6.487 진화체 고유 블록, 마스터AW 결정): 옛 '낙화 블록 = 바 맨 앞 고정 칸 2개 · 허무 몫은 다른 블록으로' 폐지 —
-  // 허무 블록이 생길 차례에 낙화 블록이 대신 생긴다(나다와 같은 spawn, 원래 블록의 출현표 몫 그대로), 써도 남는 블록이라 바에 최대 1개
-  it('공화: 고정 칸 없이 허무 블록이 생길 차례에 낙화 블록 — 바에 최대 1개, 허무 블록 자체는 안 생긴다', () => {
+  // C.757 (GDD 8-7 v6.487 진화체 고유 블록, 마스터AW 결정): 옛 '낙화무흔 = 바 맨 앞 고정 칸 2개 · 허무 몫은 다른 블록으로' 폐지 —
+  // 허무 블록이 생길 차례에 낙화무흔이 대신 생긴다(나다와 같은 spawn, 원래 블록의 출현표 몫 그대로), 써도 남는 블록이라 바에 최대 1개
+  it('공화: 고정 칸 없이 허무 블록이 생길 차례에 낙화무흔 — 바에 최대 1개, 허무 블록 자체는 안 생긴다', () => {
     const s = createCombat(5, { enemy: getEnemy('test-a'), params: { ...STILL, enemyPassive: true, enemyImmortal: true, ...skillsOf('t-kyo', 't-fire-a'), evo: evoParamsOf(getForm('h4:void'), 'shinigami')! } });
     s.player.attackTimer = 1e9;
     expect(s.tray.filter((b) => b.fixed)).toHaveLength(0);

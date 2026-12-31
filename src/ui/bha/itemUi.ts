@@ -293,6 +293,8 @@ export interface ItemDialogSpec {
   effects?: readonly string[];
   /** 창 모양 변형 클래스 (예 'bha-dexmodal') */
   cls?: string;
+  /** 이름 아래 작은 줄 (진화체 고유 블록의 뜻 한자 · 뜻, C.1001) */
+  gloss?: string;
   /** 아래 줄 [닫기] 글 (일괄 강화 = '취소') */
   closeLabel?: string;
   /** 머리 줄 × 앞에 넣을 요소 (전설 장비 ⓘ 도움말 버튼 — C.697 GDD 9-1) */
@@ -342,7 +344,7 @@ export function itemDialog(s: ItemDialogSpec): () => void {
     if (copy instanceof HTMLElement) bindFitArt(copy); // 칸 맞춤 그림은 복사본에도 맞춤을 다시 건다 (C.741)
   } else headArt.append(s.art);
   const titles = el('div', 'bha-itemmodal__titles');
-  titles.append(el('small', 'bha-itemmodal__heading', s.heading), el('h3', 'bha-itemmodal__name', s.name));
+  titles.append(el('small', 'bha-itemmodal__heading', s.heading), el('h3', 'bha-itemmodal__name', s.name), ...(s.gloss ? [el('small', 'bha-gloss', s.gloss)] : []));
   const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', onClick: close });
   x.classList.add('bha-itemmodal__close');
   // 큰 그림 창: 머리 줄엔 ✕(와 덧붙임)만 — 분류·이름은 오른쪽 칸 맨 위 (그림 겹쳐 보이지 않게 머리 작은 그림 없음)

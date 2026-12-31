@@ -1,87 +1,60 @@
 {
   "provisional": true,
-  "_comment": "진화체 고유 블록 대응표 (GDD 8-7 v6.487, 사용자 2026-12-09 \"고유 블록이라는 거는 … 모든 진화체가 다 갖고 있는 거야\"). 진화체 → (속성, 계열) 은 진화체 라벨(forms.json 첫 속성·공격 분류 → 종족 설정 계열)에서 엔진이 계산하고, 바뀐 이름·기술은 이 표 → 물공 블록(physBlocks.json)·허무형 오리지널 블록(uniques.json originalBlock) 순서로 찾는다. 데이터가 없는 진화체는 바뀌지 않는다(원래 블록 그대로). none = 고유 블록 없는 진화체(아르코이리스 — 주속성 순환 장치가 따로 있음). names = 이름만 바꾸는 진화체(종족별 { hollow, shinigami }) — 이름은 마스터 임시(provisional, 사용자 2026-12-09 \"일단 임의로 정해\" — 진화체 고유 능력 proc·스택·진화체 이름 뜻에서), 효과는 그 진화체 고유 능력 그대로",
+  "_comment": "진화체 고유 블록 대응표 (GDD 8-7 v6.487, 사용자 2026-12-09 \"고유 블록이라는 거는 … 모든 진화체가 다 갖고 있는 거야\"). 진화체 → (속성, 계열) 은 진화체 라벨(forms.json 첫 속성·공격 분류 → 종족 설정 계열)에서 엔진이 계산하고, 바뀐 이름·기술은 이 표 → 물공 블록(physBlocks.json)·허무형 오리지널 블록(uniques.json originalBlock) 순서로 찾는다. 데이터가 없는 진화체는 바뀌지 않는다(원래 블록 그대로). none = 고유 블록 없는 진화체(아르코이리스 — 주속성 순환 장치가 따로 있음). names = 이름만 바꾸는 진화체(종족별 { hollow, shinigami }) — 이름은 마스터 임시(provisional, C.1001 — 사용자 2026-12-31 \"블리치 참고해서 이름 싹 다시지어\": 호로 = 스페인어, 사신 = 한자 4자 안팎, 작명 규칙 GDD 8-7), 효과는 그 진화체 고유 능력 그대로",
   "none": [],
   "_blocksNote": "진화체 → 전용 고유 블록 id (C.808, GDD 8-7 v6.531 — 사용자 2026-12-10 \"얘는 그럼 고유블록으로 만들고, 강화수치에 대한건 고안해봐\"): 대응 흡수 블록 대신 이 블록(formOnly)이 1번 칸에 지급·잠긴다. 히든 완성형(속성 없음+혼합) = t-prism(쓰는 순간 속성이 바뀜, provisional)",
   "blocks": {
     "h4:complete": "t-prism"
   },
   "names": {
-    "t4:normal:special": {
-      "hollow": "밤울음 탄",
-      "shinigami": "칠성 사현"
-    },
-    "t4:normal:mixed": {
-      "hollow": "계단 물기",
-      "shinigami": "천평 베기"
-    },
-    "t4:water:special": {
-      "hollow": "안개 잔상",
-      "shinigami": "장마 일섬"
-    },
-    "t4:water:mixed": {
-      "hollow": "창꼬치 이빨",
-      "shinigami": "백랑 가르기"
-    },
-    "t4:fire:special": {
-      "hollow": "꾀는 불빛",
-      "shinigami": "석양 불꽃"
-    },
-    "t4:fire:mixed": {
-      "hollow": "숯불 물기",
-      "shinigami": "불칼 베기"
-    },
-    "t4:earth:special": {
-      "hollow": "성벽 부수기",
-      "shinigami": "굳은 장벽"
-    },
-    "t4:earth:mixed": {
-      "hollow": "등껍질 반사",
-      "shinigami": "태산 내려베기"
-    },
-    "t4:thunder:special": {
-      "hollow": "폭풍 자기장",
-      "shinigami": "운뢰 일섬"
-    },
-    "t4:thunder:mixed": {
-      "hollow": "질주 송곳니",
-      "shinigami": "비전 섬광"
-    },
-    "t4:poison:special": {
-      "hollow": "맹독 송곳니",
-      "shinigami": "칠보 독침"
-    },
-    "h4:fusion:water+earth": {
-      "hollow": "늪 되받기",
-      "shinigami": "진흙 가르기"
-    },
-    "h4:fusion:fire+thunder": {
-      "hollow": "화명 송곳니",
-      "shinigami": "화륜 베기"
-    },
-    "h4:fail": {
-      "hollow": "지친 할퀴기",
-      "shinigami": "헛손질"
-    },
-    "h4:awakened": {
-      "hollow": "새벽 물기",
-      "shinigami": "환혼 베기"
-    },
-    "h4:frenzy": {
-      "hollow": "광란 할퀴기",
-      "shinigami": "아귀 주먹"
-    },
-    "h4:restraint": {
-      "hollow": "달빛 탄",
-      "shinigami": "한매 꽃잎"
-    },
-    "h4:stable": {
-      "hollow": "잔잔한 탄",
-      "shinigami": "명경 일섬"
-    },
-    "h4:hunter": {
-      "hollow": "사냥 할퀴기",
-      "shinigami": "표식 주먹"
-    }
+    "t4:normal:special": { "hollow": "울룰라토", "shinigami": "명현" },
+    "t4:normal:mixed": { "hollow": "펠다뇨", "shinigami": "형평일도" },
+    "t4:water:special": { "hollow": "에스페히스모", "shinigami": "임우천적" },
+    "t4:water:mixed": { "hollow": "덴테야다", "shinigami": "반조백랑" },
+    "t4:fire:special": { "hollow": "루스 에란테", "shinigami": "낙일홍염" },
+    "t4:fire:mixed": { "hollow": "콜미요 아르디엔테", "shinigami": "단조적인" },
+    "t4:earth:special": { "hollow": "데룸베", "shinigami": "고성철벽" },
+    "t4:earth:mixed": { "hollow": "카파라손", "shinigami": "태산붕락" },
+    "t4:thunder:special": { "hollow": "오호 데 토르멘타", "shinigami": "연환낙뢰" },
+    "t4:thunder:mixed": { "hollow": "라요 벨로스", "shinigami": "비전무영" },
+    "t4:poison:special": { "hollow": "베네노 렌토", "shinigami": "칠보절명" },
+    "h4:fusion:water+earth": { "hollow": "아브라소 델 판타노", "shinigami": "이토침강" },
+    "h4:fusion:fire+thunder": { "hollow": "도블레 센테야", "shinigami": "뇌화윤무" },
+    "h4:fail": { "hollow": "울티모 알리엔토", "shinigami": "둔인난무" },
+    "h4:awakened": { "hollow": "프리메라 루스", "shinigami": "기사회생" },
+    "h4:frenzy": { "hollow": "가라 로카", "shinigami": "나찰난격" },
+    "h4:restraint": { "hollow": "루나 바시아", "shinigami": "한매낙영" },
+    "h4:stable": { "hollow": "마르 엔 칼마", "shinigami": "명경지수" },
+    "h4:hunter": { "hollow": "카세리아", "shinigami": "추성관월" }
+  },
+  "_glossNote": "이름 아래 작은 줄 (C.1001, GDD 8-7): 고유 블록 27몸 전부의 뜻 한자(ruby)·뜻(meaning) — 이름이 다른 파일에 있는 몸(물리형 6종 = physBlocks.json, 완성형 = traits.json t-prism, 허무형 = uniques.json specials)도 여기에. 새 한자를 쓰면 scripts/pixel-skin/subset-galmuri.py 로 글꼴에 넣는다",
+  "glosses": {
+    "t4:normal:physical": { "hollow": { "ruby": "鐵槌擊", "meaning": "망치질 한 방" }, "shinigami": { "ruby": "鍛鐵擊", "meaning": "쇠를 두드리는 일격" } },
+    "t4:normal:mixed": { "hollow": { "ruby": "階牙", "meaning": "계단" }, "shinigami": { "ruby": "衡平一刀", "meaning": "치우침 없는 한 칼" } },
+    "t4:normal:special": { "hollow": { "ruby": "夜鳴", "meaning": "밤에 우는 소리" }, "shinigami": { "ruby": "鳴絃", "meaning": "울리는 현" } },
+    "t4:water:physical": { "hollow": { "ruby": "跳瀑", "meaning": "물의 도약, 폭포" }, "shinigami": { "ruby": "怒濤碎岸", "meaning": "성난 물결이 기슭을 부숨" } },
+    "t4:water:mixed": { "hollow": { "ruby": "魚牙", "meaning": "물어뜯기" }, "shinigami": { "ruby": "返潮白浪", "meaning": "되밀려오는 흰 물결" } },
+    "t4:water:special": { "hollow": { "ruby": "霧幻", "meaning": "신기루" }, "shinigami": { "ruby": "霖雨千滴", "meaning": "장마의 천 방울" } },
+    "t4:fire:physical": { "hollow": { "ruby": "狐火", "meaning": "도깨비불" }, "shinigami": { "ruby": "烽火連天", "meaning": "봉화가 하늘에 이어짐" } },
+    "t4:fire:mixed": { "hollow": { "ruby": "灼牙", "meaning": "타오르는 송곳니" }, "shinigami": { "ruby": "鍛造赤刃", "meaning": "벼려 낸 붉은 칼날" } },
+    "t4:fire:special": { "hollow": { "ruby": "誘火", "meaning": "떠도는 빛" }, "shinigami": { "ruby": "落日紅焰", "meaning": "지는 해의 붉은 불꽃" } },
+    "t4:earth:physical": { "hollow": { "ruby": "甲殼", "meaning": "갑옷" }, "shinigami": { "ruby": "不動重壓", "meaning": "움직이지 않는 무게" } },
+    "t4:earth:mixed": { "hollow": { "ruby": "龜甲", "meaning": "등딱지" }, "shinigami": { "ruby": "泰山崩落", "meaning": "태산이 무너져 내림" } },
+    "t4:earth:special": { "hollow": { "ruby": "城崩", "meaning": "무너짐" }, "shinigami": { "ruby": "孤城鐵壁", "meaning": "외딴 성의 철벽" } },
+    "t4:thunder:physical": { "hollow": { "ruby": "羽擊", "meaning": "날갯짓" }, "shinigami": { "ruby": "雙影雷擊", "meaning": "두 그림자의 벼락" } },
+    "t4:thunder:mixed": { "hollow": { "ruby": "迅雷", "meaning": "재빠른 번개" }, "shinigami": { "ruby": "飛電無影", "meaning": "그림자 없는 번개" } },
+    "t4:thunder:special": { "hollow": { "ruby": "嵐眼", "meaning": "폭풍의 눈" }, "shinigami": { "ruby": "連環落雷", "meaning": "이어지는 벼락" } },
+    "t4:blood:physical": { "hollow": { "ruby": "血渴", "meaning": "피의 갈증" }, "shinigami": { "ruby": "赤血返照", "meaning": "피가 되비춤" } },
+    "t4:poison:special": { "hollow": { "ruby": "遲毒", "meaning": "느린 독" }, "shinigami": { "ruby": "七步絶命", "meaning": "일곱 걸음에 숨이 끊어짐" } },
+    "h4:fail": { "hollow": { "ruby": "末息", "meaning": "마지막 숨" }, "shinigami": { "ruby": "鈍刃亂舞", "meaning": "무딘 칼의 난무" } },
+    "h4:awakened": { "hollow": { "ruby": "曙光", "meaning": "첫 빛" }, "shinigami": { "ruby": "起死回生", "meaning": "죽음에서 돌아옴" } },
+    "h4:frenzy": { "hollow": { "ruby": "狂爪", "meaning": "미친 발톱" }, "shinigami": { "ruby": "羅刹亂擊", "meaning": "나찰의 난타" } },
+    "h4:restraint": { "hollow": { "ruby": "空月", "meaning": "빈 달" }, "shinigami": { "ruby": "寒梅落英", "meaning": "겨울 매화가 짐" } },
+    "h4:stable": { "hollow": { "ruby": "靜海", "meaning": "잔잔한 바다" }, "shinigami": { "ruby": "明鏡止水", "meaning": "맑은 거울과 멈춘 물" } },
+    "h4:hunter": { "hollow": { "ruby": "狩獵", "meaning": "사냥" }, "shinigami": { "ruby": "追星貫月", "meaning": "별을 쫓아 달을 꿰뚫음" } },
+    "h4:fusion:water+earth": { "hollow": { "ruby": "沼抱", "meaning": "늪의 포옹" }, "shinigami": { "ruby": "泥土沈降", "meaning": "진흙 속으로 가라앉음" } },
+    "h4:fusion:fire+thunder": { "hollow": { "ruby": "雙閃", "meaning": "두 개의 섬광" }, "shinigami": { "ruby": "雷火輪舞", "meaning": "벼락과 불의 윤무" } },
+    "h4:complete": { "hollow": { "ruby": "虹牙", "meaning": "무지개 송곳니" }, "shinigami": { "ruby": "四色輪光", "meaning": "네 빛깔의 고리" } },
+    "h4:void": { "hollow": { "ruby": "寂", "meaning": "침묵" }, "shinigami": { "ruby": "落花無痕", "meaning": "흔적 없이 지는 꽃" } }
   }
 }

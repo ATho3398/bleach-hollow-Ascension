@@ -2,7 +2,7 @@
  {
   "id": "hidden-aw-h-bite",
   "group": "각성형",
-  "name": "새벽 물기",
+  "name": "프리메라 루스",
   "kind": "effect",
   "note": "호로 블록 · holy/sunburst 떠오르는 해 + custom/bite 새벽빛 이빨이 맞물림",
   "fx": "custom/icon-hd-aw-h-bite",
@@ -11,7 +11,7 @@
  {
   "id": "hidden-aw-s-cham",
   "group": "각성형",
-  "name": "환혼 베기",
+  "name": "기사회생",
   "kind": "effect",
   "note": "사신 블록 · spawn/soul-rise 되살아나는 넋 + melee/sword-slash 새벽빛 베기",
   "fx": "custom/icon-hd-aw-s-cham",
@@ -38,7 +38,7 @@
  {
   "id": "hidden-fr-h-claw",
   "group": "폭주형",
-  "name": "광란 할퀴기",
+  "name": "가라 로카",
   "kind": "effect",
   "note": "호로 블록 · melee/claw-swipe 3번 겹친 핏빛 할퀴기",
   "fx": "custom/icon-hd-fr-h-claw",
@@ -47,7 +47,7 @@
  {
   "id": "hidden-fr-s-fist",
   "group": "폭주형",
-  "name": "아귀 주먹",
+  "name": "나찰난격",
   "kind": "effect",
   "note": "사신 블록 · shadow/grasping-hands 바닥에서 솟는 굶주린 팔 + custom/fist 주먹 충격",
   "fx": "custom/icon-hd-fr-s-fist",
@@ -74,7 +74,7 @@
  {
   "id": "hidden-re-h-moonshot",
   "group": "절제형",
-  "name": "달빛 탄",
+  "name": "루나 바시아",
   "kind": "effect",
   "note": "호로 블록 · arcane/arcane-orb 달빛 유리 구슬과 도는 빛 고리",
   "fx": "custom/icon-hd-re-h-moonshot",
@@ -83,7 +83,7 @@
  {
   "id": "hidden-re-s-petal",
   "group": "절제형",
-  "name": "한매 꽃잎",
+  "name": "한매낙영",
   "kind": "effect",
   "note": "사신 블록 · nature/leaf-storm 흰·분홍 매화 꽃잎 회오리",
   "fx": "custom/icon-hd-re-s-petal",
@@ -110,7 +110,7 @@
  {
   "id": "hidden-st-h-shot",
   "group": "안정형",
-  "name": "잔잔한 탄",
+  "name": "마르 엔 칼마",
   "kind": "effect",
   "note": "호로 블록 · water/water-orb 물 구슬 + water/ripples 잔물결",
   "fx": "custom/icon-hd-st-h-shot",
@@ -119,7 +119,7 @@
  {
   "id": "hidden-st-s-ilseom",
   "group": "안정형",
-  "name": "명경 일섬",
+  "name": "명경지수",
   "kind": "effect",
   "note": "사신 블록 · melee/sword-slash 은빛 한 줄기 + water/ripples 거울 같은 수면",
   "fx": "custom/icon-hd-st-s-ilseom",

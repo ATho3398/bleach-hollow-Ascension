@@ -6,7 +6,7 @@
 .bha-equip-page.bha-app .bha-blkdoll .bha-blkslot { --g: var(--bha-lin-color, var(--bha-line-2)); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: var(--bha-sp-2); row-gap: var(--bha-sp-1); align-items: center; justify-items: start; width: 100%; min-height: 0; padding: var(--bha-sp-2) var(--bha-sp-3); }
 .bha-blkslot > .bha-blkart, .bha-blkslot > .bha-icon { grid-column: 1; grid-row: 1 / -1; }
 .bha-equip-page.bha-app .bha-blkdoll .bha-eqcol > .bha-blkslot:not(.bha-blkslot--main) > .bha-icon { width: 24px; height: 24px; }
-.bha-blkslot > .bha-eqslot__name { grid-column: 2; grid-row: 2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.bha-blkslot > .bha-eqslot__name { grid-column: 2; grid-row: 2; max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: normal; text-align: left; } /* 긴 이름은 띄어쓰기에서 두 줄 (C.1001) */
 .bha-blkslot__share { grid-column: 2; grid-row: 3; font-size: var(--bha-fs-xs); line-height: 1.1; color: var(--bha-text-2); white-space: nowrap; }
 .bha-blkslot__share.is-next { color: var(--bha-text-1); }
 .bha-blkslot__no { position: absolute; top: var(--bha-sp-2); left: var(--bha-sp-2); font-size: var(--bha-fs-xs); line-height: 1; color: var(--bha-text-3); }
@@ -15,7 +15,7 @@
 .bha-blkslot.is-on > .bha-blkslot__no { left: calc(var(--bha-sp-9) + var(--bha-sp-1)); }
 /* 메인 칸: 위에서 아래로 그림 · 이름 · 등장 % */
 .bha-equip-page.bha-app .bha-blkdoll .bha-blkslot--main { display: flex; flex-direction: column; justify-content: center; gap: var(--bha-sp-3); }
-.bha-blkslot--main > .bha-eqslot__name { flex: none; white-space: normal; text-align: center; }
+.bha-blkslot--main > .bha-eqslot__name { flex: none; white-space: normal; word-break: keep-all; overflow-wrap: normal; text-align: center; }
 .bha-blkslot--main > .bha-blkslot__share { font-size: var(--bha-fs-sm); }
 .bha-equip-page.bha-app .bha-blkdoll .bha-eqcol > .bha-blkslot--main > .bha-icon { flex: none; width: 48px; height: 48px; }
 

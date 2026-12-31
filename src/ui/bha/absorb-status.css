@@ -46,7 +46,7 @@
 .bha-absorbv2 .bha-absorb__left .bha-slot--empty { min-height: 0; height: 22px; flex-wrap: nowrap; background: var(--bha-bg-0); justify-content: flex-start; color: var(--bha-text-3); }
 .bha-absorbv2 .bha-absorb__left .bha-slot--empty .bha-slot__num { position: static; }
 .bha-absorbv2 .bha-absorb__left .bha-slot--empty .bha-icon { width: 12px; height: 12px; }
-.bha-absorbv2 .bha-absorb__left .bha-slot__name { font-size: var(--bha-fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bha-absorbv2 .bha-absorb__left .bha-slot__name { font-size: var(--bha-fs-xs); white-space: normal; word-break: keep-all; overflow-wrap: normal; min-width: 0; }
 .bha-absorbv2 .bha-slot__enh { font-family: var(--bha-font-num); font-size: var(--bha-fs-xs); color: var(--bha-text-2); flex: none; }
 /* 폰 LCD 높이 약 354 (GDD 189장 엑셀 19): 슬롯 3칸이 판 아래로 넘쳤다 → 상대 카드를 가로(그림 44 | 이름·태그)로 눕혀 높이를 줄인다. 그래도 넘치면 판 안 스크롤(위 overflow-y) */
 .bha-absorbv2 .bha-absorb__left .bha-foecard { flex-direction: row; align-items: center; text-align: left; gap: var(--bha-sp-4); }
@@ -104,7 +104,7 @@
 .bha-absorbv2 .bha-cand--card .bha-cand__mark .bha-icon { width: 32px; height: 32px; }
 .bha-absorbv2 .bha-cand--card .bha-cand__body { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); width: 100%; min-width: 0; }
 .bha-absorbv2 .bha-cand--card .bha-cand__top { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); min-width: 0; }
-.bha-absorbv2 .bha-cand--card .bha-cand__name { max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; }
+.bha-absorbv2 .bha-cand--card .bha-cand__name { max-width: 100%; word-break: keep-all; overflow-wrap: break-word; line-height: 1.2; }
 .bha-absorbv2 .bha-cand--card .bha-cand__tags { display: flex; justify-content: center; gap: var(--bha-sp-1); }
 .bha-absorbv2 .bha-cand--card .bha-cand__tags > * { flex: none; padding-inline: var(--bha-sp-1); }
 .bha-absorbv2 .bha-cand--card .bha-cand__foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); margin-top: auto; }

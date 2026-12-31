@@ -120,7 +120,8 @@ export function statusMarksOf(s: CombatState, factionId = '*'): StatusMark[] {
   if ((s.flashHits ?? 0) > 0) out.push(mark('flash', String(s.flashHits), `${STATUS_MARK_DEFS.flash.name} ${s.flashHits}회`));
   if (s.stoneStance && s.stoneStance.ticks > 0) {
     const left = secs(s.stoneStance.ticks, ts);
-    out.push(mark('stone', String(Math.ceil(left)), `${STATUS_MARK_DEFS.stone.name}${p.physBlock?.effect === 'stoneStance' ? ` — 받는 피해 −${pct(p.physBlock.takenReduction)}%${s.stoneStance.stacked > 0 ? ` · 다음 일반 공격 피해 +${pct(s.stoneStance.stacked)}%` : ''}` : ''} (${left.toFixed(1)}초)`));
+    const stoneName = p.formBlock?.name ?? STATUS_MARK_DEFS.stone.name; // 이 상태를 거는 고유 블록 이름 (C.1001)
+    out.push(mark('stone', String(Math.ceil(left)), `${stoneName}${p.physBlock?.effect === 'stoneStance' ? ` — 받는 피해 −${pct(p.physBlock.takenReduction)}%${s.stoneStance.stacked > 0 ? ` · 다음 일반 공격 피해 +${pct(s.stoneStance.stacked)}%` : ''}` : ''} (${left.toFixed(1)}초)`, { name: stoneName }));
   }
   if (s.basicHaste && s.basicHaste.ticks > 0) {
     const left = secs(s.basicHaste.ticks, ts);

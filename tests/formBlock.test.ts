@@ -36,8 +36,8 @@ describe('대응표: 진화체 → (속성, 계열)', () => {
     expect(formBlockTarget('t4:fire:mixed', 'hollow')).toMatchObject({ element: 'fire', family: 'family-b', tech: 'name' });
     expect(formBlockTarget('h4:fusion:water+earth', 'shinigami')).toMatchObject({ element: 'water', family: 'family-a', tech: 'name' }); // 주속성 = 먼저 적힌 속성
     expect(formBlockTarget('h4:frenzy', 'hollow')).toMatchObject({ element: null, family: 'family-a', tech: 'name' }); // 속성 없음 = 기본 공격 블록
-    expect(formBlockOfTrait('t4:fire:special', 'hollow', 't-fire-c')?.name).toBe('꾀는 불빛');
-    expect(formBlockOfTrait('t4:water:mixed', 'shinigami', 't-water-a')?.name).toBe('백랑 가르기');
+    expect(formBlockOfTrait('t4:fire:special', 'hollow', 't-fire-c')?.name).toBe('루스 에란테');
+    expect(formBlockOfTrait('t4:water:mixed', 'shinigami', 't-water-a')?.name).toBe('반조백랑');
     // 이름 38개는 서로 다르고 물공·특수 블록 이름과도 겹치지 않는다
     const names = changed.flatMap((id) => ['hollow', 'shinigami'].map((f) => formBlockText(formBlockTarget(id, f), f)!.name));
     expect(new Set(names).size).toBe(names.length);
@@ -59,13 +59,13 @@ describe('대응표: 진화체 → (속성, 계열)', () => {
 
 describe('표시: 원래 블록 id 그대로, 지금 진화체에서 이름만 계산', () => {
   it('불 물리 블록(호로 불 조) → 불·물리 진화체에서 물공 이름, 다른 진화체(환생 뒤)·초월자(null)에선 원래', () => {
-    expect(formBlockOfTrait('t4:fire:physical', 'hollow', 't-fire-a')?.name).toBe('잔불 할퀴기');
-    expect(formBlockOfTrait('t4:fire:physical', 'shinigami', 't-fire-b')?.name).toBe('잔불 베기'); // 사신 물리 = 권(family-b)
+    expect(formBlockOfTrait('t4:fire:physical', 'hollow', 't-fire-a')?.name).toBe('푸에고 파투오');
+    expect(formBlockOfTrait('t4:fire:physical', 'shinigami', 't-fire-b')?.name).toBe('봉화연천'); // 사신 물리 = 권(family-b)
     expect(formBlockOfTrait('t4:fire:physical', 'hollow', 't-fire-c')).toBeNull(); // 다른 계열
     expect(formBlockOfTrait('t3:fire', 'hollow', 't-fire-a')).toBeNull(); // 환생해 3단계 = 원래
     expect(formBlockOfTrait(null, 'hollow', 't-fire-a')).toBeNull(); // 초월자 kit 몸 = 화면이 null 을 넘긴다
-    expect(formBlockOfTrait('h4:void', 'shinigami', 't-kyo')?.name).toBe('낙화 블록');
-    expect(formBlockOfTrait('h4:void', 'hollow', 't-kyo')?.name).toBe('적막 블록');
+    expect(formBlockOfTrait('h4:void', 'shinigami', 't-kyo')?.name).toBe('낙화무흔');
+    expect(formBlockOfTrait('h4:void', 'hollow', 't-kyo')?.name).toBe('실렌시오');
   });
   it('강화 = 원래 블록(속성 단위) 기준 — 흡수 후보에 원래 블록은 가진 블록(강화만)', () => {
     const b = newBuild();
@@ -82,11 +82,11 @@ describe('전투: 바뀐 블록은 원래 블록의 칸·출현표 몫 그대로
   it('물공 몸: 출현표에 물공 몫 없음 · 메인 블록이 자기 칸 몫으로 나온다', () => {
     const p = paramsOf('t4:fire:physical', 'hollow', ['t-fire-a', 't-water-a']);
     expect(p.physBlock).not.toBeNull();
-    expect(p.formBlock).toMatchObject({ element: 'fire', family: 'family-a', name: '잔불 할퀴기' });
+    expect(p.formBlock).toMatchObject({ element: 'fire', family: 'family-a', name: '푸에고 파투오' });
     expect(spawnTableOf(p).entries.some((e) => e.phys)).toBe(false);
     expect(spawnTableOf(p).entries.some((e) => e.source?.id === 't-fire-a')).toBe(true);
   });
-  it('허무형: 사신 낙화 블록도 고정 칸 없이 허무 블록이 생길 차례에(spawn) — 바에 최대 1개', () => {
+  it('허무형: 사신 낙화무흔도 고정 칸 없이 허무 블록이 생길 차례에(spawn) — 바에 최대 1개', () => {
     const p = paramsOf('h4:void', 'shinigami', ['t-kyo']);
     expect(p.evo?.ability.originalBlock).toMatchObject({ element: 'kyo', mode: 'spawn' });
     expect(p.evo?.ability.specials?.nil?.fixed).toBeUndefined();

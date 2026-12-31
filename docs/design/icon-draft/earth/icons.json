@@ -101,7 +101,7 @@
  {
   "id": "hollow-earth-bawi",
   "group": "스킬",
-  "name": "바위 자세",
+  "name": "코라사",
   "kind": "effect",
   "note": "호로(물공) · impacts/shield-block 흙빛 방패로 막기",
   "fx": "custom/icon-earth-hollow-earth-bawi",
@@ -110,7 +110,7 @@
  {
   "id": "shinigami-earth-amban",
   "group": "스킬",
-  "name": "암반 베기",
+  "name": "부동중압",
   "kind": "illust",
   "note": "사신(물공) · melee/heavy-cleave + sky·ground 암반을 쪼개는 내려치기",
   "fx": "custom/icon-earth-shinigami-earth-amban",
@@ -119,7 +119,7 @@
  {
   "id": "hollow-earth-seongbyeok",
   "group": "스킬",
-  "name": "성벽 부수기",
+  "name": "데룸베",
   "kind": "effect",
   "note": "호로(진화체) · ice/ice-shatter 흙빛 — 금 가는 돌덩이",
   "fx": "custom/icon-earth-hollow-earth-seongbyeok",
@@ -128,7 +128,7 @@
  {
   "id": "shinigami-earth-jangbyeok",
   "group": "스킬",
-  "name": "굳은 장벽",
+  "name": "고성철벽",
   "kind": "illust",
   "note": "사신(진화체) · nature/earth-spike ×3 + sky 바위 가시 벽",
   "fx": "custom/icon-earth-shinigami-earth-jangbyeok",
@@ -137,7 +137,7 @@
  {
   "id": "hollow-earth-deungkkeopjil",
   "group": "스킬",
-  "name": "등껍질 반사",
+  "name": "카파라손",
   "kind": "effect",
   "note": "호로(진화체) · scifi/force-field 흙빛 — 등껍질 돔이 튕겨냄",
   "fx": "custom/icon-earth-hollow-earth-deungkkeopjil",
@@ -146,7 +146,7 @@
  {
   "id": "shinigami-earth-taesan",
   "group": "스킬",
-  "name": "태산 내려베기",
+  "name": "태산붕락",
   "kind": "illust",
   "note": "사신(진화체) · melee/sword-slash + impacts/ground-slam + sky·ground",
   "fx": "custom/icon-earth-shinigami-earth-taesan",
@@ -155,7 +155,7 @@
  {
   "id": "hollow-water-earth-neup",
   "group": "스킬",
-  "name": "늪 되받기",
+  "name": "아브라소 델 판타노",
   "kind": "effect",
   "note": "호로(물+흙) · water/whirlpool 진흙 색 늪 소용돌이",
   "fx": "custom/icon-earth-hollow-water-earth-neup",
@@ -164,7 +164,7 @@
  {
   "id": "shinigami-water-earth-jinheuk",
   "group": "스킬",
-  "name": "진흙 가르기",
+  "name": "이토침강",
   "kind": "illust",
   "note": "사신(물+흙) · water/splash 진흙 + melee/sword-slash + sky",
   "fx": "custom/icon-earth-shinigami-water-earth-jinheuk",

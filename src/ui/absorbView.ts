@@ -372,7 +372,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const b = exp.build;
     const box = el('div', 'bha-stack bha-absorb__slotbox');
     const head = el('div', 'bha-absorb__slothead');
-    head.append(el('span', 'bha-dim', faction.slotName));
+    head.append(el('span', 'bha-dim', faction.slotName), el('span', 'bha-dim', '강화')); // 줄마다 '강화'를 되풀이하면 긴 블록 이름이 꺾였다 (C.1001)
     box.append(head);
     const grid = el('div', 'bha-slots');
     blockCells(b).forEach(({ id, kind, no, text }) => {
@@ -385,7 +385,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       // GDD 158장 4: 첫 줄 "1번 물 권", 아래 줄 속성 강화 "n/100" — 위력 등 수치는 가방 블록 상세에서
       const t = getTrait(id);
       const s = paintElement(el('div', 'bha-slot bha-slot--filled'), t.element);
-      s.append(slotName(no, id), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(b, t.element)}`));
+      s.append(slotName(no, id), el('span', 'bha-slot__enh bha-num', enhanceFraction(b, t.element)));
       grid.append(s);
     });
     box.append(grid);

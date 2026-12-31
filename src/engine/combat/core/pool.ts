@@ -272,7 +272,7 @@ export function drawSpawnEvo(s: CombatState, entries: readonly SpawnEntry[]): Sp
     }
   }
   let list = entries.map((e) => ({ ...e }));
-  // ④ 오리지널 블록으로 바뀐 속성(공화 낙화 블록 originalBlock fixed, C.531): 그 흡수 블록 항목을 빼고 그 몫을 남은 스킬 블록에 비율대로 — 남은 스킬 블록이 없으면 그 몫은 이번엔 안 생김
+  // ④ 오리지널 블록으로 바뀐 속성(공화 낙화무흔 originalBlock fixed, C.531): 그 흡수 블록 항목을 빼고 그 몫을 남은 스킬 블록에 비율대로 — 남은 스킬 블록이 없으면 그 몫은 이번엔 안 생김
   if (rule.drop) {
     const isDrop = (e: SpawnEntry) => e.kind === 'skill' && !e.phys && !isBasicBlockId(e.source?.id) && spawnEntryElement(p, e) === rule.drop;
     const gone = list.filter(isDrop).reduce((a, e) => a + e.chance, 0);

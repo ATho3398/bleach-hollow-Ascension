@@ -2,7 +2,7 @@
  {
   "id": "hunter-h-sanyang",
   "group": "사냥꾼",
-  "name": "사냥 할퀴기",
+  "name": "카세리아",
   "kind": "effect",
   "note": "호로 고유 블록 · melee/claw-swipe 핏빛 발톱 + impacts/crit-hit 표식 섬광",
   "fx": "custom/icon-hd2-hunter-h-sanyang",
@@ -12,7 +12,7 @@
  {
   "id": "hunter-s-pyosik",
   "group": "사냥꾼",
-  "name": "표식 주먹",
+  "name": "추성관월",
   "kind": "effect",
   "note": "사신 고유 블록 · custom/fist 주먹 + impacts/crit-hit 과녁 고리",
   "fx": "custom/icon-hd2-hunter-s-pyosik",
@@ -42,7 +42,7 @@
  {
   "id": "fail-h-jichin",
   "group": "실패형",
-  "name": "지친 할퀴기",
+  "name": "울티모 알리엔토",
   "kind": "effect",
   "note": "호로 고유 블록 · melee/claw-swipe 힘 빠진 잿빛 발톱 + status/sleep",
   "fx": "custom/icon-hd2-fail-h-jichin",
@@ -52,7 +52,7 @@
  {
   "id": "fail-s-heotson",
   "group": "실패형",
-  "name": "헛손질",
+  "name": "둔인난무",
   "kind": "effect",
   "note": "사신 고유 블록 · melee/sword-slash 잿빛 헛베기 + status/confused",
   "fx": "custom/icon-hd2-fail-s-heotson",
@@ -144,7 +144,7 @@
   "group": "허무형",
   "name": "허무 (호로) · 적막",
   "kind": "effect",
-  "note": "허무→적막 블록 · spawn/disintegrate 흩어져 사라지는 형체",
+  "note": "허무→실렌시오 · spawn/disintegrate 흩어져 사라지는 형체",
   "fx": "custom/icon-hd2-void-h-jeongmak",
   "frame": 10,
   "fixed": false

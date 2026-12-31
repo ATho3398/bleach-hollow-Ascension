@@ -55,13 +55,13 @@ describe('C.103 데이터·매핑 (GDD 49-1 1~3번)', () => {
   it('물공 속성 6종(흙·혈·불·물·뇌·노멀), 데이터 검사 통과, 이름은 종족별', () => {
     expect(validatePhysBlocks()).toEqual([]);
     expect([...PHYS_ELEMENT_IDS].sort()).toEqual(['blood', 'earth', 'fire', 'normal', 'thunder', 'water']);
-    expect(physBlockName('earth', 'hollow')).toBe('바위 자세');
-    expect(physBlockName('earth', 'shinigami')).toBe('암반 베기');
-    expect(physBlockName('blood', 'hollow')).toBe('피 튀기기');
-    expect(physBlockName('blood', 'shinigami')).toBe('혈참');
+    expect(physBlockName('earth', 'hollow')).toBe('코라사');
+    expect(physBlockName('earth', 'shinigami')).toBe('부동중압');
+    expect(physBlockName('blood', 'hollow')).toBe('세드 데 상그레');
+    expect(physBlockName('blood', 'shinigami')).toBe('적혈반조');
     expect(physAbilityName('earth', 'hollow')).toBe('굳은 주먹');
-    expect(physProcText('knockback', 'hollow')).toBe('넉백!');
-    expect(physProcText('shout', 'shinigami')).toBe('기합!');
+    expect(physProcText('knockback', 'hollow')).toBe('세드 데 상그레!');
+    expect(physProcText('shout', 'shinigami')).toBe('단철격!');
     expect(physBlockName('poison', 'hollow')).toBeNull();
   });
   it('4단계 물리 단일 속성 6종만 물공 칸이 있다 (특수·혼합·독·허·히든·3단계는 없음, C.220)', () => {
@@ -96,10 +96,10 @@ describe('C.103 데이터·매핑 (GDD 49-1 1~3번)', () => {
     const lines = abilityLines(formAbilitiesOf(getForm('t4:earth:physical'), zeroStats(), 'atk'), 'hollow');
     expect(lines.map((l) => l.slot)).toEqual(['성향', '속성', '물공']);
     expect(lines[2]!.name).toBe('굳은 주먹');
-    expect(lines[2]!.description).toContain('바위 자세');
+    expect(lines[2]!.description).toContain('코라사');
     expect(lines[2]!.description).toContain('고유 블록'); // C.757: 옛 '×${PB.power.earth}'(블록 피해 배율) — 물공 기술은 진화체 고유 블록 하나에, 위력은 원래 블록
     const sh = abilityLines(formAbilitiesOf(getForm('t4:earth:physical'), zeroStats(), 'atk'), 'shinigami');
-    expect(sh[2]!.description).toContain('암반 베기');
+    expect(sh[2]!.description).toContain('부동중압');
   });
   it('applyEvolutionToParams: 물공 몸은 params.physBlock + 특성, 아니면 null', () => {
     const p: Partial<CombatParams> = {};
@@ -132,8 +132,8 @@ describe('C.757 물공 기술 = 진화체 고유 블록 하나에만 (옛 C.103 
   });
   it('화면 이름: 고유 블록(그 계열 기본 공격 블록) 하나만 표 이름, 다른 계열·막기는 그대로', () => {
     const hollow = getFaction('hollow');
-    const s = mk({ playerElements: ['normal'], physBlock: physOf('t4:normal:physical')!, formBlock: { element: null, family: 'family-a', name: '기합' } });
-    expect(blockName(blk(BASIC_SKILL_ID, 'family-a'), battleLabels(hollow), 'hollow', s.params)).toBe('기합');
+    const s = mk({ playerElements: ['normal'], physBlock: physOf('t4:normal:physical')!, formBlock: { element: null, family: 'family-a', name: '마르티야소' } });
+    expect(blockName(blk(BASIC_SKILL_ID, 'family-a'), battleLabels(hollow), 'hollow', s.params)).toBe('마르티야소');
     expect(blockName(blk(BASIC_SKILL_ID, 'family-b'), battleLabels(hollow), 'hollow', s.params)).toBe('교');
     expect(blockName(blk(BASIC_GUARD_ID, null), battleLabels(hollow), 'hollow', s.params)).toBe('막기');
     const plain = mk({ playerElements: ['earth'] });
@@ -141,7 +141,7 @@ describe('C.757 물공 기술 = 진화체 고유 블록 하나에만 (옛 C.103 
   });
 });
 
-describe('C.103 흙 — 바위 자세 · 굳은 주먹', () => {
+describe('C.103 흙 — 코라사 · 굳은 주먹', () => {
   const earth = () => mk({ playerElements: ['earth'], physBlock: physOf('t4:earth:physical')!, abilityEffects: fxOf('t4:earth:physical') });
   const ST = PB.stoneStance;
   it('쓰면 n초 동안 받는 피해 감소, 맞을 때마다 다음 평타 보너스 쌓임(상한), 평타 한 번에 다 쓴다', () => {
@@ -192,7 +192,7 @@ describe('C.103 흙 — 바위 자세 · 굳은 주먹', () => {
   });
 });
 
-describe('C.103 혈 — 피 튀기기(넉백) · 피 냄새', () => {
+describe('C.103 혈 — 세드 데 상그레(넉백) · 피 냄새', () => {
   const blood = () => mk({ playerElements: ['blood'], physBlock: physOf('t4:blood:physical')!, abilityEffects: fxOf('t4:blood:physical') });
   const KB = PB.knockback;
   it('넉백 동안 적 공격 타이머가 멈춘다 · 다음 평타 n회 피해 +', () => {
@@ -259,8 +259,8 @@ describe('C.103 불 — 잔불(약한 불 블록) · 불씨 모으기', () => {
   });
 });
 
-describe('C.103 물 — 물결 가르기(평타 가속) · 물살', () => {
-  // C.448: 블록 모션 중 평타 멈춤(GDD 7-2)은 끈다 — 물결 가르기 간격 효과만 본다
+describe('C.103 물 — 살토 데 아구아(평타 가속) · 물살', () => {
+  // C.448: 블록 모션 중 평타 멈춤(GDD 7-2)은 끈다 — 살토 데 아구아 간격 효과만 본다
   const water = () => mk({ playerElements: ['water'], physBlock: physOf('t4:water:physical')!, abilityEffects: fxOf('t4:water:physical'), motion: undefined });
   const WV = PB.wave;
   it('쓰면 n초 동안 평타 간격 −haste: 그동안 평타가 더 많이 나간다', () => {
@@ -354,10 +354,10 @@ describe('C.103 노멀 — 기합(즉시 평타) · 단련', () => {
 });
 
 describe('C.103 전투 로그·런 로그', () => {
-  it('발동 글자: 데이터 proc (넉백! / 바위 자세! / 암반 자세!) · 옛 특성은 이름!', () => {
-    expect(abilityProcText('knockback', 'hollow')).toBe('넉백!');
-    expect(abilityProcText('stoneStance', 'hollow')).toBe('바위 자세!');
-    expect(abilityProcText('stoneStance', 'shinigami')).toBe('암반 자세!');
+  it('발동 글자: 데이터 proc (세드 데 상그레! / 코라사! / 부동중압!) · 옛 특성은 이름!', () => {
+    expect(abilityProcText('knockback', 'hollow')).toBe('세드 데 상그레!');
+    expect(abilityProcText('stoneStance', 'hollow')).toBe('코라사!');
+    expect(abilityProcText('stoneStance', 'shinigami')).toBe('부동중압!');
     expect(abilityProcText('doubleHit', 'hollow')).toBe('연타!');
   });
   it('런 로그 abilityProcs 에 물공 발동 횟수가 남는다', () => {

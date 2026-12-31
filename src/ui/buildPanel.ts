@@ -46,7 +46,7 @@ export function traitIconId(faction: FactionConfig, id: string): string {
 }
 
 /** 블록 이름 (84장 4번): 조·탄·교 / 막기·회복. 블록이 아닌 특성은 특성 이름.
- *  formId = 지금 몸(전투 기반)의 진화체 — 그 몸이 이 속성 블록을 오리지널 블록으로 바꿨으면 그 이름(GDD 8-8 v6.160 ③ 호로 허무형 '적막 블록'·사신 허무형 '낙화 블록', C.532) */
+ *  formId = 지금 몸(전투 기반)의 진화체 — 그 몸이 이 속성 블록을 오리지널 블록으로 바꿨으면 그 이름(GDD 8-8 v6.160 ③ 호로 허무형 '실렌시오'·사신 허무형 '낙화무흔', C.532) */
 export function traitBlockShort(faction: FactionConfig, id: string, tierIndex = 0, formId: string | null = null): string {
   const t = getTrait(id);
   const original = formBlockOfTrait(formId, faction.id, id); // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 속성·계열 대응표)

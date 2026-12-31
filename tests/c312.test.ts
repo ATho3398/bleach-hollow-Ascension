@@ -61,7 +61,7 @@ describe('193장 5: 블록마다 다른 점 한 줄 (traitDiffLine)', () => {
     expect(read('src/ui/traitDiff.ts')).not.toMatch(/faction(Id)?\s*===\s*'(hollow|shinigami)'/);
     // '1/100' → '강화 1/100' (개선점 5 추천): 후보 카드·슬롯 줄·왼쪽 슬롯 현황
     expect(a).toContain("`강화 ${enhanceFraction(exp.build, t.element)}`");
-    expect(a).toContain("`강화 ${enhanceFraction(b, t.element)}`");
+    expect(a).toContain("enhanceFraction(b, t.element)");
   });
 });
 

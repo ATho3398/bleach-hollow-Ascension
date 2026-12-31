@@ -1,5 +1,5 @@
 // C.1000 진화체 고유 블록 이름 실측 (GDD 7-6·8-7): 진짜 전투에서 고유 블록 1·2·3체인을 눌러 크게 뜨는 이름·기록 줄·낭독 이름을 읽는다. 844×390
-// 실행: node scripts/c1000-proof.cjs (SHOT = 저장 폴더)
+// 실행: node scripts/c1000-proof.cjs (SHOT = 저장 폴더 · BODIES = 다른 몸 JSON). 끝에 그 종족 고유 블록 이름 27개 × 1·2·3체인이 장면 폭 안인지 잰다 (C.1001)
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
@@ -7,7 +7,7 @@ const { startServer } = require('./c276-proof.cjs');
 const OUT = path.resolve(process.env.SHOT || path.join(__dirname, '../docs/captures/c1000'));
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const BODIES = [
+const BODIES = process.env.BODIES ? JSON.parse(process.env.BODIES) : [
   { fid: 'hollow', form: 't4:thunder:physical', id: 't-thunder-a', family: 'family-a', element: 'thunder', other: ['t-fire-b', 'family-b', 'fire'], shots: [1, 3] },
   { fid: 'shinigami', form: 't4:fire:mixed', id: 't-fire-a', family: 'family-a', element: 'fire', other: ['t-water-c', 'family-c', 'water'], shots: [2, 3] },
 ];
@@ -53,6 +53,17 @@ const BODIES = [
         const big = await page.waitForSelector('.bha-afx-name[data-side="player"]', { state: 'attached', timeout: 3000 }).then(async (n) => ({ text: await n.textContent(), box: await n.boundingBox() }), () => null);
         await wait(180);
         if (id === B.id && B.shots.includes(chain)) await page.screenshot({ path: path.join(OUT, `${B.fid}-chain${chain}.png`) });
+        if (id === B.id && chain === 3) console.log(B.fid, '장면 밖으로 나간 이름:', JSON.stringify(await page.evaluate(async (fid) => {
+          const [fb, ev] = await Promise.all([import('/src/engine/evolution/formBlock.ts'), import('/src/data/evolution/index.ts')]);
+          const n = document.querySelector('.bha-afx-name[data-side="player"]'); if (!n) return '잴 글자 없음';
+          const scene = (n.closest('.bha-battle') ?? document.querySelector('.bha-lcd')).getBoundingClientRect(), was = n.textContent, out = []; let max = 0, count = 0;
+          n.style.animation = 'none'; n.style.opacity = '1';
+          for (const f of ev.FORM_TABLE.filter((x) => x.tier === 4 && !x.retired)) for (const c of [1, 2, 3]) {
+            n.textContent = fb.blockDisplayName(fid, fb.formMainTraitId(f.id, fid), f.id) + (c > 1 ? ` · ${c}체인` : ''); count++;
+            const r = n.getBoundingClientRect(); max = Math.max(max, r.width); if (r.left < scene.left || r.right > scene.right) out.push(`${n.textContent} ${Math.round(r.width)}`);
+          }
+          n.textContent = was; return { count, max: Math.round(max), scene: Math.round(scene.width), out };
+        }, B.fid)));
         await wait(1300);
         const log = await page.evaluate(() => [...document.querySelectorAll('[class*=logline], .bha-log *')].map((n) => n.textContent.trim()).filter((t) => /피해/.test(t)).slice(-6));
         console.log(B.fid, id, `${chain}체인 | 낭독: ${label} | 크게: ${big?.text} (${Math.round(big?.box?.width ?? 0)}px) | 기록: ${[...new Set(log)].join(' / ')}`);

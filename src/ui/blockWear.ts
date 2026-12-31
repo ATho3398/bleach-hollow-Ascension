@@ -9,6 +9,7 @@ import { blockPowerInAttacks, cloneBuild, enhanceLevel, isBasicBlockTrait, isMai
 import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import type { FactionConfig } from '../engine/faction';
 import { BLANK_BLOCK, hasBlankBlock, type SaveData } from '../game';
+import { blockGlossText } from './blockArt';
 import { changeMark } from './bha/compareBox';
 import { button, h, icon } from './bha/dom';
 import { elementDot, paintElement } from './bha/element';
@@ -169,7 +170,7 @@ export function blockWearTab(faction: FactionConfig, save: SaveData, state: Bloc
     const text = fb ? [`진화체 고유 블록 · 원래 ${traitBlockName(faction, id, tierIndex, null)}`, ...(fb.description ? [plainText(fb.description)] : [])]
       : [plainText(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n')];
     close = itemDialog({
-      heading: `${heading}${main ? ' · 진화체 메인 블록' : ''}`, name: nameOf(id), art: blockArt(faction, id, 'sm', formId), actions, extra,
+      heading: `${heading}${main ? ' · 진화체 메인 블록' : ''}`, name: nameOf(id), gloss: blockGlossText(faction, id, formId), art: blockArt(faction, id, 'sm', formId), actions, extra,
       desc: [
         [t.boss ? '보스' : '', faction.families.find((f) => f.id === t.family)?.name ?? '공격', `${elementName(t.element, faction.id)} 속성`].filter(Boolean).join(' · '),
         main ? '진화체가 바뀔 때까지 바꿀 수 없습니다' : '',

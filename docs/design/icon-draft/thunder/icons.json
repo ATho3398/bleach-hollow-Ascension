@@ -47,7 +47,7 @@
  {
   "id": "hollow-fire-thunder-hwamyeong",
   "group": "스킬",
-  "name": "화명 송곳니",
+  "name": "도블레 센테야",
   "kind": "effect",
   "note": "호로(불+뇌) · 불 송곳니를 감는 번개",
   "fx": "custom/icon-th-s-hwamyeong",
@@ -56,7 +56,7 @@
  {
   "id": "shinigami-fire-thunder-hwaryun",
   "group": "스킬",
-  "name": "화륜 베기",
+  "name": "뇌화윤무",
   "kind": "illust",
   "note": "사신(불+뇌) · 불 바퀴를 가르는 번개",
   "fx": "custom/icon-th-s-hwaryun",
@@ -125,7 +125,7 @@
  {
   "id": "s-jeongwang-bal",
   "group": "스킬",
-  "name": "전광 발톱",
+  "name": "알레테오",
   "kind": "effect",
   "note": "호로 · melee/double-slash X 베기 + zap-hit 번쩍임",
   "fx": "custom/icon-th-s-jeongwang-bal",
@@ -135,7 +135,7 @@
  {
   "id": "s-jeongwang-il",
   "group": "스킬",
-  "name": "전광 일섬",
+  "name": "쌍영뇌격",
   "kind": "illust",
   "note": "사신 · weather/clouds 달밤 구름 + laser-bolt 한 줄 섬광",
   "fx": "custom/icon-th-s-jeongwang-il",
@@ -145,7 +145,7 @@
  {
   "id": "s-pokpung",
   "group": "스킬",
-  "name": "폭풍 자기장",
+  "name": "오호 데 토르멘타",
   "kind": "illust",
   "note": "호로 · ice/blizzard-vortex 를 금빛으로 — 보랏빛 하늘의 번개 소용돌이",
   "fx": "custom/icon-th-s-pokpung",
@@ -155,7 +155,7 @@
  {
   "id": "s-unroe",
   "group": "스킬",
-  "name": "운뢰 일섬",
+  "name": "연환낙뢰",
   "kind": "illust",
   "note": "사신 · storm-cloud 벼락 + sword-slash 강철빛 베기",
   "fx": "custom/icon-th-s-unroe",
@@ -165,7 +165,7 @@
  {
   "id": "s-jilju",
   "group": "스킬",
-  "name": "질주 송곳니",
+  "name": "라요 벨로스",
   "kind": "effect",
   "note": "호로 · custom/bite 송곳니가 laser-bolt 돌진 줄기를 물어 닫음",
   "fx": "custom/icon-th-s-jilju",
@@ -175,7 +175,7 @@
  {
   "id": "s-bijeon",
   "group": "스킬",
-  "name": "비전 섬광",
+  "name": "비전무영",
   "kind": "effect",
   "note": "사신 · projectiles/laser-bolt 45° 금빛 줄기 + 잔전류",
   "fx": "custom/icon-th-s-bijeon",

@@ -354,7 +354,7 @@ export interface EvoAbilityDef {
   /** forceNext 대기 표시 (네모) */
   forceNextMark?: EvoMark;
   /** 오리지널 블록 (GDD 8-8 v6.160 ③, C.531 — 히든 허무형): 이 진화체가 되면 element 속성 흡수 블록(허무 블록)이 이 진화체 특수 블록 special 로 바뀐다.
-   *  mode spawn = 그 속성 블록이 생길 차례에 특수 블록이 대신 생긴다(호로 나다 '적막 블록') · fixed = 특수 블록이 고정 칸으로 이미 있어 그 속성 블록은 더 생기지 않고 그 몫은 다른 블록으로(사신 공화 '낙화 블록').
+   *  mode spawn = 그 속성 블록이 생길 차례에 특수 블록이 대신 생긴다(호로 나다 '실렌시오') · fixed = 특수 블록이 고정 칸으로 이미 있어 그 속성 블록은 더 생기지 않고 그 몫은 다른 블록으로(사신 공화 '낙화무흔').
    *  화면의 그 블록 이름도 특수 블록 이름으로 보인다 (originalBlockName) */
   originalBlock?: { element: string; special: string; mode: 'spawn' | 'fixed' };
   /** 출처 effort 기준 (C.530, GDD 8-7 v6.186): 'attackInterval' = 노력치 투자율 대신 일반 공격 간격 기준(몸 기본 공속 간격 → 0.6초 = 1, balance evoInvest.intervalFull).

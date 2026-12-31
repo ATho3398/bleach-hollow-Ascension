@@ -11,7 +11,7 @@
     "evadeBuff": { "on": "self", "icon": "i-rare", "name": "치명 버프" },
     "basicBuff": { "on": "self", "icon": "i-basic", "name": "일반 공격 강화" },
     "flash": { "on": "self", "icon": "i-chain-2", "name": "두 번 타격" },
-    "stone": { "on": "self", "icon": "i-guard", "name": "바위 자세" },
+    "stone": { "on": "self", "icon": "i-guard", "name": "방어 자세" },
     "haste": { "on": "self", "icon": "i-speed", "name": "일반 공격 빨라짐" },
     "selfDot": { "on": "self", "icon": "i-weak", "name": "지속 피해" },
     "foeDot": { "on": "foe", "icon": "i-weak", "name": "지속 피해" },

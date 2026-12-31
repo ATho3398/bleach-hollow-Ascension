@@ -1,7 +1,7 @@
 // C.532 혈·독 일반 진화 조건 재설계 (GDD 8-5 v6.164·v6.165, 사용자 2026-11-23 "혈·독으로 가는 진화는 장착 최다가 아니라 그 속성 블록 10개 흡수 + 추가 조건")
 // ① 수치 = balance specialPaths (혈 = 혈 블록 10개 + 빈사로 귀환 / 독 = 독 블록 10개 + 독 지속 피해로 적 처치 3회, 그 단계 합계)
 // ② 판정: 조건을 채우면 장착과 무관하게 혈·독, 못 채우면 3단계 속성을 잇는다 · 일반 < 혈·독 < 히든 ③ 전투·런 로그: 독 지속 피해 처치 기록 dotKill
-// ④ 그 단계 합계: 원정 전투의 지속 피해 처치 · 빈사로 귀환 · 진화하면 0 ⑤ 도감 힌트 ⑥ 세이브 형식 97 (96 → 97) ⑦ 허무형 몸의 가방 블록 이름(적막·낙화 블록)
+// ④ 그 단계 합계: 원정 전투의 지속 피해 처치 · 빈사로 귀환 · 진화하면 0 ⑤ 도감 힌트 ⑥ 세이브 형식 97 (96 → 97) ⑦ 허무형 몸의 가방 블록 이름(실렌시오·낙화무흔)
 import { describe, expect, it } from 'vitest';
 import { useImmediateHits } from './helpers/hitDelay';
 import { BALANCE, BALANCE_VERSION } from '../src/config/balance';
@@ -319,12 +319,12 @@ describe('⑥ 세이브 형식 97 (96 → 97) — 옛 세이브를 이어 쓴다
 });
 
 describe('⑦ 허무형 몸의 가방 블록 이름 = 그 몸의 오리지널 블록 (C.531 남은 것)', () => {
-  it('호로 허무·물리(나다) = 적막 블록 · 사신 허무·특수(공화) = 낙화 블록 — 설명도 그 블록 것', () => {
+  it('호로 허무·물리(나다) = 실렌시오 · 사신 허무·특수(공화) = 낙화무흔 — 설명도 그 블록 것', () => {
     const hollow = getFaction('hollow');
     const shinigami = getFaction('shinigami');
-    expect(traitBlockName(hollow, 't-kyo', 3, 'h4:void')).toBe('적막 블록');
-    expect(traitBlockName(shinigami, 't-kyo', 3, 'h4:void')).toBe('낙화 블록');
-    expect(originalBlockOf('h4:void', 'hollow', 'kyo')?.name).toBe('적막 블록');
+    expect(traitBlockName(hollow, 't-kyo', 3, 'h4:void')).toBe('실렌시오');
+    expect(traitBlockName(shinigami, 't-kyo', 3, 'h4:void')).toBe('낙화무흔');
+    expect(originalBlockOf('h4:void', 'hollow', 'kyo')?.name).toBe('실렌시오');
     expect(traitBrief(hollow, 't-kyo', 'h4:void')).toBe(originalBlockOf('h4:void', 'hollow', 'kyo')!.description);
     expect(traitBrief(hollow, 't-kyo', 'h4:void')).not.toMatch(/\{/); // 수치 틀이 채워져 있다
   });

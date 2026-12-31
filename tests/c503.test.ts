@@ -304,7 +304,7 @@ describe('니에블라 (물·탄) — 물안개 잔상', () => {
   });
 });
 
-describe('루시에르나가 (불·탄) — 꾀는 불빛', () => {
+describe('루시에르나가 (불·탄) — 루스 에란테', () => {
   const n = N('t4:fire:special');
   it('1체인 → 불빛 +1(최대 3, 안 사라짐) · 3체인 → 전부 소모, 1개당 위력 +25%·화상 스택 +burnPerGlow (C.638 — 옛 화상 3초·+12%)', () => {
     const a = mk({});
@@ -315,7 +315,7 @@ describe('루시에르나가 (불·탄) — 꾀는 불빛', () => {
     tick(s, ticksOf(s.params, 20));
     expect(s.evo!.stacks.glow!.n).toBe(n.max);
     const r = useChain(s, 3, 'family-c');
-    expect(procOf(r.evs, '꾀는 불빛!')).toBe(true);
+    expect(procOf(r.evs, '루스 에란테!')).toBe(true);
     expect(s.evo!.stacks.glow!.n).toBe(0);
     expect(blockDmg(r.evs) / plain).toBeCloseTo(1 + n.max! * n.perGlow!, 5);
     // C.638: 불빛 1개당 화상 스택 burnPerGlow — 이 3체인도 공격이라 공통 규칙이 1 소모(노멀 블록이라 공통 +1 은 없음)
@@ -325,7 +325,7 @@ describe('루시에르나가 (불·탄) — 꾀는 불빛', () => {
   });
   it('불빛이 없으면 3체인은 그냥 · 2체인은 불빛을 안 씀', () => {
     const s = mk({ evo: evo('t4:fire:special') });
-    expect(procOf(useChain(s, 3).evs, '꾀는 불빛!')).toBe(false);
+    expect(procOf(useChain(s, 3).evs, '루스 에란테!')).toBe(false);
     useChain(s, 1, 'family-b');
     useChain(s, 2, 'family-c');
     expect(s.evo!.stacks.glow!.n).toBe(1);
@@ -335,7 +335,7 @@ describe('루시에르나가 (불·탄) — 꾀는 불빛', () => {
     libNow(s);
     for (let k = 0; k < 7; k++) useChain(s, 1, k % 2 ? 'family-a' : 'family-b');
     expect(s.evo!.stacks.glow!.n).toBe(n.release.max);
-    expect(procOf(useChain(s, 2, 'family-c').evs, '꾀는 불빛!')).toBe(true);
+    expect(procOf(useChain(s, 2, 'family-c').evs, '루스 에란테!')).toBe(true);
     expect(s.evo!.stacks.glow!.n).toBe(0);
   });
 });
@@ -391,14 +391,14 @@ describe('블록 종류 · 상태 화면', () => {
     applyInput(m, { type: 'use', cell: 0 });
     expect(m.evo!.stacks.rend!.n).toBe(2); // 찢김은 스킬 블록 체인만 소모
   });
-  it('상태 화면 줄: 고유 능력 + 레스렉시온, 프레네시 = 레스렉시온 없음, 나다 = 고유 능력 + 특수 블록(적막 블록, 기본 해방 강화)', async () => {
+  it('상태 화면 줄: 고유 능력 + 레스렉시온, 프레네시 = 레스렉시온 없음, 나다 = 고유 능력 + 특수 블록(실렌시오, 기본 해방 강화)', async () => {
     const { evoUniqueLines } = await import('../src/ui/evolutionPanel');
     expect(evoUniqueLines('t4:normal:physical', 'hollow', '레스렉시온').map((l) => l.label)).toEqual(['고유 능력', '레스렉시온']);
     expect(evoUniqueLines('t4:normal:physical', 'hollow', '레스렉시온')[0]!.text).toContain('3회마다'); // C.753 (옛 기대 '3대마다')
     expect(evoUniqueLines('h4:frenzy', 'hollow', '레스렉시온').map((l) => l.label)).toEqual(['고유 능력']); // C.643 프레네시 해방 복귀 — 옛 기대 '없음 — 해방하지 않는다'
-    // C.531 (GDD 8-8 v6.160 ③, 사용자 2026-11-23 "진화하면, 허무 블록이 진화체에 맞는 오리지널 블록으로 바뀔거임"): 나다 오리지널 블록 '적막 블록' 줄이 생겼다 — 옛 기대값 ['고유 능력'](나다 = 특수 블록 없음, 11-18). 레스렉시온 줄은 여전히 없다(기본 해방 강화)
+    // C.531 (GDD 8-8 v6.160 ③, 사용자 2026-11-23 "진화하면, 허무 블록이 진화체에 맞는 오리지널 블록으로 바뀔거임"): 나다 오리지널 블록 '실렌시오' 줄이 생겼다 — 옛 기대값 ['고유 능력'](나다 = 특수 블록 없음, 11-18). 레스렉시온 줄은 여전히 없다(기본 해방 강화)
     expect(evoUniqueLines('h4:void', 'hollow', '레스렉시온').map((l) => l.label)).toEqual(['고유 능력', '특수 블록']);
-    expect(evoUniqueLines('h4:void', 'hollow', '레스렉시온')[1]!.text).toContain('적막 블록');
+    expect(evoUniqueLines('h4:void', 'hollow', '레스렉시온')[1]!.text).toContain('실렌시오');
     for (const id of HOLLOW10) for (const l of evoUniqueLines(id, 'hollow', '레스렉시온')) expect(l.text, id).not.toMatch(/\{/);
   });
 });

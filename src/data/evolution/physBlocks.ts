@@ -14,7 +14,7 @@ export type PhysAbilityEffect = (typeof PHYS_ABILITY_EFFECTS)[number];
 export interface PhysText<E extends string> {
   effect: E;
   name: PerFaction<string>;
-  /** 전투 중 발동 작은 글자 (예 "넉백!") */
+  /** 전투 중 발동 작은 글자 (예 "코라사!") */
   proc: PerFaction<string>;
   description: PerFaction<string>;
 }

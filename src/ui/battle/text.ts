@@ -48,7 +48,7 @@ export interface UsedBlock {
 /** 진화체 고유 블록(특수 블록 포함)이면 정해 둔 이름, 아니면 null (C.1000 — 바·기록·크게 뜨는 이름·연습 결과가 모두 이 판정 하나).
  *  이름은 가방·흡수 화면과 같은 formBlockText 에서 온다(params.formBlock.name). 보스 블록은 속성·계열이 같아도 자기 이름이 먼저 */
 export function ownBlockName(b: UsedBlock, factionId: string, p: CombatParams): string | null {
-  const es = evoSpecialOf(p, b.traitId); // 진화체 특수 블록 (GDD 8-7 1차, C.499 — 노도 연격·적막 블록 등)
+  const es = evoSpecialOf(p, b.traitId); // 진화체 특수 블록 (GDD 8-7 1차, C.499 — 노도 연격·실렌시오 등)
   if (es) return evoText(es.name, factionId);
   if ((b.role ?? 'attack') !== 'attack') return null;
   const t = TRAITS.find((x) => x.id === b.traitId);
@@ -63,7 +63,7 @@ export function skillNameOf(b: UsedBlock, labels: BattleLabels, factionId: strin
   return own ?? skillBlockLabel(labels, b.family, b.role ?? 'attack') ?? (b.traitId && !isBasicBlockId(b.traitId) ? traitName(b.traitId, factionId) : labels.skillBlock);
 }
 
-/** 블록을 쓸 때 장면에 크게 뜨는 기술 이름 (없으면 null): 체인 상한을 넘긴 이름(over — 사현·칠성) → 고유 블록 이름('전광 발톱 · 2체인') → 계열 단계 기술 이름 */
+/** 블록을 쓸 때 장면에 크게 뜨는 기술 이름 (없으면 null): 체인 상한을 넘긴 이름(over — 사현·칠성) → 고유 블록 이름('알레테오 · 2체인') → 계열 단계 기술 이름 */
 export function bigSkillName(e: UsedBlock & { chain: number }, over: string | null, labels: BattleLabels, factionId: string, p: CombatParams): string | null {
   if (over) return over;
   const own = ownBlockName(e, factionId, p);

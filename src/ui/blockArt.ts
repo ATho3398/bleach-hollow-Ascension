@@ -7,7 +7,7 @@ import { formRelease, tryGetForm } from '../data/evolution';
 import { FORM_RELEASES } from '../data/evolution/releases';
 import { physBlockName } from '../data/evolution/physBlocks';
 import { getTrait, traitNameWithElement, TRAITS } from '../data/traits';
-import { blockPlainName, formBlockTarget, formBlockText, formMainTraitId, traitIsFormBlock } from '../engine/evolution/formBlock';
+import { blockPlainName, formBlockGloss, formBlockTarget, formBlockText, formMainTraitId, traitIsFormBlock } from '../engine/evolution/formBlock';
 import type { FactionConfig } from '../engine/faction';
 import { h } from './bha/dom';
 import { blockArtUrl, blockTileEl, type BlockTileKind } from './bha/blockTile';
@@ -52,18 +52,24 @@ export function ownBlockRow(faction: FactionConfig, formId: string | null | unde
   const id = formMainTraitId(formId, faction.id);
   if (!id || !formId) return null;
   const row = h('div', 'bha-ownblk');
-  const add = (label: string, name: string, tile: HTMLElement): void => {
+  const add = (label: string, name: string, tile: HTMLElement, gloss = ''): void => {
     const cell = h('span', 'bha-ownblk__cell');
     const text = h('span', 'bha-ownblk__text');
-    text.append(h('small', '', label), h('b', '', name));
+    text.append(h('small', '', label), h('b', '', name), ...(gloss ? [h('small', 'bha-gloss', gloss)] : []));
     cell.append(tile, text);
     row.append(cell);
   };
   const name = blockPlainName(faction.id, id, formId);
-  add('고유 블록', name, blockTileEl(v2AttackKind(getTrait(id).element), traitBlockArt(faction, id, formId), 'sm'));
+  add('고유 블록', name, blockTileEl(v2AttackKind(getTrait(id).element), traitBlockArt(faction, id, formId), 'sm'), blockGlossText(faction, id, formId));
   const rel = formRelease(tryGetForm(formId), faction.id);
   if (rel?.blockArt) add(faction.liberation.name, rel.name, blockTileEl('release', rel.blockArt, 'sm'));
   return row;
+}
+
+/** 고유 블록 이름 아래 작은 줄 '狐火 · 도깨비불' (C.1001 — 블록 상세·고유 블록 줄만, 카드·칸은 이름만). 고유 블록이 아니면 '' */
+export function blockGlossText(faction: Pick<FactionConfig, 'id'>, id: string, formId: string | null | undefined): string {
+  const g = formBlockGloss(formId, faction.id, id);
+  return g ? `${g.ruby} · ${g.meaning}` : '';
 }
 
 export interface BlockArtUse { key: string; kind: BlockTileKind; names: string[] }

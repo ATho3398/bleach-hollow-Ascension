@@ -72,7 +72,7 @@
  {
   "id": "hollow-poison-maengdok",
   "group": "스킬",
-  "name": "맹독 송곳니",
+  "name": "베네노 렌토",
   "kind": "effect",
   "note": "호로 t4:poison:special · custom/bite 독 송곳니가 맞물림",
   "fx": "custom/icon-poison-s-maengdok",
@@ -82,7 +82,7 @@
  {
   "id": "shinigami-poison-chilbo",
   "group": "스킬",
-  "name": "칠보 독침",
+  "name": "칠보절명",
   "kind": "effect",
   "note": "사신 t4:poison:special · projectiles/laser-bolt 독침 셋 + impacts/hit-spark",
   "fx": "custom/icon-poison-s-chilbo",
@@ -94,7 +94,7 @@
   "group": "스킬",
   "name": "단혼",
   "kind": "illust",
-  "note": "사신 칠보 독침의 특수 블록 · backdrop sky + shadow/necro-skulls 해골 도는 독 불꽃",
+  "note": "사신 칠보절명의 특수 블록 · backdrop sky + shadow/necro-skulls 해골 도는 독 불꽃",
   "fx": "custom/icon-poison-s-danhon",
   "frame": 16,
   "fixed": false
