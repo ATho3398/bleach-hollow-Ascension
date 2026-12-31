@@ -229,16 +229,31 @@ export interface AscensionConfig {
 }
 
 /** 필드의 칼 한 자루: art = 칼 그림 키(모양·손잡이 색) · blade = 칼날 색(data/art/swordBlades.json) · weapon = 상대가 들 모델용 무기 id(뼈대 weapons — 없으면 기본 칼) */
-export interface TrialSword { art: string; blade: string; weapon?: string }
+export interface TrialSword {
+  art: string;
+  blade: string;
+  weapon?: string;
+  /** 땅에 묻히는 길이(칼 전체 길이 비율) — 없으면 plant.bury */
+  bury?: number;
+  /** 휜 칼을 바로 세우는 기울기(도, 좌우 뒤집으면 반대로) — 날이 땅에 비스듬히 눕지 않게 */
+  lean?: number;
+}
+
+/** 칼이 꽂힌 모습 (GDD 8-5, C.1010): bury = 묻히는 길이 비율 · mark = 흙 자국(배경 땅 그림에서 오려 쓰는 자리 [x, y, 폭, 높이] = 그림 크기 비율 0~1, 보이는 폭 px) */
+export interface TrialPlant { bury: number; mark?: { box: [number, number, number, number]; width: number } }
 
 /** 아란칼화 / 만해 구상화 필드의 글·그림 (GDD 8-5, C.1008) */
 export interface AscensionTrialConfig {
   /** 필드·전투 배경 (data/art/backgrounds.json 장면 id) */
   scene: string;
+  /** 대상의 발·꽂힌 자리가 놓이는 바닥 [가장 뒤, 가장 앞] — 필드 아래에서 % (배경 그림의 바닥 안) */
+  ground: [number, number];
   /** 상대 그림 = 적 그림 키(enemy.<foeLook>). swords 가 없으면 필드에 서 있는 모습도 이것 */
   foeLook: string;
   /** 필드에 꽂힌 칼 — 있으면 대상 = 칼. 손잡이 색(그림 키)·칼날 색이 서로 다 달라야 한다(tests/c1008) */
   swords?: TrialSword[];
+  /** 칼이 꽂힌 모습 (swords 가 있으면 필수) */
+  plant?: TrialPlant;
   /** 대상 하나의 이름 (읽어 주는 이름) */
   spot: string;
   /** 설명 창 첫 줄. {n} = 대상 수 */
@@ -1007,6 +1022,8 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   const at = (asc.trial ?? {}) as Record<string, unknown>;
   for (const k of ['scene', 'foeLook', 'spot', 'intro', 'same', 'real', 'fake', 'hint', 'beaten']) if (!isString(at[k])) errors.push(`ascension.trial.${k}: 비어 있지 않은 문자열이어야 한다`);
   if (at.swords !== undefined && !(Array.isArray(at.swords) && at.swords.length > 0 && at.swords.every((w) => isString((w as TrialSword)?.art) && isString((w as TrialSword)?.blade)))) errors.push('ascension.trial.swords: { art, blade, weapon? } 배열');
+  if (!(Array.isArray(at.ground) && at.ground.length === 2 && at.ground.every((n) => typeof n === 'number' && n >= 0 && n <= 100) && at.ground[0] >= at.ground[1])) errors.push('ascension.trial.ground: [뒤, 앞] % (뒤 ≥ 앞)');
+  if (at.swords !== undefined && !((at.plant as TrialPlant | undefined)?.bury! > 0 && (at.plant as TrialPlant).bury < 1)) errors.push('ascension.trial.plant.bury: 0~1 사이');
   if (typeof asc.lookChange !== 'boolean') errors.push('ascension.lookChange: boolean');
   if (asc.artTier !== undefined && !(Number.isInteger(asc.artTier) && (asc.artTier as number) >= 1)) errors.push('ascension.artTier: 1 이상 정수');
   if (asc.lookName !== undefined && !isString(asc.lookName)) errors.push('ascension.lookName: 비어 있지 않은 문자열');

@@ -3,7 +3,8 @@
 import { BALANCE } from '../config/balance';
 import { trialLayout, trialSpotOpen, type AscensionTrial } from '../engine/ascensionTrial';
 import bladesRaw from '../data/art/swordBlades.json';
-import type { FactionConfig, TrialSword } from '../engine/faction';
+import type { SceneBg } from '../data/art/backgrounds';
+import type { FactionConfig, TrialPlant, TrialSword } from '../engine/faction';
 import type { SaveData } from '../game';
 import { artSrc } from './bha/artIcon';
 import { foeArtOf } from './bha/battle';
@@ -13,7 +14,7 @@ import { enableDragScrollX, revealInRow } from './bha/dragScroll';
 import { selectLast } from './bha/lcdpage';
 import { specialSceneBg, sceneBgEl } from './bha/sceneBg';
 import { onScreenBack } from './bha/screenBack';
-import { mainArtKey, metaOf } from './weaponView';
+import { mainArtKey } from './weaponView';
 
 /** 대상 하나가 차지하는 필드 폭 (px, 누르는 범위는 CSS .bha-trial__spot 84px — 이웃 최소 간격 0.6칸 = 84px 라 안 겹친다) */
 export const TRIAL_CELL = 140;
@@ -55,6 +56,22 @@ export function paintBlade(data: Uint8ClampedArray, w: number, ramp: readonly st
   }
 }
 
+/** 칼이 꽂힌 자리 (그림 px): 날 끝에서 칼을 따라 전체 길이의 bury 만큼 올라온 곳의 칼 가운데 · gripX·gripY = 손잡이 끝 (RGBA 바이트, 가로 w) */
+export function buryPoint(data: Uint8ClampedArray, w: number, bury: number): { x: number; y: number; gripX: number; gripY: number } {
+  const mid: [number, number][] = [];
+  for (let x = 0; x < w; x++) {
+    let top = -1, end = -1;
+    for (let y = 0; y < data.length / 4 / w; y++) if (data[(y * w + x) * 4 + 3]! > 100) { if (top < 0) top = y; end = y; }
+    if (top >= 0) mid.push([x + 0.5, (top + end + 1) / 2]);
+  }
+  if (!mid.length) return { x: 0, y: 0, gripX: 0, gripY: 0 };
+  const step = (i: number): number => Math.hypot(mid[i]![0] - mid[i - 1]![0], mid[i]![1] - mid[i - 1]![1]);
+  let left = 0, i = mid.length - 1;
+  for (let k = 1; k < mid.length; k++) left += step(k) * bury;
+  for (; i > 0 && left > 0; i--) left -= step(i);
+  return { x: mid[i]![0], y: mid[i]![1], gripX: mid[0]![0], gripY: mid[0]![1] };
+}
+
 /** 필드 화면 */
 export function ascensionTrialView(root: HTMLElement, faction: FactionConfig, s: SaveData, h: TrialViewHandlers): void {
   const t = s.evolution.trial!;
@@ -65,6 +82,9 @@ export function ascensionTrialView(root: HTMLElement, faction: FactionConfig, s:
   row.setAttribute('aria-label', A.name);
   const land = el('div', 'bha-trial__land');
   land.style.width = `${t.spots * TRIAL_CELL}px`;
+  const [far, near] = A.trial.ground;
+  land.style.setProperty('--far', String(far));
+  land.style.setProperty('--near', String(near));
   const bg = specialSceneBg(A.trial.scene);
   if (bg) land.append(sceneBgEl(bg, false));
   const spots = trialLayout(t.seed, t.spots, swords.length);
@@ -78,7 +98,11 @@ export function ascensionTrialView(root: HTMLElement, faction: FactionConfig, s:
     b.style.setProperty('--x', String(p.x));
     b.style.setProperty('--depth', p.depth.toFixed(3));
     b.style.zIndex = String(1 + Math.round(p.depth * 100));
-    b.append(swords.length > 0 ? swordArt(swords[p.art]!, p.flip, p.tilt) : figureArt(A.trial.foeLook, p.flip));
+    if (swords.length > 0) {
+      const mark = markArt(bg, A.trial.plant!);
+      if (mark) b.append(mark);
+      b.append(swordArt(b, swords[p.art]!, A.trial.plant!, p.flip, p.tilt));
+    } else b.append(figureArt(A.trial.foeLook, p.flip));
     if (h.reveal && i === t.answer) b.append(el('span', 'bha-trial__answer', '진짜'));
     b.addEventListener('bha-select', () => revealInRow(row, b));
     b.addEventListener('focus', () => revealInRow(row, b));
@@ -108,10 +132,20 @@ export function ascensionTrialView(root: HTMLElement, faction: FactionConfig, s:
   start.focus({ preventScroll: true });
 }
 
-/** 땅에 꽂힌 칼: 누운 칼 그림(왼쪽 = 손잡이)을 세워 날 끝을 땅속에 둔다 */
-function swordArt(sword: TrialSword, flip: boolean, tilt: number): HTMLElement {
+/** 꽂힌 자리의 흙 자국: 배경 그림의 갈라진 땅을 오려 작게 깐다 */
+function markArt(bg: SceneBg | null, plant: TrialPlant): HTMLElement | null {
+  const m = plant.mark, layer = bg?.layers.find((l) => l.speed === 1); // 빠르기 1 = 땅 층
+  if (!m || !layer) return null;
+  const [x, y, w, h] = m.box, W = m.width / w, H = W / layer.ratio;
+  const e = el('span', 'bha-trial__mark');
+  Object.assign(e.style, { width: `${m.width}px`, height: `${h * H}px`, backgroundImage: `url("${layer.url}")`, backgroundSize: `${W}px ${H}px`, backgroundPosition: `${-x * W}px ${-y * H}px` });
+  return e;
+}
+
+/** 땅에 꽂힌 칼: 누운 칼 그림(왼쪽 = 손잡이)을 묻힌 자리 기준으로 세우고, 그 아래는 땅속이라 자른다(CSS). 묻힌 자리의 가로 = spot 의 --plant (그림자·흙 자국과 같이 쓴다) */
+function swordArt(spot: HTMLElement, sword: TrialSword, plant: TrialPlant, flip: boolean, tilt: number): HTMLElement {
   const box = el('span', 'bha-trial__sword');
-  const m = metaOf(sword.art);
+  const turn = tilt * 9 + (sword.lean ?? 0) * (flip ? -1 : 1);
   const img = el('img') as HTMLImageElement;
   const load = new Image();
   load.onload = () => {
@@ -122,6 +156,13 @@ function swordArt(sword: TrialSword, flip: boolean, tilt: number): HTMLElement {
     if (!g) return void (img.src = load.src);
     g.drawImage(load, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height);
+    const at = buryPoint(d.data, c.width, sword.bury ?? plant.bury);
+    img.style.setProperty('--bx', `${at.x}px`);
+    img.style.setProperty('--by', `${at.y}px`);
+    // 기운 칼도 누르는 칸 가운데에 서게: 손잡이 끝과 묻힌 자리의 가운데 = 칸 가운데
+    const a = ((90 + turn) * Math.PI) / 180, side = flip ? -1 : 1;
+    const gripDx = (at.gripX - at.x) * Math.cos(a) - (at.gripY - at.y) * side * Math.sin(a);
+    spot.style.setProperty('--plant', `${(-gripDx / 2).toFixed(1)}px`);
     paintBlade(d.data, c.width, BLADE_RAMPS[sword.blade]!);
     g.putImageData(d, 0, 0);
     img.src = c.toDataURL();
@@ -129,8 +170,7 @@ function swordArt(sword: TrialSword, flip: boolean, tilt: number): HTMLElement {
   load.src = artSrc(sword.art) ?? '';
   img.alt = '';
   img.draggable = false;
-  img.style.setProperty('--axis', `${m.axis}px`);
-  img.style.setProperty('--tilt', `${(tilt * 9).toFixed(1)}deg`);
+  img.style.setProperty('--tilt', `${turn.toFixed(1)}deg`);
   img.style.setProperty('--flip', flip ? '-1' : '1');
   box.append(img);
   return box;
