@@ -1,8 +1,20 @@
 /* 아란칼화 / 만해 구상화 필드 (GDD 8-5, C.1008): 좌우로 긴 장면 + 위 한 줄(이름·체력·소모품·그만두기). 토큰만 쓴다 */
 .bha-lcd .bha-app.bha-trial { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none; padding: 0; overflow: hidden; background: var(--bha-bg-0); }
-.bha-trial__row { position: absolute; inset: 0; overflow-x: auto; scrollbar-width: none; touch-action: none; cursor: grab; container-type: size; }
+.bha-trial__row { position: absolute; inset: 0; overflow-x: auto; scrollbar-width: none; touch-action: none; cursor: grab; container-type: size; scroll-padding-inline: var(--bha-touch); }
 .bha-trial__row::-webkit-scrollbar { display: none; }
-.bha-trial__land { position: relative; height: 100%; overflow: hidden; }
+.bha-trial__land { position: relative; height: 100%; overflow: hidden; isolation: isolate; }
+/* 양 끝 화살표 (C.1013): 높이 0 붙박이 줄에 얹어 필드가 움직여도 화면 끝에 남는다. 어두운 상자 + 밝은 도트 화살표라 낮·밤 배경 모두에서 보인다 */
+.bha-trial__nav { position: sticky; z-index: 1; left: 0; width: 100cqw; height: 0; pointer-events: none; }
+.bha-trial__edge {
+  position: absolute; top: calc(50cqh - var(--bha-touch) / 2); display: grid; place-items: center; width: var(--bha-touch); height: var(--bha-touch); min-height: 0; margin: 0; padding: 0;
+  border: 0; border-radius: var(--bha-r-lg); background: var(--bha-scene-box); color: var(--bha-text-1); cursor: pointer; pointer-events: auto;
+}
+.bha-trial__edge[hidden] { display: none; }
+.bha-trial__edge--left { left: 0; --nudge: -3px; }
+.bha-trial__edge--right { right: 0; --nudge: 3px; }
+.bha-trial__edge > .bha-icon { animation: bha-trial-nudge 1.2s steps(2, jump-none) infinite alternate; }
+@keyframes bha-trial-nudge { to { transform: translateX(var(--nudge)); } }
+@media (prefers-reduced-motion: reduce) { .bha-trial__edge > .bha-icon { animation: none; } }
 .bha-trial__head {
   position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: var(--bha-sp-5);
   min-height: var(--bha-touch); padding: var(--bha-sp-2) var(--bha-sp-5); background: var(--bha-scene-box);

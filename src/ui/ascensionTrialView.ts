@@ -9,15 +9,20 @@ import type { SaveData } from '../game';
 import { artSrc } from './bha/artIcon';
 import { foeArtOf } from './bha/battle';
 import { parseCssColor } from './bha/artTint';
+import { motionReduced } from './bha/cosmeticFx';
 import { button, el, icon, meter, mountApp } from './bha/dom';
 import { enableDragScrollX, revealInRow } from './bha/dragScroll';
 import { selectLast } from './bha/lcdpage';
 import { specialSceneBg, sceneBgEl } from './bha/sceneBg';
+import { moreSides } from './bha/scrollArrows';
 import { onScreenBack } from './bha/screenBack';
 import { mainArtKey } from './weaponView';
 
 /** 대상 하나가 차지하는 필드 폭 (px, 누르는 범위는 CSS .bha-trial__spot 84px — 이웃 최소 간격 0.6칸 = 84px 라 안 겹친다) */
 export const TRIAL_CELL = 140;
+
+/** 양 끝 화살표 한 번에 넘기는 폭 (보이는 폭 비율) */
+const EDGE_STEP = 0.8;
 
 export interface TrialViewHandlers {
   /** 처음 보일 자리 (방금 싸운 곳) */
@@ -110,7 +115,7 @@ export function ascensionTrialView(root: HTMLElement, faction: FactionConfig, s:
     btns.push(b);
     land.append(b);
   });
-  row.append(land);
+  row.append(edgeArrows(row), land);
 
   const hp = Math.max(1, Math.round(t.hp * 100));
   const items = el('span', 'bha-trial__items');
@@ -130,6 +135,32 @@ export function ascensionTrialView(root: HTMLElement, faction: FactionConfig, s:
   const center = (): void => { row.scrollLeft = spots[Number(start.dataset.spot)]!.x * t.spots * TRIAL_CELL - row.clientWidth / 2; };
   center();
   start.focus({ preventScroll: true });
+}
+
+/** 양 끝 화살표 (C.1013): 그쪽으로 필드가 더 있을 때만 보이고, 누르면 한 화면 가까이 넘어간다. 필드 칸 안에 붙어 있어 화살표 위에서 시작한 끌기도 그대로 먹는다.
+ *  기기 버튼 선택에는 안 들어간다(data-dev-skip) */
+function edgeArrows(row: HTMLElement): HTMLElement {
+  const nav = el('div', 'bha-trial__nav');
+  const arrows = (['left', 'right'] as const).map((side) => {
+    const b = el('button', `bha-trial__edge bha-trial__edge--${side}`) as HTMLButtonElement;
+    b.type = 'button';
+    b.tabIndex = -1;
+    b.hidden = true;
+    b.setAttribute('data-dev-skip', '');
+    b.setAttribute('aria-label', side === 'left' ? '왼쪽으로 넘기기' : '오른쪽으로 넘기기');
+    b.append(icon(`i-chevron-${side}`));
+    b.addEventListener('mousedown', (e) => e.preventDefault()); // 고른 대상의 초점을 뺏지 않는다
+    b.addEventListener('click', () => row.scrollBy({ left: (side === 'left' ? -1 : 1) * row.clientWidth * EDGE_STEP, behavior: motionReduced() ? 'instant' : 'smooth' }));
+    nav.append(b);
+    return { side, b };
+  });
+  const sync = (): void => {
+    const more = moreSides(row, 'x');
+    for (const { side, b } of arrows) b.hidden = !more[side];
+  };
+  row.addEventListener('scroll', sync, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(sync).observe(row);
+  return nav;
 }
 
 /** 꽂힌 자리의 흙 자국: 배경 그림의 갈라진 땅을 오려 작게 깐다 */
