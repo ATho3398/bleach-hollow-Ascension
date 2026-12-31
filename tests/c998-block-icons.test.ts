@@ -43,9 +43,9 @@ describe('C.998 배정 = 파일', () => {
 });
 
 describe('C.998 모든 블록이 그림으로', () => {
-  it('공격 블록 전부 그림 — 글자로 남는 것은 사신 노멀 권 하나', () => {
+  it('공격 블록 전부 그림 — 글자로 남는 것 없음 (C.1014 사신 권 기본 그림)', () => {
     const none = FACTIONS.flatMap((f) => TRAITS.filter((t) => t.kind === 'skill' && t.role === 'attack' && !traitBlockArt(f, t.id)).map((t) => `${f.id}:${t.id}`));
-    expect(none).toEqual(['shinigami:t-normal-b']);
+    expect(none).toEqual([]);
   });
   it('이름 붙은 진화체 고유 블록 19개 × 2종족 = 자기 그림, 물공 5속성 = 자기 그림', () => {
     expect(Object.keys(maps.forms).sort()).toEqual(Object.keys(FORM_BLOCKS.names).sort());
@@ -60,22 +60,25 @@ describe('C.998 모든 블록이 그림으로', () => {
   it('순서: 진화체 전용 → 물공 → 블록 id → 계열 기본 → 없음. 고유 블록이 아닌 칸은 진화체 그림을 안 쓴다', () => {
     const fam = hollow.families[0]!.id;
     expect(pickBlockArt(hollow, { traitId: 't-water-c', own: true, formId: 't4:water:special' })).toBe('water-angae');
-    expect(pickBlockArt(hollow, { traitId: 't-water-c', own: false, formId: 't4:water:special' })).toBe('water-tan');
-    expect(traitBlockArt(hollow, 't-fire-a', 't4:water:special')).toBe('fire-art-blackflame');
+    expect(pickBlockArt(hollow, { traitId: 't-water-c', family: 'family-c', own: false, formId: 't4:water:special' })).toBe('hollow-tan-basic');
+    expect(traitBlockArt(hollow, 't-fire-a', 't4:water:special')).toBe('hollow-jo-basic');
     expect(pickBlockArt(hollow, { traitId: null, family: fam })).toBe('hollow-jo-basic');
     expect(pickBlockArt({ id: '새종족', families: hollow.families }, { traitId: 't-water-a', family: fam })).toBe('hollow-jo-basic'); // 3번째 종족 = 설정 파일만으로
-    expect(pickBlockArt(shin, { traitId: 't-normal-b', family: 'family-b' })).toBeNull();
+    expect(pickBlockArt(shin, { traitId: 't-normal-b', family: 'family-b' })).toBe('shinigami-earth-gwon');
+    expect(pickBlockArt({ id: '새종족', families: shin.families.map((x) => ({ ...x, blockArt: undefined })) }, { traitId: 't-normal-b', family: 'family-b' })).toBeNull();
   });
-  it('같은 속성의 조·교·탄은 서로 다른 그림, 보스 블록은 일반 블록과 다른 그림', () => {
+  it('물·불·흙·뇌 속성 블록 = 계열 기본 그림(바탕만 속성 색, C.1014), 보스 블록은 일반 블록과 다른 그림', () => {
     for (const f of FACTIONS) {
-      const plain = TRAITS.filter((t) => /^t-(water|fire|earth|thunder)-/.test(t.id)).map((t) => traitBlockArt(f, t.id));
-      expect(new Set(plain).size).toBe(12);
+      const plainT = TRAITS.filter((t) => /^t-(water|fire|earth|thunder)-/.test(t.id));
+      expect(plainT.length).toBe(12);
+      for (const t of plainT) expect(traitBlockArt(f, t.id), t.id).toBe(f.families.find((x) => x.id === t.family)!.blockArt);
+      const plain = plainT.map((t) => traitBlockArt(f, t.id));
       for (const b of TRAITS.filter((t) => t.boss)) expect(plain).not.toContain(traitBlockArt(f, b.id));
     }
   });
   it('미리 받을 목록에 그 몸의 고유 블록·해방·계열 기본이 들어 있다', () => {
     const urls = blockArtUrls(shin, ['t-water-a', null, 'blank'], 'h4:frenzy');
-    for (const k of ['water-cham', 'hidden-fr-s-fist', 'hidden-fr-s-heukgwi', 'shinigami-cham-basic']) expect(urls).toContain(blockArtUrl(k));
+    for (const k of ['hidden-fr-s-fist', 'hidden-fr-s-heukgwi', 'shinigami-cham-basic']) expect(urls).toContain(blockArtUrl(k));
   });
 });
 
@@ -85,6 +88,6 @@ describe('C.998 패치 툴 그림 바꾸기', () => {
     expect(cat.length).toBe(blockArtUses().length);
     expect(cat.length).toBe(Object.keys(BLOCK_ART.place).length);
     for (const x of cat) expect(artUrls(x.artKey).src, x.id).toBe(`/art/${x.stem}.webp`);
-    expect(cat.find((x) => x.stem === 'block-water-jo')?.name).toBe('물 조');
+    expect(cat.find((x) => x.stem === 'block-shinigami-earth-gwon')?.name).toBe('노멀 권 / 물 권 / 불 권 / 흙 권 / 뇌 권'); // C.1014 계열 기본 = 그 계열 블록 전부
   });
 });

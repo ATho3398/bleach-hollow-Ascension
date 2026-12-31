@@ -20,7 +20,7 @@ describe('C.658 블록 칸 그림', () => {
   it('그림 키는 종족 설정에서: 계열 기본 블록 families[].blockArt — 그림 없는 계열(사신 권)은 빈 칸', () => {
     for (const f of FACTIONS) for (const fam of f.families) if (fam.blockArt !== undefined) expect(isBlockArt(fam.blockArt)).toBe(true);
     const shin = FACTIONS.find((f) => f.id === 'shinigami')!;
-    expect(shin.families.find((x) => x.id === 'family-b')!.blockArt).toBeUndefined();
+    expect(shin.families.find((x) => x.id === 'family-b')!.blockArt).toBe('shinigami-earth-gwon'); // C.1014
     expect(blockArtUrl(undefined)).toBeNull();
     expect(blockArtUrl('hollow-jo-basic')).toMatch(/art\/block-hollow-jo-basic\.webp$/);
   });
