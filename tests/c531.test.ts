@@ -297,7 +297,7 @@ describe('③ 허무 적의 처형 (GDD 8-8 v6.160 ④)', () => {
 });
 
 describe('⑤ 진화하면 허무 블록 = 진화체 오리지널 블록 (GDD 8-8 v6.160 ③)', () => {
-  it('데이터: 호로 허무·물리(나다) = 실렌시오(생길 차례에 대신), 사신 허무·특수(공화) = 낙화무흔(고정 칸) · 검사 통과', () => {
+  it('데이터: 호로 허무·물리(나다) = 실렌시오(생길 차례에 대신), 사신 허무·특수(공화) = 낙화무흔(생길 차례에 대신) · 검사 통과', () => {
     expect(validateEvoUniques()).toEqual([]);
     const nada = evoParamsOf(getForm('h4:void'), 'hollow')!;
     expect(nada.ability.originalBlock).toEqual({ element: 'kyo', special: 'silence', mode: 'spawn' });

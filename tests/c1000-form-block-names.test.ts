@@ -86,7 +86,7 @@ describe('진화체 고유 블록 = 정해 둔 이름', () => {
           expect(absorbBlockName(f, t.id, formId)).toBe(traitBlockName(f, t.id, 3, formId));
           const fam = f.families.find((x) => x.id === t.family);
           expect(skillNameOf({ traitId: t.id, family: t.family, element: t.element }, labels, f.id, p), `${formId} ${t.id}`).toBe(t.boss || !fam ? traitName(t.id, f.id) : fam.abbr);
-          for (const chain of [1, 2, 3]) expect(bigSkillName(ev(t.id, t.family ?? null, t.element, chain), null, labels, f.id, p)).toBe(fam ? fam.tiers[chain - 1]!.name : null);
+          for (const chain of [1, 2, 3]) expect(bigSkillName(ev(t.id, t.family ?? null, t.element, chain), null, labels, f.id, p)).toBe(t.boss ? `${traitName(t.id, f.id)}${chain > 1 ? ` · ${chain}체인` : ''}` : fam ? fam.tiers[chain - 1]!.name : null); // 보스 블록 = 자기 이름 (C.1002)
         }
       }
     });

@@ -101,7 +101,7 @@ export const EVO_UNIQUES = {
         /** 호로 무랄라 (C.515): 블록 → 방어막 1·2·3체인 s1/s2/s3(shieldSeconds 초), 끝까지 남은 방어막 × endMult 피해 1번. 레스렉시온 = 3초·×3 */
         hollow: { s1: 0.008, s2: 0.016, s3: 0.028, shieldSeconds: 2, endMult: 2.4, shieldGrow: 0.5, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.961(6~8챕터 같은 몸 비교): 방어막 2·4·7% → 0.8·1.6·2.8% · shieldGrow 3 → 0.5 // C.625 기울기 6 → 3 (새 측정 넓이 +27% → +15%, 노력 곡선 유지) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16% — 다 키운 방어막이 넘침) · C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
       },
-      /** 사신 공화(히든 허무형): 바 맨 앞 fixed 칸 허무 블록, 3체인 within 초 안 streak 번 → 허무 +1(C.517 표시 이름 공허 → 허무)(원정 유지, 최대 stackMax), 2개당 블록 처형선 +perTwo(최대 lineMax). 만해 = 기본 해방 강화만 */
+      /** 사신 공화(히든 허무형): 허무 블록이 생길 차례에 낙화무흔(바에 최대 1개, fixed 는 C.757 에 폐지된 고정 칸 수라 안 쓴다), 3체인 within 초 안 streak 번 → 허무 +1(C.517 표시 이름 공허 → 허무)(원정 유지, 최대 stackMax), 2개당 블록 처형선 +perTwo(최대 lineMax). 만해 = 기본 해방 강화만 */
       /** 실패형 (C.643, 사용자 12-03 "둔도는 … 블록이나 평타가 n%확률로 실수!하면서 빗나가는거 … 아라포는 체력이 존나 약한 컨셉. 평타 n대, 혹은 블록 당 지치는거지 … 클리어 평균값 맞춰서" — provisional):
        *  사신 둔도 = 평타 basicMiss 빗나감 · 블록 blockMiss 체인 −1(1체인 빗나감) · 평타 +power · 블록 +bpower / 호로 아라포 = 최대 체력 hpCut · 평타 1·블록 perBlock 지침, tiredMax 면 restSeconds 초 쉼 · 평타 +power · 블록 +bpower.
        *  목표 = 클리어 평균(넓이)을 일반 4단계(같은 단계·같은 타입 중앙값) ±5% */

@@ -18,6 +18,8 @@ export interface AttackCue {
   stage?: number;
   /** 화면에 크게 띄울 기술 이름 (계열 단계 기술·필살) */
   name?: string;
+  /** 이름 뒤 체인 수 ('3체인', C.1002) — 이름이 길면 아래 작은 줄 */
+  nameSub?: string;
   /** 필살 이름 (더 크게) */
   ult?: boolean;
   /** 계열 id (효과 색: data-fam → 계열 색 토큰) */
@@ -54,6 +56,9 @@ export interface AttackCue {
    *  이펙트(도트 이펙트·투사체)·맞음 반응은 늘 1배 (GDD 7절 v6.150, C.512). 엔진 몸동작 표는 같은 배율, 타격 지연(blockHitDelayOf)은 몸 몫만. 없으면 1 */
   pace?: number;
 }
+
+/** 이름만 띄울 때 필요한 값 */
+export type NameCue = Pick<AttackCue, 'side' | 'name' | 'nameSub' | 'ult' | 'stage'>;
 
 /** 계열 연출 조회 결과: 종류만, 또는 종류 + 단계 고유 모양 (C.63) */
 export type FamilyFxSpec = AttackFxKind | { fx: AttackFxKind; look?: string | null; motion?: FamilyMotionKind | null; rigMotion?: string | null; pixel?: PixelFxStage | null };

@@ -8,7 +8,8 @@ import type { AnimPlayer } from '../bha/animPlayer';
 import { ATTACK_FX, FX_SAFETY_MS, SKILL_NAME_MS, type AttackFxLevel, type AttackTier } from '../attackFxConfig';
 import { type PendingBody, type AttackActor, canPlayHitAnim, canAnimate, offsetOrigin, JAW_SVG, MARK_SVG, ORB_SVG } from './types';
 import { leftInCommon, hitPlan, scaled } from './plan';
-import type { Side, AttackCue } from './cue';
+import type { Side, AttackCue, NameCue } from './cue';
+import { nameFit, nameRoom } from './nameFit';
 import { peekStep } from './timing';
 import { fxTime, type FxFit } from './contact';
 import type { AttackCtx } from './ctx';
@@ -196,13 +197,31 @@ export function setupSpawn(ctx: AttackCtx): void {
   };
 
   /** 기술 이름을 장면 위쪽 가운데에 크게 (flash 모드면 움직임 없이 나타났다 사라짐) */
-  const showName = (layer: HTMLElement, cue: AttackCue): void => {
+  const showName = (layer: HTMLElement, cue: NameCue): void => {
     const n = document.createElement('div');
     n.className = `bha-afx-name${cue.ult ? ' is-ult' : ''}${(cue.stage ?? 1) >= 3 ? ' is-big' : ''}`;
     n.setAttribute('aria-hidden', 'true');
     n.textContent = cue.name ?? '';
+    if (cue.nameSub) {
+      const sub = document.createElement('span');
+      sub.className = 'bha-afx-name__sub';
+      const dot = document.createElement('span');
+      dot.textContent = ' · ';
+      sub.append(dot, cue.nameSub);
+      n.append(sub);
+    }
     n.dataset.side = cue.side;
     layer.append(n);
+    // 두 몸 사이보다 길면 체인 수를 아래 작은 줄로, 그래도 길면 글자를 줄인다 (C.1002)
+    const foe = boxIn(layer, opts.enemy.body), me = boxIn(layer, opts.player.body);
+    const room = nameRoom(layer.offsetWidth / 2, foe, me);
+    n.style.setProperty('--afx-name-room', `${Math.floor(room)}px`);
+    const fit = nameFit(room, !!cue.nameSub, (f) => {
+      n.classList.toggle('is-stacked', f.stacked);
+      if (f.size) n.dataset.fit = f.size;
+      return n.offsetWidth;
+    });
+    n.classList.toggle('is-wrapped', fit.wrapped);
     const frames: Keyframe[] = ctx.mode === 'flash'
       ? [{ offset: 0, opacity: 0 }, { offset: 0.1, opacity: 1 }, { offset: 0.8, opacity: 1 }, { offset: 1, opacity: 0 }]
       : [

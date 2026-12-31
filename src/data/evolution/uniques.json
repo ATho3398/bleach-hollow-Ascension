@@ -386,7 +386,7 @@
       "shinigami": {
         "innateTrait": "obliteration",
         "ability": {
-          "description": { "*": "바 맨 앞 {fixed}칸에 낙화무흔 고정\n3체인을 {within}초 안에 {streak}회 연달아 사용 시 허무 스택 +1 (모험 동안 유지)\n허무 2스택당 블록 처형선 +{perTwo%} (최대 {lineMax%})\n적 체력이 블록 처형선 아래일 때 낙화무흔 사용 시 처형 (강적·보스에게는 사용 불가)\n허무 블록은 낙화무흔으로 바뀜 (따로 생기지 않음)\n소멸선: 적 체력이 처형선 아래일 때 일반 공격 적중 시 처형\n· 강적·보스는 처형 대신 처형선 아래에서 주는 피해 증가" },
+          "description": { "*": "3체인을 {within}초 안에 {streak}회 연달아 사용 시 허무 스택 +1 (모험 동안 유지)\n허무 2스택당 블록 처형선 +{perTwo%} (최대 {lineMax%})\n적 체력이 블록 처형선 아래일 때 낙화무흔 사용 시 처형 (강적·보스에게는 사용 불가)\n허무 블록이 낙화무흔으로 바뀜: 바에 1개까지, 사용해도 칸에 남음\n소멸선: 적 체력이 처형선 아래일 때 일반 공격 적중 시 처형\n· 강적·보스는 처형 대신 처형선 아래에서 주는 피해 증가" },
           "originalBlock": { "element": "kyo", "special": "nil", "mode": "spawn" },
           "stacks": {
             "hollow": { "max": "stackMax", "carry": true, "mark": { "icon": "i-void", "name": { "*": "허무" } } }

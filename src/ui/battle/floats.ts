@@ -15,7 +15,7 @@ import { familyStagesFor, type PixelBodySlot } from '../pixelAttack';
 import { eliteHeavyFor, ELITE_HEAVY_ELEMENT, FX_REACH_FIELD } from '../attackFxConfig';
 import { rigPackOfLook } from '../../data/art/rig/pose';
 import { isTestMode, testSpeedMul } from '../testMode';
-import { bigSkillName, ownBlockName, type LogLine } from './text';
+import { bigSkillName, bigSkillParts, ownBlockName, type LogLine } from './text';
 import type { BattleCtx } from './ctx';
 
 /** 숫자 띄우기·번쩍임·공격 연출 준비 */
@@ -177,8 +177,7 @@ export function setupFloats(ctx: BattleCtx): void {
     nameOf: (e) => {
       if (e.kind !== 'block' || e.damage <= 0) return null;
       if (e.block !== 'skill' || e.role !== 'attack') return null;
-      const name = bigSkillName(e, overTierName(e.chain), labels, bf.id, s.params);
-      return name ? { name } : null;
+      return bigSkillParts(e, overTierName(e.chain), labels, bf.id, s.params);
     },
     shake,
     onHitFrame: probe ? (side, guarded, tier) => note('hit-frame', { side, guarded, tier }) : undefined,

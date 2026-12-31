@@ -8,11 +8,11 @@ import { AttackQueue } from './queue';
 import { blockBodyMs } from './timing';
 import { fxRate } from './plan';
 import type { AttackCtx } from './ctx';
-import type { AttackFxDriver } from './types';
+import { canAnimate, type AttackFxDriver } from './types';
 
 /** 전투 화면에 돌려주는 조작 (react·멈춤·정리) */
 export function makeDriver(ctx: AttackCtx): AttackFxDriver {
-  const { opts, live, pendingBodies, track, after, boxIn, playChain, defersBody, run } = ctx;
+  const { opts, live, pendingBodies, track, after, boxIn, playChain, defersBody, showName, run } = ctx;
   const queues: Record<Side, AttackQueue> = { player: new AttackQueue(run), enemy: new AttackQueue(run) };
 
   return {
@@ -26,6 +26,7 @@ export function makeDriver(ctx: AttackCtx): AttackFxDriver {
       const nm = opts.nameOf?.(e);
       if (nm) {
         cue.name = nm.name;
+        if (nm.sub) cue.nameSub = nm.sub;
         if (nm.ult) cue.ult = true;
       }
       // 블록 모션 길이 통일 (GDD 7절 v6.106, C.476): 내 블록이면 실제 몸동작 길이 ÷ 기준 길이 = 재생 배율. 몸 그림이 없으면 그대로(길이 0 — 엔진도 줄에 안 세움)
@@ -102,6 +103,9 @@ export function makeDriver(ctx: AttackCtx): AttackFxDriver {
     },
     setMode(m) {
       ctx.mode = m;
+    },
+    showName({ name, sub, stage }) {
+      if (opts.layer && canAnimate(opts.layer)) showName(opts.layer, { side: 'player', name, nameSub: sub, stage });
     },
     burst(sheet, element, side, scale = 2) {
       const layer = opts.layer;

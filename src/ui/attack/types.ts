@@ -46,6 +46,8 @@ export interface AttackFxDriver {
   setPaused(on: boolean): void;
   /** 방식 바꾸기(설정·모션 줄이기) */
   setMode(mode: FxMode): void;
+  /** 공격 연출 없이 이름만 크게 (C.1002 허무형 오리지널 블록) */
+  showName(n: { name: string; sub?: string; stage?: number }): void;
   /** 도트 시트 한 장을 맞는 쪽(side) 몸 위에 한 번 (C.584 진화체 능력 발동 연출 — 흙 '지각 파열' 임시). 시트가 아직 없거나 번쩍임 방식이면 건너뛴다(false) */
   burst(sheet: string, element: string | null, side: Side, scale?: number): boolean;
   /** 재생 중인 연출을 모두 지우고 큐를 비운다 */
@@ -68,7 +70,7 @@ export interface AttackFxOptions {
   /** 적 강공격 도트 연출 (강적 = 빨간 세로, GDD 227장). 없으면 옛 돌진 */
   heavyPixel?: PixelFxStage | null;
   /** 사건 → 크게 띄울 기술 이름 (없으면 null) */
-  nameOf?: (e: CombatEvent) => { name: string; ult?: boolean } | null;
+  nameOf?: (e: CombatEvent) => { name: string; sub?: string; ult?: boolean } | null;
   /** 이름 → 이미 받아 둔 도트 시트 (pixelFx.ts readyPixelFx). 없으면 그 이펙트는 건너뛴다 */
   pixelSheet?: (name: string) => PixelFxSheet | null;
   /** 치는 쪽 몸동작 칸: 종이인형 남·여 / 프레임 그림 (블록 연결 동작을 고른다) */

@@ -131,6 +131,15 @@
 .bha-afx-name.is-big { font-size: var(--bha-fs-4xl); text-shadow: 0 0 16px var(--bha-chain3), 0 2px 4px var(--bha-bg-0); }
 .bha-afx-name.is-ult { font-size: var(--bha-fs-4xl); color: var(--bha-sp-hi); text-shadow: var(--bha-glow-sp), 0 2px 4px var(--bha-bg-0); }
 
+/* 긴 이름 (C.1002): 체인 수 = 아래 작은 줄, 글자 크기 = 두 몸 사이(--afx-name-room)에 들어가는 단계 */
+.bha-afx-name.is-stacked { text-align: center; }
+.bha-afx-name.is-stacked .bha-afx-name__sub { display: block; font-size: var(--bha-fs-lg); }
+.bha-afx-name.is-stacked .bha-afx-name__sub > span { display: none; }
+.bha-afx-name[data-fit="3xl"] { font-size: var(--bha-fs-3xl); }
+.bha-afx-name[data-fit="2xl"] { font-size: var(--bha-fs-2xl); }
+.bha-afx-name[data-fit="xl"] { font-size: var(--bha-fs-xl); }
+.bha-afx-name.is-wrapped { width: max-content; max-width: var(--afx-name-room); white-space: normal; word-break: keep-all; text-align: center; }
+
 /* ── 해방 (GDD 22-5): 저장 필살기 옆 버튼 · 해방 중 몸 색 변화 · 짧은 컷인. 색은 테마 강조색(종족 테마가 정함)·리스크 토큰. 11-5 변주(외형)는 미정이라 공통 연출 하나 ── */
 .bha-chip--liberation { border-color: var(--bha-risk); color: var(--bha-risk); }
 .bha-chip--liberation[hidden] { display: none; }

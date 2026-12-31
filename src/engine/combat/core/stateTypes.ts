@@ -174,6 +174,8 @@ export type CombatEvent =
   | { kind: 'ability'; effect: AbilityProc; damage: number }
   /** 진화체 고유 능력 발동 작은 글자 (GDD 8-7 1차, C.499 — 데이터 proc 글자, 처형!). damage = 그 발동이 준 피해(없으면 0) */
   | { kind: 'evo-proc'; text: string; damage: number }
+  /** 진화체 특수 블록을 썼다 (C.1002 — 화면에 블록 이름을 띄우는 표시용. 판정·피해·난수와 무관). special = 특수 블록 id */
+  | { kind: 'evo-special'; special: string }
   /** 진화체 고유 능력 발동 연출 (C.584 흙 '지각 파열'): 도트 이펙트 시트 id(pixelfx)·색 속성·화면 흔들림 */
   | { kind: 'evo-fx'; sheet: string; element: string | null; shake: boolean }
   /** 진화체 고유 능력 '쉼' (C.643 아라포 지침): seconds 초 동안 빈사 모션 — 일반 공격·블록 사용 없음 */

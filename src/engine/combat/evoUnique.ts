@@ -1129,6 +1129,7 @@ export function useEvoSpecial(s: CombatState, index: number, auto = false): bool
   if (!evoSpecialUsable(s, b)) return false;
   if (!d.keep) s.tray.splice(index, 1);
   if (!auto) api().addGauge(s, s.params.liberationGaugePerBlock);
+  s.events.push({ kind: 'evo-special', special: d.id }); // 이름 표시용 (C.1002) — 효과 사건보다 먼저
   fire(s, 'special', { ...emptyCtx(), kind: 'special', special: d.id, block: b });
   if (s.evo) s.evo.lastBlock = { kind: 'special', chain: 1, element: d.element ?? null };
   return true;

@@ -5,7 +5,7 @@ import { petUniqueName } from '../../inventory';
 import { replayOnce, setText, damageTier } from '../bha/battle';
 import { cueOf } from '../fx';
 import { abilityProcText } from '../evolutionPanel';
-import { catWord } from './text';
+import { catWord, originalBlockName } from './text';
 import type { BattleCtx } from './ctx';
 
 /** 전투 사건 → 소리·숫자·연출 */
@@ -20,8 +20,9 @@ export function setupReact(ctx: BattleCtx): void {
   ctx.heavyInFlight = false;
   /** 튜토리얼 마무리 체인의 블록 사건 (GDD 146장): 착탄까지 숫자를 미룬다 */
   let heldBlock: Extract<CombatEvent, { kind: 'block' }> | null = null;
-  /** 고유 블록을 쓴 순간 이미 크게 뜬 이름과 같은 발동 글자 (C.1001 '부동중압!') — 두 번 띄우지 않는다(기록에는 남는다). 오리지널 블록(허무형)은 큰 이름이 없어 그대로 띄운다 */
-  const saidBig = (text: string): boolean => !p.evo?.ability.originalBlock && !!p.formBlock?.name && text === `${p.formBlock.name}!`;
+  /** 고유 블록을 쓴 순간 이미 크게 뜬 이름과 같은 발동 글자 (C.1001 '부동중압!') — 두 번 띄우지 않는다(기록에는 남는다). 오리지널 블록('실렌시오')도 evo-special 때 크게 뜬다 (C.1002) */
+  const originalBig = originalBlockName(p.evo?.ability.originalBlock?.special ?? '', bf.id, p);
+  const saidBig = (text: string): boolean => (originalBig ? text === originalBig : !!p.formBlock?.name && text === `${p.formBlock.name}!`);
   const react = (e: CombatEvent) => {
     // 휘두르기 (GDD 214장, C.357): 공격 모션은 지금 시작하고, 피해 숫자·체력 막대·맞음 반응은 엔진 피해가 들어가는 틱(atTick)에.
     // 연출에는 남은 ms 를 넘겨 타격 프레임을 그 순간에 맞춘다(이 프레임에 이미 지났으면 0 = 타격부터)
@@ -173,6 +174,12 @@ export function setupReact(ctx: BattleCtx): void {
         if (!saidBig(e.text)) spawnFloat('chain', e.text);
         if (e.damage > 0) spawnFloat('attack', `−${n0(e.damage)}`);
         break;
+      case 'evo-special': {
+        // 허무형 오리지널 블록 이름을 크게 (C.1002) — 뒤따르는 '처형!'은 그 아래 작은 글자로
+        const name = originalBlockName(e.special, bf.id, p);
+        if (name) attack.showName({ name });
+        break;
+      }
       case 'evo-rest':
         // 진화체 '쉼' (C.643 아라포 지침): 빈사 모션 + 헉헉 글자 — 쉬는 동안 몸이 주저앉는다(drawTray 가 is-rest 를 끈다)
         hero.root.classList.add('is-rest');
