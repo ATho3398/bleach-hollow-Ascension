@@ -28,6 +28,7 @@
   .bha-deckrow__count,
   .bha-designs__name,
   .bha-dexcard__name:has(.bha-glitch),
+  .bha-dodge__warntext[data-kind="oscuras"],
   .bha-draw__face--back,
   .bha-draw__name,
   .bha-eqslot,

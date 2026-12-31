@@ -1,0 +1,11 @@
+{
+  "_doc": "미니게임 '피하기' 겉모습 (GDD 17-4, C.1009) — 두 종족이 같이 쓴다. 적·이펙트는 전부 이미 있는 그림이고 여기서 바꾼다(provisional). enemy = 적 id(그림 목록 enemy.<id>), fx = public/fx 시트 이름",
+  "bg": "desert",
+  "enemy": "normal-heavy-seal",
+  "bara": "projectiles-bullet-tracer-blood",
+  "cero": "custom-cero-blood",
+  "oscuras": "custom-cero-oscuras-poison",
+  "strike": "melee-sword-slash-normal",
+  "breakFx": "impacts-hit-spark-normal",
+  "enemyHitFx": "impacts-crit-hit-normal"
+}

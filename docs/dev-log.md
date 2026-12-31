@@ -2494,3 +2494,11 @@ C.968 에서 남긴 두 가지. 밸런스 306 = 전투 계산만(수치 표·적
 - 세이브 형식 160(`evolution.trial` 선택 필드), 밸런스 321. 봇 측정·가드 = balance `story` 구간(`scripts/lib/ascensionBot.ts`).
 - 시험 모드: 필드에 '진짜' 표시, 겨루기 창에 [한 방에 이기기].
 - 테스트 `tests/c1008.test.ts`, 실측 `scripts/c1008-proof.cjs`, 캡처 `docs/captures/c1008/`.
+
+## C.1009 — 미니게임 '피하기' (GDD 17-4 v6.723, S-23)
+
+- 사용자 2026-12-31 "장애물이 아니라 왼쪽끝에 적이 서있고 적이 장풍같은 바라 공격 날리는거로 하자" · "워링 공격은 각각 적 피 50% 30%이하일때만 쓰게해" · "일단 내가 구현한 미니겜은 구현만하고 수련에 넣지마".
+- 규칙 `engine/minigame/dodge.ts`(시드 고정 순수 로직), 화면 `ui/dodgeGame.ts`, 겉모습 `data/minigames/dodge.json`, 수치 `config/balance/minigame.ts`(provisional). 여는 곳 = 테스트 패널 [바로 전투] 탭뿐. 수련·보상·세이브는 그대로.
+- 바라는 놓을 때마다 `planDodge` 로 '지금 자리에서 공격 없이 지나갈 길'을 확인한다. 줄 옮기기는 기기 버튼을 누르는 순간 들어간다(`Device.setPad`·`bindPad` 신설, 다른 화면은 그대로).
+- 게이지는 1.2초: 1초면 아끼지 않고 연타해도 전체 경고(1초) 안에 거의 늘 한 번은 나간다.
+- 테스트 `tests/c1009-dodge.test.ts`, 실측 `scripts/c1009-proof.cjs`, 캡처 `docs/captures/c1009/`.

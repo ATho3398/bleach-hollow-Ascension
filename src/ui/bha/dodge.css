@@ -1,0 +1,56 @@
+/* 미니게임 '피하기' (GDD 17-4, C.1009): 왼쪽 적 · 오른쪽 나 · 세 줄. 자리(--cell·--lane-h·--head-room)는 ui/dodgeGame.ts 가 잰다. 디자인 토큰만 쓴다.
+   격자 선은 그리지 않고 지금 선 줄만 옅게 밝힌다 */
+.bha-lcd .bha-app.bha-dodge {
+  position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none;
+  display: flex; flex-direction: column; gap: var(--bha-sp-2); padding: var(--bha-sp-3) var(--bha-sp-4); overflow: hidden;
+}
+.bha-dodge__head { flex: none; display: flex; align-items: center; gap: var(--bha-sp-4); }
+.bha-dodge__hp { position: relative; flex: 1; height: 16px; border-radius: var(--bha-r-pill); background: var(--bha-bg-0); box-shadow: 0 0 0 1px var(--bha-line-2); overflow: hidden; }
+.bha-dodge__hp > i { display: block; height: 100%; background: var(--bha-attack); transform-origin: left center; transition: transform var(--bha-dur-2) linear; }
+.bha-dodge__hp > b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--bha-text-1); }
+.bha-dodge__lives { display: flex; gap: var(--bha-sp-2); }
+.bha-dodge__lives > svg { width: 24px; height: 24px; color: var(--bha-danger); }
+.bha-dodge__lives > svg.is-lost { color: var(--bha-text-3); opacity: 0.35; }
+
+.bha-dodge__field { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: var(--bha-r-lg); border: 1px solid var(--bha-line-1); background: var(--bha-bg-0); }
+.bha-dodge__field.is-hurt { border-color: var(--bha-danger); }
+.bha-dodge__row { position: absolute; left: 0; right: 0; top: 0; height: var(--lane-h); background: color-mix(in srgb, var(--bha-text-1) 14%, transparent); transition: transform var(--bha-dur-1) linear; }
+.bha-dodge__layer, .bha-dodge__taps { position: absolute; inset: 0; }
+.bha-dodge__layer { pointer-events: none; }
+.bha-dodge__taps { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); padding-top: var(--head-room); touch-action: none; }
+
+/* 나 · 적 */
+.bha-dodge__me, .bha-dodge__foe { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.bha-dodge__me { transition: transform var(--bha-dur-1) linear; }
+.bha-dodge__me > .bha-hero { position: absolute; width: calc(var(--lane-h) * 1.3); height: calc(var(--lane-h) * 1.3); left: calc(var(--lane-h) * -0.65); top: calc(var(--lane-h) * -0.76); transform: scaleX(-1); }
+.bha-dodge__me.is-hurt > .bha-hero { opacity: 0.5; }
+.bha-dodge__foe > .bha-foe { position: absolute; inset: auto; width: calc(var(--lane-h) * 2.6); height: calc(var(--lane-h) * 2.6); left: calc(var(--lane-h) * -1.3); top: calc(var(--lane-h) * -1.35); transform: scaleX(-1); }
+.bha-dodge__foe .bha-foe__body { width: 100%; height: 100%; max-height: none; }
+
+/* 머리 위 게이지: 다 차면 확인 표시가 뜨고 맥동 */
+.bha-dodge__charge { position: absolute; left: -32px; top: calc(var(--lane-h) * -0.58); width: 64px; height: 10px; border-radius: var(--bha-r-pill); background: var(--bha-bg-0); box-shadow: 0 0 0 1px var(--bha-line-2); }
+.bha-dodge__charge > i { display: block; height: 100%; border-radius: inherit; background: var(--bha-text-2); transform: scaleX(var(--fill, 0)); transform-origin: left center; }
+.bha-dodge__charge > .bha-icon { display: none; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 2px; border-radius: 50%; background: var(--bha-cast); color: var(--bha-bg-0); stroke-width: 3; }
+.bha-dodge__charge.is-full { box-shadow: 0 0 0 2px var(--bha-text-1); }
+.bha-dodge__charge.is-full > i { background: var(--bha-cast); }
+.bha-dodge__charge.is-full > .bha-icon { display: block; }
+.bha-dodge__field:not(.is-calm) .bha-dodge__charge.is-full { animation: bha-dodge-ready var(--bha-dur-4) ease-in-out infinite alternate; }
+@keyframes bha-dodge-ready { to { transform: scale(1.14); } }
+
+/* 경고: 세로 = 한 줄 띠(위아래 굵은 선, 왼쪽부터 참) · 오스큐라스 = 화면 전체 굵은 테두리(가운데부터 벌어짐) + 공격 표시 */
+.bha-dodge__warn { position: absolute; left: 0; right: 0; height: var(--lane-h); overflow: hidden; border: solid var(--bha-danger); border-width: 3px 0; background: color-mix(in srgb, var(--bha-danger) 18%, transparent); pointer-events: none; }
+.bha-dodge__warn[hidden], .bha-dodge__warntext[hidden] { display: none; }
+.bha-dodge__warn > i { position: absolute; inset: 0; background: color-mix(in srgb, var(--bha-danger) 38%, transparent); transform: scaleX(var(--fill, 0)); transform-origin: left center; }
+.bha-dodge__warntext { position: absolute; left: 56%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-1) var(--bha-sp-4); border-radius: var(--bha-r-pill); background: var(--bha-bg-0); color: var(--bha-danger); font-family: var(--bha-font-display); font-weight: var(--bha-fw-heavy); font-size: var(--bha-fs-lg); white-space: nowrap; pointer-events: none; }
+.bha-dodge__warn[data-kind="oscuras"] { height: 100%; border: 10px solid var(--bha-cast); background: color-mix(in srgb, var(--bha-cast) 12%, transparent); }
+.bha-dodge__warn[data-kind="oscuras"] > i { background: color-mix(in srgb, var(--bha-cast) 26%, transparent); transform: scaleY(var(--fill, 0)); transform-origin: center; }
+.bha-dodge__warntext[data-kind="oscuras"] { top: 0; transform: translate(-50%, 0); color: var(--bha-cast); font-size: var(--bha-fs-xl); }
+
+/* 도트 그림 */
+.bha-dodge__fx { position: absolute; left: 0; top: 0; background-repeat: no-repeat; image-rendering: pixelated; will-change: transform; }
+
+/* 끝 */
+.bha-dodge__end { position: absolute; inset: 0; z-index: var(--bha-z-raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-5); background: var(--bha-scrim); }
+.bha-dodge__end > h2 { margin: 0; font-family: var(--bha-font-display); font-weight: var(--bha-fw-heavy); font-size: var(--bha-fs-3xl); color: var(--bha-good); }
+.bha-dodge__end.is-lose > h2 { color: var(--bha-danger); }
+.bha-dodge__field.is-calm .bha-dodge__me, .bha-dodge__field.is-calm .bha-dodge__row { transition: none; }

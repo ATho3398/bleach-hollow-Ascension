@@ -20,6 +20,7 @@
 | 승급전 | `rank.ts` |
 | 아란칼화·만해 구상화 도전(설명 창·필드·전투·결과) | `ascension.ts` (규칙 = `src/engine/ascensionTrial.ts` · 세이브 = `src/game/ascensionTrial.ts` · 필드 화면 = `src/ui/ascensionTrialView.ts`·`src/ui/bha/trial.css` · 글·그림 = 종족 설정 `ascension.trial` · 세기 = balance `ascension.trial`) |
 | 테스트 모드·수련장 훈련 인형 | `testArena.ts` |
+| 미니게임 피하기 (테스트 화면에서만 — 규칙 `src/engine/minigame/dodge.ts` · 화면 `src/ui/dodgeGame.ts`·`bha/dodge.css` · 겉모습 `src/data/minigames/dodge.json`) | `testArena.ts` |
 | 홈 도입·해금 안내·도움말 | `guides.ts` |
 | 튜토리얼 회복 안내 / 건너뛰기 버튼 | `recover.ts` / `tutorialSkip.ts` |
 | 저장·모험 중단 알림 / 클라우드·한 기기만 | `save.ts` / `cloud.ts` |
@@ -185,6 +186,7 @@
 | 성장·진화 — 능력치·흡수·리스크·진화·특성·패시브·노력치 (GDD 8절) | `evolution.ts` | skinUnlock · absorb · risk · stats · combatPower · abilitySlots · abilityGain · trait4 · ascension · abilities · evoProfile · evoAbilityCaps · statConvert · evoInvest · evolution |
 | 펫·장비·대장간·무기·설계도 (GDD 9·10절) | `items.ts` | pets · gear · blueprint · smith · weapon |
 | 둥지·돌봄·대기 보상·수련·튜토리얼·해금·테스트 모드 (GDD 3·13절) | `nest.ts` | training · testMode · tutorialRun · tutorialScript · tutorialRecover · unlocks · nest · idle |
+| 미니게임 피하기 (GDD 17-4) | `minigame.ts` | minigameDodge |
 | 투트랙·붕옥·합체·초월자·환생 (GDD 12절) | `transcend.ts` | twoTrack · hogyoku · hogyokuDrops · transcendentKits · transcendentGrowth · rebirth |
 | 밸런스 수치의 구조 타입 | `types.ts` |  |
 

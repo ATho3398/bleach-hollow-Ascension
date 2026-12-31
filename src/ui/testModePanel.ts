@@ -56,6 +56,7 @@ import { shownName } from './displayName';
 import { shownAtStat, statForShown } from '../home';
 import { HOGYOKU_MATERIAL_NAMES } from '../data/hogyoku';
 import { HOGYOKU_TRACK_IDS } from '../engine/transcend';
+import { DODGE_LEVELS } from '../engine/minigame/dodge';
 import { materialHave } from '../engine/hogyokuMaterials';
 
 export type TestTab = 'form' | 'stats' | 'traits' | 'items' | 'skins' | 'battle' | 'nest' | 'call' | 'transcend';
@@ -75,6 +76,8 @@ export interface TestPanelHandlers {
   persist: () => void;
   /** 바로 전투 시작 */
   onBattle: (c: TestBattleChoice) => void;
+  /** 미니게임 '피하기' 한 판 (C.1009 — 게임 안에서 여는 곳은 아직 없다) */
+  onDodge?: (level: number) => void;
   /** 시간 앞당기기 (GDD 102-7·109장 7): 그 시간(분)만큼 지난 것처럼 — 패널이 셈한 뒤(advanceTestTime) 부른다. 방으로 가서 복귀 알림 */
   onTimeAdvanced?: (report: ReturnType<typeof advanceTestTime>) => void;
   /** 고른 진화체로 진화 (GDD 17절 v6.313, C.607): 진짜 진화 연출(3번 터치 취소 창 포함)을 틀고, 연출 애니가 끝나는 순간 testEvolveTo 로 진짜 진화 — 화면(app)이 한다 */
@@ -91,6 +94,7 @@ export interface TestPanelHandlers {
 
 /** 패널을 그린다. tab = 처음 보일 탭. 마지막 바로 전투 선택은 다음에 열 때 그대로 */
 let lastBattle: TestBattleChoice | null = null;
+let lastDodge = 1;
 /** 마지막 아이템 생성 선택·꾸밈 선택 (다음에 열 때 그대로) */
 let lastItem: { kind: TestItemKind; id: string; count: number; plus: number; gearKind: string; gearGrade: string } = { kind: 'gear', id: '', count: 1, plus: 0, gearKind: '', gearGrade: '' };
 let lastCos: string | null = null;
@@ -395,6 +399,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     const starSel = select(Array.from({ length: MAX_EXPEDITION_DIFFICULTY }, (_, i) => ({ value: String(i + 1), label: `★${i + 1}` })), String(prev?.star ?? recommendedDifficulty(save.evolution.tierIndex)), '난이도');
     const streak = numInput(prev?.streak ?? 0, 0, BALANCE.provisional.difficulty.streak.maxClears, '연속 클리어');
     const floorSel = select([{ value: '', label: '탑 아님' }, ...Array.from({ length: TOWER_FLOORS }, (_, i) => ({ value: String(i + 1), label: `${i + 1}층` }))], prev?.floor ? String(prev.floor) : '', '탑 층');
+    const dodgeSel = select(Array.from({ length: DODGE_LEVELS }, (_, i) => ({ value: String(i + 1), label: `${i + 1}단계` })), String(lastDodge), '피하기 단계');
     const go = button({ label: '전투 들어가기', icon: 'i-attack', variant: 'primary', onClick: () => {
       lastBattle = { foeId: foeSel.value, star: Number(starSel.value), streak: Number(streak.value) || 0, floor: floorSel.value ? Number(floorSel.value) : null };
       hd.onBattle(lastBattle);
@@ -402,7 +407,11 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     return [panel({ title: '바로 전투', aside: `${foes.length}종` },
       grid([['상대', foeSel.el], ['★', starSel.el], ['연속', streak], ['탑 층', floorSel.el]]), row(go),
       note('들어가면 적 없이 [적 설정] 창이 뜬다 — 여기 값이 창의 처음 값이다. 창에서 적 종류·★·체력/공격력 배율·공격 여부·무적을 정하고 [확인]하면 적이 나오고, 쓰러뜨리면 창이 다시 뜬다(내 체력은 이어짐).'),
-      note('탑 층을 고르면 ★·배율은 층 규칙(★ = ⌈층/10⌉, 구간 안 층마다 +4%, 50층 +20%). 결과는 테스트 칸 런 로그에만 남는다.'))];
+      note('탑 층을 고르면 ★·배율은 층 규칙(★ = ⌈층/10⌉, 구간 안 층마다 +4%, 50층 +20%). 결과는 테스트 칸 런 로그에만 남는다.')),
+    panel({ title: '미니게임 피하기' }, grid([['단계', dodgeSel.el]]), row(button({ label: '피하기 시작', icon: 'i-attack', onClick: () => {
+      lastDodge = Number(dodgeSel.value);
+      hd.onDodge?.(lastDodge);
+    } })))];
   }
 
   function advance(minutes: number): void {

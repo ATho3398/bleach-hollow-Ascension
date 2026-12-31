@@ -16,7 +16,7 @@ const OUT = path.join(SRC, 'pixel-skin-rings.css');
 /** main.ts 를 싣는 순서대로 — 같은 우선순위 규칙끼리 뒤가 이기는 관계를 그대로 옮긴다 */
 const FILES = [
   'screens/screens.css', 'app.css', 'expedition.css', 'story.css', 'chapterMap.css', 'room.css', 'spa.css', 'market.css',
-  'worldmap.css', 'screens-lcd.css', 'training.css', 'walk-scene.css', 'encounter.css', 'absorb-status.css', 'shop.css',
+  'worldmap.css', 'screens-lcd.css', 'training.css', 'dodge.css', 'walk-scene.css', 'encounter.css', 'absorb-status.css', 'shop.css',
   'rewards.css', 'cosmetics.css', 'tamago.css', 'vkeyboard.css', 'install.css', 'birth.css', 'warning.css', 'guide.css',
   'v2/bha.css',
 ];

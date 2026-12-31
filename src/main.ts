@@ -20,6 +20,7 @@ import './ui/bha/lcd.css';
 import './ui/bha/screens-lcd.css';
 import './ui/bha/battle-scene.css';
 import './ui/bha/training.css';
+import './ui/bha/dodge.css'; // 미니게임 피하기 (C.1009)
 import './ui/bha/walk-scene.css';
 import './ui/bha/trial.css'; // 아란칼화·만해 구상화 필드 (C.1008)
 import './ui/bha/encounter.css'; // 조우·휴식 칸 앞쪽 (C.202)

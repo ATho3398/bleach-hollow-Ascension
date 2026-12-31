@@ -10,12 +10,14 @@ import { TRANSCEND } from './balance/transcend';
 import { ADVENTURE } from './balance/adventure';
 import { ECONOMY } from './balance/economy';
 import { ITEMS } from './balance/items';
+import { MINIGAME } from './balance/minigame';
 import { NEST } from './balance/nest';
 
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 321; // C.1008 (GDD 8-5 v6.722, 사용자 2026-12-31 구상화·아란칼화 정식 내용 — 상대 세기 provisional): ascension.bossId 삭제 · ascension.trial(대상 12·구별 5번 뒤·가짜 승리 회복 10%·소모품 3번·가짜/진짜 세기) 신설
+export const BALANCE_VERSION = 322; // C.1009 (GDD 17-4 v6.723 — 전부 provisional): minigameDodge 신설(미니게임 '피하기', 테스트 화면에서만). 다른 수치 그대로
+// 이전: BALANCE_VERSION = 321; // C.1008 (GDD 8-5 v6.722, 사용자 2026-12-31 구상화·아란칼화 정식 내용 — 상대 세기 provisional): ascension.bossId 삭제 · ascension.trial(대상 12·구별 5번 뒤·가짜 승리 회복 10%·소모품 3번·가짜/진짜 세기) 신설
 // 이전: BALANCE_VERSION = 320; // C.1007 (GDD 11-1 v6.721, 사용자 2026-12-31 "에스파다 도전은 아란칼, 만해 뒤로 넘겨."): unlocks.rankBattle 4단계 → 해방 클리어. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 319; // C.1004 (GDD 9-1·11-3 v6.718, 사용자 2026-12-31 '올스텟에 공속, 블속은 안들어간다. 별개임.'): 고유 효과 statAll(영왕의 신체·칭호 2개) 7종 → 5종. 5% 는 그대로
 // 이전: BALANCE_VERSION = 318; // C.1003 (GDD 9-1·17-5 v6.717, 사용자 2026-12-31 "내가 옵션 추가 제거도 가능하게 해" — provisional): combatPower.unique.tickHeal 10 · winHeal 0.1 (새 회복 효과의 전투력 어림 몫). 기존 물건 수치 변화 없음
@@ -77,6 +79,7 @@ export const BALANCE = {
     rebirth: TRANSCEND.rebirth,
     liberation: COMBAT.liberation,
     training: NEST.training,
+    minigameDodge: MINIGAME.dodge,
     sell: ECONOMY.sell,
     food: ECONOMY.food,
     testMode: NEST.testMode,

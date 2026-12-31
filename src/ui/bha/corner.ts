@@ -24,7 +24,7 @@ export const TICKET_SCREENS: ReadonlySet<string> = new Set(['practice', 'trainin
 /** 칩이 없는 화면: 처음·슬롯·연출·모험(걷기·전투·바퀴 끝·결산 = 'expedition' 한 덩어리)·미니게임 한 판·시험 */
 const NO_CORNER: ReadonlySet<string> = new Set([
   'title', 'slot-new', 'slot-load', 'slot-import', 'intro', 'identity',
-  'expedition', 'worldmap', 'adventure-hub', 'chapter-map', 'training-play', 'ascension-field', 'tutorial-demo', 'test',
+  'expedition', 'worldmap', 'adventure-hub', 'chapter-map', 'training-play', 'ascension-field', 'tutorial-demo', 'test', 'test-dodge',
   'evolve-cutscene', 'fusion-scene', 'rebirth-scene',
 ]);
 

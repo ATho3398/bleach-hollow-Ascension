@@ -12,6 +12,8 @@ import { applyCareToParams, bossSetupOf } from '../../engine/expedition';
 import { type FactionConfig, roomOf } from '../../engine/faction';
 import { battleCareOf, artSkinOf, carriedPetsOf, recordBattle, settleLiberationRisk, ascensionAccess, artTierIndexOf, type SaveData, statBonusOf, hogyokuDamageOfSave } from '../../game';
 import { trainingHallView } from '../trainingHallView';
+import { heroArtOf } from '../bha/battle';
+import { dodgeGameView } from '../dodgeGame';
 import { battleView } from '../battleView';
 import { confirmDialog } from '../confirmDialog';
 import { setBgm } from '../bgm';
@@ -37,6 +39,14 @@ export function installTestArena(ctx: AppCtx): void {
     testPanelView(root, faction, s, {
       persist: ctx.persist,
       onBattle: (c) => testBattle(faction, c),
+      // 미니게임 '피하기' (C.1009, GDD 17-4): 구현만 됐고 여는 곳은 여기뿐. 보상·기록 없이 성공/실패만 알리고 패널로 돌아온다
+      onDodge: (level) => ctx.open('test-dodge', () => dodgeGameView(root, {
+        level, seed: Date.now() >>> 0, dev: ctx.dev, art: heroArtOf(roomOf(faction), faction.id, artTierIndexOf(s), artSkinOf(s)),
+        onDone: (won) => {
+          nav.pop();
+          showToast({ eyebrow: '피하기', title: won ? '성공' : '실패' }, 0, 1600);
+        },
+      })),
       onNewFaction: (fid) => confirmDialog({
         title: `새 테스트 칸 — ${getFaction(fid).name}`,
         body: '지금 테스트 칸은 지워지고 전체 해금 상태로 새로 시작합니다. 진짜 세이브는 그대로 남습니다.',

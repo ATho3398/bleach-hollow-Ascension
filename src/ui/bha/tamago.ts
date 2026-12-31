@@ -284,6 +284,7 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
       else if (b === 'ok') dev.confirm();
       else dev.cancel();
     };
+    if (b !== 'back') dev.bindPad(hb, b);
     hits.set(b, hb);
   }
   root.append(fill, cap, ...bands, edgeL, edgeR, body, bodyArt, frontLite, ring, backFace, key, ...hits.values());

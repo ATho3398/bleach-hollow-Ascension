@@ -32,6 +32,13 @@ export interface DeviceOpts {
   onRotate?: (rotated: boolean) => void;
 }
 
+/** 패드 키 = 기기 ▲ ▼ ✓ */
+export type PadKey = 'up' | 'down' | 'ok';
+export interface PadTarget {
+  scope: HTMLElement;
+  press: (key: PadKey) => void;
+}
+
 export interface Device {
   /** 화면 루트: 화면들은 mountApp(device.view, …) 로 그린다 */
   view: HTMLElement;
@@ -39,6 +46,10 @@ export interface Device {
   /** 화면이 선택 가능 항목을 등록한다. scope 가 화면에서 사라지면 등록은 저절로 풀리고 자동 탐색으로 돌아간다 */
   setItems(items: SelectItem[], scope: HTMLElement, onChange?: (item: SelectItem | null) => void, focus?: HTMLElement | null): void;
   move(dir: 1 | -1): void;
+  /** 게임 패드 (C.1009 수련 '피하기'): 등록해 두면 ▲▼✓ 가 항목 이동 대신 press 로, 떼는 때가 아니라 누르는 순간 간다. 화면(scope)이 떠나거나 위에 창이 열리면 저절로 쉰다. null = 풀기 */
+  setPad(pad: PadTarget | null): void;
+  /** 버튼 하나를 패드 키로 잇는다 (그림 기기 틀의 누름 영역 tamago.ts 도 같은 규칙) */
+  bindPad(btn: HTMLElement, key: PadKey): void;
   confirm(): void;
   cancel(): void;
   /** 다시 계산(화면 이동 뒤·상태 변화 뒤) */
@@ -461,10 +472,11 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     const canMove = items.length > 0;
     // 누를 것 없는 글 창(ⓘ)이 넘치면 ▲▼ = 스크롤이라 켜 둔다 (GDD 168장 3)
     const canScroll = !canMove && !!layer && layer.el.scrollHeight > layer.el.clientHeight + 1;
-    up.classList.toggle('is-off', !canMove && !canScroll);
-    down.classList.toggle('is-off', !canMove && !canScroll);
+    const padOn = livePad() !== null;
+    up.classList.toggle('is-off', !canMove && !canScroll && !padOn);
+    down.classList.toggle('is-off', !canMove && !canScroll && !padOn);
     // C.197 (GDD 122장 2): ▲▼ 는 전투 중에도 늘 보인다 (GDD 100장 #39 의 전투 중 숨김은 대체됨)
-    ok.classList.toggle('is-off', !canMove);
+    ok.classList.toggle('is-off', !canMove && !padOn);
     back.classList.toggle('is-off', layers.length === 0 && !opts.canCancel() && !battle); // 전투: 뒤로 = 일시정지 (GDD 122장 4)
     for (const b of [up, down, ok, back]) b.setAttribute('aria-disabled', String(b.classList.contains('is-off')));
   }
@@ -504,7 +516,33 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     markSel();
   });
 
+  // ── 게임 패드 (C.1009) ──
+  let pad: PadTarget | null = null;
+  const livePad = (): PadTarget | null => {
+    if (pad && !pad.scope.isConnected) pad = null;
+    return pad && layers.length === 0 ? pad : null;
+  };
+  function bindPad(btn: HTMLElement, key: PadKey): void {
+    let taken = false; // 누르는 순간 받은 누름은 뒤따르는 click 을 버린다 (한 번 누름 = 한 번)
+    btn.addEventListener('pointerdown', (e) => {
+      const p = e.button > 0 ? null : livePad();
+      taken = !!p;
+      p?.press(key);
+    });
+    btn.addEventListener('click', (e) => {
+      if (!taken || e.detail === 0) return; // detail 0 = 키보드로 누른 click
+      taken = false;
+      e.stopImmediatePropagation();
+    }, true);
+  }
+  function setPad(next: PadTarget | null): void {
+    pad = next;
+    schedule();
+  }
+
   function move(dir: 1 | -1): void {
+    const p = livePad();
+    if (p) return p.press(dir < 0 ? 'up' : 'down');
     if (items.length === 0) {
       // 누를 것이 없는 글 창(ⓘ 설명 창 등)이 맨 위 레이어면 ▲▼ = 그 창 스크롤 (GDD 168장 3)
       const top = layers[layers.length - 1]?.el;
@@ -544,6 +582,8 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   });
 
   function confirm(): void {
+    const p = livePad();
+    if (p) return p.press('ok');
     let cur = items[index];
     // 화면이 방금 바뀌어(창이 닫힘·새 창) 목록이 낡았으면 다시 세고 이번 ✓ 는 버린다 — 떼어진 버튼·창 뒤 버튼을 누르지 않게
     if (cur && !cur.el.isConnected) { refresh(); return; }
@@ -583,6 +623,9 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   up.onclick = () => move(-1);
   down.onclick = () => move(1);
   ok.onclick = confirm;
+  bindPad(up, 'up');
+  bindPad(down, 'down');
+  bindPad(ok, 'ok');
   back.onclick = cancel;
 
   // 화면을 직접 만지면 그 항목을 하이라이트로 옮긴다 (실행은 항목 자신의 click 이 한다)
@@ -721,6 +764,8 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
       }
     },
     move,
+    setPad,
+    bindPad,
     confirm,
     cancel,
     refresh,

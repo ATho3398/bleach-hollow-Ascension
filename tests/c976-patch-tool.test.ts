@@ -50,7 +50,7 @@ describe('패치 얹기', () => {
     expect(PATCH_RAW.size).toBeGreaterThan(40);
     for (const [id, raw] of PATCH_RAW) expect(JSON.parse(raw)).toEqual(JSON.parse(readFileSync(`src/${id}.json`, 'utf8')));
   });
-  it('밸런스 파일 9개가 다 패치를 거친다', () => expect([...PATCH_TREES.keys()].filter((k) => k.startsWith('balance/'))).toHaveLength(9));
+  it('밸런스 파일 10개가 다 패치를 거친다', () => expect([...PATCH_TREES.keys()].filter((k) => k.startsWith('balance/'))).toHaveLength(10));
   it('고친 칸만 바뀌고, 없는 칸·다른 종류·숫자 아닌 값은 건너뛴다', () => {
     const t = { a: { x: 1 }, list: [{ id: 'p', v: 1 }, { id: 'q', v: 2 }], s: '글' };
     const skipped = applyTo('t', t, {
