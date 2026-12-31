@@ -41,7 +41,7 @@
 | 전투 튜토리얼 각본·안내 카드 | `script.ts` |
 | 일시정지·앱 이탈 | `pause.ts` |
 | 진행 고리·승패 창·조우 띠 | `loop.ts` |
-| 블록 이름·기록 줄 글 / 옵션 타입 | `text.ts` / `options.ts` |
+| 블록 이름(고유 블록·크게 뜨는 이름 `ownBlockName`·`bigSkillName`)·기록 줄 글 / 옵션 타입 | `text.ts` / `options.ts` |
 
 ### 공격 연출 — `src/ui/attack/` (진입점 `attackFx.ts`)
 

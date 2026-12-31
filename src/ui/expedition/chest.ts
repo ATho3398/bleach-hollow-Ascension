@@ -3,7 +3,9 @@
 import { numText } from '../../numText';
 import { BALANCE } from '../../config/balance';
 import { TRADE_CURRENCY_NAME } from '../../data/economy';
-import { getTrait, traitName } from '../../data/traits';
+import { getTrait } from '../../data/traits';
+import { blockPlainName } from '../../engine/evolution/formBlock';
+import { blockFormOf } from '../buildPanel';
 import { crossroadsGold, goldAvailable, resolveEvent, treasureLootOf } from '../../engine/expedition';
 import { eventHint } from '../labels';
 import { getTile } from '../../data/tiles';
@@ -160,7 +162,7 @@ export function setupChest(ctx: ExpeditionCtx): void {
       const traits = ev.traits ?? [];
       if (traits.length === 0) info.append(el('p', 'bha-faint', '장착한 블록이 없습니다'));
       traits.forEach((id, i) => {
-        const b = button({ label: `${traitName(id, faction.id)} 위력 +${Math.round(E.altar.traitPower * 100)}%`, icon: 'i-slot', onClick: () => act(i) });
+        const b = button({ label: `${blockPlainName(faction.id, id, blockFormOf(exp.evolution))} 위력 +${Math.round(E.altar.traitPower * 100)}%`, icon: 'i-slot', onClick: () => act(i) });
         b.prepend(elementDot(getTrait(id).element, faction.id));
         choices.append(b);
       });

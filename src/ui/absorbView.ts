@@ -1,7 +1,7 @@
 // 흡수 화면 (GDD 4장, 4-1): 전투 승리 후 흡수 / 놓아줌 → 특성 후보 선택 → 슬롯 장착(가득 차면 교체/포기).
 // 문구는 FactionConfig(absorbActionName, chainName, riskGaugeName …)에서 읽는다.
 import { evNum } from '../statDisplay';
-import { formBlockOfTrait } from '../engine/evolution/formBlock';
+import { blockDisplayName } from '../engine/evolution/formBlock';
 import { combatEvolutionOf, kitActive } from '../engine/evolution';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
@@ -289,13 +289,7 @@ function modeRiskLine(faction: FactionConfig, exp: ExpeditionState, m: AbsorbCho
 
 /** 흡수 화면 블록 이름 (GDD 158장 4): "물 권" — 속성 + 블록 이름. 슬롯 칸은 앞에 "n번" */
 export function absorbBlockName(faction: Pick<FactionConfig, 'id'>, id: string, formId: string | null = null): string {
-  // 진화체 고유 블록 (GDD 8-7 v6.487, C.757): 지금 진화체에서 바뀐 블록은 바뀐 이름(원래 블록 id·강화 그대로 — 흡수하면 그 블록 강화가 오른다)
-  const fb = formBlockOfTrait(formId, faction.id, id);
-  if (fb) return fb.name;
-  const t = getTrait(id);
-  // 이름에 속성이 이미 들어 있으면(독 블록 · 허무 블록) 두 번 적지 않는다
-  const el = elementName(t.element, faction.id), nm = traitName(id, faction.id);
-  return nm.startsWith(`${el} `) ? nm : `${el} ${nm}`;
+  return blockDisplayName(faction.id, id, formId);
 }
 
 /** 속성 강화 수치 "n/100" (GDD 158장 4·84장 8: 강화는 속성 단위, 상한 BALANCE) */

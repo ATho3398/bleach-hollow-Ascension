@@ -1,8 +1,8 @@
 // 블록 칸 놓기·옮기기 규칙과 블록 이름·그림·상세 수치 (GDD 8-3). 화면은 blockWear.ts, 흡수 카드 설명은 absorbView 가 쓴다. 문구는 종족 설정에서 읽는다.
 import cardTextData from '../data/traits/cardText.json';
 import { BALANCE } from '../config/balance';
-import { elementName } from '../data/elements';
-import { formBlockOfTrait } from '../engine/evolution/formBlock';
+import { blockDisplayName, formBlockOfTrait } from '../engine/evolution/formBlock';
+import { combatEvolutionOf, kitActive, type EvolutionState } from '../engine/evolution';
 import { getTrait, traitDescription, traitName } from '../data/traits';
 import { blockPowerInAttacks, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, setBlank, setSlot, slotKind, type BuildResult, type BuildState } from '../engine/absorb';
 import { numLine } from '../data/help/textFormat';
@@ -51,18 +51,17 @@ export function traitBlockShort(faction: FactionConfig, id: string, tierIndex = 
   const t = getTrait(id);
   const original = formBlockOfTrait(formId, faction.id, id); // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 속성·계열 대응표)
   if (original) return original.name;
+  if (t.boss) return traitName(id, faction.id); // 보스 블록 = 자기 이름
   return (t.kind === 'skill' ? skillBlockLabel(battleLabels(faction, tierIndex), t.family, t.role ?? null) : null) ?? traitName(id, faction.id);
 }
 
+/** 지금 몸의 진화체 id (진화체 고유 블록 이름·그림 판정용). 초월자 kit 몸은 바뀌는 블록이 없어 null — 엔진과 같게 */
+export const blockFormOf = (e: EvolutionState): string | null => (kitActive(e) ? null : combatEvolutionOf(e).formId);
+
 /** 가방 블록 칸·카드·상세 창 이름 (C.755, GDD 8-3 v6.485 '1번 물 권' 표기): 속성 이름 + 계열 이름 — 같은 계열 다른 속성이 구별되게.
  *  이름에 속성이 이미 들어 있으면(혈 블록·허무 블록) 그대로, 보스 블록·오리지널 블록은 자기 이름 */
-export function traitBlockName(faction: FactionConfig, id: string, tierIndex = 0, formId: string | null = null): string {
-  const t = getTrait(id);
-  const short = traitBlockShort(faction, id, tierIndex, formId);
-  if (t.boss) return traitName(id, faction.id); // 보스 블록 = 자기 이름 (계열 약어 '조'만 남지 않게)
-  if (formBlockOfTrait(formId, faction.id, id)) return short;
-  const el = elementName(t.element, faction.id);
-  return short.startsWith(`${el} `) ? short : `${el} ${short}`;
+export function traitBlockName(faction: Pick<FactionConfig, 'id'>, id: string, _tierIndex = 0, formId: string | null = null): string {
+  return blockDisplayName(faction.id, id, formId);
 }
 
 /** 데이터 설명 앞의 "[임시]" 표시는 플레이어 화면에서는 뺀다 (94장 A-2, 테스트 모드에서만 보인다) */

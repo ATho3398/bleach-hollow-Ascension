@@ -8,7 +8,7 @@ import { evoFormEntry, originalBlockOf } from '../../data/evolution/uniques';
 import { getFaction } from '../../data/factions';
 import { NORMAL_ELEMENT } from '../../data/elements';
 import { pickFaction, type AttackCategory, type FormDef, type PerFaction } from '../../data/schema';
-import { getTrait, isFormOnlyTrait, TRAITS } from '../../data/traits';
+import { getTrait, isFormOnlyTrait, TRAITS, traitName, traitNameWithElement } from '../../data/traits';
 import { kindSlot } from '../../data/evolution';
 import raw from '../../data/evolution/formBlocks.json';
 import { autoPlace, fitSlots, isBasicBlockTrait, type BuildState } from '../absorb/build';
@@ -76,7 +76,7 @@ export function isFormBlock(t: Pick<FormBlockTarget, 'element' | 'family'> | nul
 export function traitIsFormBlock(formId: string | null | undefined, factionId: string, traitId: string): boolean {
   if (!TRAITS.some((x) => x.id === traitId)) return false;
   const t = getTrait(traitId);
-  if (t.kind !== 'skill' || t.role !== 'attack' || t.boss) return false;
+  if (t.kind !== 'skill' || t.role !== 'attack' || t.boss || t.formOnly) return false; // 보스·전용 블록은 자기 이름 그대로
   return isFormBlock(formBlockTarget(formId, factionId), { basic: false, element: t.element, family: t.family ?? null });
 }
 
@@ -98,6 +98,16 @@ export function formBlockText(target: FormBlockTarget | null, factionId: string)
 /** 흡수 블록이 지금 진화체에서 바뀐 이름·설명 (가방·후보) — 안 바뀌면 null. formId = 지금 몸(초월자 kit 몸이면 null 로 넘긴다 — 바뀜 없음) */
 export function formBlockOfTrait(formId: string | null | undefined, factionId: string, traitId: string): { name: string; description: string } | null {
   return traitIsFormBlock(formId, factionId, traitId) ? formBlockText(formBlockTarget(formId, factionId), factionId) : null;
+}
+
+/** 화면에 쓰는 블록 이름 (C.1000 — 모든 화면이 이 함수 하나): 지금 진화체의 고유 블록 = 정해 둔 이름('전광 발톱'), 보스 블록 등 = 자기 이름, 그 밖 = '물 조' */
+export function blockDisplayName(factionId: string, traitId: string, formId: string | null | undefined): string {
+  return formBlockOfTrait(formId, factionId, traitId)?.name ?? traitNameWithElement(traitId, factionId);
+}
+
+/** 옆에 속성 그림이 있는 자리의 블록 이름: 고유 블록·자기 이름은 같고, 일반 블록만 속성 글자를 뺀 '조' */
+export function blockPlainName(factionId: string, traitId: string, formId: string | null | undefined): string {
+  return formBlockOfTrait(formId, factionId, traitId)?.name ?? traitName(traitId, factionId);
 }
 
 /**

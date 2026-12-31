@@ -121,6 +121,7 @@ export function traitNameWithElement(id: string, factionId: string): string {
   if (retiredTraitElement(id)) return traitName(id, factionId);
   const t = getTrait(id);
   const name = traitName(id, factionId);
+  if (t.boss || t.prism) return name; // 자기 이름이 있는 블록 앞에는 속성을 붙이지 않는다 (C.1000)
   const prefix = elementName(t.element, factionId); // 글자 줄은 속성 이름 (C.670: 허무 아이콘 글자는 '허'지만 이름은 '허무' — 다른 속성은 이름 = 글자)
   return name.startsWith(`${prefix} `) ? name : `${prefix} ${name}`;
 }

@@ -7,7 +7,8 @@ import { fullnessOf } from './bha/fullness';
 import { BALANCE } from '../config/balance';
 import { tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
-import { traitNameWithElement } from '../data/traits';
+import { blockDisplayName } from '../engine/evolution/formBlock';
+import { blockFormOf } from './buildPanel';
 import type { ExpeditionState } from '../engine/expedition';
 import { hasLaps, isTimeOver, summarize } from '../engine/expedition';
 import { groundName, type FactionConfig, type FoodId } from '../engine/faction';
@@ -134,9 +135,11 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   // 둥지로 가져가는 상태 값(리스크·안정·배부름·컨디션)은 왼쪽 판 빈 자리 '둥지 상태' 칸으로
   // 얻은 물건(골드·먹이·타일·장비·펫·수련권 …)은 맨 위 획득 보상 바둑판 (GDD 6-12 v6.350 — 옛 골드·먹이·지킨 타일 글 줄 대체). 아래 줄 = 블록·잃은 것·임시 타일
   const lost = lostRow();
+  const formNow = blockFormOf(exp.evolution);
+  const blockName = (id: string): string => blockDisplayName(faction.id, id, formNow);
   const rows: IconInfoRow[] = [
-    countRow('얻은 블록', 'i-slot', s.keptTraits, (id) => traitNameWithElement(id, faction.id), '개', 'good'), // 속성까지 '흙 탄 · 물 조' (GDD 176장 17)
-    countRow('잃은 블록', 'i-slot', s.lostTraits, (id) => traitNameWithElement(id, faction.id), '개', 'bad'),
+    countRow('얻은 블록', 'i-slot', s.keptTraits, blockName, '개', 'good'), // 속성까지 '흙 탄 · 물 조' (GDD 176장 17), 고유 블록은 정해 둔 이름 (C.1000)
+    countRow('잃은 블록', 'i-slot', s.lostTraits, blockName, '개', 'bad'),
     ...(lost ? [lost] : []),
     ...permTileRows(),
   ];

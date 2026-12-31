@@ -1,7 +1,8 @@
 // 전투 화면 글: 블록 이름·기록 줄·숫자 칸 (battleView.ts 에서 나눔, C.940)
 
-import { pickFaction } from '../../data/schema';
-import { traitName } from '../../data/traits';
+import { pickFaction, type SkillRole } from '../../data/schema';
+import { FAMILY_TIERS } from '../../engine/faction';
+import { TRAITS, traitName } from '../../data/traits';
 import { isBasicBlockId, isFormBlockUse, sourceOf, type Block, type CombatEvent, type HitCategory, type ElemHit, type CombatParams, type CombatState, kitBlockOf, kitRiskOf, kitMasteryOn, stanceOf, evoSpecialOf, evoChainTierOf } from '../../engine/combat';
 import { evoText } from '../../data/evolution/uniques';
 import { consumableName, petUniqueName } from '../../inventory';
@@ -32,15 +33,42 @@ export function blockName(b: Block, labels: BattleLabels, factionId: string, p: 
   // 초월자 전용 블록 (GDD 12-4 v6.048): 데이터의 블록 이름 (경화수월·귀도·프라고르)
   const kb = kitBlockOf(p, b.traitId);
   if (kb) return kb.name;
-  // 진화체 특수 블록 (GDD 8-7 1차, C.499): 데이터 이름 (노도 연격 등)
-  const es = evoSpecialOf(p, b.traitId);
-  if (es) return evoText(es.name, factionId);
   const src = sourceOf(p, b.traitId);
-  // 물공 특수 블록 (GDD 49장): 기본 공격 블록이 물공 블록인 몸은 표의 이름(종족별 데이터)
-  // 진화체 고유 블록 (GDD 8-7 v6.487, C.757): 그 속성·계열 블록 하나만 바뀐 이름(물공 블록·대응표 이름)
-  if (p.formBlock?.name && src?.role === 'attack' && isFormBlockUse(p, src.id, b.family ?? src.family, src.element)) return p.formBlock.name;
-  const name = skillBlockLabel(labels, b.family ?? src?.family, src?.role ?? 'attack');
-  return name ?? (b.traitId && !isBasicBlockId(b.traitId) ? traitName(b.traitId, factionId) : labels.skillBlock);
+  return skillNameOf({ traitId: b.traitId, family: b.family ?? src?.family, element: src?.element, role: src?.role ?? 'attack' }, labels, factionId, p);
+}
+
+/** 쓴(쓸) 블록 하나 — 바의 블록·사건·마무리 일격이 같은 모양으로 넘긴다 */
+export interface UsedBlock {
+  traitId: string | null;
+  family?: string | null;
+  element?: string | null;
+  role?: SkillRole | null;
+}
+
+/** 진화체 고유 블록(특수 블록 포함)이면 정해 둔 이름, 아니면 null (C.1000 — 바·기록·크게 뜨는 이름·연습 결과가 모두 이 판정 하나).
+ *  이름은 가방·흡수 화면과 같은 formBlockText 에서 온다(params.formBlock.name). 보스 블록은 속성·계열이 같아도 자기 이름이 먼저 */
+export function ownBlockName(b: UsedBlock, factionId: string, p: CombatParams): string | null {
+  const es = evoSpecialOf(p, b.traitId); // 진화체 특수 블록 (GDD 8-7 1차, C.499 — 노도 연격·적막 블록 등)
+  if (es) return evoText(es.name, factionId);
+  if ((b.role ?? 'attack') !== 'attack') return null;
+  const t = TRAITS.find((x) => x.id === b.traitId);
+  if (t?.prism) return traitName(t.id, factionId); // 전용 고유 블록 (C.808)
+  if (t?.boss || !p.formBlock?.name) return null;
+  return isFormBlockUse(p, b.traitId, b.family, b.element) ? p.formBlock.name : null;
+}
+
+/** 스킬 블록 이름: 진화체 고유 블록·보스 블록 = 자기 이름, 그 밖 = 계열 약어·막기·회복 */
+export function skillNameOf(b: UsedBlock, labels: BattleLabels, factionId: string, p: CombatParams): string {
+  const own = ownBlockName(b, factionId, p) ?? (TRAITS.find((x) => x.id === b.traitId)?.boss ? traitName(b.traitId!, factionId) : null);
+  return own ?? skillBlockLabel(labels, b.family, b.role ?? 'attack') ?? (b.traitId && !isBasicBlockId(b.traitId) ? traitName(b.traitId, factionId) : labels.skillBlock);
+}
+
+/** 블록을 쓸 때 장면에 크게 뜨는 기술 이름 (없으면 null): 체인 상한을 넘긴 이름(over — 사현·칠성) → 고유 블록 이름('전광 발톱 · 2체인') → 계열 단계 기술 이름 */
+export function bigSkillName(e: UsedBlock & { chain: number }, over: string | null, labels: BattleLabels, factionId: string, p: CombatParams): string | null {
+  if (over) return over;
+  const own = ownBlockName(e, factionId, p);
+  if (own) return e.chain > 1 ? `${own} · ${e.chain}${labels.chain}` : own;
+  return familySkillName(labels, e.family, Math.min(e.chain, FAMILY_TIERS));
 }
 
 /** 블록 약어 = 블록 이름. 한 줄(4자)을 넘으면 `_` 뒤에서 줄을 나눈다 (예 노멀_ 막기) */
@@ -51,8 +79,7 @@ export function blockAbbr(b: Block, labels: BattleLabels, factionId: string, p: 
 
 /** 사건의 스킬 블록 표시 이름 (계열 약어·막기·회복, 84장 4번) */
 function eventBlockLabel(e: Extract<CombatEvent, { kind: 'block' }>, s: CombatState, labels: BattleLabels, factionId: string): string {
-  if (s.params.formBlock?.name && e.role === 'attack' && isFormBlockUse(s.params, e.traitId, e.family, e.element)) return s.params.formBlock.name; // C.757 진화체 고유 블록
-  return skillBlockLabel(labels, e.family, e.role) ?? (e.traitId && !isBasicBlockId(e.traitId) ? traitName(e.traitId, factionId) : labels.skillBlock);
+  return skillNameOf(e, labels, factionId, s.params);
 }
 
 /** 피해 줄의 속성 피해 표시 (GDD 48장 4·7번): 0 이 아닐 때만 " (불 +50%)", 융합은 " (물·흙 +15%)" */
@@ -103,7 +130,7 @@ export function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, 
       // 블록 이름은 `속성_계열`(GDD 20장 v5.4), 계열 공격은 단계 기술 이름(17-3)을 뒤에 붙인다
       // 계열 단계를 넘긴 체인 (C.514 현음 '사현'·'칠성'): 진화체 고유 능력 이름
       const over = e.block === 'skill' && e.role === 'attack' && e.chain > s.params.chainMultipliers.length ? evoChainTierOf(s, e.chain) : null;
-      const skillName = e.block === 'skill' ? (over ? evoText(over.name, factionId) : familySkillName(labels, e.family, e.chain)) : null;
+      const skillName = e.block === 'skill' ? (over ? evoText(over.name, factionId) : ownBlockName(e, factionId, s.params) ? null : familySkillName(labels, e.family, e.chain)) : null; // 고유 블록은 자기 이름뿐 (C.1000)
       const name = e.block === 'skill'
         ? `${eventBlockLabel(e, s, labels, factionId)}${e.chain > 1 ? ` ${labels.chain}${e.chain}` : ''}${skillName ? ` 「${skillName}」` : ''}`
         : e.block === 'liberation' ? liberationBlockLabel(factionId, e.element) : labels.voidBlock;

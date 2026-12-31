@@ -6,8 +6,8 @@ import { FACTIONS } from '../data/factions';
 import { formRelease, tryGetForm } from '../data/evolution';
 import { FORM_RELEASES } from '../data/evolution/releases';
 import { physBlockName } from '../data/evolution/physBlocks';
-import { getTrait, traitName, traitNameWithElement, TRAITS } from '../data/traits';
-import { formBlockOfTrait, formBlockTarget, formBlockText, formMainTraitId, traitIsFormBlock } from '../engine/evolution/formBlock';
+import { getTrait, traitNameWithElement, TRAITS } from '../data/traits';
+import { blockPlainName, formBlockTarget, formBlockText, formMainTraitId, traitIsFormBlock } from '../engine/evolution/formBlock';
 import type { FactionConfig } from '../engine/faction';
 import { h } from './bha/dom';
 import { blockArtUrl, blockTileEl, type BlockTileKind } from './bha/blockTile';
@@ -59,7 +59,7 @@ export function ownBlockRow(faction: FactionConfig, formId: string | null | unde
     cell.append(tile, text);
     row.append(cell);
   };
-  const name = formBlockOfTrait(formId, faction.id, id)?.name ?? traitName(id, faction.id);
+  const name = blockPlainName(faction.id, id, formId);
   add('고유 블록', name, blockTileEl(v2AttackKind(getTrait(id).element), traitBlockArt(faction, id, formId), 'sm'));
   const rel = formRelease(tryGetForm(formId), faction.id);
   if (rel?.blockArt) add(faction.liberation.name, rel.name, blockTileEl('release', rel.blockArt, 'sm'));
@@ -78,7 +78,7 @@ export function blockArtUses(): BlockArtUse[] {
     out.set(key, u);
   };
   for (const f of FACTIONS) {
-    for (const t of TRAITS) if (t.kind === 'skill' && t.role === 'attack') add(traitBlockArt(f, t.id), v2AttackKind(t.element), t.boss ? traitName(t.id, f.id) : traitNameWithElement(t.id, f.id));
+    for (const t of TRAITS) if (t.kind === 'skill' && t.role === 'attack') add(traitBlockArt(f, t.id), v2AttackKind(t.element), traitNameWithElement(t.id, f.id));
     for (const el of Object.keys(T.phys)) add(of(T.phys, el, f.id), v2AttackKind(el), physBlockName(el, f.id) ?? el);
     for (const id of Object.keys(T.forms)) {
       const main = formMainTraitId(id, f.id);

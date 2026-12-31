@@ -2,7 +2,7 @@
 // 목록은 전부 게임 데이터·게임 이름 함수에서 온다. 분류마다 남는 칸은 '공통' 카드로 저절로 모이고, '그 밖 전체'에는 모든 칸이 있다.
 import { FACTIONS } from '../../data/factions';
 import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_LEGENDS, GEAR_NAMED, ARMOR_TYPES, ARMOR_ITEM_NAMES, ARMOR_TYPE_NAMES, isGearItemKind } from '../../data/gear';
-import { FORM_TABLE, formName } from '../../data/evolution';
+import { FORM_TABLE, formName, physBlockName } from '../../data/evolution';
 import { TRAITS, traitNameWithElement } from '../../data/traits';
 import { ELEMENTS, elementName } from '../../data/elements';
 import { PETS } from '../../data/pets';
@@ -143,7 +143,7 @@ export function buildCatalog(): Catalog {
 
   // ── 스킬 블록 ──
   for (const t of TRAITS) if (t.kind === 'skill') add('block', '속성 블록', t.id, idName(t.id) ?? t.id, { icon: 'i-attack' }, own([t.id], ['data/traits/']));
-  for (const e of ELEMENTS) add('block', '진화체 고유 블록', `phys-${e.id}`, `${names((fc) => elementName(e.id, fc.id))} 물리 진화체 블록`, { icon: 'i-basic' }, own([e.id], ['data/evolution/physBlocks#', 'balance/combat#physBlocks/']));
+  for (const e of ELEMENTS) add('block', '진화체 고유 블록', `phys-${e.id}`, [names((fc) => physBlockName(e.id, fc.id) ?? ''), `${names((fc) => elementName(e.id, fc.id))} 물리 진화체 블록`].filter(Boolean).join(' · '), { icon: 'i-basic' }, own([e.id], ['data/evolution/physBlocks#', 'balance/combat#physBlocks/']));
   rest('block', '고유 블록 이름', ['data/evolution/formBlocks#'], 2, 'i-basic');
   rest('block', '고유 블록 공통', ['balance/combat#physBlocks/', 'data/evolution/physBlocks#'], 2, 'i-basic');
   rest('block', '블록·해방 공통', ['balance/combat#blockPool/', 'balance/combat#combat/', 'balance/combat#liberation/', 'balance/combat#elements/', 'balance/evolution#absorb/'], 2, 'i-attack');

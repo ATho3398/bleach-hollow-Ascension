@@ -11,7 +11,9 @@ import { ATTACK_CATEGORY_WORDS } from '../data/hogyoku';
 import { statName } from '../data/elements';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { enemyDexName } from '../data/enemies';
-import { getTrait, traitName, traitNameWithElement } from '../data/traits';
+import { getTrait } from '../data/traits';
+import { blockDisplayName, blockPlainName } from '../engine/evolution/formBlock';
+import { blockFormOf } from './buildPanel';
 import { bossName } from '../data/bosses';
 import { BALANCE } from '../config/balance';
 import { baseStatsOf, capTierOf, currentStats, elementDamageOf, evCaps, evCapsOf } from '../engine/evolution';
@@ -166,7 +168,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     { label: '진화체', value: form ? `${form.tier}단계 · ${shownName(formName(form, fid))}` : '1단계 (진화 전)' },
     ...STAT_IDS.map((s) => ({ label: statName(s, fid), value: String(stats[s]) })),
     { label: '속성 피해', value: ELEMENT_DAMAGE_IDS.map((id) => `${elementDamageAbbr(id, fid)} ${elementDamagePct(elemDmg[id] ?? 0)}`).join(' · ') },
-    { label: '블록', value: save.build.slots.map((id) => (id ? traitName(id, fid) : '—')).join(' · ') },
+    { label: '블록', value: save.build.slots.map((id) => (id ? blockPlainName(fid, id, blockFormOf(save.evolution)) : '—')).join(' · ') },
     { label: '고유 특성', value: save.evolution.ability ? abilityName(save.evolution.ability, fid) : '없음' },
     { label: '리스크·허기·컨디션', value: [save.nest.risk, save.nest.hunger, save.nest.condition].map((v) => Math.round(v)).join(' · ') }, // 소수 꼬리(20.00001…) 대신 정수 (C.182 UI 검수)
     { label: '골드·영옥', value: `${numText(save.shared.tradeCoins)} · ${numText(save.shared.jade)}` },
@@ -338,12 +340,13 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
   function traitsTab(): Node[] {
     // C.755 (GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 … 테스트기능도"): 얻을 수 있는 블록만(공격·보스, 패시브·파츠 없음), 묶음 = 속성 이름, 항목 = '속성 + 계열' 이름
     const ids = testBlockIds();
+    const bodyForm = blockFormOf(save.evolution); // 고유 블록 = 정해 둔 이름 (C.1000)
     const opts = [{ value: '', label: '— 노멀 블록 —' }, ...ids.map((id) => {
       const t = getTrait(id);
-      return { value: id, label: t.boss ? traitName(id, fid) : traitNameWithElement(id, fid), group: t.boss ? '보스 블록' : `${elementName(t.element, fid)} 속성` };
+      return { value: id, label: blockDisplayName(fid, id, bodyForm), group: t.boss ? '보스 블록' : `${elementName(t.element, fid)} 속성` };
     })];
     const cells = blockCells(save.build);
-    const sels = save.build.slots.map((id, i) => select(cells[i]!.kind === 'main' ? [{ value: id!, label: `${traitName(id!, fid)} (메인 잠금)` }] : cells[i]!.kind === 'locked' ? [{ value: '', label: '착용 불가' }] : opts, id ?? '', `블록 칸 ${cells[i]!.no}`));
+    const sels = save.build.slots.map((id, i) => select(cells[i]!.kind === 'main' ? [{ value: id!, label: `${blockDisplayName(fid, id!, bodyForm)} (메인 잠금)` }] : cells[i]!.kind === 'locked' ? [{ value: '', label: '착용 불가' }] : opts, id ?? '', `블록 칸 ${cells[i]!.no}`));
     const abil = select([{ value: '', label: '없음' }, ...STAT_IDS.map((s) => ({ value: s, label: abilityName(s, fid) }))], save.evolution.ability ?? '', '고유 특성');
     const apply = button({ label: '적용', icon: 'i-check', variant: 'primary', onClick: () => {
       setTraitSlots(save, sels.map((s) => s.value || null));

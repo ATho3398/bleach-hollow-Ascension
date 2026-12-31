@@ -1,13 +1,13 @@
 // 전투 연습 (U-4): 연습 결과 화면. 연습 전투 화면 자체는 battleView, 수련장 입구는 trainingHallView (GDD 8-9 v6.205, C.542).
 import { pickFaction, type EnemyDef, type EnemyPatternKind } from '../data/schema';
-import { traitName } from '../data/traits';
 import { ENEMY_PATTERN_NAMES } from '../data/enemies';
-import { isBasicBlockId, elapsedSeconds, sourceOf, type CombatState } from '../engine/combat';
+import { elapsedSeconds, sourceOf, type CombatState } from '../engine/combat';
 import type { FactionConfig } from '../engine/faction';
 import { button, el, icon, panel } from './bha/dom';
 import { splitApp } from './bha/split';
 import { iconInfo, val, type IconInfoRow } from './bha/expedition';
-import { battleLabels, liberationBlockLabel, skillBlockLabel } from './labels';
+import { battleLabels, liberationBlockLabel } from './labels';
+import { skillNameOf } from './battle/text';
 import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
 
@@ -29,7 +29,7 @@ export function practiceResultView(root: HTMLElement, faction: FactionConfig, en
   // 마무리 일격 이름 (GDD 20장 v5.4): 스킬 = 계열 약어·막기·회복(84장 4번)
   const finSkill = () => {
     const src = sourceOf(s.params, fin!.traitId);
-    return skillBlockLabel(labels, fin!.family ?? src?.family, src?.role ?? 'attack') ?? (fin!.traitId && !isBasicBlockId(fin!.traitId) ? traitName(fin!.traitId, faction.id) : labels.skillBlock);
+    return skillNameOf({ traitId: fin!.traitId, family: fin!.family ?? src?.family, element: src?.element, role: src?.role ?? 'attack' }, labels, faction.id, s.params);
   };
   const finText = !fin
     ? '-'

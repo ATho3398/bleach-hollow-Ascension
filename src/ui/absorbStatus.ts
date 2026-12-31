@@ -4,7 +4,8 @@
 import { findEnemyDef } from '../data/bosses';
 import { NORMAL_ELEMENT, elementName } from '../data/elements';
 import { pickFaction } from '../data/schema';
-import { getTrait, traitName } from '../data/traits';
+import { getTrait } from '../data/traits';
+import { blockPlainName } from '../engine/evolution/formBlock';
 import { enhanceLevel, wearableBlocks } from '../engine/absorb';
 import { absorbBlockName, enhanceFraction } from './absorbView';
 import { combatEvolutionOf, dominantElement, judgeElementCounts, kitActive } from '../engine/evolution';
@@ -84,7 +85,7 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
     const li = el('li');
     if (r.element) paintElement(li, r.element);
     const foe = shownName(pickFaction(findEnemyDef(r.enemyId).name, faction.id));
-    const what = r.traitId ? traitName(r.traitId, faction.id) : r.mode === 'stat' ? '노력치만' : r.element ? `${elementName(r.element, faction.id)} 강화` : '효과만';
+    const what = r.traitId ? blockPlainName(faction.id, r.traitId, formNow) : r.mode === 'stat' ? '노력치만' : r.element ? `${elementName(r.element, faction.id)} 강화` : '효과만';
     li.append(r.element ? elementDot(r.element, faction.id) : el('span'), el('span', '', foe), el('small', 'bha-faint', what));
     gotList.append(li);
   }

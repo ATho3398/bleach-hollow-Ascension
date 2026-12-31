@@ -1,7 +1,7 @@
 // 숫자 띄우기·번쩍임·공격 연출 준비 (battleView.ts 에서 나눔, C.940)
 
 import { type CombatEvent, blockMotionTarget, blockPaceOf } from '../../engine/combat';
-import { FAMILY_TIERS, familyOf, type FamilyConfig } from '../../engine/faction';
+import { familyOf, type FamilyConfig } from '../../engine/faction';
 import { floatPool, floatSpot, petFloatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, HURT_SPOTS, logLineEl, replayOnce, secondsText, damageTier, BATTLE_LOG_MAX, type FloatKind, type FloatOpts } from '../bha/battle';
 import { ELEMENT_IDS } from '../../data/elements';
 import { fxSheetName, prefetchPixelFx, readyPixelFx } from '../bha/pixelFx';
@@ -15,7 +15,7 @@ import { familyStagesFor, type PixelBodySlot } from '../pixelAttack';
 import { eliteHeavyFor, ELITE_HEAVY_ELEMENT, FX_REACH_FIELD } from '../attackFxConfig';
 import { rigPackOfLook } from '../../data/art/rig/pose';
 import { isTestMode, testSpeedMul } from '../testMode';
-import type { LogLine } from './text';
+import { bigSkillName, ownBlockName, type LogLine } from './text';
 import type { BattleCtx } from './ctx';
 
 /** 숫자 띄우기·번쩍임·공격 연출 준비 */
@@ -177,7 +177,7 @@ export function setupFloats(ctx: BattleCtx): void {
     nameOf: (e) => {
       if (e.kind !== 'block' || e.damage <= 0) return null;
       if (e.block !== 'skill' || e.role !== 'attack') return null;
-      const name = overTierName(e.chain) ?? familySkillName(labels, e.family, Math.min(e.chain, FAMILY_TIERS));
+      const name = bigSkillName(e, overTierName(e.chain), labels, bf.id, s.params);
       return name ? { name } : null;
     },
     shake,
@@ -202,7 +202,8 @@ export function setupFloats(ctx: BattleCtx): void {
     } else if (e.block === 'skill' && e.role === 'heal') {
       spawnFloat('heal', n0(e.heal));
     } else if (e.noDamage) {
-      // 피해 없는 진화체 블록 (GDD v6.133, C.499): 피해 숫자 없음
+      // 피해 없는 진화체 블록 (GDD v6.133, C.499): 피해 숫자 없음. 공격 연출도 없어 고유 블록 이름은 여기서 띄운다 (C.1000 잔잔한 탄)
+      if (ownBlockName(e, bf.id, s.params)) spawnFloat('chain', bigSkillName(e, overTierName(e.chain), labels, bf.id, s.params)!, { chain3: e.chain >= top });
     } else {
       const ult = e.block === 'liberation';
       spawnFloat('attack', `−${n0(e.damage)}`, { weak: e.matchup === 'strong', chained: e.chain > 1, size: damageTier(e.damage, myUnit, { chain: e.chain, ult }), critical: !!e.crit, element: e.element });
@@ -210,7 +211,7 @@ export function setupFloats(ctx: BattleCtx): void {
     // 상성 문구('효과가 굉장하다'·'효과가 별로인 듯하다') 띄우지 않음 (C.704, 사용자 2026-12-08 "효과가 굉장하다 안보여 빼") — 피해 숫자 표시는 그대로
     if (e.chain > 1) {
       // 계열 공격은 단계 기술 이름을 공격 연출이 장면 위쪽에 크게 띄운다(GDD 19-2). 그 밖(막기·회복·기본 블록)은 체인 N. 초월자 전용 블록은 기술 이름(아래 react)
-      if (!familySkillName(labels, e.family, e.chain) && !e.kitName && !(e.role === 'attack' && e.family && overTierName(e.chain))) spawnFloat('chain', `${labels.chain}${e.chain}!`, { chain3: e.chain >= top });
+      if (!familySkillName(labels, e.family, e.chain) && !ownBlockName(e, bf.id, s.params) && !e.kitName && !(e.role === 'attack' && e.family && overTierName(e.chain))) spawnFloat('chain', `${labels.chain}${e.chain}!`, { chain3: e.chain >= top });
       flash(e.chain >= top ? 'is-chain3' : 'is-chain2');
     }
   };
