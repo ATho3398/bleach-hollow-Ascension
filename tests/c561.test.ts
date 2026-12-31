@@ -8,8 +8,8 @@ import { getFaction } from '../src/data/factions';
 import { newSaveData } from '../src/game';
 import { cornerKindOf, cornerValues, TICKET_SCREENS } from '../src/ui/bha/corner';
 import { trainingHallCards, type TrainingHallState } from '../src/ui/trainingHallView';
-import { trainingGameArt, trainingGateText, trainingLockedText } from '../src/ui/trainingView';
-import { TRAINING_GAMES } from '../src/engine/training';
+import { trainingLockedText } from '../src/ui/trainingView';
+import { trainingBlockText } from '../src/ui/trainingTimer';
 import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -44,7 +44,7 @@ describe('수련장 = 카드 3장 (GDD 8-9 v6.242)', () => {
     calls.length = 0;
     for (const c of trainingHallCards(getFaction('hollow'), st(), hd)) c.go();
     expect(calls).toEqual(['train', 'ascend', 'practice']);
-    expect(app).toContain("onTrain: () => { if (!trainLocked(s) && !careBlocked(s)) open('training', () => renderTraining(faction, s)); },");
+    expect(app).toContain("onTrain: () => { if (!trainLocked(s) && !downBlocked(s)) open('training', () => renderTraining(faction, s)); },");
     expect(app).toContain('onAscend: () => askAscension(faction, s),');
     expect(app).toContain('onPractice: () => practiceArena(faction),');
     const ask = app.slice(app.indexOf('function askAscension('), app.indexOf('/** 필드. came'));
@@ -77,22 +77,18 @@ describe('수련장 = 카드 3장 (GDD 8-9 v6.242)', () => {
   });
 });
 
-describe('본능 수련 = 특수던전식 종목 목록', () => {
-  it('왼쪽 종목 4개(이름 + 작은 글자 수련치 n/60), 오른쪽 그림·설명·보상·비용·단계·수련치·[시작]', () => {
-    expect(TRAINING_GAMES.length).toBe(4);
-    expect(tv).toContain("name.append(el('b', '', cfg.name), el('small', 'bha-faint', ptsText));");
-    expect(tv).toContain('const ptsText = `수련치 ${pts}/${TX.pointsToComplete}`;');
-    for (const c of ["reward.append(el('b', '', '승리 '), lines.reward);", "cost.append(el('b', '', '비용 '), lines.cost", "stat.append(el('span', 'bha-chip', `${level}단계`), ` ${ptsText}`);", "label: '시작', icon: 'i-play'", 'onClick: () => hd.onPlay(g)']) expect(tv).toContain(c);
-    expect(trainingGameArt('duel')).toMatch(/prop-altar\.webp$/); // 종목 그림이 없으면 방 수련장 물건 그림
+describe('본능 수련 = 배분 화면 (C.1011, GDD 8-9 v6.725 — 옛 종목 목록 대체)', () => {
+  it('왼쪽 능력치 7줄(−·점수·+·전 → 후), 오른쪽 레벨·강화·남은 점수·횟수·시간·전투력·[시작]', () => {
+    expect(tv).toContain('const rows = STAT_IDS.map((s) => {');
+    for (const c of ["line('수련 레벨'", "label: '수련 강화'", "line('남은 점수')", "line('횟수', fewer, roundsN, more)", 'previewTraining(save.evolution, alloc, level, rounds)', "label: '시작', icon: 'i-play'"]) expect(tv).toContain(c);
     expect(tv).toContain("app.dataset.screen = 'training-list';");
   });
-  it('시작할 수 없으면 그림 위 자물쇠 + 까닭, [시작] 흐리게', () => {
+  it('시작할 수 없으면 까닭 한 줄, [시작] 흐리게', () => {
     const f = getFaction('hollow');
-    expect(trainingGateText(f, { ok: true })).toBeNull();
-    expect(trainingGateText(f, { ok: false, reason: 'tier' })).toBe('바스트로데가 되면 본능 수련이 열립니다.');
-    expect(trainingGateText(f, { ok: false, reason: 'tickets' })).toContain('강적·보스를 쓰러뜨리면 가끔 얻습니다');
-    expect(trainingGateText(f, { ok: false, reason: 'condition' })).toContain('컨디션이');
-    expect(tv).toContain("disabled: !gate.ok, onClick: () => hd.onPlay(g)");
+    expect(trainingLockedText(f)).toBe('바스트로데가 되면 본능 수련이 열립니다.');
+    expect(trainingBlockText(f, 'tickets')).toContain('강적·보스가 가끔 줍니다');
+    expect(trainingBlockText(f, 'condition')).toContain('컨디션이');
+    expect(tv).toContain('go.disabled = gate !== null;');
   });
   it('옛 수련 화면 조각 없음: 수련권 칸·종목 카드 상세 창·아란칼화 칸', () => {
     expect(tv).not.toContain('bha-train__tickets');

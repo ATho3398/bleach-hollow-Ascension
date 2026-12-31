@@ -14,6 +14,7 @@ import { activeTrackOf, canSwitchFaction, chapterBossCleared, characterTracks, p
 import { newTrack } from './create';
 import { logSpaEnd } from './runLogs';
 import { syncPetSlots } from './unlocks';
+import { settleTraining } from './training';
 
 /** 붕옥 등장 (GDD 243장 1 · 242장 1 → C.734): 어느 종족이든 스토리 모험 3챕터(라스노체스) 보스를 처음 잡으면 같은 순간 한 번 — 붕옥 탭·방 붕옥 아이콘(hogyoku.tabOpen) + 등장 컷(안내 카드 hogyoku-appear)
  *  + 두 번째 트랙(종족 데이터 순서에서 아직 없는 첫 종족, 트랙 칸이 남았으면). 옛 '5단계에 닿으면 트랙'(twoTrack.openTierIndex)은 폐기 — 옛 세이브에서 이미 열린 트랙·탭은 닫지 않는다.
@@ -56,6 +57,7 @@ export function switchTrack(save: SaveData, trackId: string, nowMs: number = Dat
   track.nest.lastTickMs = nowMs;
   putActiveTrack(save, track);
   save.otherTracks.splice(i, 1, parked);
+  settleTraining(save, nowMs); // 쉬는 동안 다 된 수련 (GDD 8-9)
   syncPetSlots(save, nowMs); // 펫은 슬롯 공유 — 새 트랙 진화체에 2번째 칸이 없으면 보유 목록으로 (C.506)
   return true;
 }

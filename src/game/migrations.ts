@@ -586,6 +586,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   158: refitSlots,
   // 159 → 160 (C.1008, GDD 8-5): 진행 중인 아란칼화·구상화 도전 칸(선택)뿐 — 할 일 없음
   159: () => {},
+  // 160 → 161 (C.1011, GDD 8-9): 맡겨 두는 수련 — 수련 레벨·지난 배분·진행·결과 칸. 수련치·수련권·완료·종목 승리는 그대로
+  160: (save) => forEachTrack(save, (t) => { if (isRec(t.training)) { t.training.level ??= 0; t.training.alloc ??= {}; t.training.active ??= null; t.training.result ??= null; } }),
 };
 
 /** 형식 54 이상 세이브를 지금 형식까지 한 단계씩 올린다. 빠진 단계가 있으면 false (못 연다) */

@@ -16,7 +16,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 322; // C.1009 (GDD 17-4 v6.723 — 전부 provisional): minigameDodge 신설(미니게임 '피하기', 테스트 화면에서만). 다른 수치 그대로
+export const BALANCE_VERSION = 323; // C.1011 (GDD 8-9 v6.725, 사용자 2026-12-31 "수련은 그냥 수련권 있을 때 수련시켜놓으면 시간 지나면 알아서 스텟 오르는거로 하자." — provisional): training.session 신설(점수 6 · 레벨 0~5 시간·노력치 · 연속 5회 · 회마다 −20 · 강화 골드·수련권) · minigameDodge 5단계 추가. 전투 수치 그대로
+// 이전: BALANCE_VERSION = 322; // C.1009 (GDD 17-4 v6.723 — 전부 provisional): minigameDodge 신설(미니게임 '피하기', 테스트 화면에서만). 다른 수치 그대로
 // 이전: BALANCE_VERSION = 321; // C.1008 (GDD 8-5 v6.722, 사용자 2026-12-31 구상화·아란칼화 정식 내용 — 상대 세기 provisional): ascension.bossId 삭제 · ascension.trial(대상 12·구별 5번 뒤·가짜 승리 회복 10%·소모품 3번·가짜/진짜 세기) 신설
 // 이전: BALANCE_VERSION = 320; // C.1007 (GDD 11-1 v6.721, 사용자 2026-12-31 "에스파다 도전은 아란칼, 만해 뒤로 넘겨."): unlocks.rankBattle 4단계 → 해방 클리어. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 319; // C.1004 (GDD 9-1·11-3 v6.718, 사용자 2026-12-31 '올스텟에 공속, 블속은 안들어간다. 별개임.'): 고유 효과 statAll(영왕의 신체·칭호 2개) 7종 → 5종. 5% 는 그대로

@@ -9,7 +9,8 @@ import { defaultCombatParams, evoStatConvert, playerStatsOf, type CombatParams }
 import { statName } from './data/elements';
 import { fixParticles } from './engine/josa';
 import { applyEvolutionToParams, currentStats, refStatOf } from './engine/evolution';
-import type { StatId } from './data/schema';
+import { STAT_IDS, type StatId } from './data/schema';
+import type { TrainingResult } from './engine/training';
 import { statDisplay, type StatDisplay } from './statDisplay';
 import { combatPower } from './engine/combatPower';
 import { addFood } from './engine/food';
@@ -93,6 +94,21 @@ export function combatPowerOfSave(save: SaveData): number {
 export function growthPowerOf(save: SaveData, exp: Pick<ExpeditionState, 'build' | 'evolution'>): { from: number; to: number } {
   const evolution = exp.evolution.abilities ? exp.evolution : { ...exp.evolution, abilities: save.evolution.abilities };
   return { from: combatPowerOfSave(save), to: combatPowerOfSave({ ...save, build: exp.build, evolution }) };
+}
+
+/** 끝난 수련으로 자란 전투력 전·후 (GDD 8-9): 지금 세이브(후) ↔ 이번에 오른 노력치·수련 완료를 뺀 것(전) — 배부름·컨디션 하락은 안 섞인다 */
+export function trainingPowerOf(save: SaveData, r: TrainingResult): { from: number; to: number } {
+  const ev = { ...save.evolution.ev };
+  for (const s of STAT_IDS) ev[s] = Math.max(0, ev[s] - (r.ev[s] ?? 0));
+  const training = r.completedNow ? { ...save.training, completed: false } : save.training;
+  return { from: combatPowerOfSave({ ...save, training, evolution: { ...save.evolution, ev } }), to: combatPowerOfSave(save) };
+}
+
+/** 이 배분으로 rounds 회를 끝낸 몸의 전투력 전·후 (GDD 8-9 미리보기): 정산과 같은 previewTraining 결과 + 수련치 완료까지 */
+export function trainingPreviewPower(save: SaveData, grown: SaveData['evolution'], rounds: number): { from: number; to: number } {
+  const tx = BALANCE.provisional.training;
+  const completed = save.training.completed || save.training.points + rounds * tx.session.trainPoints >= tx.pointsToComplete;
+  return { from: combatPowerOfSave(save), to: combatPowerOfSave({ ...save, training: { ...save.training, completed }, evolution: grown }) };
 }
 
 /** 진화 결과 '달라진 점' 능력치 칩 값 (GDD 8-5 v6.477): 상태 화면 값과 같되, 방어·정신력은 받는 피해 배율(권장 단계 적 기준 — 진화하면 기준이 바뀌어

@@ -8,6 +8,7 @@ import type { AbandonReason, ExpeditionState } from '../../engine/expedition';
 import type { RaidEntry } from '../../engine/specialDungeon';
 import type { AbsenceReport } from '../../engine/nest';
 import type { FactionConfig } from '../../engine/faction';
+import type { TrainingGameId } from '../../engine/training';
 import type { IdleAccrual, SaveData, WearState } from '../../game';
 import type { BattleViewOptions } from '../battleView';
 import type { RotateEvent, RotateState } from '../bha/rotateResume';
@@ -79,7 +80,14 @@ export interface AppCtx {
   readonly trainLocked: (s: SaveData) => boolean;
   readonly renderRebirth: (faction: FactionConfig, s: SaveData) => void;
   readonly askDying: (s: SaveData, go: () => void) => void;
+  /** 모험·전투를 막는 상태(사망·수련 중)면 안내 띠를 띄우고 true */
   readonly careBlocked: (s: SaveData) => boolean;
+  /** 사망일 때만 막는다 — 온천·수련장 들어가기 */
+  readonly downBlocked: (s: SaveData) => boolean;
+  /** 다 된 수련을 정산하고 안 보여 준 결과를 창으로 한 번 보여 준다. 보여 줬으면 true */
+  readonly showTrainingResult: (faction: FactionConfig, s: SaveData) => boolean;
+  /** 옛 수련 미니게임 한 판 — 테스트 화면에서만 */
+  readonly playMiniGame: (faction: FactionConfig, s: SaveData, game: TrainingGameId, again?: boolean) => void;
 
   // ── adventure.ts — 챕터 맵·모험 배치·무한 모험 ──
   readonly adventureHubScreen: (faction: FactionConfig) => void;

@@ -1,4 +1,4 @@
-// 해방 수련 (GDD 22-4·22-5 v5.13). 종족 무관 순수 로직: 수련치·수련권·종목별 승리 수·완료 여부와 한 판 결과 반영.
+// 해방 수련 (GDD 8-9). 종족 무관 순수 로직: 수련치·수련권·완료 여부. 수련장 수련 = 맡겨 두는 수련(timed.ts) — 아래 미니게임 종목 한 판(applyTraining·wins·난이도 단계)은 테스트 화면에서만 연다.
 // 종목 이름·문구는 종족 설정 training 에서 읽는다. 수치는 BALANCE.provisional.training.
 // 수련 완료(completed)는 등급 이력(rank.history)과 같이 환생(22-1)해도 유지할 자리 — resetTrainingKeepCompletion.
 
@@ -6,6 +6,9 @@ import { BALANCE } from '../../config/balance';
 import { STAT_IDS, type StatId } from '../../data/schema';
 import { addEv, type EvolutionState } from '../evolution';
 import type { NestState } from '../nest';
+import {
+  sanitizeActiveTraining, sanitizeAlloc, sanitizeTrainingLevel, sanitizeTrainingResult, type ActiveTraining, type TrainingAlloc, type TrainingResult,
+} from './timed';
 
 const TX = BALANCE.provisional.training;
 
@@ -23,10 +26,18 @@ export interface TrainingState {
   /** 수련 완료 (영구, 환생해도 유지할 자리) */
   completed: boolean;
   completedAt: number | null;
+  /** 수련 레벨 (0~5, 수련 강화 미니게임으로 오른다. 환생해도 유지) */
+  level: number;
+  /** 지난번 배분 (수련 화면 처음 값, 환생해도 유지) */
+  alloc: TrainingAlloc;
+  /** 진행 중인 수련 (한 번에 하나, 트랙마다 따로) */
+  active: ActiveTraining | null;
+  /** 정산은 끝났고 아직 방에서 보여 주지 않은 결과 */
+  result: TrainingResult | null;
 }
 
 export function newTrainingState(): TrainingState {
-  return { points: 0, tickets: 0, wins: { duel: 0, dodge: 0, clash: 0, chain: 0 }, completed: false, completedAt: null };
+  return { points: 0, tickets: 0, wins: { duel: 0, dodge: 0, clash: 0, chain: 0 }, completed: false, completedAt: null, level: 0, alloc: {}, active: null, result: null };
 }
 
 const nonNegInt = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
@@ -44,12 +55,16 @@ export function sanitizeTraining(raw: unknown): TrainingState {
     wins,
     completed,
     completedAt: completed && typeof r.completedAt === 'number' ? r.completedAt : null,
+    level: sanitizeTrainingLevel(r.level),
+    alloc: sanitizeAlloc(r.alloc),
+    active: sanitizeActiveTraining(r.active),
+    result: sanitizeTrainingResult(r.result),
   };
 }
 
-/** 환생(GDD 22-1)용: 수련치·수련권·종목 승리는 처음으로, 완료 여부는 유지 */
+/** 환생(GDD 22-1)용: 수련치·수련권·종목 승리는 처음으로, 완료 여부·수련 레벨·지난 배분은 유지 */
 export function resetTrainingKeepCompletion(t: TrainingState): TrainingState {
-  return { ...newTrainingState(), completed: t.completed, completedAt: t.completedAt };
+  return { ...newTrainingState(), completed: t.completed, completedAt: t.completedAt, level: t.level, alloc: { ...t.alloc } };
 }
 
 /** 그 종목의 난이도 단계 1~4 (누적 승리 0/3/6/10) */
@@ -118,24 +133,28 @@ export function beginTraining(t: TrainingState): boolean {
   return true;
 }
 
+/** 수련치를 더한다. 이번에 처음 완료 기준에 닿았으면 true (완료는 영구) */
+export function addTrainingPoints(t: TrainingState, points: number, nowMs: number): boolean {
+  t.points += points;
+  if (t.completed || t.points < TX.pointsToComplete) return false;
+  t.completed = true;
+  t.completedAt = nowMs;
+  return true;
+}
+
 /** 한 판 결과 반영 (수련권은 beginTraining 이 이미 썼다): 승리 = 표의 수련치·노력치(+ 먹이사슬 배부름), 패배 = 수련치 lossPoints. 비용은 이기든 지든.
  *  난이도 단계는 이 판을 시작할 때의 단계. 수련치가 완료 기준에 닿으면 완료 */
 export function applyTraining(t: TrainingState, nest: NestState, evolution: EvolutionState, game: TrainingGameId, won: boolean, nowMs: number = Date.now()): TrainingOutcome {
   const rule = gameRule(game);
   const level = trainingLevel(t, game);
   const points = won ? rule.points : TX.lossPoints;
-  t.points += points;
+  const completedNow = addTrainingPoints(t, points, nowMs);
   if (won) t.wins[game] = (t.wins[game] ?? 0) + 1;
   const ev = won ? addEv(evolution, Object.fromEntries(Object.entries(rule.ev).filter(([k]) => (STAT_IDS as readonly string[]).includes(k))) as Partial<Record<StatId, number>>) : {};
   const before = { hunger: nest.hunger, condition: nest.condition, risk: nest.risk };
   nest.condition = clamp(nest.condition + rule.condition, 0, BALANCE.provisional.expedition.conditionMax);
   nest.hunger = clamp(nest.hunger + rule.hunger + (won ? rule.winHunger ?? 0 : 0), 0, 100);
   nest.risk = clamp(nest.risk + rule.risk, 0, BALANCE.provisional.risk.limit);
-  const completedNow = !t.completed && t.points >= TX.pointsToComplete;
-  if (completedNow) {
-    t.completed = true;
-    t.completedAt = nowMs;
-  }
   return {
     game, won, level, points, ev, completedNow,
     hunger: nest.hunger - before.hunger, condition: nest.condition - before.condition, risk: nest.risk - before.risk,

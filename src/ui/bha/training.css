@@ -16,6 +16,36 @@
 .bha-train__card > .bha-icon { align-self: flex-end; color: var(--bha-text-3); }
 .bha-train__complete { margin: 0; font-family: var(--bha-font-display); font-weight: var(--bha-fw-heavy); font-size: var(--bha-fs-lg); color: var(--bha-accent-hi); }
 
+/* 맡겨 두는 수련 (GDD 8-9 v6.725): 왼쪽 = 능력치 7줄(− 점수 + · 지금 → 끝난 뒤), 오른쪽 = 레벨·횟수·드는 것·전투력·[시작]. 844×390 한 화면, 스크롤 없음 */
+.bha-tsess__list { display: flex; flex-direction: column; gap: var(--bha-sp-1); height: 100%; min-height: 0; }
+.bha-tsess__row {
+  flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: var(--bha-sp-2); padding: 0 var(--bha-sp-3);
+  border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); font-size: var(--bha-fs-sm); white-space: nowrap;
+}
+.bha-tsess__row.is-on { border-color: var(--bha-line-2); background: var(--bha-bg-2); }
+.bha-tsess__name { flex: 0 0 5em; color: var(--bha-text-2); }
+.bha-tsess__n { min-width: 2em; text-align: center; }
+.bha-tsess__val { margin-left: auto; color: var(--bha-text-2); }
+.bha-tsess__val b { color: var(--bha-text-1); }
+.bha-tsess__val .bha-tsess__up { color: var(--bha-good); }
+.bha-lcd .bha-btn.bha-tsess__step { flex: none; min-width: 40px; min-height: 0; height: 32px; padding: 0; justify-content: center; }
+.bha-tsess__side { display: flex; flex-direction: column; gap: var(--bha-sp-3); height: 100%; min-height: 0; font-size: var(--bha-fs-sm); }
+.bha-tsess__line { display: flex; align-items: center; gap: var(--bha-sp-2); white-space: nowrap; }
+.bha-tsess__line > .bha-label { margin-right: auto; }
+.bha-tsess__line.is-short > b, .bha-tsess__short { color: var(--bha-danger); }
+.bha-tsess__line[data-train-level] { flex-wrap: wrap; }
+.bha-tsess__line[data-train-level] > .bha-label { margin-right: 0; }
+.bha-tsess__line[data-train-level] > .bha-btn { margin-left: auto; }
+.bha-tsess__cost { flex-basis: 100%; order: 1; font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-tsess__need { color: var(--bha-text-2); }
+.bha-tsess__power .bha-powergain { margin: 0; text-align: left; }
+.bha-tsess__why { margin: 0; color: var(--bha-danger); }
+.bha-tsess__go { margin-top: auto; display: flex; gap: var(--bha-sp-2); }
+.bha-tsess__go > .bha-btn { flex: 1 1 0; }
+.bha-train__down { margin: 0; text-align: center; font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
+[data-train-result] .bha-train__complete { text-align: center; }
+[data-train-clock] { font-variant-numeric: tabular-nums; }
+
 /* ── 한 판 ── */
 .bha-lcd .bha-app.bha-train-play {
   position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none;

@@ -99,8 +99,9 @@ export function statusChips(
   return chips;
 }
 
-/** 사망으로 막힌 곳 안내 띠 (GDD 102-3). 빈사는 막지 않는다(출발 확인 창, v5.228 수정) */
-export function careBlockText(_b: 'dead'): { eyebrow: string; title: string; meta: string } {
+/** 사망·수련 중으로 막힌 곳 안내 띠 (GDD 102-3 · 8-9). 빈사는 막지 않는다(출발 확인 창, v5.228 수정) */
+export function careBlockText(b: 'dead' | 'training'): { eyebrow: string; title: string; meta: string } {
+  if (b === 'training') return { eyebrow: '수련 중', title: '수련이 끝난 뒤에 할 수 있습니다', meta: '수련장에서 남은 시간을 볼 수 있습니다.' };
   return { eyebrow: CARE_STATUS_NAMES.dead, title: '방에서 [부활]해야 다시 움직일 수 있습니다', meta: '죽은 몸으로는 아무 데도 갈 수 없습니다.' };
 }
 

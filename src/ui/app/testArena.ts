@@ -66,6 +66,7 @@ export function installTestArena(ctx: AppCtx): void {
           ctx.titleScreen('테스트 칸을 비웠습니다. [새로 시작]으로 전체 해금 테스트 칸을 만듭니다.');
         },
       }),
+      onMiniGame: (game) => ctx.playMiniGame(faction, s, game),
       onBodyChanged: () => {
         ctx.dress(s.wear);
         nav.top?.render();
@@ -220,9 +221,9 @@ export function installTestArena(ctx: AppCtx): void {
     trainingHallView(root, faction, {
       altarName: roomOf(faction).props.altar, trainLocked: ctx.trainLocked(s),
       points: s.training.points, pointsMax: BALANCE.provisional.training.pointsToComplete, practiceCount: s.evolution.practices ?? 0,
-      ascend: access.ok ? 'open' : access.reason, formId: s.evolution.formId,
+      ascend: access.ok ? 'open' : access.reason, formId: s.evolution.formId, save: s, onTrainDone: () => void ctx.showTrainingResult(faction, s),
     }, {
-      onTrain: () => { if (!ctx.trainLocked(s) && !ctx.careBlocked(s)) ctx.open('training', () => ctx.renderTraining(faction, s)); },
+      onTrain: () => { if (!ctx.trainLocked(s) && !ctx.downBlocked(s)) ctx.open('training', () => ctx.renderTraining(faction, s)); },
       onAscend: () => ctx.askAscension(faction, s),
       onPractice: () => practiceArena(faction),
     });

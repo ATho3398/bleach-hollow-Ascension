@@ -32,6 +32,7 @@ import { foodEffectsNow, previewHomeHp, reviveEvLossOf } from '../engine/nest';
 import { showToast } from './bha/nest';
 import { confirmDialog } from './confirmDialog';
 import { createDock } from './bha/dock';
+import { trainingInRoom } from './roomTraining';
 import { careFeedback } from './bha/dockLogic';
 import { CHARACTER_PICK_LABEL } from './characterPicker';
 import { playerElementsOf } from '../engine/evolution';
@@ -41,6 +42,8 @@ export interface RoomHandlers {
   onChest: () => void;
   /** 수련장 물건 (GDD 241-C 3, C.394): 책장 아래(옛 진급 시험 자리) — 훈련 인형 화면, 뒤로 = 방. 잠금 표시 없음(241-C 2) */
   onTraining: () => void;
+  /** 맡겨 둔 수련이 다 됐거나 안 보여 준 결과가 있다 (GDD 8-9) */
+  onTrainingDone: () => void;
   onStatus: () => void;
   /** 트랙 전환 (GDD 22-3): 쉬는 트랙 종족 id 로. 다른 트랙이 아직 안 열렸으면(5단계 전) null — 다른 종족으로 가는 유일한 길 (C.63) */
   onSwitchTrack: ((factionId: string) => void) | null;
@@ -695,6 +698,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   if (reviveBtn) body.append(reviveBtn); // 장면 밖(어두운 사망 장면 필터를 안 받게), 장면 왼쪽 위에 겹쳐 둔다 (GDD 177장 3)
   // C.709: 옛 방 오른쪽 위 안내 한 줄(resumeNote — 재화 칩과 겹치고 계속 남음)은 그리지 않는다. 이어 하지 못한 모험 안내 = 토스트 2.5초(app.ts showAbandonCard)
   const main = mountApp(dev.view, { cls: 'bha-room bha-room--home bha-v2' }, ...(hud.childElementCount > 0 ? [hud] : []), body, dock.root);
+  trainingInRoom(main, save, props.get('altar'), room.props.altar, charAnim, hd.onTrainingDone); // 수련 중 (GDD 8-9)
   // 위 가장자리 공용 알림 띠는 방에서는 아래쪽(하단 버튼 줄 바로 위)으로 — 이름표·상태창을 덮지 않게 (GDD 209장 보충)
   keepToastsLow(main, {
     floor: () => elementLocalBox(dock.root).top, // 기기 안 좌표 (C.598)

@@ -41,6 +41,10 @@ export {
   heldGearCount, idleGearOutlook, claimIdle, settleIdle,
 } from './game/idle';
 export {
+  trainingBusy, battleBlock, maxTrainingRounds, trainingStartGate, startTraining, cancelTraining, settleTraining, finishTrainingNow, takeTrainingResult,
+  trainingUpgradeCost, trainingUpgradeGate, payTrainingUpgrade, winTrainingUpgrade, type SessionBlock,
+} from './game/training';
+export {
   basisChoices, combatFactionIdOf, type BasisSwitchResult, switchCombatBasis, syncTrackFormMain, kitModeChoices, switchKitMode,
   upgradeTranscendentBlock,
 } from './game/kit';

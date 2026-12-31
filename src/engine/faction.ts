@@ -282,6 +282,7 @@ export interface TrainingConfig {
   /** 본능(정령) 대결의 상대 */
   foe: string;
   completeText: string;
+  /** 옛 미니게임 4종목 — 테스트 화면에서만 */
   games: Record<(typeof TRAINING_GAME_IDS)[number], { name: string; desc: string; shot?: string; prey?: string; predator?: string }>;
 }
 

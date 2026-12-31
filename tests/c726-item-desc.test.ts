@@ -38,7 +38,7 @@ describe('C.726 물건 설명 한 줄', () => {
     s.training.tickets = 2;
     const inv = inventoryOf(s, getFaction('hollow'));
     expect(inv.find((e) => e.id === 'refine-stone')?.detail).toMatch(/재료$/);
-    expect(inv.find((e) => e.id === 'training-ticket')?.detail).toBe('수련 한 판을 시작할 때 1장 쓰는 입장권');
+    expect(inv.find((e) => e.id === 'training-ticket')?.detail).toBe('수련을 맡기거나 강화할 때 쓰는 입장권');
   });
   it('상점 종류 한 줄(blurbs kind): \'~한다\' 서술 없음', () => {
     for (const [k, m] of Object.entries((blurbs as { kind: Record<string, Record<string, string>> }).kind)) {

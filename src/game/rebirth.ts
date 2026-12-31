@@ -16,7 +16,7 @@ import { checkUnlocks, syncPetSlots } from './unlocks';
 /** 환생 결과 (화면이 연출·안내에 쓴다) */
 export type RebirthResult =
   | { ok: true; record: RebirthRecord; jade: number }
-  | { ok: false; reason: 'tier' | 'expedition' | 'track' | 'dead' };
+  | { ok: false; reason: 'tier' | 'expedition' | 'track' | 'dead' | 'training' };
 
 /** 환생 (GDD 22-1·22-7): 4단계에서 둥지로부터. 되돌릴 수 없다 — 자동 백업(24-5 stashSlot 'rebirth')은 부르는 쪽(화면)이 먼저 한다.
  *  초기화: 단계·진화체·경로·걸음·등급 사다리(번호·전적)·노력치(10% 누적 계승)·리스크 0·허기·컨디션 기본값·원정 중간 저장.
@@ -27,6 +27,7 @@ export function performRebirth(save: SaveData, nowMs: number = Date.now()): Rebi
   if (save.nest.dead) return { ok: false, reason: 'dead' }; // 사망하면 [부활]만 할 수 있다 (GDD 3-6)
   if (!canRebirth(save.evolution)) return { ok: false, reason: 'tier' };
   if (save.activeExpedition != null || save.evolution.trial) return { ok: false, reason: 'expedition' }; // 아란칼화·구상화 도전 중도 같다 (C.1008)
+  if (save.training.active) return { ok: false, reason: 'training' }; // 수련 중 (GDD 8-9)
   const kept = inheritableTraits(save.build);
   const prev = save.evolution;
   const carry = nextCarry(save.rebirth, prev);

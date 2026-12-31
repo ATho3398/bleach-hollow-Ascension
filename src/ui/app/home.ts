@@ -61,7 +61,7 @@ export function installHome(ctx: AppCtx): void {
   function openSpa(faction: FactionConfig, s: SaveData, enter = true): void {
     const name = worldMapOf(faction).places.spa;
     if (enter) {
-      if (ctx.careBlocked(s)) return;
+      if (ctx.downBlocked(s)) return;
       const why = s.nest.spa ? null : spaEnter(s, Date.now(), true); // 걸어 들어가 다 앉은 뒤부터 찬다 (GDD 241-B 4)
       if (why) return void showToast({ eyebrow: name, title: SPA_BLOCK_TEXT[why], meta: '' }, 0, 2600);
       ctx.persist();
@@ -285,7 +285,7 @@ export function installHome(ctx: AppCtx): void {
     const drawBook = (): void => bookView(root, faction, s, 'dex', ctx.persist);
     const openBook = (): void => ctx.openKept('dex', bookSig, drawBook);
     const careSig = (): string | null => ctx.keepSig(s, faction, s.nest.collapsed && !s.nest.dead);
-    const drawCare = (): void => void careView(dev, faction, s, '상태', ctx.persist, { onDex: openBook, onHelp: () => ctx.openHelp('evolution', true), onRebirth: () => ctx.open('rebirth', () => ctx.renderRebirth(faction, s)), onGear: openEquip });
+    const drawCare = (): void => void careView(dev, faction, s, '상태', ctx.persist, { onDex: openBook, onHelp: () => ctx.openHelp('evolution', true), onRebirth: () => void (ctx.careBlocked(s) || ctx.open('rebirth', () => ctx.renderRebirth(faction, s))), onGear: openEquip });
     const openChest = () => ctx.open('chest', () => chestView(dev, faction, s, props.chest, ctx.persist, () => ctx.dress(s.wear)));
     const openEquip = () => {
       openChestAtGear();
@@ -330,7 +330,8 @@ export function installHome(ctx: AppCtx): void {
       // 수련장 물건 (GDD 241-C 2·3, C.394): 책장 아래(옛 진급 시험 자리)
       // 수련장 화면 = 특수던전식 목록 (GDD 8-9 v6.205, C.542): 왼쪽 훈련 인형·수련, 오른쪽 그림·설명·[시작]. 처음 = 훈련 인형 골라짐
       // (옛 C.498 '누르면 바로 전투 + 설정 창'·머리 제목 토글을 대체 — 훈련 인형 [시작] 뒤 흐름은 그대로)
-      onTraining: () => { if (ctx.careBlocked(s)) return; ctx.askDying(s, () => ctx.open('practice', () => ctx.practiceScreen(faction))); },
+      onTraining: () => { if (ctx.downBlocked(s)) return; ctx.askDying(s, () => ctx.open('practice', () => ctx.practiceScreen(faction))); },
+      onTrainingDone: () => { if (nav.top?.id === 'room' && !ctx.holdRoomGuides) ctx.showTrainingResult(faction, s); },
       onStatus: () => ctx.openKept('care', careSig, drawCare),
       onSwitchTrack: canSwitchFaction(s) ? switchTo : null,
       // 더보기 [캐릭터 변경] → 캐릭터 카드 창 (GDD 12-1 v6.129, C.498): 카드를 누르면 아래 전환 흐름 그대로

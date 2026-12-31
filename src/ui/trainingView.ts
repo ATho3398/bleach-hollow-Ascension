@@ -1,4 +1,4 @@
-// 해방 수련 화면 (GDD 22-4·22-5): 둥지 방 수련장 → 수련 화면(수련치·수련권·4종목 카드) → 미니게임 한 판 → 결과.
+// 해방 수련 화면 (GDD 8-9): 방 수련장 → 맡겨 두는 수련(trainingView). 아래 미니게임 한 판·결과(trainingPlayView·trainingResultView)는 테스트 화면에서만 연다.
 // 규칙·시간은 engine/training 이 정하고, 화면은 상태를 그리기만 한다. 문구·종목 이름은 종족 설정 training 에서 읽는다 (종족 id 분기 없음).
 // 조작은 한 손가락: 화면 버튼 / 칸 누르기, PC 는 방향키·스페이스(숫자 1~9 = 먹이사슬 칸).
 import { evChipRow } from './bha/evChips';
@@ -7,10 +7,14 @@ import { fixParticles } from '../engine/josa';
 import { BALANCE } from '../config/balance';
 import type { FactionConfig } from '../engine/faction';
 import {
-  clashZone, createMiniGame, DODGE_PLAYER_X, DUEL_DIRS, gameRule, stepMiniGame, TRAINING_GAMES, trainingGate, trainingLevel, trainingRiskWarning,
-  type DuelDir, type MiniGameInput, type MiniGameState, type TrainingGameId, type TrainingOutcome,
+  clashZone, createMiniGame, DODGE_PLAYER_X, DUEL_DIRS, gameRule, stepMiniGame, allocSum, openStats, previewTraining, roundMs,
+  type DuelDir, type MiniGameInput, type MiniGameState, type TrainingAlloc, type TrainingGameId, type TrainingOutcome,
 } from '../engine/training';
-import type { SaveData } from '../game';
+import { maxTrainingRounds, trainingStartGate, trainingUpgradeCost, trainingUpgradeGate, type SaveData } from '../game';
+import { trainingPreviewPower } from '../home';
+import { currentStats } from '../engine/evolution';
+import { powerGainRow } from './bha/combatPower';
+import { durationText, trainingBlockText, watchTraining } from './trainingTimer';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { statName } from '../data/elements';
 import { artUrls } from '../data/art/manifest';
@@ -29,11 +33,9 @@ const labeled = (lead: string, strong: HTMLElement): HTMLElement => {
 };
 
 const TX = BALANCE.provisional.training;
+const TM = TX.session;
 const LB = BALANCE.provisional.liberation;
 
-/** 제단(수련) 화면 진입 문구: 4단계(liberation.minTierIndex) 미만이면 "<4단계 이름>이(가) 되면 열린다" */
-/** 목록·그림 칸의 '…에 열린다' 조건 글은 숨긴다 — 자물쇠만 (C.674, 사용자 2026-12-07 "앞화 클리어 후 열린다. 이거랑 다른 칸도 아쥬커스에 열린다 이거 필요 없잖아. 없애고."). 누르면 뜨는 이유 한 줄은 그대로 */
-const listLockText = (t: string): string => (/(열린다|열림)\.?$/.test(t) ? '' : t);
 export function trainingLockedText(f: Pick<FactionConfig, 'tierNames' | 'training'>, what: string = f.training.title): string {
   const t4 = f.tierNames[LB.minTierIndex] ?? `${LB.minTierIndex + 1}단계`;
   return fixParticles(`${t4}${hasBatchim(t4) ? '이' : '가'} 되면 ${what}이(가) 열립니다.`);
@@ -60,138 +62,164 @@ export function gameRuleLines(f: Pick<FactionConfig, 'riskGaugeName' | 'fullness
 }
 
 export interface TrainingHandlers {
-  onPlay: (game: TrainingGameId) => void;
-  // 옛 onSwitch(머리 제목 토글로 훈련 인형, C.137·C.163)는 수련장 목록 화면(GDD 8-9 v6.205, C.542)으로 대체 — 뒤로 = 목록
-  // 옛 onAscend(이 화면 오른쪽 아란칼화·구상화 칸, C.220)는 수련장 카드 화면의 아란칼화 카드로 옮겼다 (GDD 8-9 v6.242, C.561)
+  onStart: (alloc: TrainingAlloc, rounds: number) => void;
+  /** [그만두기] = 확인 창 */
+  onStop: () => void;
+  /** 이 화면에 있는 동안 다 됐다 */
+  onDone: () => void;
+  /** [수련 강화] = 확인 창 → 미니게임 */
+  onUpgrade: () => void;
+  /** 테스트 모드 [바로 끝내기]. 아니면 null */
+  onFinishNow: (() => void) | null;
 }
-
-// 옛 TICKET_HOW(수련권 칸 '얻는 법' 한 줄)·수련권 칸은 오른쪽 위 수련권 칩(GDD 14-4 v6.242, C.561)으로 합쳤다. 얻는 법은 수련권이 없을 때 잠금 글
 
 /** 수련장 화면 id (옛 C.542 목록 두 항목). C.561 부터 카드 화면(trainingHallView HallCardId)이 쓴다 */
 export type TrainingScreenId = 'train' | 'practice';
 
-// 옛 trainingTitle(머리 제목 토글 '수련장 · 훈련 인형' ↔ 수련, C.163·C.394)은 수련장 목록 화면(trainingHallView, GDD 8-9 v6.205 C.542)으로 대체.
-// C.561: 수련장 = 카드 3장(trainingHallView) → 본능 수련 카드 = 이 종목 목록 화면
+/** 고른 회 수 (나갔다 돌아와도 그대로) */
+const pick = { rounds: 1 };
 
-const ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
-
-/** 종목 그림: 제 그림(training.game.<종목>)이 없으면 방 수련장 물건 그림 (GDD 8-9 v6.242 '종목 그림') */
-export function trainingGameArt(game: TrainingGameId): string | null {
-  return artUrls(`training.game.${game}`, ART_BASE).src ?? artUrls('prop.altar', ART_BASE).src;
+/** 처음 배분: 지난번 배분에서 이미 상한인 능력치 몫만 뺀 것 */
+export function firstAlloc(save: SaveData): TrainingAlloc {
+  const open = openStats(save.evolution);
+  return Object.fromEntries(Object.entries(save.training.alloc).filter(([s]) => (open as string[]).includes(s)));
 }
 
-/** 목록에서 고른 종목 (한 판 하고 돌아와도 그대로) */
-const listPick: { game: TrainingGameId } = { game: TRAINING_GAMES[0]! };
-
-/** 수련을 시작할 수 없는 까닭 한 줄 (열렸으면 null): 4단계 전 · 수련권 없음 · 컨디션 부족 */
-export function trainingGateText(faction: FactionConfig, gate: ReturnType<typeof trainingGate>): string | null {
-  if (gate.ok) return null;
-  if (gate.reason === 'tier') return trainingLockedText(faction);
-  if (gate.reason === 'tickets') return '수련권이 없습니다. 모험·탑에서 강적·보스를 쓰러뜨리면 가끔 얻습니다.';
-  return `컨디션이 ${TX.minCondition} 미만이라 수련할 수 없습니다. ${faction.nestActions.sleep}(으)로 회복합니다.`;
-}
-
-/** 본능 수련 화면 (GDD 8-9 v6.242, C.561 — 사용자 "본능수련 누르면 그 때 좌측에 본능수련 리스트, 우측에 해당 수련 이미지랑 정보, 각 수련치 이런거 적으면 되잖니"):
- *  특수던전식(bha-sdg) — 왼쪽 = 종목 4개(이름 + 작은 글자 수련치 n/60), 오른쪽 = 종목 그림 + 설명 + 보상·비용 + 단계 + 수련치 + [시작].
- *  수련권은 오른쪽 위 칩(app.ts 공용). 옛 '왼쪽 수련치·수련권 칸 + 오른쪽 4종목 카드(누르면 상세 창) + 아란칼화 칸' 대체.
- *  기기: ▲▼ = 목록, ✓ = 고르기, 고른 행에 ✓ 한 번 더 = 하이라이트가 [시작]으로 (수련장 C.542 와 같은 규칙) */
+/** 본능 수련 화면 (GDD 8-9 v6.725): 왼쪽 = 능력치 7줄(− 점수 + · 지금 → 끝난 뒤 (+n)), 오른쪽 = 수련 레벨·강화 / 횟수 / 드는 것 / 전투력 / [시작].
+ *  −·+ 를 누르는 즉시 다시 셈한다. 값은 정산과 같은 함수(previewTraining). 수련 중이면 배분 대신 남은 시간·[그만두기] */
 export function trainingView(dev: Device, faction: FactionConfig, save: SaveData, title: string, hd: TrainingHandlers): void {
   const t = save.training;
-  const n = save.nest;
-  const gate = trainingGate(t, save.evolution.tierIndex, n.condition);
-  const lockText = trainingGateText(faction, gate);
-  const pts = Math.min(t.points, TX.pointsToComplete);
-  const ptsText = `수련치 ${pts}/${TX.pointsToComplete}`;
-  let sel = Math.max(0, TRAINING_GAMES.indexOf(listPick.game));
+  const active = t.active;
+  const alloc: TrainingAlloc = active ? { ...active.alloc } : firstAlloc(save);
+  const open = openStats(save.evolution);
+  const level = active?.level ?? t.level;
+  const left = (): number => TM.allotPoints - allocSum(alloc);
+  const maxRounds = active ? 0 : maxTrainingRounds(save);
+  let rounds = active ? active.rounds - active.done : Math.max(1, Math.min(pick.rounds, maxRounds));
+  const cur = currentStats(save.evolution, faction.id);
 
-  // 왼쪽: 위아래로 끌어 넘기는 종목 목록 (특수던전 bha-sdg__list 그대로)
-  const list = el('div', 'bha-sdg__list');
-  list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', faction.training.title);
-  list.dataset.trainList = '';
-  enableDragScrollY(list);
-  const stage = el('div', 'bha-sdg__stage');
-  stage.dataset.trainStage = '';
-  let go: HTMLButtonElement | null = null;
-
-  const items = TRAINING_GAMES.map((g, i) => {
-    const cfg = faction.training.games[g];
-    const b = el('button', 'bha-sdg__item');
-    b.type = 'button';
-    b.setAttribute('role', 'option');
-    b.dataset.game = g;
-    const name = el('span', 'bha-sdg__itemname');
-    name.append(el('b', '', cfg.name), el('small', 'bha-faint', ptsText));
-    b.append(icon(gate.ok ? 'i-practice' : 'i-lock'), name);
-    b.onclick = () => {
-      if (i !== sel) return show(i);
-      if (go && !go.disabled) go.dispatchEvent(new CustomEvent('bha-goto', { bubbles: true }));
-    };
-    list.append(b);
+  const step = (sign: '−' | '+', label: string, onClick: () => void): HTMLButtonElement => {
+    const b = button({ label: sign, size: 'small', onClick });
+    b.classList.add('bha-tsess__step');
+    b.setAttribute('aria-label', label);
     return b;
-  });
+  };
 
-  // 오른쪽: 그림 칸(이름) + 설명 + 보상·비용 + 단계·수련치 + [시작]
-  function show(i: number): void {
-    sel = i;
-    const g = TRAINING_GAMES[i]!;
-    listPick.game = g;
-    const cfg = faction.training.games[g];
-    const lines = gameRuleLines(faction, faction.id, g);
-    const level = trainingLevel(t, g);
-    items.forEach((b, j) => {
-      b.classList.toggle('is-selected', j === i);
-      b.setAttribute('aria-selected', String(j === i));
-    });
-    const art = el('div', 'bha-sdg__art');
-    const src = trainingGameArt(g);
-    art.dataset.art = src ?? '';
-    if (src) {
-      const img = el('img', 'bha-thall__img') as HTMLImageElement;
-      img.src = src;
-      img.alt = '';
-      art.append(img);
-    } else {
-      const mark = icon('i-practice');
-      mark.classList.add('bha-thall__icon');
-      art.append(mark);
-    }
-    const cap = el('div', 'bha-sdg__cap');
-    cap.append(el('span', 'bha-label', faction.training.title), el('b', 'bha-sdg__title', cfg.name));
-    art.append(cap);
-    if (lockText) {
-      const lock = el('div', 'bha-sdg__lock');
-      lock.dataset.trainLock = '';
-      lock.append(icon('i-lock'), el('span', '', listLockText(lockText)));
-      art.append(lock);
-    }
-    const info = el('div', 'bha-sdg__info');
-    const desc = el('p', '', cfg.desc);
-    desc.dataset.trainDesc = '';
-    const reward = el('p', 'bha-sdg__reward');
-    reward.append(el('b', '', '승리 '), lines.reward);
-    const cost = el('p', 'bha-sdg__left');
-    cost.append(el('b', '', '비용 '), lines.cost, el('span', 'bha-faint', ` · 패배해도 수련치 +${TX.lossPoints}`));
-    const stat = el('p', 'bha-sdg__left');
-    stat.dataset.trainStat = '';
-    stat.append(el('span', 'bha-chip', `${level}단계`), ` ${ptsText}`);
-    if (t.completed) stat.append(' ', tag('수련 완료', 'kind'));
-    const extra: HTMLElement[] = [];
-    if (gate.ok && trainingRiskWarning(n.risk)) extra.push(el('p', 'bha-faint', `${faction.riskGaugeName}이(가) 한계 근처입니다 (${Math.round(n.risk)}). ${faction.riskGaugeName}이(가) 오르는 종목은 조심해야 합니다.`));
-    go = button({ label: '시작', icon: 'i-play', variant: 'primary', size: 'lg', disabled: !gate.ok, onClick: () => hd.onPlay(g) });
-    go.dataset.go = g;
-    const row = el('div', 'bha-sdg__go bha-thall__go');
-    row.append(go);
-    info.append(desc, reward, cost, stat, ...extra, row);
-    stage.replaceChildren(art, info);
+  // 왼쪽: 능력치 7줄
+  const list = el('div', 'bha-tsess__list');
+  list.dataset.trainAlloc = '';
+  const rows = STAT_IDS.map((s) => {
+    const name = statName(s, faction.id);
+    const row = el('div', 'bha-tsess__row');
+    row.dataset.stat = s;
+    const minus = step('−', `${name} 점수 빼기`, () => put(s, -1));
+    const plus = step('+', `${name} 점수 넣기`, () => put(s, 1));
+    const n = el('b', 'bha-tsess__n bha-num');
+    const val = el('span', 'bha-tsess__val bha-num');
+    row.append(el('span', 'bha-tsess__name', name));
+    if (active) row.append(n, val);
+    else row.append(minus, n, plus, val);
+    list.append(row);
+    return { s, row, minus, plus, n, val };
+  });
+  function put(s: StatId, d: number): void {
+    const v = (alloc[s] ?? 0) + d;
+    if (v < 0 || (d > 0 && (left() <= 0 || !open.includes(s)))) return;
+    if (v === 0) delete alloc[s];
+    else alloc[s] = v;
+    paint();
   }
-  show(sel);
+
+  // 오른쪽
+  const side = el('div', 'bha-tsess__side');
+  const line = (label: string, ...more: (HTMLElement | string)[]): HTMLElement => {
+    const p = el('div', 'bha-tsess__line');
+    p.append(el('span', 'bha-label', label), ...more);
+    return p;
+  };
+  const cost = trainingUpgradeCost(t.level);
+  const why = trainingUpgradeGate(save);
+  const lv = line('수련 레벨', el('b', 'bha-num', `${t.level}`));
+  lv.dataset.trainLevel = String(t.level);
+  if (cost) {
+    const need = el('span', 'bha-tsess__cost');
+    need.append(
+      el('span', why === 'gold' ? 'bha-tsess__short' : '', `골드 ${cost.gold.toLocaleString()}`), ' · ',
+      el('span', t.tickets < cost.tickets ? 'bha-tsess__short' : '', `수련권 ${cost.tickets}장`),
+    );
+    const up = button({ label: '수련 강화', icon: 'i-evolve', size: 'small', disabled: why !== null, onClick: hd.onUpgrade });
+    up.dataset.trainUpgrade = '';
+    lv.append(need, up);
+  } else lv.append(tag('최대', 'kind'));
+  const pts = line('남은 점수');
+  const ptsNum = el('b', 'bha-num');
+  ptsNum.dataset.trainLeft = '';
+  pts.append(ptsNum);
+  const fewer = step('−', '횟수 줄이기', () => { rounds = Math.max(1, rounds - 1); pick.rounds = rounds; paint(); });
+  const more = step('+', '횟수 늘리기', () => { rounds = Math.min(Math.max(1, maxRounds), rounds + 1); pick.rounds = rounds; paint(); });
+  const roundsN = el('b', 'bha-tsess__n bha-num');
+  roundsN.dataset.trainRounds = '';
+  const time = el('b', 'bha-num');
+  if (active) time.dataset.trainClock = '';
+  const need = el('div', 'bha-tsess__need');
+  const power = el('div', 'bha-tsess__power');
+  power.dataset.trainPower = '';
+  const reason = el('p', 'bha-tsess__why');
+  reason.dataset.trainLock = '';
+  const act = el('div', 'bha-tsess__go');
+  const go = active
+    ? button({ label: '그만두기', icon: 'i-close', size: 'lg', onClick: hd.onStop })
+    : button({ label: '시작', icon: 'i-play', variant: 'primary', size: 'lg', onClick: () => hd.onStart({ ...alloc }, rounds) });
+  go.dataset.go = active ? 'stop' : 'start';
+  if (active && hd.onFinishNow) act.append(button({ label: '바로 끝내기', icon: 'i-timer', size: 'lg', onClick: hd.onFinishNow }));
+  act.append(go);
+  side.append(lv);
+  if (active) side.append(line('진행', el('b', 'bha-num', `${active.done + 1}/${active.rounds}회`)), line('남은 시간', time));
+  else side.append(pts, line('횟수', fewer, roundsN, more), line('시간', time));
+  side.append(need, power, reason, act);
+
+  function paint(): void {
+    const pre = previewTraining(save.evolution, alloc, level, rounds);
+    const after = currentStats(pre.evolution, faction.id);
+    for (const r of rows) {
+      const v = alloc[r.s] ?? 0;
+      const a = Math.round(cur[r.s]), b = Math.round(after[r.s]);
+      const full = (pre.blocked[r.s] ?? 0) > 0.005 || !open.includes(r.s);
+      r.n.textContent = String(v);
+      r.row.classList.toggle('is-on', v > 0);
+      r.minus.disabled = v <= 0;
+      r.plus.disabled = left() <= 0 || !open.includes(r.s);
+      r.val.replaceChildren(String(a), ...(b > a ? [' → ', el('b', '', String(b)), ' ', el('b', 'bha-tsess__up', `(+${b - a})`)] : []), ...(full ? [' ', tag('가득', 'kind')] : []));
+    }
+    ptsNum.textContent = `${left()}/${TM.allotPoints}`;
+    pts.classList.toggle('is-short', left() > 0);
+    roundsN.textContent = `${rounds}회`;
+    fewer.disabled = rounds <= 1;
+    more.disabled = rounds >= maxRounds;
+    if (!active) time.textContent = durationText((roundMs(level) / 60_000) * rounds);
+    need.replaceChildren(el('span', '', [
+      active ? '' : `수련권 ${rounds}장`, fullnessDeltaText(faction.fullnessName, TM.fullnessCost * rounds), signedText('컨디션', -TM.conditionCost * rounds),
+    ].filter(Boolean).join(' · ')));
+    const p = trainingPreviewPower(save, pre.evolution, rounds);
+    power.replaceChildren(powerGainRow(p) ?? el('p', 'bha-powergain', `전투력 ${p.from.toLocaleString()}`));
+    if (active) return;
+    const gate = trainingStartGate(save, alloc, rounds);
+    go.disabled = gate !== null;
+    reason.textContent = gate === null || gate === 'busy' ? '' : gate === 'tier' ? trainingLockedText(faction) : trainingBlockText(faction, gate);
+    reason.hidden = reason.textContent === '';
+  }
 
   const head = el('header', 'bha-exp__head bha-depart-head bha-sdg__head');
   head.append(el('h2', 'bha-plan__title', faction.training.title));
+  const stat = el('span', 'bha-chip', `수련치 ${Math.min(t.points, TX.pointsToComplete)}/${TX.pointsToComplete}`);
+  stat.dataset.trainStat = '';
+  if (t.completed) stat.textContent = '수련 완료';
+  head.append(stat);
   head.dataset.title = title;
-  const { app } = lcdPage(dev.view, { cls: 'bha-tower bha-sdg bha-thall bha-train-list', cols: '1fr 2.2fr' }, head, [list], [stage]);
+  const { app } = lcdPage(dev.view, { cls: 'bha-tower bha-tsess', cols: '1.25fr 1fr' }, head, [list], [side]);
   app.dataset.screen = 'training-list';
+  paint();
+  watchTraining(list, save, (text) => { if (active) time.textContent = text; }, hd.onDone);
 }
 
 // ── 한 판 ──

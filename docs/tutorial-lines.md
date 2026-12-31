@@ -59,7 +59,7 @@
 | `first-absorb.absorb.title` | 첫 모험 · 첫 흡수 화면 · 1/6장 제목 | {absorbActionName} |
 | `first-absorb.absorb.body` | 첫 모험 · 첫 흡수 화면 · 1/6장 본문 | 적을 쓰러뜨리면 {absorbActionName}해서 더 강해질 수 있어유!<br>{absorbActionName}에는 네 가지 방법이 있거든유.<br>하나씩 살펴봐유! |
 | `first-absorb.mode-both.title` | 첫 모험 · 첫 흡수 화면 · 2/6장 제목 | {absorbModeNames.both} |
-| `first-absorb.mode-both.body` | 첫 모험 · 첫 흡수 화면 · 2/6장 본문 | 블록도 얻고 능력치도 얻어유!<br>얻은 블록은 흐린 노멀 블록 자리에 들어가서 그 블록 대신 나와유. |
+| `first-absorb.mode-both.body` | 첫 모험 · 첫 흡수 화면 · 2/6장 본문 | 블록도 얻고 능력치도 얻어유!<br>얻은 블록은 노멀 블록 하나와 자리를 바꿔 들어가유. |
 | `first-absorb.mode-trait.title` | 첫 모험 · 첫 흡수 화면 · 3/6장 제목 | {absorbModeNames.trait} |
 | `first-absorb.mode-trait.body` | 첫 모험 · 첫 흡수 화면 · 3/6장 본문 | 블록만 얻고, 그 속성 쪽으로 성장해유! |
 | `first-absorb.mode-stat.title` | 첫 모험 · 첫 흡수 화면 · 4/6장 제목 | {absorbModeNames.stat} |
@@ -147,7 +147,7 @@
 | `unlock-instinct.open.step1` | 수련(본능) 해금 안내 · 1/2장 따라 하기 1단계 | {tier4}이(가) 돼서 이제 {training.title}을(를) 할 수 있어유!<br>[{room.props.altar}]을(를) 눌러 봐유! |
 | `unlock-instinct.open.step2` | 수련(본능) 해금 안내 · 1/2장 따라 하기 2단계 | [{training.title}]을(를) 골라 봐유! |
 | `unlock-instinct.play.title` | 수련(본능) 해금 안내 · 2/2장 제목 | 수련을 해 봐유! |
-| `unlock-instinct.play.body` | 수련(본능) 해금 안내 · 2/2장 본문 | 수련권 1장으로 한 판 할 수 있어유. 이기면 수련치랑 노력치가 올라가유!<br>수련을 마치면 전투에서 쓰는 {liberation.name}이(가) 더 강해진다구유! |
+| `unlock-instinct.play.body` | 수련(본능) 해금 안내 · 2/2장 본문 | 점수를 능력치에 나누고 수련권으로 맡겨 두면 시간이 지나 저절로 끝나유. 한 회 끝날 때마다 노력치가 오르고 배부름이랑 컨디션은 떨어져유!<br>수련을 마치면 전투에서 쓰는 {liberation.name}이(가) 더 강해진다구유! |
 | `unlock-instinct.play.step1` | 수련(본능) 해금 안내 · 2/2장 따라 하기 1단계 | [{room.props.altar}]을(를) 눌러 봐유! |
 | `unlock-instinct.play.step2` | 수련(본능) 해금 안내 · 2/2장 따라 하기 2단계 | [{training.title}]을(를) 골라 봐유! |
 | `unlock-rank.open.title` | 등급전 해금 안내 · 1/2장 제목 | {rankBattleName}이(가) 열렸어유! |

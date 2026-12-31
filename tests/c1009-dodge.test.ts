@@ -7,7 +7,7 @@ import { enemyArt } from '../src/data/art/manifest';
 import { baraX, createDodge, DODGE_LANES, dodgeScroll, dodgeSpeed, planDodge, playDodgeBot, stepDodge, type DodgeEvent, type DodgeState } from '../src/engine/minigame/dodge';
 
 const DX = BALANCE.provisional.minigameDodge;
-const LEVELS = [1, 2, 3, 4];
+const LEVELS = [1, 2, 3, 4, 5]; // C.1011: 수련 강화 5단계
 const HUMAN_GAP = 0.25; // 한 번 옮기고 다시 옮기기까지 (초)
 
 /** 바라가 더 안 나오는 판에서 규칙 하나씩 본다 */
@@ -173,11 +173,11 @@ describe('C.1009 한 판 길이', () => {
 });
 
 describe('C.1009 이어진 곳', () => {
-  it('그림은 이미 있는 것만 쓰고, 여는 곳은 테스트 화면뿐이다 (수련에 잇지 않는다)', () => {
+  it('그림은 이미 있는 것만 쓰고, 여는 곳은 테스트 화면과 수련 강화다 (C.1011)', () => {
     expect(enemyArt(look.enemy, '/')?.src).toBeTruthy();
     for (const n of [look.bara, look.cero, look.oscuras, look.strike, look.breakFx, look.enemyHitFx]) expect(() => readFileSync(`public/fx/${n}.json`)).not.toThrow();
     expect(readFileSync('src/ui/app/testArena.ts', 'utf8')).toContain('dodgeGameView');
-    for (const f of ['src/ui/trainingView.ts', 'src/ui/app/growth.ts', 'src/engine/training/games.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/dodgeGame|minigame/);
+    expect(readFileSync('src/ui/app/trainingUpgrade.ts', 'utf8')).toContain('dodgeGameView');
     expect(readFileSync('src/ui/bha/dodge.css', 'utf8')).not.toMatch(/gradient|glow|text-shadow|#[0-9a-f]{3}/);
   });
 });

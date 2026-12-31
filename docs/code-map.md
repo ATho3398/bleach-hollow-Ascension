@@ -20,7 +20,7 @@
 | 승급전 | `rank.ts` |
 | 아란칼화·만해 구상화 도전(설명 창·필드·전투·결과) | `ascension.ts` (규칙 = `src/engine/ascensionTrial.ts` · 세이브 = `src/game/ascensionTrial.ts` · 필드 화면 = `src/ui/ascensionTrialView.ts`·`src/ui/bha/trial.css` · 글·그림 = 종족 설정 `ascension.trial` · 세기 = balance `ascension.trial`) |
 | 테스트 모드·수련장 훈련 인형 | `testArena.ts` |
-| 미니게임 피하기 (테스트 화면에서만 — 규칙 `src/engine/minigame/dodge.ts` · 화면 `src/ui/dodgeGame.ts`·`bha/dodge.css` · 겉모습 `src/data/minigames/dodge.json`) | `testArena.ts` |
+| 미니게임 피하기 = 수련 강화 (확인·비용·승패 `trainingUpgrade.ts`, 규칙 `src/engine/minigame/dodge.ts` · 화면 `src/ui/dodgeGame.ts`·`bha/dodge.css` · 겉모습 `src/data/minigames/dodge.json`) | `trainingUpgrade.ts`·`testArena.ts` |
 | 홈 도입·해금 안내·도움말 | `guides.ts` |
 | 튜토리얼 회복 안내 / 건너뛰기 버튼 | `recover.ts` / `tutorialSkip.ts` |
 | 저장·모험 중단 알림 / 클라우드·한 기기만 | `save.ts` / `cloud.ts` |
@@ -122,6 +122,7 @@
 | 형식 변환 표 SAVE_MIGRATIONS — N → N+1 한 단계씩 (새 형식은 맨 끝에 추가) | `migrations.ts` | SAVE_MIGRATIONS · runSaveMigrations |
 | 환생 | `rebirth.ts` | performRebirth |
 | 칭호·등급전·승급(해방)·수련·탑 결과 기록 (칭호 조건 글 = `src/titleText.ts`) | `records.ts` | checkTitles · rankChallenge · recordRankBattle · ascensionAccess |
+| 맡겨 두는 수련 — 시작·그만두기·회마다 정산·모험 잠금·수련 강화 비용 (배분·시간·미리보기 계산 = `src/engine/training/timed.ts`, 화면 = `src/ui/trainingView.ts`·`trainingTimer.ts`·`roomTraining.ts`) | `training.ts` | startTraining · settleTraining · battleBlock |
 | 부활 | `revive.ts` | performRevive |
 | 런 로그 기록 도우미 — 홈 회복·온천·상태 변화·전투 기록 | `runLogs.ts` | logHomeHeal · logSpaEnd · logVital · recordBattle |
 | 세이브 읽을 때 값 보정 — 트랙·진화·돌봄·붕옥·치장 (형식 변환과 따로) | `sanitize.ts` | stripStability · sanitizeIdentities · sanitizeSlotSettings · repairRunLog |

@@ -9,6 +9,7 @@ import { formCategoryOf } from '../data/schema';
 import { ELEMENT_IDS, elementName, isEnemyOnlyElement } from '../data/elements';
 import { ATTACK_CATEGORY_WORDS } from '../data/hogyoku';
 import { statName } from '../data/elements';
+import { TRAINING_GAMES, type TrainingGameId } from '../engine/training';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { enemyDexName } from '../data/enemies';
 import { getTrait } from '../data/traits';
@@ -86,6 +87,8 @@ export interface TestPanelHandlers {
   onNewFaction: (factionId: string) => void;
   /** [테스트 칸 초기화] */
   onReset: () => void;
+  /** 수련장에서 뺀 옛 미니게임 한 판 (GDD 8-9 v6.725) */
+  onMiniGame?: (game: TrainingGameId) => void;
   /** 진화체·종족이 바뀌어 방을 다시 그려야 할 때 (테마·그림) */
   onBodyChanged: () => void;
   /** 초월자 얻기·트랙 전환으로 지금 트랙이 바뀌었다 (C.434) — 방을 그 트랙으로 */
@@ -612,6 +615,9 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
         row(...TEST_TIME_STEPS.map((t) => button({ label: t.label, icon: 'i-timer', size: 'small', variant: 'primary', onClick: () => advance(t.minutes) }))),
         row(...[12, 48, 72].map((hr) => button({ label: `+${hr}시간`, icon: 'i-timer', size: 'small', onClick: () => advance(hr * 60) }))),
         note('그 시간만큼 지난 것처럼 셈한다 (배부름·컨디션·교감·대기 보상·식사 10분 한도·돌봄 요청·빈사·사망). 셈한 뒤 방으로 간다.'))] : []),
+      ...(hd.onMiniGame ? [panel({ title: '옛 수련 미니게임' },
+        row(...TRAINING_GAMES.map((g) => button({ label: faction.training.games[g].name, icon: 'i-play', size: 'small', onClick: () => hd.onMiniGame!(g) }))),
+        note('수련장에서 뺀 미니게임. 수련권·조건 없이 바로 한 판, 결과는 테스트 칸에 남는다.'))] : []),
       panel({ title: '테스트 칸' }, row(
         button({ label: '테스트 칸 초기화', icon: 'i-loop', variant: 'danger', onClick: hd.onReset }),
       ), note('초기화하면 테스트 칸을 지우고 처음 화면으로 간다. 테스트 모드 끄기는 맨 아래에 있다.')),

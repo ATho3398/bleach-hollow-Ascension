@@ -6,7 +6,7 @@ import { fixParticles } from '../../engine/josa';
 import { specialDungeonLabels, type FactionConfig } from '../../engine/faction';
 import { RANK_HOLDERS } from '../../data/ranks';
 import { monoNow } from '../bha/expClock';
-import { absenceOf, resumeRankBattle, resumeTrial, applyStartLook, loadSave, lastLoadSaveError, newSaveData, readActiveExpedition, resumeTarget, settleLeftSpecial, accrueIdle, type SaveData, setIdentity, needsIdentity, REFUND_PREFIX } from '../../game';
+import { absenceOf, resumeRankBattle, resumeTrial, applyStartLook, loadSave, lastLoadSaveError, newSaveData, readActiveExpedition, resumeTarget, settleLeftSpecial, settleTraining, accrueIdle, type SaveData, setIdentity, needsIdentity, REFUND_PREFIX } from '../../game';
 import { numText } from '../../numText';
 import { identityScreen, type IdentityMode } from '../identityView';
 import { applyTheme } from '../bha/theme';
@@ -281,6 +281,7 @@ export function installTitle(ctx: AppCtx): void {
     ctx.idleReport = ctx.slot !== 0 ? accrueIdle(loaded) : null;
     // 꺼 둔 동안 허기 (GDD 24-1): 원정 중간 저장이 있으면 오르지 않는다
     ctx.absence = absenceOf(loaded);
+    settleTraining(loaded); // 꺼 둔 동안 다 된 수련 (GDD 8-9)
     ctx.hungryGreet = ctx.absence.flow.hunger >= BALANCE.provisional.nest.idleHungerNotice;
     ctx.armBackTrap();
     const active = resumeTarget(loaded) === 'expedition' ? readActiveExpedition(loaded) : null;

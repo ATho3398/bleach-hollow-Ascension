@@ -2,11 +2,16 @@
 
 import { careBlockText } from '../bha/roomLogic';
 import { type FactionConfig, roomOf } from '../../engine/faction';
-import { careBlock, departHpOf, performRebirth, recordTraining, type SaveData, developHogyoku, developHogyokuTo, performFusion } from '../../game';
+import {
+  battleBlock, cancelTraining, careBlock, departHpOf, finishTrainingNow, performRebirth, recordTraining, settleTraining, startTraining, takeTrainingResult,
+  type SaveData, developHogyoku, developHogyokuTo, performFusion,
+} from '../../game';
+import { trainingPowerOf } from '../../home';
 import { fusionConfirmView, fusionFinalText, fusionPickView, fusionView, hogyokuView, transcendentDexView } from '../hogyokuView';
 import { rebirthConfirmView, rebirthFinalText, rebirthView } from '../rebirthView';
-import { beginTraining, trainingGate, trainingLevel, type TrainingGameId } from '../../engine/training';
+import { trainingLevel, type TrainingGameId } from '../../engine/training';
 import { trainingPlayView, trainingResultView, trainingView } from '../trainingView';
+import { trainingDoneContent } from '../trainingTimer';
 import { confirmDialog } from '../confirmDialog';
 import { stashSlot } from '../../saveSlots';
 import { setBgm } from '../bgm';
@@ -17,10 +22,18 @@ import { evolvedArtOf } from '../evolvedArt';
 import { showToast } from '../bha/nest';
 import { trackFaction } from './labels';
 import type { AppCtx } from './ctx';
+import { askTrainingUpgrade } from './trainingUpgrade';
+
+/** [그만두기] 확인 글: 끝난 회는 남고, 지금 회는 버리고, 시작 안 한 회의 수련권은 돌아온다 */
+function stopText(s: SaveData): string {
+  const a = s.training.active;
+  const back = a ? a.rounds - a.done - 1 : 0;
+  return `진행 중인 1회분을 잃습니다.${a && a.done > 0 ? ` 끝난 ${a.done}회분은 그대로 남습니다.` : ''}${back > 0 ? ` 남은 수련권 ${back}장은 돌려받습니다.` : ''}`;
+}
 
 /** 붕옥·융합·수련·환생·출발 전 확인 */
 export function installGrowth(ctx: AppCtx): void {
-  const { store, nav, dev, root } = ctx;
+  const { store, nav, dev, root, testOn } = ctx;
   // ── 붕옥 (GDD 22-3 → 244장, C.414): 붕옥 개발 → 합체 미리보기(확인 1) → 최종 확인(확인 2) → 자동 백업 'fusion' → 합체 → 연출 → 새 1단계 방 ──
   function renderHogyoku(s: SaveData): void {
     hogyokuView(dev, s, {
@@ -65,7 +78,21 @@ export function installGrowth(ctx: AppCtx): void {
   // ── 해방 수련 (GDD 22-4·22-5, C.54) ──
   function renderTraining(faction: FactionConfig, s: SaveData): void {
     trainingView(dev, faction, s, roomOf(faction).props.altar, {
-      onPlay: (game) => playTraining(faction, s, game, false),
+      onStart: (alloc, rounds) => {
+        if (startTraining(s, alloc, rounds) === null) ctx.persist();
+        nav.top?.render();
+      },
+      onUpgrade: () => askTrainingUpgrade(ctx, faction, s),
+      onStop: () => confirmDialog({
+        title: `${faction.training.title} 그만두기`, body: stopText(s), yes: '그만두기', no: '계속하기', danger: true,
+        onYes: () => {
+          cancelTraining(s);
+          ctx.persist();
+          if (!showTrainingResult(faction, s)) nav.top?.render(); // 창을 연 사이 다 됐으면 완료
+        },
+      }),
+      onDone: () => void showTrainingResult(faction, s),
+      onFinishNow: testOn ? () => { if (finishTrainingNow(s)) showTrainingResult(faction, s); } : null,
       // 옛 onAscend(이 화면 아란칼화 칸)는 수련장 카드 화면 아란칼화 카드 → askAscension (GDD 8-9 v6.242, C.561)
     });
   }
@@ -74,11 +101,22 @@ export function installGrowth(ctx: AppCtx): void {
   /** 본능 수련이 이번 생에 아직 잠겼나 (4단계 전, GDD 241-0) */
   const trainLocked = (s: SaveData): boolean => s.evolution.tierIndex < BALANCE.provisional.liberation.minTierIndex;
 
-  /** 한 판: 수련권을 먼저 쓰고(저장) 미니게임 → 결과. 흐름은 잠겨 있어 취소로 빠지지 않는다. again = 결과 화면의 [한 판 더](자리를 바꿔 끼운다) */
-  function playTraining(faction: FactionConfig, s: SaveData, game: TrainingGameId, again: boolean): void {
-    if (careBlocked(s)) return;
-    if (!trainingGate(s.training, s.evolution.tierIndex, s.nest.condition).ok || !beginTraining(s.training)) return;
+  /** 맡겨 둔 수련이 다 됐으면 정산하고, 안 보여 준 결과를 창으로 한 번 (GDD 8-9). 꺼낸 순간 저장하므로 다시 뜨지 않는다 */
+  function showTrainingResult(faction: FactionConfig, s: SaveData): boolean {
+    settleTraining(s);
+    const r = takeTrainingResult(s);
+    if (!r) return false;
     ctx.persist();
+    nav.top?.render(); // 뒤 화면의 배부름·컨디션·목록을 먼저 새로 그린다
+    confirmDialog({
+      title: `${faction.training.title} ${r.rounds}회 완료`, content: trainingDoneContent(faction, r, trainingPowerOf(s, r)), single: true, yes: '확인',
+      onYes: () => showTitleToasts(s, faction, ctx.persist),
+    });
+    return true;
+  }
+
+  /** 옛 수련 미니게임 한 판 (GDD 8-9 v6.725 부터 테스트 화면에서만 — 수련권·조건 없음). 흐름은 잠겨 있어 취소로 빠지지 않는다. again = 결과 화면의 [한 판 더](자리를 바꿔 끼운다) */
+  function playMiniGame(faction: FactionConfig, s: SaveData, game: TrainingGameId, again = false): void {
     const level = trainingLevel(s.training, game);
     const seed = Math.floor(Math.random() * 2 ** 32);
     const e = {
@@ -96,7 +134,7 @@ export function installGrowth(ctx: AppCtx): void {
                 setBgm('nest');
                 trainingResultView(dev, faction, s, out, {
                   onBack: () => nav.pop(),
-                  onAgain: trainingGate(s.training, s.evolution.tierIndex, s.nest.condition).ok ? () => playTraining(faction, s, game, true) : null,
+                  onAgain: () => playMiniGame(faction, s, game, true),
                 });
                 root.scrollTop = 0;
               },
@@ -152,13 +190,16 @@ export function installGrowth(ctx: AppCtx): void {
     });
   }
 
-  /** 사망이면 원정·훈련·탑·쟁탈전을 막고 안내 띠 (GDD 102-3). 막았으면 true */
+  const blocked = (b: 'dead' | 'training' | null): boolean => {
+    if (b) showToast(careBlockText(b), 0, 4200);
+    return b !== null;
+  };
+  /** 사망·수련 중이면 원정·훈련 인형·탑·쟁탈전을 막고 안내 띠 (GDD 102-3 · 8-9). 막았으면 true */
   function careBlocked(s: SaveData): boolean {
-    const b = careBlock(s);
-    if (!b) return false;
-    showToast(careBlockText(b), 0, 4200);
-    return true;
+    if (settleTraining(s)) ctx.persist(); // 방금 다 됐으면 막지 않는다
+    return blocked(battleBlock(s));
   }
+  const downBlocked = (s: SaveData): boolean => blocked(careBlock(s));
 
-  Object.assign(ctx, { renderHogyoku, renderTraining, trainLocked, renderRebirth, askDying, careBlocked } satisfies Partial<AppCtx>);
+  Object.assign(ctx, { renderHogyoku, renderTraining, trainLocked, renderRebirth, askDying, careBlocked, downBlocked, showTrainingResult, playMiniGame } satisfies Partial<AppCtx>);
 }

@@ -11,8 +11,8 @@ export const JADE_NAME = '영옥';
 export const GOLD_DESC = '다양한 용도에 사용되는 기본 재화';
 /** 영옥 (사용자 문구 그대로) */
 export const JADE_DESC = '고급 아이템을 구매할 수 있는 유료 재화';
-/** 수련권: 수련 한 판 시작 때 1장 (training.beginTraining) */
-export const TICKET_DESC = '수련 한 판을 시작할 때 1장 쓰는 입장권';
+/** 수련권: 수련 1회에 1장(game/training startTraining) · 수련 강화 1번에 3장 */
+export const TICKET_DESC = '수련을 맡기거나 강화할 때 쓰는 입장권';
 /** 제련석: 무기 부위 강화 재료 (weapon.enhanceWeapon). 무기 이름 = 종족 설정 weaponName */
 export const refineDesc = (weaponName: string): string => `${weaponName} 부위 강화에 쓰는 재료`;
 /** 각인석: 무기 각인 칸에 끼운다. 등급 이름 = 장비 등급 이름 */

@@ -5,6 +5,7 @@
 - 판정은 엔진 한 곳 `src/engine/unlocks.ts`(featureUnlocked·unlockHintText·applyUnlocks). 화면 게이트 `src/unlockGate.ts`·상점 골드 품목(shop.goldGate)도 이 판정에 맡긴다. 조건 수치 = `BALANCE.provisional.unlocks` (임시·provisional) (v5 241·243장)
 - 저장 = `shared.unlocks`(기능 → 열린 시각, 슬롯 공유) + 런 로그 `runLog.unlocks`. 판정 시점 = 진화·해방 클리어·환생·불러오기(checkUnlocks) (v5 241장)
 - 한 번 열리면 영구 — 환생·종족 전환에도 닫히지 않는다. 이미 가진 장비·장신구·펫·끼운 출정품이 있으면 그 기능은 열린 것으로 본다 (v5 241장)
+- 수련 중(8-9)에는 해금된 모험·전투도 끝날 때까지 시작할 수 없다(v6.725)
 - 예외: '이번 생에 할 수 있나'는 지금 몸 기준 — 본능 수련 = 4단계, 번호 쟁탈전 = 4단계 + 이번 생 해방 클리어(11-1). 환생하면 다시 채운다. 해금 기록은 안내 카드를 한 번만 띄우는 데만 쓴다 (v5 241장)
 
 ### 10-2 해금 표 (최종)

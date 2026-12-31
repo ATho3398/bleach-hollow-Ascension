@@ -4,10 +4,31 @@
 import { patchTree } from '../patch/runtime';
 
 export const NEST = {
-  // ── 수련 (GDD 22-4·22-5 v5.13, 수치 provisional): 둥지 제단 → 4종목 미니게임 ──
+  // ── 수련 (GDD 8-9, 수치 provisional): 수련장 → 맡겨 두는 수련(session). 미니게임 4종목(games 부터)은 테스트 화면에서만 ──
   training: {
     /** 수련 완료에 필요한 수련치 */
     pointsToComplete: 60,
+    /** 맡겨 두는 수련 (GDD 8-9 v6.725, 사용자 2026-12-31 — 전부 provisional) */
+    session: {
+      /** 능력치에 나눠 넣는 수련 점수 */
+      allotPoints: 6,
+      /** 수련 레벨별 한 회 시간(분) — 0레벨부터, 마지막 칸 = 최대 레벨 */
+      minutesByLevel: [60, 50, 40, 30, 20, 10],
+      /** 수련 레벨별 한 회 노력치 합계 (단계 배율 전). 4단계 흡수 1번 평균 5.0(evLastTierFill.refEvPerAbsorb)의 2 · 3.6 · 5.2 · 6.8 · 8.4 · 10번분 */
+      evTotalByLevel: [10, 18, 26, 34, 42, 50],
+      /** 한 회 수련치 */
+      trainPoints: 4,
+      /** 한 번에 이어 맡기는 최대 회 수 */
+      maxRounds: 5,
+      /** 한 회가 끝날 때 줄어드는 배부름 */
+      fullnessCost: 20,
+      /** 한 회가 끝날 때 줄어드는 컨디션 */
+      conditionCost: 20,
+      /** 수련 강화 한 번에 드는 수련권 */
+      upgradeTickets: 3,
+      /** 수련 강화 골드 (0→1 부터). 4단계 몸 스토리 모험 1시간 골드 약 11,000(scripts/c1011-gold-hour.ts)의 약 15분치 ~ 1시간 30분치 */
+      upgradeGold: [3000, 6000, 9000, 13000, 17000],
+    },
     /** 패배해도 얻는 수련치 */
     lossPoints: 1,
     /** 수련권 (GDD 216장 1·2, C.354 provisional): 귀환 지급·최대 개수 삭제 → 원정·탑에서 강적/보스를 잡으면 이 확률로 1장 (시드 굴림). 훈련 인형·테스트·등급전은 없음 */

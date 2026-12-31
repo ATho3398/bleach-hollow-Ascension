@@ -71,6 +71,7 @@ export function fusionBlockText(b: FusionBlock): string {
     case 'develop': return `붕옥 개발을 100%(세 강화 모두 ${HX.trackMax}강)까지 채워야 합니다.`;
     case 'rank': return '두 캐릭터 모두 등급 1위여야 합니다.';
     case 'expedition': return '진행 중인 모험이 있습니다. 모험을 끝내야 합니다.';
+    case 'training': return '수련 중인 캐릭터가 있습니다. 수련이 끝나야 합니다.';
     case 'dead': return '사망한 캐릭터가 있습니다. 먼저 부활해야 합니다.';
     case 'owned': return '이 조합의 초월자는 이미 있습니다 — 다른 분류로 키우세요.';
   }
@@ -460,6 +461,7 @@ export function fusionConds(save: SaveData): FusionCond[] {
   const notTop = tracksInFactionOrder(save).filter((t) => !trackIsTopRank(t)).map((t) => `${getFaction(t.factionId).name} ${rankLabel(getFaction(t.factionId), rankOf(t.rank))}`);
   add('rank', '둘 다 1위', '두 캐릭터 모두 등급 1위 — 완료.', `두 캐릭터 모두 등급 1위여야 합니다 — 지금 ${notTop.join(' · ')}.`);
   add('expedition', '모험 없음', '진행 중인 모험 없음 — 완료.', fusionBlockText('expedition'));
+  if (missing.has('training')) add('training', '수련 없음', '', fusionBlockText('training'));
   if (missing.has('dead')) add('dead', '사망 없음', '', fusionBlockText('dead'));
   // 결과 초월자는 숨긴다 (GDD 12-4 v6.242 "합체 결과는 숨긴다") — 조합·이름 없이 가졌는지만
   add('owned', '조합 미보유', '아직 없는 조합 — 완료.', fusionBlockText('owned'));

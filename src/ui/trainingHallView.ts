@@ -13,6 +13,8 @@ import type { FactionConfig } from '../engine/faction';
 import { el, icon, mountApp } from './bha/dom';
 import { shownName } from './displayName';
 import { trainingLockedText } from './trainingView';
+import { watchTraining } from './trainingTimer';
+import type { SaveData } from '../game';
 
 const ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
@@ -42,6 +44,9 @@ export interface TrainingHallState {
   ascend: 'open' | 'tier' | 'done' | 'dead';
   /** 지금 진화체 — 고유 해방이 없으면 카드 글이 다르다 (C.1007) */
   formId?: string | null;
+  /** 맡겨 둔 수련의 남은 시간을 카드에 (GDD 8-9). onTrainDone = 이 화면에 있는 동안 다 됐다 */
+  save?: Pick<SaveData, 'training'>;
+  onTrainDone?: () => void;
 }
 
 export interface HallCard {
@@ -124,4 +129,6 @@ export function trainingHallView(root: HTMLElement, faction: FactionConfig, st: 
   head.append(el('h2', 'bha-plan__title', st.altarName));
   const app = mountApp(root, { cls: 'bha-lcdpage bha-tower bha-thall' }, head, row);
   app.dataset.screen = 'training-hall';
+  const timer = row.querySelector('[data-hall="train"] .bha-thall__sub');
+  if (st.save && timer) watchTraining(row, st.save, (t) => { timer.textContent = `남은 시간 ${t}`; }, () => st.onTrainDone?.());
 }

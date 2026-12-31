@@ -43,7 +43,7 @@ export function fusionInputOf(t: Pick<SaveData, 'evolution' | 'rebirth' | 'facti
   return { rebirths: t.rebirth.count, hidden: form?.hidden === true, elements: playerElementsOf(t.evolution), category: (form ? formCategoryOf(form, t.factionId) : undefined) ?? 'mixed' };
 }
 
-export type FusionBlock = 'tab' | 'resonance' | 'tracks' | 'develop' | 'rank' | 'expedition' | 'dead' | 'owned';
+export type FusionBlock = 'tab' | 'resonance' | 'tracks' | 'develop' | 'rank' | 'expedition' | 'training' | 'dead' | 'owned';
 
 /** 합체할 수 있나 (GDD 12-4): 공명 + 붕옥 개발 100% + 모든 트랙 등급 1위 + 원정 중간 저장 없음 + 두 캐릭터 분류 조합의 초월자 미보유. 막힌 이유를 모두 돌려준다 */
 export function fusionGate(save: SaveData): { ok: boolean; missing: FusionBlock[] } {
@@ -56,6 +56,7 @@ export function fusionGate(save: SaveData): { ok: boolean; missing: FusionBlock[
   if (HOGYOKU_TRACK_IDS.some((id) => (h.tracks[id] ?? 0) < BALANCE.provisional.hogyoku.trackMax)) missing.push('develop');
   if (!tracks.every(trackIsTopRank)) missing.push('rank');
   if (tracks.some((t) => t.activeExpedition != null || t.evolution.trial)) missing.push('expedition');
+  if (tracks.some((t) => t.training.active)) missing.push('training'); // 수련 중인 캐릭터는 합체할 수 없다 (GDD 8-9)
   if (tracks.some((t) => t.nest.dead)) missing.push('dead'); // 사망하면 [부활]만 할 수 있다 (GDD 3-6)
   // 두 캐릭터 분류 조합의 초월자를 이미 가졌으면 막힘 (GDD 12-4 v6.037 — 다른 분류로 키워야 한다)
   const def = transcendentForPair(tracks.map(fusionInputOf));
@@ -205,7 +206,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
   const skin = skinAllowedNow({ transcendentId: def.id, evolution }, base.skin) ? base.skin : (skinLockOf({ transcendentId: def.id, evolution })?.looks[0] ?? null);
   return {
     factionId: base.factionId, transcendentId: def.id, nest, build, evolution, runLog, activeExpedition: null, lastScreen: 'room',
-    rank: newRankState(), training: jsonClone(base.training), skin, weaponSkin: base.weaponSkin ?? null, rebirth, wear: { ...base.wear },
+    rank: newRankState(), training: { ...jsonClone(base.training), active: null, result: null }, skin, weaponSkin: base.weaponSkin ?? null, rebirth, wear: { ...base.wear },
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
     endless: mergeEndless(chars.map((t) => t.endless)), // 무한 모험 기록 (C.738): 높은 쪽
     adventure: mergeAdventure(chars.map((t) => t.adventure)), // 일반 모험 진행 (C.678): 탑처럼 높은 쪽 — 키웠던 캐릭터들의 클리어·영옥 기록 합침(영옥 다시 안 줌)

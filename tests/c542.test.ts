@@ -19,7 +19,7 @@ const noop = { onPractice: () => undefined, onTrain: () => undefined, onAscend: 
 describe('수련장 진입 = 목록 화면 (훈련 인형 골라짐)', () => {
   it('방 수련장 물건 → 목록 화면(곧장 전투로 가지 않음), 들어올 때 고른 항목 = 훈련 인형', () => {
     // 옛 값: "... askDying(s, () => { resetTrainingHallPick(); open('practice', ...); }); }," (훈련 인형 골라짐) — C.561 카드 화면은 고른 항목 없음
-    expect(app).toContain("onTraining: () => { if (careBlocked(s)) return; askDying(s, () => open('practice', () => practiceScreen(faction))); },");
+    expect(app).toContain("onTraining: () => { if (downBlocked(s)) return; askDying(s, () => open('practice', () => practiceScreen(faction))); },");
     const body = app.slice(app.indexOf('function practiceScreen('), app.indexOf('function practiceArena('));
     expect(body).toContain('trainingHallView(root, faction, {');
     expect(body).not.toContain('practiceArena(faction); }'); // 들어오자마자 전투를 열지 않는다
@@ -54,9 +54,11 @@ describe('수련장 진입 = 목록 화면 (훈련 인형 골라짐)', () => {
     expect(hallArt('train')).toMatch(/prop-altar\.webp$/);
   });
   it('특수던전 화면 틀(bha-sdg)·컴포넌트 재사용, 종족 분기 없음', () => {
-    // 옛 값: 수련장 목록 = trainingHallView 의 bha-sdg 틀 — C.561: 본능 수련 종목 목록(trainingView)이 같은 틀을 쓴다
+    // 옛 값: 본능 수련 종목 목록 = bha-sdg 틀 — C.1011(GDD 8-9 v6.725): 배분 화면은 제 틀(bha-tsess), 새 색 없음
     const list = read('src/ui/trainingView.ts');
-    for (const c of ['bha-sdg__list', 'bha-sdg__item', 'bha-sdg__stage', 'bha-sdg__art', 'bha-sdg__lock', 'bha-sdg__go', 'enableDragScrollY(list)']) expect(list).toContain(c);
+    for (const c of ['bha-tsess__list', 'bha-tsess__side', 'lcdPage(dev.view']) expect(list).toContain(c);
+    const tcss = read('src/ui/bha/training.css');
+    expect(tcss.slice(tcss.indexOf('.bha-tsess__list'), tcss.indexOf('/* ── 한 판'))).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/i);
     expect(hall).not.toMatch(/'hollow'|'shinigami'/);
     const css = read('src/ui/bha/story.css');
     const mine = css.slice(css.indexOf('.bha-thall__cards'));
@@ -77,11 +79,12 @@ describe('4단계 전 수련 잠김', () => {
     expect(ascend!.lockText).toBe('바스트로데가 되면 아란칼화가 열립니다.');
     expect(hall).toContain("`bha-thall__card${c.open ? '' : ' is-locked'}");
     expect(hall).toContain("b.disabled = !c.open;");
-    expect(app).toContain('onTrain: () => { if (!trainLocked(s) && !careBlocked(s)) open(\'training\', () => renderTraining(faction, s)); },');
+    expect(app).toContain('onTrain: () => { if (!trainLocked(s) && !downBlocked(s)) open(\'training\', () => renderTraining(faction, s)); },');
   });
-  it('기기 ✓: 고른 행을 한 번 더 = 하이라이트를 [시작]으로 (잠긴 항목은 그대로)', () => {
-    // 옛 값: 수련장 목록(trainingHallView) — C.561: 본능 수련 종목 목록(trainingView)이 같은 규칙
-    expect(read('src/ui/trainingView.ts')).toContain("if (go && !go.disabled) go.dispatchEvent(new CustomEvent('bha-goto', { bubbles: true }));");
+  it('배분 화면의 −·+ 는 이름 붙은 버튼 (기기 ▲▼·✓ 로 고른다 — C.1011, 옛 목록 행 규칙 대체)', () => {
+    const v = read('src/ui/trainingView.ts');
+    expect(v).toContain("b.setAttribute('aria-label', label);");
+    expect(v).toContain('`${name} 점수 넣기`');
   });
 });
 

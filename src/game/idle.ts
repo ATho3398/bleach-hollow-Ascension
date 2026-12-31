@@ -22,6 +22,7 @@ import { carriedPetsOf, gearUnlocked } from './unlocks';
 import { absenceOf, careClockOf, holdTutorialDying, markSeen } from './care';
 import { petLaps } from './expedition';
 import { grantOwedGear } from './retroRewards';
+import { settleTraining } from './training';
 
 /** 튜토리얼 흐름 안내를 마칠 때 (GDD 13-5 v6.200): 끝나기 직전까지 흐른 시간을 멈춘 시계로 먼저 정산한 뒤 끝낸다 — 1분 시계 사이 몫이 끝난 뒤 평소대로 빠지지 않게 */
 export function finishGuide(save: SaveData, id: GuideId, nowMs: number = Date.now()): void {
@@ -34,8 +35,11 @@ export function fastForward(save: SaveData, hours: number, nowMs: number = Date.
   const back = hours * 3_600_000;
   save.lastSeenAt = nowMs - back;
   save.nest.lastTickMs = save.lastSeenAt;
+  if (save.training.active) save.training.active.tickMs -= back;
   accrueIdle(save, nowMs); // 다시 열 때와 같은 순서: 대기 보상 쌓기 → 시간 흐름
-  return absenceOf(save, nowMs);
+  const report = absenceOf(save, nowMs);
+  settleTraining(save, nowMs);
+  return report;
 }
 
 /** 깨진 받을 보상은 버린다(null), 시간은 0~maxHours 로 자른다 */
@@ -93,6 +97,7 @@ export function tickIdle(save: SaveData, nowMs: number = Date.now()): boolean {
   const clock = careClockOf(save); // 튜토리얼 중엔 멈춘 시계 (GDD 13-5 v6.200)
   logSpaEnd(save, tickNestOnline(save.nest, nowMs, save.activeExpedition != null, clock.decay, clock.idleHeal)?.spaEnded);
   if (alive && save.nest.dead) logVital(save, { at: nowMs, kind: 'death' }); // 빈사 시간이 켜 둔 동안 다 됐다 (GDD 102장 수정)
+  settleTraining(save, nowMs); // 맡겨 둔 수련 (GDD 8-9)
   const r = accrueIdle(save, nowMs, true);
   markSeen(save, nowMs);
   return r !== null && r.added > 0;

@@ -143,7 +143,8 @@ async function run(browser, url, facts, errors, name, viewport, factionId, level
   await ctx.close();
 }
 
-(async () => {
+module.exports = { bot, open }; // C.1011 수련 강화 실측이 같은 봇을 쓴다
+if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const server = await startServer();
   const browser = await chromium.launch();

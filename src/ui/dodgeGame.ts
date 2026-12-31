@@ -1,5 +1,5 @@
 // 미니게임 '피하기' 화면 (GDD 17-4, C.1009): 왼쪽 적의 바라·세로를 세 줄에서 피하고 검기로 적 체력을 깎는다. 규칙·시간·판정은 engine/minigame/dodge, 여기는 그리기와 입력만.
-// 어디에도 묶이지 않는다: 단계·내 몸 그림을 받아 한 판을 돌리고, 끝나면 onDone(이겼나) 만 부른다. 저장·보상·기록 없음.
+// 어디에도 묶이지 않는다: 단계·내 몸 그림을 받아 한 판을 돌리고, 끝나면 onDone(이겼나) 만 부른다. 저장·보상·기록은 부르는 쪽(수련 강화 = app/trainingUpgrade)이 onEnd 에서 한다.
 // 조작: 기기 ▲▼ = 한 줄, ✓ = 공격(누르는 순간 — device.setPad) · 화면 누르기 = 내 줄보다 위/아래/내 줄(공격) · PC 방향키·W/S, Enter·Space·F.
 import { BALANCE } from '../config/balance';
 import look from '../data/minigames/dodge.json';
@@ -36,13 +36,15 @@ const BEAM = { cero: { from: 1, use: 0.7, ms: 480 }, oscuras: { from: 6, use: 0.
 const WARN_TEXT = { cero: '세로', oscuras: '세로 오스큐라스' } as const;
 
 export interface DodgeGameOptions {
-  /** 1~4 */
+  /** 1~5 */
   level: number;
   seed: number;
   /** 내 몸 그림 (전투와 같은 그림) */
   art: ArtUrls;
   /** 기기 버튼을 누르는 순간 받기 (없으면 화면 누르기·PC 키만) */
   dev?: Device;
+  /** 승패가 정해진 순간(끝 창이 뜨기 전) 한 번. 돌려준 한 줄·버튼을 끝 창에 더한다 */
+  onEnd?: (won: boolean) => { note?: string; retry?: { label: string; disabled: boolean; onClick: () => void } } | void;
   /** 한 판이 끝나고 [확인]을 누르면 */
   onDone: (won: boolean) => void;
 }
@@ -293,7 +295,15 @@ export function dodgeGameView(root: HTMLElement, o: DodgeGameOptions): { state: 
     const ov = el('div', `bha-dodge__end ${won ? 'is-win' : 'is-lose'}`);
     const go = asBack(button({ label: '확인', variant: 'primary', size: 'lg', onClick: () => o.onDone(won) }));
     go.dataset.devHoldUntil = String(performance.now() + END_GUARD_MS);
-    ov.append(el('h2', undefined, won ? '성공' : '실패'), go);
+    const extra = o.onEnd?.(won);
+    const row = el('div', 'bha-dodge__endrow');
+    row.append(go);
+    if (extra?.retry) {
+      const again = button({ label: extra.retry.label, size: 'lg', disabled: extra.retry.disabled, onClick: extra.retry.onClick });
+      again.dataset.devHoldUntil = go.dataset.devHoldUntil;
+      row.append(again);
+    }
+    ov.append(el('h2', undefined, won ? '성공' : '실패'), ...(extra?.note ? [el('p', 'bha-dodge__endnote', extra.note)] : []), row);
     field.append(ov);
     go.focus();
   }

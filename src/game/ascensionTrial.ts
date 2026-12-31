@@ -5,9 +5,9 @@ import { BATTLE_ITEM_IDS, spendBattleItem } from '../inventory';
 import { ascensionAccess, finishAscension } from './records';
 import type { SaveData } from './types';
 
-/** 도전 시작 (모험 중이거나 도전할 수 없으면 null). 하던 도전이 있으면 그것 */
+/** 도전 시작 (모험·수련 중이거나 도전할 수 없으면 null). 하던 도전이 있으면 그것 */
 export function beginTrial(save: SaveData, seed: number, nowMs: number = Date.now()): AscensionTrial | null {
-  if (!ascensionAccess(save).ok || save.activeExpedition != null) return null;
+  if (!ascensionAccess(save).ok || save.activeExpedition != null || save.training.active) return null; // 수련 중에도 못 한다 (GDD 8-9)
   return (save.evolution.trial ??= newTrial(seed, save.nest.risk, nowMs));
 }
 

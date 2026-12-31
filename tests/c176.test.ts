@@ -68,10 +68,10 @@ describe('104장 2: 상태 ⓘ', () => {
     for (const k of ['hunger', 'cond', 'bond', 'risk'] as const) expect(statusInfo(k, hollow).groups.map((g) => g.title)).toEqual(['하는 일', '구간별 손해', '오르내림']);
     for (const k of ['weak', 'tired', 'collapsed'] as const) expect(statusInfo(k, hollow).groups.map((g) => g.title)).toEqual(['손해', '풀리는 법']);
     const risk = statusInfo('risk', hollow, 85).groups;
-    // 109장 2: 구간마다 숫자, 지금 구간(85 = 80~99) 강조
-    expect(risk[1]!.lines[0]).toMatch(/^0~79: /);
-    expect(risk[1]!.mark).toBe(1);
-    expect(risk[1]!.lines[2]).toContain(`+${Math.round((BALANCE.provisional.risk.frenzyDamageTaken - 1) * 100)}%`);
+    // 109장 2: 구간마다 숫자, 지금 구간(85 = 0~99) 강조 — C.1011: 80 이상 수련장 경고가 없어져 두 구간
+    expect(risk[1]!.lines[0]).toMatch(/^0~99: /);
+    expect(risk[1]!.mark).toBe(0);
+    expect(risk[1]!.lines[1]).toContain(`+${Math.round((BALANCE.provisional.risk.frenzyDamageTaken - 1) * 100)}%`);
     const chips = statusChips({ hunger: 50, condition: 50, risk: 10, weakened: true, tired: false }, hollow);
     const groups = (roomStatusInfo(chips, hollow) as { groups: { title: string; lines: string[] }[] }).groups;
     expect(groups).toHaveLength(chips.length);

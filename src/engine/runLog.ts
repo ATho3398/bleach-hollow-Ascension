@@ -192,15 +192,28 @@ export interface TrainingRecord {
   /** 시각(ms) */
   at: number;
   factionId: string;
-  /** 종목 id (duel·dodge·clash·chain) */
+  /** 맡겨 두는 수련 = session (한 회에 한 줄, GDD 8-9) 또는 옛 미니게임 종목 id (duel·dodge·clash·chain) */
   game: string;
   won: boolean;
-  /** 그 판의 난이도 단계 (1~4) */
+  /** 미니게임 난이도 단계 (1~4) · 맡겨 두는 수련은 수련 레벨 (0~5) */
   level: number;
   /** 얻은 수련치 */
   points: number;
   /** 이 판으로 수련이 완료됐는가 */
   completedNow: boolean;
+  /** 맡겨 두는 수련의 점수 배분 (능력치 → 점수) */
+  alloc?: Record<string, number>;
+}
+
+/** 수련 강화 도전 1번 (GDD 8-9 v6.725): 비용은 시작할 때 쓴다. won = 이겨서 수련 레벨이 올랐다 */
+export interface TrainingUpgradeRecord {
+  at: number;
+  factionId: string;
+  /** 도전할 때의 수련 레벨 */
+  from: number;
+  gold: number;
+  tickets: number;
+  won: boolean;
 }
 
 /** 환생 1회 기록 (GDD 22-1·22-7, 세이브 형식 20): 환생 히든·초월자(22-3 유하바하)·태그 조건이 읽는다 */
@@ -663,6 +676,8 @@ export interface RunLog {
   runs: RunRecord[];
   /** 수련 기록 (C.54, 세이브 형식 18) */
   trainings: TrainingRecord[];
+  /** 수련 강화 도전 기록 (C.1011, 세이브 형식 161). 옛 세이브엔 없음 */
+  trainingUpgrades?: TrainingUpgradeRecord[];
   /** 수련권 획득 기록 (C.354, 세이브 형식 65, GDD 216장 3) */
   trainingTickets: TrainingTicketRecord[];
   /** 전투 재시작 기록 (C.365, 세이브 형식 69, GDD 222장 6) */

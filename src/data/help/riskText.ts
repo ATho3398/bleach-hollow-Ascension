@@ -78,7 +78,6 @@ export function riskText(f: Names): RiskText {
       numLine(`${LAP}바퀴째부터 칸을 지날 때`, '바퀴가 늘수록 더 오른다', `${LAP}바퀴 ${signed(lapAt(LAP))}`, `${LAP + 1}바퀴 ${signed(lapAt(LAP + 1))}`),
       numLine('해방이 끝날 때', signed(LIB.riskOnEnd)),
       numLine('제단 타일', signed(BALANCE.provisional.tileVariants.events.altar.risk)),
-      numLine('수련 결투', signed(BALANCE.provisional.training.games.duel?.risk ?? 0)),
     ],
     riskDown: [
       numLine('적 놓아주기', signed(-RX.releaseRelief)),
@@ -91,13 +90,10 @@ export function riskText(f: Names): RiskText {
 /** 수치 구간 하나 (옛 이름 — textFormat.Zone 과 같다) */
 export type RiskZone = Zone;
 
-/** 광기 구간별 손해 (109장 2): 값은 BALANCE 에서. 한계 미만은 직접 손해가 없고(수련장 경고 구간만 따로), 한계 = 폭주 */
+/** 광기 구간별 손해 (109장 2): 값은 BALANCE 에서. 한계 미만은 직접 손해가 없고, 한계 = 폭주 */
 export function riskZones(f: Names): RiskZone[] {
-  const g = f.riskGaugeName;
-  const warn = BALANCE.provisional.training.riskWarn;
   return [
-    { from: 0, to: warn - 1, text: `폭주 블록 확률 +${range(gaugeVoidAt(0), gaugeVoidAt(warn - 1))}%p` },
-    { from: warn, to: RX.limit - 1, text: `폭주 블록 확률 +${range(gaugeVoidAt(warn), gaugeVoidAt(RX.limit - 1))}%p · 수련장에 '${g} 높음' 경고` },
+    { from: 0, to: RX.limit - 1, text: `폭주 블록 확률 +${range(gaugeVoidAt(0), gaugeVoidAt(RX.limit - 1))}%p` },
     { from: RX.limit, to: RX.limit, text: [`폭주 블록 확률 +${gaugeVoidAt(RX.limit)}%p`, `${f.frenzyName}(모험당 1번)`, ...frenzyEffects(f)].join(' · ') },
   ];
 }

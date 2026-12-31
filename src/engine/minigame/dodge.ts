@@ -12,7 +12,7 @@ export type DodgeStatus = 'playing' | 'won' | 'lost';
 /** 줄 (0 = 위, 1 = 가운데, 2 = 아래) */
 export type Lane = 0 | 1 | 2;
 export const DODGE_LANES: readonly Lane[] = [0, 1, 2];
-export const DODGE_LEVELS = 4;
+export const DODGE_LEVELS = 5;
 export type DodgeMove = 'up' | 'down' | 'attack';
 export type DodgeSpecial = 'cero' | 'oscuras';
 
