@@ -33,5 +33,5 @@ export const BATTLE_MODES: readonly BattleMode[] = [
   { id: 'practice', name: '수련장 훈련 인형', fn: 'arenaBattle', exit: 'quit', rule: '나온 곳으로 — 보상·기록 없음' },
   { id: 'test', name: '테스트 전투(테스트 모드)', fn: 'arenaBattle', exit: 'quit', rule: '나온 곳으로' },
   { id: 'rank', name: '번호 쟁탈전', fn: 'runRankBattle', exit: 'quit', rule: '패배와 같게 — 도전 소모(재도전은 모험 한 번 뒤) · 결과 화면 · 사망 판정 없음(빈사여도 죽지 않음, C.835)', provisional: true },
-  { id: 'ascension', name: '아란칼화·만해 구상화', fn: 'runAscensionBattle', exit: 'quit', rule: '패배와 같게 — 잃는 것 없음 · 다시 도전 가능 · 결과 화면 · 사망 판정 없음(C.835)', provisional: true },
+  { id: 'ascension', name: '아란칼화·만해 구상화', fn: 'runAscensionBattle', exit: 'quit', rule: '도전 실패 — 잃는 것 없음 · 다음엔 처음부터 · 결과 화면 · 사망 판정 없음(C.835·C.1008)', provisional: true },
 ];

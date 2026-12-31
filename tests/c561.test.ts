@@ -47,9 +47,9 @@ describe('수련장 = 카드 3장 (GDD 8-9 v6.242)', () => {
     expect(app).toContain("onTrain: () => { if (!trainLocked(s) && !careBlocked(s)) open('training', () => renderTraining(faction, s)); },");
     expect(app).toContain('onAscend: () => askAscension(faction, s),');
     expect(app).toContain('onPractice: () => practiceArena(faction),');
-    const ask = app.slice(app.indexOf('function askAscension('), app.indexOf('/** 훈련 인형 적 설정 창 전투:'));
-    expect(ask).toContain("yes: '도전', no: '그만두기',");
-    expect(ask).toContain("open('ascension-battle', () => runAscensionBattle(faction), true)");
+    const ask = app.slice(app.indexOf('function askAscension('), app.indexOf('/** 필드. came'));
+    expect(ask).toContain("yes: '시작', no: '취소',");
+    expect(ask).toContain("open('ascension-field', () => ascensionField(faction), true)");
   });
   it('잠긴 카드 = 자물쇠 + 조건 한 줄, 눌리지 않음 · 아란칼화 완료 = 완료 · 해방 없음 진화체도 카드 있음, 글만 다름(C.1007)', () => {
     const f = getFaction('hollow');
@@ -115,7 +115,7 @@ describe('오른쪽 위 재화 칩 (GDD 14-4 v6.242)', () => {
     for (const id of ['room', 'market', 'chest', 'shop', 'wanderer', 'expedition-plan', 'tile-place', 'story', 'rank', 'dex', 'settings', 'hogyoku', 'spa', 'care', 'photo']) expect(cornerKindOf(id)).toBe('money');
     for (const id of ['practice', 'training', 'training-result']) expect(cornerKindOf(id)).toBe('tickets');
     expect(cornerKindOf('tower')).toBe('special'); // 특수던전 = 입장권 3종 (사용자 2026-12-22)
-    for (const id of ['expedition', 'training-play', 'practice-battle', 'ascension-battle', 'tower-battle', 'rank-battle', 'special-battle', 'tower-result', 'rank-result', 'ascension-result', 'special-result', 'title', 'slot-new', 'intro', 'evolve-cutscene', 'fusion-scene', 'rebirth-scene', undefined]) expect(cornerKindOf(id)).toBeNull();
+    for (const id of ['expedition', 'training-play', 'practice-battle', 'ascension-field', 'ascension-battle', 'tower-battle', 'rank-battle', 'special-battle', 'tower-result', 'rank-result', 'ascension-result', 'special-result', 'title', 'slot-new', 'intro', 'evolve-cutscene', 'fusion-scene', 'rebirth-scene', undefined]) expect(cornerKindOf(id)).toBeNull();
     expect([...TICKET_SCREENS]).toEqual(['practice', 'training', 'training-result']);
   });
   it('값: 골드·영옥 = 공유 재화, 수련권 = 지금 트랙 장수', () => {

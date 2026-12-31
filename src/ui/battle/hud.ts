@@ -121,16 +121,19 @@ export function setupHud(ctx: BattleCtx): void {
     if (guardNameEl.textContent !== guardName) guardNameEl.textContent = guardName;
     setAct(guardBtn, canGuard(s), s.guard.ticks > 0 ? `${guardName} 중` : s.guardGauge >= 1 ? (parry ? `${guardName} 준비됨 — 강공격이 닿기 직전 ${parry.windowSeconds}초 안에 누르면 성공` : `${labels.role.guard} 준비됨 — 눌러 ${p.guardSeconds}초 강공격 막기`) : `${guardName} 게이지 ${gPct}%`);
     const it = p.battleItem;
-    const itemLeft = ctx.armedItem && it ? ctx.armedItem.count - (s.itemUsed ? 1 : 0) : 0;
+    const itemLeft = ctx.armedItem && it ? ctx.armedItem.count - (s.itemUsed && !opts.sharedItems ? 1 : 0) : 0;
     // 모험 전투 (GDD 212장 2): 이번 바퀴에 이미 쓴 칸 = 싣지 않고 '씀' 흐림 + 이유 한 줄(title)
     const lapSpent = opts.lapItem?.spentId ?? null;
     const lapWord = opts.lapItem?.noLaps ? '모험' : '바퀴'; // 스토리 모험은 바퀴가 없다 (C.900)
-    const per = opts.lapItem ? `${lapWord}당 1번` : '전투당 1번';
-    setText(itemBtn.meta, it ? (s.itemUsed ? '씀' : `×${itemLeft}`) : lapSpent ? '씀' : opts.rule?.itemBlocked ? '불가' : '');
-    itemBtn.root.classList.toggle('is-spent', lapSpent !== null || (it !== null && s.itemUsed));
-    setAct(itemBtn, canUseItem(s), !it ? (opts.rule?.itemBlocked ? opts.rule.itemBlocked : lapSpent ? (opts.lapItem?.noLaps ? `${consumableName(lapSpent)} — 이번 모험에 썼습니다` : `${consumableName(lapSpent)} — 이번 바퀴에 썼습니다(다음 바퀴에 다시 1번)`) : opts.lapItem ? (opts.lapItem.noLaps ? '소모품 칸이 비었습니다(장비 화면에서 넣습니다)' : '소모품 칸이 비었습니다(바퀴 끝 창에서 착용합니다)') : opts.pickBattleItem ? '소모품 칸이 비었습니다 — 눌러서 고릅니다' : '소모품 칸이 비었습니다(장비 화면에서 넣습니다)') : s.itemUsed ? `${consumableName(it.id)} — ${opts.lapItem ? `이번 ${lapWord}에 썼습니다` : '이번 전투에 썼습니다'}` : it.effect === 'heal' && p.noHealSpawn ? `${consumableName(it.id)} — ${faction.frenzyName} 중에는 못 씁니다` : it.effect === 'heal' && s.player.hp >= s.player.maxHp ? `${consumableName(it.id)} — 체력이 가득 차 있습니다` : `${consumableName(it.id)} — ${battleItemText(it.id)} (${per}, 남은 ${itemLeft}개)`);
+    const shared = opts.sharedItems; // 도전 전체 합계 (C.1008)
+    const sharedLeft = shared?.left() ?? 0;
+    const itemDone = shared ? sharedLeft <= 0 : s.itemUsed;
+    const per = shared ? `이 도전에서 ${sharedLeft}번 남음` : opts.lapItem ? `${lapWord}당 1번` : '전투당 1번';
+    setText(itemBtn.meta, shared ? `${sharedLeft}/${shared.max}` : it ? (s.itemUsed ? '씀' : `×${itemLeft}`) : lapSpent ? '씀' : opts.rule?.itemBlocked ? '불가' : '');
+    itemBtn.root.classList.toggle('is-spent', lapSpent !== null || (shared ? itemDone : it !== null && s.itemUsed));
+    setAct(itemBtn, canUseItem(s), shared && itemDone ? '이 도전에서 쓸 수 있는 소모품을 다 썼습니다' : !it ? (opts.rule?.itemBlocked ? opts.rule.itemBlocked : lapSpent ? (opts.lapItem?.noLaps ? `${consumableName(lapSpent)} — 이번 모험에 썼습니다` : `${consumableName(lapSpent)} — 이번 바퀴에 썼습니다(다음 바퀴에 다시 1번)`) : opts.lapItem ? (opts.lapItem.noLaps ? '소모품 칸이 비었습니다(장비 화면에서 넣습니다)' : '소모품 칸이 비었습니다(바퀴 끝 창에서 착용합니다)') : opts.pickBattleItem ? '소모품 칸이 비었습니다 — 눌러서 고릅니다' : '소모품 칸이 비었습니다(장비 화면에서 넣습니다)') : itemDone ? `${consumableName(it.id)} — ${opts.lapItem ? `이번 ${lapWord}에 썼습니다` : '이번 전투에 썼습니다'}` : it.effect === 'heal' && p.noHealSpawn ? `${consumableName(it.id)} — ${faction.frenzyName} 중에는 못 씁니다` : it.effect === 'heal' && s.player.hp >= s.player.maxHp ? `${consumableName(it.id)} — 체력이 가득 차 있습니다` : `${consumableName(it.id)} — ${battleItemText(it.id)} (${per}, 남은 ${itemLeft}개)`);
     // 빈 칸이면 눌러서 고를 수 있다 (GDD 193장 6) — 모양은 흐린 그대로(C.302 C.281), 누를 수 있다는 것만 알린다
-    if (!it && opts.pickBattleItem && !s.script) setAttr(itemBtn.root, 'aria-disabled', 'false');
+    if (!it && opts.pickBattleItem && !s.script && !(shared && itemDone)) setAttr(itemBtn.root, 'aria-disabled', 'false');
     // 체력 낮을 때 소모품 알림 (GDD 222장 8): 내 체력 30% 이하 + 끼운 소모품을 지금 쓸 수 있으면 칸 깜빡임(gaugeBlink 박자, 동작 줄이기면 테두리). 자동 사용은 아님
     const urge = it !== null && canUseItem(s) && s.player.hp > 0 && s.player.hp / s.player.maxHp <= ITEM_URGE_HP;
     if (itemBtn.root.classList.contains('is-urge') !== urge) itemBtn.root.classList.toggle('is-urge', urge);

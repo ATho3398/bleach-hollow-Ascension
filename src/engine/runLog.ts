@@ -304,7 +304,7 @@ export interface RankChangeRecord {
 }
 
 /** 등급전 1회 기록 (GDD 21장, 세이브 형식 15): 이기든 지든 남긴다. 히든 등급·태그·해방 조건이 나중에 읽는다 */
-/** 아란칼화 / 만해 구상화 도전 한 판 (C.220): 보스 id·★·승패·그때 진화체 */
+/** 아란칼화 / 만해 구상화 도전 한 번 (C.220 · C.1008 도전 = 여러 전투): 상대 id·★·승패·그때 진화체. durationSeconds = 전투 시간 합 */
 export interface AscensionRecord {
   at: number;
   factionId: string;
@@ -315,6 +315,10 @@ export interface AscensionRecord {
   durationSeconds: number;
   tierIndex: number;
   formId: string | null;
+  /** 치른 전투 수 (C.1008 부터) */
+  fights?: number;
+  /** [그만두기]로 끝냄 */
+  quit?: true;
 }
 
 export interface RankBattleRecord {

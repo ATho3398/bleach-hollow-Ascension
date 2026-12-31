@@ -20,7 +20,7 @@ export const CAMPAIGNS = 30;
 export const MAX_RUNS = 40;
 const STAGE_TARGET = [1.5, 2.5, 3];
 type CampaignStats = { stageRuns: number[][]; /** C.220: 그 단계에서 실패형 줄기(망한 진화체)가 아닌 봇만 — 가드용 */ stageRunsGuard: number[][]; finalRuns: number[]; formCounts: Record<number, Record<string, number>>; stepsPerRun: number[]; hidden: number; evolutions: number; finalDefeats: number[]; saves: SaveData[]; /** 그 단계(tierIndex)에 갓 닿은 순간의 세이브 사본 (사냥터 점검용) */ firstAt: Record<number, SaveData[]> };
-/** 봇이 아란칼화 / 참백도 구상화를 깬 것으로 (C.220, GDD 126장 3 — 지금은 보스전 임시라 점검 봇은 결과만): 레스렉시온/만해 (특성 칸은 C.226 151장 2 부터 4단계 진화 때) */
+/** 봇이 아란칼화 / 참백도 구상화를 깬 것으로 (C.220, GDD 126장 3 — 도전 승률은 story 구간이 따로 잰다 C.1008 — 여기 봇은 결과만): 레스렉시온/만해 (특성 칸은 C.226 151장 2 부터 4단계 진화 때) */
 export function botAscend(save: SaveData): void {
   const e = save.evolution;
   if (e.ascended) return;

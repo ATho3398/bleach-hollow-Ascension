@@ -55,7 +55,7 @@ export function fusionGate(save: SaveData): { ok: boolean; missing: FusionBlock[
   if (tracks.length < BALANCE.provisional.twoTrack.maxTracks) missing.push('tracks');
   if (HOGYOKU_TRACK_IDS.some((id) => (h.tracks[id] ?? 0) < BALANCE.provisional.hogyoku.trackMax)) missing.push('develop');
   if (!tracks.every(trackIsTopRank)) missing.push('rank');
-  if (tracks.some((t) => t.activeExpedition != null)) missing.push('expedition');
+  if (tracks.some((t) => t.activeExpedition != null || t.evolution.trial)) missing.push('expedition');
   if (tracks.some((t) => t.nest.dead)) missing.push('dead'); // 사망하면 [부활]만 할 수 있다 (GDD 3-6)
   // 두 캐릭터 분류 조합의 초월자를 이미 가졌으면 막힘 (GDD 12-4 v6.037 — 다른 분류로 키워야 한다)
   const def = transcendentForPair(tracks.map(fusionInputOf));

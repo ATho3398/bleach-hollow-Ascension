@@ -49,9 +49,10 @@ export {
   developReach, type DevelopToResult, developHogyokuTo, developAll,
 } from './game/hogyoku';
 export {
-  checkTitles, rankChallenge, rankRematchable, beginRankBattle, resumeRankBattle, recordRankBattle, ascensionAccess, recordAscension, towerTicketDrop,
+  checkTitles, rankChallenge, rankRematchable, beginRankBattle, resumeRankBattle, recordRankBattle, ascensionAccess, recordAscension, finishAscension, towerTicketDrop,
   type TowerOutcome, recordTowerBattle, liberationAccess, settleLiberationRisk, recordTraining,
 } from './game/records';
+export { beginTrial, enterTrialBattle, trialCarryTo, spendTrialItem, type TrialOutcome, recordTrialBattle, quitTrial, resumeTrial } from './game/ascensionTrial';
 export { summaryOf, trackIsTopRank, fusionInputOf, type FusionBlock, fusionGate, fusionPreview, type FusionResult, performFusion, inheritTranscendentTrack, carryWeapons } from './game/fusion';
 export { specialState, specialKeyOf, dailyAvailable, enterSpecial, recordSpecialBattle, settleLeftSpecial, type SpecialOutcome, specialRunRA, settleSpecialRun } from './game/special';
 export {

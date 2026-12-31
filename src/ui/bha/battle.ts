@@ -2,7 +2,7 @@
 // 위쪽은 DOM 에 의존하지 않는 순수 함수(약어 선택, 묶음 계산, 삽입 막대·밀림 위치, 로그 역할 …)라 단위 테스트한다 (tests/bha-battle.test.ts).
 // 아래쪽은 블록·블록 바·로그 줄·플로팅 숫자·적 실루엣을 만드는 DOM 조립과 1회성 클래스 재생 도구.
 import { elementLocalBox } from './viewport';
-import { charArt, enemyArt, type ArtUrls } from '../../data/art/manifest';
+import { charArt, enemyArt, swapWeapon, type ArtUrls } from '../../data/art/manifest';
 import type { RoomConfig } from '../../engine/faction';
 import type { EnemyPatternKind } from '../../data/schema';
 import { ENEMY_PATTERN_NAMES } from '../../data/enemies';
@@ -238,9 +238,10 @@ export function artImg(art: ArtUrls, url: string, cls: string): HTMLImageElement
   return img;
 }
 
-/** 이 적의 그림(파일이 있을 때만). 화면이 foeEl 에 넘긴다 */
-export function foeArtOf(enemyId: string): ArtUrls | null {
-  return enemyArt(enemyId, ART_BASE);
+/** 이 적의 그림(파일이 있을 때만). 화면이 foeEl 에 넘긴다. weapon = 종이인형 적이 들 무기 id(rig.weapons — 없는 id 면 기본 무기, C.1008) */
+export function foeArtOf(enemyId: string, weapon?: string): ArtUrls | null {
+  const a = enemyArt(enemyId, ART_BASE);
+  return a && weapon ? swapWeapon(a, weapon) : a;
 }
 
 const ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';

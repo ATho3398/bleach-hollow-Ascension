@@ -46,7 +46,7 @@ export function withWeaponSkin(lookId: string | null, weapon: string | null | un
   return weapon && lookId !== EMPTY_LOOK ? `${lookId ?? ''}${WEAPON_MARK}${weapon}` : lookId;
 }
 /** 그림의 무기만 바꾼다. 종이인형이 아니거나 무기가 없는 몸이면 그대로 */
-function swapWeapon(a: ArtUrls, kind: string): ArtUrls {
+export function swapWeapon(a: ArtUrls, kind: string): ArtUrls {
   if (!a.rig) return a;
   const look = weaponLook(a.rig.look, kind);
   return look === a.rig.look ? a : { ...a, src: a.src!.replace(/[^/]+\.png$/, `${look}.png`), rig: { ...a.rig, look } };
@@ -243,6 +243,9 @@ export const ART_MANIFEST: Readonly<Record<string, ArtEntry>> = {
   'prop.altar': {},
   // 기본 훈련 인형 (GDD 8-9 v6.316, C.605): 전투 그림 = 방 수련장 짚 인형 그림(키 = practice.json dummyArt, 두 종족 같은 방 물건 키)
   [`enemy.${practiceRaw.dummy.id}`]: { alias: practiceRaw.dummyArt, fieldScale: 1 },
+  // 만해 구상화 / 아란칼화 도전 상대 (GDD 8-5, C.1008): 사신 기본 모델(칼별 무기 = swords[].weapon, 없으면 기본 칼) / 아이젠 — 종족 설정 ascension.trial.foeLook
+  'enemy.ascension-sword': { rig: 'shinigami-base', scale: 1.33 },
+  'enemy.ascension-aizen': { alias: 'char.transcendent-aizen', scale: 0.95 },
   'prop.book': {},
   'prop.chest': {},
   // 붕옥 (GDD 12-2·15-1, C.421 사용자 그림 hogyoku-1112): 방 물건·메뉴 아이콘 = prop-hogyoku.png(32×32, 반각성/공명 한 모양) ·

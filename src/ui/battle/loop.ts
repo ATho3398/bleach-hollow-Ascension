@@ -106,13 +106,14 @@ export function startLoop(ctx: BattleCtx): void {
       ctx.acc = f.acc;
       for (let n = 0; n < f.ticks && s.status === 'playing' && !scriptHold(); n++) {
         const usedBefore = s.itemUsed;
+        const usesBefore = s.itemUses ?? 0;
         // 자동 진행 (C.731): 이 틱의 자동 입력을 사람 입력 뒤에 — 같은 엔진 입력이라 체인 보상·게이지가 똑같다
         const auto = opts.autoPilot && !halted() ? opts.autoPilot(s) : null;
         if (auto) queue.push(...(Array.isArray(auto) ? auto : [auto]));
         if (s.script) scriptStep(s, queue.splice(0, queue.length));
         else step(s, queue.splice(0, queue.length));
         // 소모품을 썼으면 보관 개수 −1 (GDD 108장 3번, 부르는 쪽이 세이브에 반영)
-        if (!usedBefore && s.itemUsed) ctx.armedItem?.onUse();
+        if (opts.sharedItems ? (s.itemUses ?? 0) > usesBefore : !usedBefore && s.itemUsed) ctx.armedItem?.onUse();
       }
     }
     if (halted()) queue.length = 0;

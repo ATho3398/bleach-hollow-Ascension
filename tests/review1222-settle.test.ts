@@ -42,7 +42,7 @@ describe('판정 순간 정산 (U2)', () => {
   });
   it('결과를 저장하는 전투 화면은 모두 판정 순간(onDecided)에 정산한다', () => {
     const src = uiSource('app');
-    for (const rec of ['recordSpecialBattle(s0, st)', 'recordTowerBattle(s0, f, done)', 'recordRankBattle(s0, done', 'recordAscension(s0, done']) {
+    for (const rec of ['recordSpecialBattle(s0, st)', 'recordTowerBattle(s0, f, done)', 'recordRankBattle(s0, done', 'recordTrialBattle(s0, done']) {
       const i = src.indexOf(rec);
       expect(i, rec).toBeGreaterThan(0);
       expect(src.lastIndexOf('settleOnce(', i), rec).toBeGreaterThan(i - 260);

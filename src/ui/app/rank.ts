@@ -1,38 +1,33 @@
-// 승급전·각성전 (app.ts 에서 나눔, C.940)
+// 승급전 (app.ts 에서 나눔, C.940)
 
 import { settleOnce } from '../settleOnce';
 import { trait4CondsOfNest } from '../../engine/evolution/traitPool';
 import { createCombat, forfeitCombat, liberationStartGaugeOf, type CombatState } from '../../engine/combat';
 import { buildCombatParams } from '../../engine/absorb';
 import { applyEvolutionToParams } from '../../engine/evolution';
-import { applyDifficultyToParams, bossAtDifficulty } from '../../engine/difficulty';
-import { applyCareToParams, bossSetupOf } from '../../engine/expedition';
-import { type FactionConfig, roomOf } from '../../engine/faction';
-import { battleCareOf, artSkinOf, carriedPetsOf, rankChallenge, rankRematchable, recordRankBattle, beginRankBattle, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData, trackRulesOf, statBonusOf, hogyokuDamageOfSave } from '../../game';
+import { applyCareToParams } from '../../engine/expedition';
+import { type FactionConfig } from '../../engine/faction';
+import { battleCareOf, artSkinOf, carriedPetsOf, rankChallenge, rankRematchable, recordRankBattle, beginRankBattle, settleLiberationRisk, artTierIndexOf, type SaveData, trackRulesOf, statBonusOf, hogyokuDamageOfSave } from '../../game';
 import type { RankHolderDef } from '../../data/ranks';
 import { holderLookId } from '../../data/ranks/look';
 import { duelRuleOfHolder } from '../../data/ranks/rules';
 import { duelAllows, withDuelRule } from '../../engine/combat/duelRule';
 import { uniqueContext } from '../../engine/combat/legendUnique';
 import { duelRuleView } from '../duelRuleText';
-import { ascensionResultView, rankLabel, rankQuitText, rankResultView, rankView } from '../rankView';
+import { rankLabel, rankQuitText, rankResultView, rankView } from '../rankView';
 import { holderEnemy, holderRA, rankOf, rematchHolder } from '../../engine/rank';
-import { getBoss } from '../../data/bosses';
 import { battleView } from '../battleView';
 import { arenaSceneBg } from '../bha/sceneBg';
 import { stashSlot } from '../../saveSlots';
 import { setBgm } from '../bgm';
-import { BALANCE } from '../../config/balance';
 import { showTitleToasts } from '../titleDexView';
-import { evolvedArtOf } from '../evolvedArt';
 import { applyGearToParams } from '../../engine/gear';
 import { loadoutCarry } from '../../weapon';
 import { applyPetsToParams, carriedPet } from '../../engine/pet';
 import { battleBasis } from './labels';
-import { ascensionTexts } from '../labels';
 import type { AppCtx } from './ctx';
 
-/** 승급전·각성전 */
+/** 승급전 */
 export function installRank(ctx: AppCtx): void {
   const { store, nav, root } = ctx;
   // ── 등급전 (GDD 21장, C.49): 둥지 빌드 그대로 일반 블록 전투. 결과는 세이브(사다리·등급 이력·런 로그·영혼 결정)에 바로 반영 ──
@@ -109,54 +104,5 @@ export function installRank(ctx: AppCtx): void {
     }
   }
 
-  // ── 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 지금은 보스전 임시 — 둥지 빌드 그대로, 이기면 레스렉시온/만해 해금 ──
-  function runAscensionBattle(faction: FactionConfig): void {
-    if (!ctx.save) return;
-    const s0 = ctx.save;
-    if (!ascensionAccess(s0).ok) return void nav.pop();
-    ctx.persist();
-    stashSlot(store, ctx.slot, 'ascension');
-    setBgm('elite');
-    const AX = BALANCE.provisional.ascension;
-    const boss = getBoss(AX.bossId);
-    const params = buildCombatParams(s0.build, faction.id);
-    applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed, hogyokuDamageOfSave(s0));
-    if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
-    applyDifficultyToParams(params, AX.difficulty);
-    params.liberationStartGauge = liberationStartGaugeOf();
-    applyGearToParams(params, loadoutCarry(s0), true);
-    applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
-    applyCareToParams(params, battleCareOf(s0));
-    const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: { ...bossAtDifficulty(boss.enemy, AX.difficulty), name: { '*': faction.ascension.foe } }, params, boss: bossSetupOf(boss.id) });
-    let quit = false;
-    const decide = settleOnce((done: CombatState) => {
-      const res = recordAscension(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
-      settleLiberationRisk(s0, done);
-      ctx.persist();
-      return res;
-    });
-    battleView(root, faction, s, {
-      ...ctx.battleItemOpts(s0, s),
-      tierIndex: artTierIndexOf(s0),
-      ...battleBasis(s0),
-      skinId: artSkinOf(s0),
-      banner: `${faction.ascension.name} · ${faction.ascension.foe}`,
-      enter: true,
-      bg: arenaSceneBg(faction),
-      // C.826 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 아란칼화·구상화 [그만두기] = 패배와 같게(잃는 것 없음 · 다시 도전 가능) → 같은 결과 화면
-      onQuit: () => { forfeitCombat(s); quit = true; onAscensionEnd(s); },
-      onDecided: (done) => void decide(done),
-      onEnd: (done) => onAscensionEnd(done),
-    });
-    function onAscensionEnd(done: CombatState): void {
-      {
-        const res = decide(done);
-        const lines = res.won ? ascensionTexts(faction, s0.evolution.formId).complete : [`${faction.ascension.foe}에게 졌습니다. 잃은 것은 없습니다 — 다시 도전할 수 있습니다.`];
-        nav.replace({ id: 'ascension-result', locked: true, render: () => { ascensionResultView(root, faction, res.won, lines, { onBack: () => nav.pop() }, s0.evolution.formId, res.won ? evolvedArtOf(roomOf(faction), s0) : undefined /* 깬 뒤 모습 — 아란칼화 = 아란칼 모델 (GDD 246장 1) */); root.scrollTop = 0; } });
-        showTitleToasts(s0, faction, ctx.persist);
-      }
-    }
-  }
-
-  Object.assign(ctx, { trackLockedText, rankScreen, runRankBattle, runAscensionBattle } satisfies Partial<AppCtx>);
+  Object.assign(ctx, { trackLockedText, rankScreen, runRankBattle } satisfies Partial<AppCtx>);
 }

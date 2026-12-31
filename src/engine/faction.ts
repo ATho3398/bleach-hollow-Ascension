@@ -206,24 +206,51 @@ export interface LiberationConfig {
   formNameKey?: 'name' | 'final';
 }
 
-/** 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 4단계부터 수련장에서 도전(지금은 보스전 임시). 깨면 레스렉시온/만해 해금.
+/** 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 4단계부터 수련장에서 도전 — 필드의 대상 중 진짜를 찾아 이긴다(C.1008). 깨면 레스렉시온/만해 해금.
  *  lookChange = 깨는 순간 외형이 바뀌는가(호로 true, 사신 false) — artTier = 그때 쓰는 그림 단계 번호(1부터, 그림 키 char.<종족>.<n>·formLooks·genderLookFromTier 와 같은 수) */
 export interface AscensionConfig {
   name: string;
   desc: string;
-  /** 상대 이름 (보스전 머리글) */
+  /** 상대 이름 (전투 머리글) */
   foe: string;
   cutin: string;
   /** 깼을 때 두 줄 */
   completeText: [string, string];
   /** 고유 해방(레스렉시온/만해)이 없는 진화체일 때 desc·completeText 대신 쓰는 글 (C.1007 — 판정은 진화체 데이터, evolution hasUniqueLiberation) */
   noRelease: { desc: string; completeText: [string, string] };
+  /** 도전 내용 (GDD 8-5, C.1008): 필드에서 진짜 찾기 — 규칙은 engine/ascensionTrial.ts, 여기는 글과 그림만 */
+  trial: AscensionTrialConfig;
   lookChange: boolean;
   artTier?: number;
   /** 깬 뒤 그림 단계(artTier)의 단계 이름 (GDD 15절·17절 v6.036: 호로 5단계 = '아란칼') — 모델 고르기 목록의 'n단계 이름'. 없으면 ascension.name */
   lookName?: string;
   /** 깬 뒤 진화체 표시 이름을 진화체 release 의 이 칸으로 (GDD 198장: 호로 = 'name' 레스렉시온 이름). 없으면 표시 이름 그대로 */
   formNameKey?: 'name' | 'final';
+}
+
+/** 필드의 칼 한 자루: art = 칼 그림 키(모양·손잡이 색) · blade = 칼날 색(data/art/swordBlades.json) · weapon = 상대가 들 모델용 무기 id(뼈대 weapons — 없으면 기본 칼) */
+export interface TrialSword { art: string; blade: string; weapon?: string }
+
+/** 아란칼화 / 만해 구상화 필드의 글·그림 (GDD 8-5, C.1008) */
+export interface AscensionTrialConfig {
+  /** 필드·전투 배경 (data/art/backgrounds.json 장면 id) */
+  scene: string;
+  /** 상대 그림 = 적 그림 키(enemy.<foeLook>). swords 가 없으면 필드에 서 있는 모습도 이것 */
+  foeLook: string;
+  /** 필드에 꽂힌 칼 — 있으면 대상 = 칼. 손잡이 색(그림 키)·칼날 색이 서로 다 달라야 한다(tests/c1008) */
+  swords?: TrialSword[];
+  /** 대상 하나의 이름 (읽어 주는 이름) */
+  spot: string;
+  /** 설명 창 첫 줄. {n} = 대상 수 */
+  intro: string;
+  /** 고른 대상에서 느껴지는 것: 구별 전 / 구별 뒤 진짜 / 구별 뒤 가짜 */
+  same: string;
+  real: string;
+  fake: string;
+  /** 구별되기 시작할 때 한 번 뜨는 안내 */
+  hint: string;
+  /** 가짜를 이겼을 때 짧은 알림 */
+  beaten: string;
 }
 
 /** 환생 (GDD 22-1·22-7): 버튼·확인·연출 문구 */
@@ -977,6 +1004,9 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   const nr = (asc.noRelease ?? {}) as Record<string, unknown>;
   if (!isString(nr.desc)) errors.push('ascension.noRelease.desc: 비어 있지 않은 문자열이어야 한다');
   if (!isStringTuple(nr.completeText, 2)) errors.push('ascension.noRelease.completeText: 문자열 2개여야 한다');
+  const at = (asc.trial ?? {}) as Record<string, unknown>;
+  for (const k of ['scene', 'foeLook', 'spot', 'intro', 'same', 'real', 'fake', 'hint', 'beaten']) if (!isString(at[k])) errors.push(`ascension.trial.${k}: 비어 있지 않은 문자열이어야 한다`);
+  if (at.swords !== undefined && !(Array.isArray(at.swords) && at.swords.length > 0 && at.swords.every((w) => isString((w as TrialSword)?.art) && isString((w as TrialSword)?.blade)))) errors.push('ascension.trial.swords: { art, blade, weapon? } 배열');
   if (typeof asc.lookChange !== 'boolean') errors.push('ascension.lookChange: boolean');
   if (asc.artTier !== undefined && !(Number.isInteger(asc.artTier) && (asc.artTier as number) >= 1)) errors.push('ascension.artTier: 1 이상 정수');
   if (asc.lookName !== undefined && !isString(asc.lookName)) errors.push('ascension.lookName: 비어 있지 않은 문자열');

@@ -2484,3 +2484,13 @@ C.968 에서 남긴 두 가지. 밸런스 306 = 전투 계산만(수치 표·적
 - 글자: 파도 4 백뢰 · 세군다 에타파 · 웨코문도 변두리의 모래 언덕 · 정령정 바깥의 마을.
 - 상대 세기·세이브 구조는 그대로. 테스트 모드 '전체 해금'도 아란칼화·구상화는 직접 깨야 등급 도전이 열린다.
 - 테스트 `tests/c1007.test.ts`, 실측 `scripts/c1007-proof.cjs`, 캡처 `docs/captures/c1007/`.
+
+## C.1008 — 아란칼화·만해 구상화 정식 내용: 12개 중 진짜 찾기 (GDD 8-5·18 v6.722, S-23)
+
+- 사용자 2026-12-31 "일단 구상화는 이치고 만해수련 모티브 … 필드에 다양한 형상의 칼 꽂혀있고, 그 중 진짜를 찾아야됨 … 아란칼화도 틀은 똑같은데 컨셉은 아이젠의 시험임". 임시 forest-lord 보스전을 걷어 냈다.
+- 규칙 `engine/ascensionTrial.ts`(순수), 세이브 반영 `game/ascensionTrial.ts`, 화면 흐름 `ui/app/ascension.ts`(rank.ts 에서 뗌), 필드 `ui/ascensionTrialView.ts`·`bha/trial.css`. 종족 차이는 종족 설정 `ascension.trial` 뿐.
+- 전투 화면: `sharedItems`(여러 전투가 나눠 쓰는 소모품 횟수), `foeWeapon`(종이인형 적이 들 무기 id — 지금은 비어 있어 기본 칼. 모델용 무기 도트가 오면 뼈대 weapons 에 넣고 `swords[].weapon` 에 id 만 적는다).
+- 필드 칼 13종(내 칼 빼고 12자루): 칼날 색·손잡이 색이 모두 다르다. 칼날 색은 기존 부품 색으로 화면에서 칠한다(`paintBlade`, 새 그림 파일 없음).
+- 세이브 형식 160(`evolution.trial` 선택 필드), 밸런스 321. 봇 측정·가드 = balance `story` 구간(`scripts/lib/ascensionBot.ts`).
+- 시험 모드: 필드에 '진짜' 표시, 겨루기 창에 [한 방에 이기기].
+- 테스트 `tests/c1008.test.ts`, 실측 `scripts/c1008-proof.cjs`, 캡처 `docs/captures/c1008/`.

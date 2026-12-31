@@ -6,7 +6,7 @@ import { fixParticles } from '../../engine/josa';
 import { specialDungeonLabels, type FactionConfig } from '../../engine/faction';
 import { RANK_HOLDERS } from '../../data/ranks';
 import { monoNow } from '../bha/expClock';
-import { absenceOf, resumeRankBattle, applyStartLook, loadSave, lastLoadSaveError, newSaveData, readActiveExpedition, resumeTarget, settleLeftSpecial, accrueIdle, type SaveData, setIdentity, needsIdentity, REFUND_PREFIX } from '../../game';
+import { absenceOf, resumeRankBattle, resumeTrial, applyStartLook, loadSave, lastLoadSaveError, newSaveData, readActiveExpedition, resumeTarget, settleLeftSpecial, accrueIdle, type SaveData, setIdentity, needsIdentity, REFUND_PREFIX } from '../../game';
 import { numText } from '../../numText';
 import { identityScreen, type IdentityMode } from '../identityView';
 import { applyTheme } from '../bha/theme';
@@ -302,6 +302,17 @@ export function installTitle(ctx: AppCtx): void {
       if (left) {
         const L = specialDungeonLabels(trackFaction(loaded));
         showToast({ eyebrow: L.name, title: `${L.tabs[left.mode]} 실패 · 입장권은 돌아오지 않습니다`, meta: '전투 도중 게임이 꺼졌습니다' }, 0, 4000);
+      }
+      // 아란칼화·만해 구상화 도중 껐으면 이어서 (GDD 8-5, C.1008): 싸우던 중이면 그 전투를 처음부터, 아니면 필드
+      if (loaded.evolution.trial) {
+        const t = resumeTrial(loaded);
+        ctx.persist();
+        if (t) {
+          const f = trackFaction(loaded);
+          showToast(t.battle ? { eyebrow: '전투 재시작', title: '싸우던 전투를 처음부터 다시 합니다', meta: '들어가기 직전 상태(체력·소모품)로 되돌렸습니다' } : { eyebrow: f.ascension.name, title: '하던 도전을 이어 합니다' }, 0, 3200);
+          ctx.open(t.battle ? 'ascension-battle' : 'ascension-field', () => (t.battle ? ctx.runAscensionBattle(f) : ctx.ascensionField(f)), true);
+          return;
+        }
       }
       // 번호 쟁탈전 도중 껐으면 방을 거쳐 그 전투를 같은 시드로 처음부터 (GDD 7-14·11-2 — 도중에 빠질 수 없다)
       const foe = resumeRankBattle(loaded);

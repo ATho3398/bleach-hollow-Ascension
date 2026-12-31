@@ -67,12 +67,13 @@ export function setupInput(ctx: BattleCtx): void {
       return true;
     }
     const pk = opts.pickBattleItem;
+    if (opts.sharedItems && opts.sharedItems.left() <= 0) return false;
     if (!pk || s.params.battleItem || s.script || !app.isConnected || ctx.stopped || s.status !== 'playing' || halted()) return false;
     const options = pk.options();
     // 0개여도 고르기 창은 연다 — 안에서 '없음' (C.823, 사용자 2026-12-10 "소모품 없다고 장비에 소모품 탭 없애지마")
     ctx.overlayOpen = true;
     pickDialog({
-      title: '소모품 고르기', body: options.length === 0 ? '넣을 전투 소모품이 없습니다.' : '소모품 칸에 넣고 이 전투에서 바로 쓸 수 있습니다(전투당 1번).',
+      title: '소모품 고르기', body: options.length === 0 ? '넣을 전투 소모품이 없습니다.' : `소모품 칸에 넣고 이 전투에서 바로 쓸 수 있습니다${opts.sharedItems ? `(이 도전에서 ${opts.sharedItems.left()}번 남음)` : '(전투당 1번)'}.`,
       options: options.map((o) => ({ key: o.id, label: o.label, onPick: () => { ctx.armedItem = pk.pick(o.id); } })),
       onClose: () => { ctx.overlayOpen = false; },
       cls: options.length > 3 ? 'bha-shoppick--two' : undefined,

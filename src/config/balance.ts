@@ -15,7 +15,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 320; // C.1007 (GDD 11-1 v6.721, 사용자 2026-12-31 "에스파다 도전은 아란칼, 만해 뒤로 넘겨."): unlocks.rankBattle 4단계 → 해방 클리어. 전투 수치 그대로
+export const BALANCE_VERSION = 321; // C.1008 (GDD 8-5 v6.722, 사용자 2026-12-31 구상화·아란칼화 정식 내용 — 상대 세기 provisional): ascension.bossId 삭제 · ascension.trial(대상 12·구별 5번 뒤·가짜 승리 회복 10%·소모품 3번·가짜/진짜 세기) 신설
+// 이전: BALANCE_VERSION = 320; // C.1007 (GDD 11-1 v6.721, 사용자 2026-12-31 "에스파다 도전은 아란칼, 만해 뒤로 넘겨."): unlocks.rankBattle 4단계 → 해방 클리어. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 319; // C.1004 (GDD 9-1·11-3 v6.718, 사용자 2026-12-31 '올스텟에 공속, 블속은 안들어간다. 별개임.'): 고유 효과 statAll(영왕의 신체·칭호 2개) 7종 → 5종. 5% 는 그대로
 // 이전: BALANCE_VERSION = 318; // C.1003 (GDD 9-1·17-5 v6.717, 사용자 2026-12-31 "내가 옵션 추가 제거도 가능하게 해" — provisional): combatPower.unique.tickHeal 10 · winHeal 0.1 (새 회복 효과의 전투력 어림 몫). 기존 물건 수치 변화 없음
 // 이전: BALANCE_VERSION = 317; // C.996 (GDD 7-6·8-3·6-8 v6.710, 사용자 2026-12-29 "노멀블록 3개는 기본으로 준거고 다른 블록이랑 교체식으로. 해제가 없는거지." — 수치 provisional): enhance.basicPerEmptySlot 삭제 · hpClassScale 강적 1.27·보스 1 분리 · difficulty.eliteEase(★2~ 되돌림)·normalEase(★1) 신설·bossEase ★2·peak 체력 · 챕터 보스 배율 3~8장 · 스토리 적 공격 A 112칸 다시 맞춤 · 탑 30·50층·요일던전 1단계·그랜드피셔·쟁탈전 8·9번 · refR 8-3·8-8 · 흙 3단계 되갚기

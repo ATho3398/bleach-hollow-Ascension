@@ -47,7 +47,7 @@ export function switchCombatBasis(save: SaveData, key: string, nowMs: number = D
   if (!b) return { ok: false, reason: 'not-transcendent' };
   const next = b.builds[key];
   if (!next) return { ok: false, reason: 'unknown' };
-  if (save.activeExpedition != null) return { ok: false, reason: 'expedition' };
+  if (save.activeExpedition != null || save.evolution.trial) return { ok: false, reason: 'expedition' };
   if (b.current === key) return { ok: true, changed: false };
   const cur = b.builds[b.current];
   if (cur) {

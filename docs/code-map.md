@@ -17,7 +17,8 @@
 | 탑·요일던전·보스전·레이드 | `special.ts` |
 | 첫 모험·이어 하기·모험 중 전투 열기 | `battle.ts` |
 | 모험 걷기 열기·진화 연출·결산 | `expedition.ts` |
-| 승급전·각성전 | `rank.ts` |
+| 승급전 | `rank.ts` |
+| 아란칼화·만해 구상화 도전(설명 창·필드·전투·결과) | `ascension.ts` (규칙 = `src/engine/ascensionTrial.ts` · 세이브 = `src/game/ascensionTrial.ts` · 필드 화면 = `src/ui/ascensionTrialView.ts`·`src/ui/bha/trial.css` · 글·그림 = 종족 설정 `ascension.trial` · 세기 = balance `ascension.trial`) |
 | 테스트 모드·수련장 훈련 인형 | `testArena.ts` |
 | 홈 도입·해금 안내·도움말 | `guides.ts` |
 | 튜토리얼 회복 안내 / 건너뛰기 버튼 | `recover.ts` / `tutorialSkip.ts` |

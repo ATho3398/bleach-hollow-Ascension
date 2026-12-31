@@ -20,6 +20,8 @@ export interface BattleViewBaseOptions {
   rule?: DuelRuleView | null;
   /** 상대 그림을 빌려 올 적 id (번호 보유자 임시 그림 — data/ranks/look.ts). 없으면 그 적 자신 */
   foeLook?: string;
+  /** 상대(종이인형)가 들 무기 id (만해 구상화 — 고른 칼의 모델용 무기, C.1008). 없거나 모르는 id 면 기본 무기 */
+  foeWeapon?: string;
   /** 있으면 필드 가운데 칩 줄 맨 위에 안내(.bha-notice)를 보인다 (체험 전투 "기록되지 않음" 등, C.160) */
   notice?: string;
   /** 폭주 중이면 그 이름 (GDD 23-2, 종족 설정 frenzyName): 위 막대에 상태 칩, 화면 테두리 */
@@ -59,6 +61,8 @@ export interface BattleViewBaseOptions {
   /** 빈 소모품 칸 고르기 (GDD 193장 6): 칸이 비었을 때 [소모품]을 누르면 가진 전투 소모품 고르기 창 — options 가 비면 창 없이 안내만.
    *  pick = 고른 것을 칸에 넣고 이 전투에 싣는다(돌려준 값이 battleItem 대신) */
   pickBattleItem?: { options: () => { id: string; label: string }[]; pick: (id: string) => BattleViewOptions['battleItem'] };
+  /** 여러 전투가 소모품 횟수를 나눠 쓰는 도전 (아란칼화·만해 구상화, GDD 8-5 C.1008): 남은 횟수 · 전체. 있으면 '전투당 1번' 대신 이것 — 쓸 때마다 battleItem.onUse */
+  sharedItems?: { left: () => number; max: number };
   /** 모험 전투 (GDD 212장 1·2): 소모품은 칸에 끼운 1개를 바퀴당 1번(걷기에서 썼어도). spentId = 이번 바퀴에 이미 쓴 끼운 소모품 id(버튼 흐림 '씀'), 문구는 '바퀴당 1번'. 없으면 전투당 1번(탑·등급전 등) */
   lapItem?: { spentId: string | null; /** 바퀴 개념이 없는 모험(스토리 — 모험 종류 데이터 laps, C.900): 문구 = '모험당 1번' */ noLaps?: boolean };
   /** 테스트 모드 적 설정 (GDD 17-4 v6.083, C.457): 적 자리를 비워 둔다(적 그림·체력 숨김, 시간 정지). slot = 빈 적 자리에 놓을 버튼([적 설정]). 쓴 쪽이 hold 로 멈춤을 쥔다.

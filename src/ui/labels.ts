@@ -63,6 +63,26 @@ export function ascensionTexts(f: FactionConfig, formId: string | null | undefin
   return { desc: A.desc, card: f.training.hall?.ascendDesc ?? A.desc, complete: A.completeText };
 }
 
+/** 도전 설명 창 (GDD 8-5, C.1008): 목표 / 체력 / 소모품 세 줄 */
+export function ascensionIntroLines(f: FactionConfig): string[] {
+  const T = BALANCE.provisional.ascension.trial;
+  return [
+    f.ascension.trial.intro.replace('{n}', String(T.spots)),
+    `체력은 도전이 끝날 때까지 이어지고, 가짜를 이기면 ${Math.round(T.healFraction * 100)}% 회복합니다.`,
+    `소모품은 모두 합쳐 ${T.items}번 쓸 수 있습니다.`,
+  ];
+}
+export function ascensionIntro(f: FactionConfig): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'bha-trial-intro';
+  for (const l of ascensionIntroLines(f)) {
+    const p = document.createElement('p');
+    p.textContent = l;
+    box.append(p);
+  }
+  return box;
+}
+
 /** 아란칼화 / 만해 구상화를 깬 뒤 한 줄 (GDD 198장): "레스렉시온 '마르티요'을(를) 쓸 수 있다." — 진화체 이름이 없으면 종족 이름만,
  *  그 진화체에 고유 해방이 없으면 빈 글 (ascensionTexts 의 글이 대신 말한다, C.1007) */
 export function ascensionUnlockText(f: FactionConfig, formId: string | null | undefined): string {

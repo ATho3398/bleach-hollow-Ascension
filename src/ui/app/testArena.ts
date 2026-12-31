@@ -27,7 +27,6 @@ import { applyPracticeRisk, PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlags
 import { isTestMode } from '../testMode';
 import { testPanelView, type TestTab } from '../testModePanel';
 import { battleBasis } from './labels';
-import { ascensionTexts } from '../labels';
 import type { AppCtx } from './ctx';
 
 /** 테스트 모드·수련장 훈련 인형 */
@@ -201,7 +200,7 @@ export function installTestArena(ctx: AppCtx): void {
     round(null);
   }
 
-  // ── 수련장 화면 (GDD 8-9 v6.242, C.561 — 옛 C.542 특수던전식 목록 대체): 카드 3장 — 본능 수련 = 종목 목록 화면, 아란칼화 = 도전 확인 창 → 보스전(임시),
+  // ── 수련장 화면 (GDD 8-9 v6.242, C.561 — 옛 C.542 특수던전식 목록 대체): 카드 3장 — 본능 수련 = 종목 목록 화면, 아란칼화 = 설명 창 → 필드(app/ascension.ts),
   //    훈련 인형 = 적 설정 창 전투(테스트 전투와 같은 흐름, C.471). 설정 창 [나가기] = 이 화면(nav.pop), 이 화면 뒤로 = 방.
   //    설정 창·빈 적 자리 뒤로 = 방, [그만두기] = 설정 창 (v6.194 C.534 그대로) ──
   function practiceScreen(faction: FactionConfig): void {
@@ -214,18 +213,8 @@ export function installTestArena(ctx: AppCtx): void {
       ascend: access.ok ? 'open' : access.reason, formId: s.evolution.formId,
     }, {
       onTrain: () => { if (!ctx.trainLocked(s) && !ctx.careBlocked(s)) ctx.open('training', () => ctx.renderTraining(faction, s)); },
-      onAscend: () => askAscension(faction, s),
+      onAscend: () => ctx.askAscension(faction, s),
       onPractice: () => practiceArena(faction),
-    });
-  }
-
-  /** 아란칼화(구상화) 도전 확인 창 (GDD 8-9 v6.242 '아란칼화 카드 → 도전 확인 흐름', 지금 내용은 8-5 임시 보스전): 설명 + 상대·져도 잃는 것 없음 → [도전] */
-  function askAscension(faction: FactionConfig, s: SaveData): void {
-    if (ctx.careBlocked(s) || !ascensionAccess(s).ok) return;
-    const A = faction.ascension;
-    confirmDialog({
-      title: `${A.name}에 도전`, body: `${ascensionTexts(faction, s.evolution.formId).desc} 상대: ${A.foe} · 져도 잃는 것이 없습니다.`, yes: '도전', no: '그만두기',
-      onYes: () => { if (!ctx.careBlocked(s)) ctx.open('ascension-battle', () => ctx.runAscensionBattle(faction), true); },
     });
   }
 

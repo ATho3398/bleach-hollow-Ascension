@@ -9,7 +9,8 @@ import { applyChallenge, canChallenge, canRematch, holderRA, PLAYER_ID, rankUnlo
 import { RANK_HOLDERS } from '../data/ranks';
 import { duelRuleOfHolder } from '../data/ranks/rules';
 import { getFaction } from '../data/factions';
-import { buildBattleRecord, type CombatState } from '../engine/combat';
+import { buildBattleRecord, elapsedSeconds, type CombatState } from '../engine/combat';
+import { ASCENSION_FOE } from '../engine/ascensionTrial';
 import { TITLES } from '../data/titles';
 import { addTitleCounts, unlockTitles, type TitleCounts, type TitleTrigger } from '../engine/titles';
 import { wornTitle } from '../titleWear';
@@ -140,18 +141,23 @@ export function ascensionAccess(save: Pick<SaveData, 'evolution' | 'nest'>): { o
   return { ok: true };
 }
 
-/** 아란칼화 / 만해 구상화 도전 결과 (GDD 126장 3): 이기면 이번 생 레스렉시온/만해 해금(특성 칸은 151장부터 4단계 진화 때), 호로는 외형이 아란칼로(종족 설정 ascension.lookChange).
- *  전투 기록(enemyClass 'ascension')·도전 기록을 런 로그에. 지면 잃는 것 없음(빈사로 지면 사망 규칙은 그대로) */
-/** quit = [그만두기]로 나옴: 패배로 치되 사망 판정 없음 (GDD 7절 '모든 전투에 복귀') */
-export function recordAscension(save: SaveData, s: CombatState, nowMs: number = Date.now(), quit = false): { won: boolean } {
-  const won = s.status === 'won';
-  const AX = BALANCE.provisional.ascension;
-  const battle = buildBattleRecord(s, { factionId: save.factionId, tierIndex: save.evolution.tierIndex });
-  battle.enemyClass = 'ascension';
-  save.runLog.battles.push(battle);
-  (save.runLog.ascensions ??= []).push({ at: nowMs, factionId: save.factionId, bossId: AX.bossId, difficulty: AX.difficulty, won, seed: s.seed, durationSeconds: battle.durationSeconds, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId });
-  if (won && !save.evolution.ascended) {
-    const e = save.evolution;
+/** 아란칼화 / 만해 구상화 도전이 끝났다 (GDD 8-5): 이기면(진짜를 이김) 이번 생 레스렉시온/만해 해금, 호로는 외형이 아란칼로(종족 설정 ascension.lookChange).
+ *  전투 기록(enemyClass 'ascension')·도전 기록(도전 한 번에 한 줄)을 런 로그에. 지면 잃는 것 없음(빈사로 지면 사망 규칙은 그대로).
+ *  battle = 마지막 전투(필드에서 그만뒀으면 null) · quit = [그만두기]: 패배로 치되 사망 판정 없음 (GDD 7절 '모든 전투에 복귀') */
+export function finishAscension(save: SaveData, r: { won: boolean; battle: CombatState | null; seed: number; seconds: number; fights?: number }, nowMs: number = Date.now(), quit = false): void {
+  const { won } = r;
+  const e = save.evolution;
+  delete e.trial;
+  if (r.battle) {
+    const battle = buildBattleRecord(r.battle, { factionId: save.factionId, tierIndex: e.tierIndex });
+    battle.enemyClass = 'ascension';
+    save.runLog.battles.push(battle);
+  }
+  (save.runLog.ascensions ??= []).push({
+    at: nowMs, factionId: save.factionId, bossId: ASCENSION_FOE.id, difficulty: BALANCE.provisional.ascension.difficulty, won, seed: r.seed, durationSeconds: Math.round(r.seconds * 10) / 10,
+    tierIndex: e.tierIndex, formId: e.formId, ...(r.fights !== undefined ? { fights: r.fights } : {}), ...(quit ? { quit: true as const } : {}),
+  });
+  if (won && !e.ascended) {
     e.ascended = true;
     checkUnlocks(save, nowMs); // 해방 클리어 = 장신구 3칸이 열린다 (GDD 241-0)
     const fac = getFaction(save.factionId);
@@ -163,6 +169,12 @@ export function recordAscension(save: SaveData, s: CombatState, nowMs: number = 
   }
   if (!quit) dieIfDyingLost(save, won, nowMs, 'ascension'); // 그만두기 = 사망 판정 없음
   checkTitles(save, 'rank', nowMs);
+}
+
+/** 전투 하나로 도전 결과를 적는다 (이김 = 진짜를 이김) — 봇·점검 도구용. 게임은 recordTrialBattle(src/game/ascensionTrial.ts) */
+export function recordAscension(save: SaveData, s: CombatState, nowMs: number = Date.now(), quit = false): { won: boolean } {
+  const won = s.status === 'won';
+  finishAscension(save, { won, battle: s, seed: s.seed, seconds: elapsedSeconds(s) }, nowMs, quit);
   return { won };
 }
 

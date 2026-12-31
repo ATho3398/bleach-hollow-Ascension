@@ -24,6 +24,7 @@ import { abilityEffectsOf, equippedAbilitiesOf, type FormAbilities, evGainMultOf
 import { abilityFor, judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
 import { pickLook } from './tierLook';
 import { lookUnitName } from './lookDex';
+import type { AscensionTrial } from '../ascensionTrial';
 
 const EV = BALANCE.provisional.evolution;
 const SX = BALANCE.provisional.stats;
@@ -105,6 +106,8 @@ export interface EvolutionState {
   abilities?: AbilityLoadout;
   /** 아란칼화 / 만해 구상화를 깼다 (C.220, GDD 126장 3): 이번 생의 레스렉시온/만해 해금 · 외형(종족 설정 ascension.lookChange). 환생하면 false */
   ascended?: boolean;
+  /** 진행 중인 아란칼화 / 만해 구상화 도전 (GDD 8-5, C.1008 — 형식 160). 끝나면 지운다. 없으면 도전 중 아님 */
+  trial?: AscensionTrial;
   /** 전투 기반 (GDD 12-4 v6.037, C.435 — 초월자 트랙만): 합체 순간 저장한 기반별 빌드와 지금 고른 기반. 없으면 캐릭터(자기 진화체 그대로) */
   basis?: CombatBasis;
   /** 초월 특성 (GDD 12-4 v6.039, C.436 — 형식 84): 가진 초월 특성의 초월자 id. 전투 기반과 상관없이 늘 붙는다(기반을 바꿔도 그대로, 기반 특성 칸과 별도).

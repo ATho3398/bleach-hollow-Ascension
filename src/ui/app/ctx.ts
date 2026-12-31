@@ -110,11 +110,15 @@ export interface AppCtx {
   readonly renderTest: (faction: FactionConfig, s: SaveData, tab?: TestTab) => void;
   readonly practiceScreen: (faction: FactionConfig) => void;
 
-  // ── rank.ts — 승급전·각성전 ──
+  // ── rank.ts — 승급전 ──
   readonly trackLockedText: (s: SaveData) => string;
   readonly rankScreen: (faction: FactionConfig) => void;
   readonly runRankBattle: (faction: FactionConfig, holder: RankHolderDef, rematch?: number) => void;
-  readonly runAscensionBattle: (faction: FactionConfig) => void;
+
+  // ── ascension.ts — 아란칼화·만해 구상화 도전 ──
+  readonly askAscension: (faction: FactionConfig, s: SaveData) => void;
+  readonly ascensionField: (faction: FactionConfig, came?: { beaten: number }) => void;
+  readonly runAscensionBattle: (faction: FactionConfig, short?: boolean) => void;
 
   // ── life.ts — 꾸밈·놀던 시간·대기 보상·앱 이탈 ──
   readonly tama: ReturnType<typeof initTamago>;

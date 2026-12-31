@@ -42,6 +42,7 @@ export function checkTrackOpen(save: SaveData, nowMs: number = Date.now(), facti
  *  원정 중간 저장은 트랙마다 따로 남는다. 그 종족 트랙이 없으면 false */
 export function switchTrack(save: SaveData, trackId: string, nowMs: number = Date.now()): boolean {
   const i = save.otherTracks.findIndex((t) => trackIdOf(t) === trackId);
+  if (save.evolution.trial) return false; // 아란칼화·구상화 도전 중 (C.1008)
   if (!canSwitchFaction(save) || i < 0 || trackId === trackIdOf(save)) return false;
   const next = save.otherTracks[i]!;
   const parked = activeTrackOf(save, nowMs);

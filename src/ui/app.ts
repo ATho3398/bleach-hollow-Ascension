@@ -2,6 +2,7 @@
 // 화면 텍스트는 FactionConfig·데이터 스킨에서 읽고, 종족 id 로 분기하지 않는다.
 // 본문은 src/ui/app/ 에 구역별로 나뉘어 있다 (C.940 — 어느 화면이 어느 파일인지는 docs/code-map.md). 여기는 켜는 순서만 정한다.
 import { installAdventure } from './app/adventure';
+import { installAscension } from './app/ascension';
 import { installBack } from './app/back';
 import { installBattle } from './app/battle';
 import { installBoot } from './app/boot';
@@ -37,6 +38,7 @@ export function startApp(host: HTMLElement): void {
   installExpedition(ctx);
   installTestArena(ctx);
   installRank(ctx);
+  installAscension(ctx);
   // 여기부터는 타이머·이벤트를 건다 — 순서를 바꾸지 않는다
   installLife(ctx);
   installShell(ctx);

@@ -584,6 +584,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   157: refitSlots,
   // 158 → 159 (C.996, GDD 8-3): 노멀 블록 셋 = 처음부터 가진 블록. 비어 있던 서브 칸에 노멀 블록을 채운다(그 자리 계열부터) — 착용한 블록·빈 블록은 그대로
   158: refitSlots,
+  // 159 → 160 (C.1008, GDD 8-5): 진행 중인 아란칼화·구상화 도전 칸(선택)뿐 — 할 일 없음
+  159: () => {},
 };
 
 /** 형식 54 이상 세이브를 지금 형식까지 한 단계씩 올린다. 빠진 단계가 있으면 false (못 연다) */

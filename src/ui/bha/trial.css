@@ -1,0 +1,30 @@
+/* 아란칼화 / 만해 구상화 필드 (GDD 8-5, C.1008): 좌우로 긴 장면 + 위 한 줄(이름·체력·소모품·그만두기). 토큰만 쓴다 */
+.bha-lcd .bha-app.bha-trial { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none; padding: 0; overflow: hidden; background: var(--bha-bg-0); }
+.bha-trial__row { position: absolute; inset: 0; overflow-x: auto; scrollbar-width: none; touch-action: none; cursor: grab; container-type: size; }
+.bha-trial__row::-webkit-scrollbar { display: none; }
+.bha-trial__land { position: relative; height: 100%; overflow: hidden; }
+.bha-trial__head {
+  position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: var(--bha-sp-5);
+  min-height: var(--bha-touch); padding: var(--bha-sp-2) var(--bha-sp-5); background: var(--bha-scene-box);
+}
+.bha-trial__head .bha-meter { width: 180px; margin-left: auto; }
+.bha-trial__items { display: inline-flex; align-items: center; gap: var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-1); white-space: nowrap; }
+/* 대상: 앞(depth 1)일수록 크고 아래 */
+.bha-trial__spot {
+  --size: calc(0.78 + var(--depth) * 0.22);
+  position: absolute; left: calc(var(--x) * 100%); bottom: calc((30 - var(--depth) * 22) * 1cqh); width: 84px; height: 176px; margin: 0 0 0 -42px; padding: 0;
+  border: 0; background: none; color: inherit; cursor: pointer; transform: scale(var(--size)); transform-origin: 50% 100%;
+}
+.bha-trial__spot.bha-sel, .bha-trial__spot:focus, .bha-trial__spot:focus-visible { outline: none; box-shadow: none; }
+.bha-trial__spot::before { content: ""; position: absolute; left: 50%; bottom: -5px; width: 56px; height: 10px; transform: translateX(-50%); border-radius: 50%; background: var(--bha-scene-box); }
+.bha-trial__sword { position: absolute; inset: 0; clip-path: inset(-60px -80px 0 -80px); pointer-events: none; }
+.bha-trial__sword img {
+  position: absolute; left: 50%; top: 8px; max-width: none; image-rendering: pixelated; transform-origin: 0 var(--axis);
+  margin-top: calc(var(--axis) * -1); transform: rotate(calc(90deg + var(--tilt))) scaleY(var(--flip));
+}
+.bha-trial__figure { position: absolute; left: 50%; bottom: -8px; width: 192px; height: 192px; margin-left: -96px; pointer-events: none; }
+.bha-trial__figure img { width: 100%; height: 100%; image-rendering: pixelated; transform: scaleX(var(--flip)); }
+.bha-trial__spot.bha-sel :is(.bha-trial__sword, .bha-trial__figure) img { filter: var(--bha-sprite-outline); }
+.bha-trial__answer { position: absolute; left: 50%; top: 0; transform: translateX(-50%); padding: 0 var(--bha-sp-2); background: var(--bha-scene-box); font-size: var(--bha-fs-xs); }
+.bha-trial-intro { display: flex; flex-direction: column; gap: var(--bha-sp-3); margin: 0; }
+.bha-trial-intro p { margin: 0; }

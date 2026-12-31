@@ -26,7 +26,7 @@ export function performRebirth(save: SaveData, nowMs: number = Date.now()): Rebi
   if (!trackRulesOf(save).rebirth) return { ok: false, reason: 'track' }; // 환생 없는 트랙 (초월자)
   if (save.nest.dead) return { ok: false, reason: 'dead' }; // 사망하면 [부활]만 할 수 있다 (GDD 3-6)
   if (!canRebirth(save.evolution)) return { ok: false, reason: 'tier' };
-  if (save.activeExpedition != null) return { ok: false, reason: 'expedition' };
+  if (save.activeExpedition != null || save.evolution.trial) return { ok: false, reason: 'expedition' }; // 아란칼화·구상화 도전 중도 같다 (C.1008)
   const kept = inheritableTraits(save.build);
   const prev = save.evolution;
   const carry = nextCarry(save.rebirth, prev);

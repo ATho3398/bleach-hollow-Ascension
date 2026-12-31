@@ -8,6 +8,7 @@ import { contentCells } from '../lib/contentChain';
 import { bodyFor, type PlayerFile } from '../lib/storyBodies';
 import { storyTargetOf } from '../lib/storyTarget';
 import { chainPlayerOf, cleared, playChain, runStage } from '../lib/storyChain';
+import { playTrial, trialBody } from '../lib/ascensionBot';
 import { want } from './args';
 import { failures } from './guards';
 
@@ -60,6 +61,26 @@ export function runStory(): void {
     console.log(`  권장 전투력 초록 몸의 승률 ${greenN ? pct(greenW / greenN) : '-'} (${greenN}판, 가드 ${pct(G.greenMin)} 이상)`);
     if (greenN >= 50 && greenW / greenN < G.greenMin) failures.push(`스토리 ${diff} 권장 전투력 초록 몸 승률 ${pct(greenW / greenN)} < ${pct(G.greenMin)}`);
   }
+  // 아란칼화 / 만해 구상화 도전 (GDD 8-5, C.1008): 4단계에 처음 닿은 몸 · 소모품 없음 — 목표 '가짜 5 + 진짜 1' 완주 50~65%, 첫 판에 진짜 85% 이상
+  const T = BALANCE.provisional.ascension.trial, K = 2, all = { first: 0, full: 0, n: 0 };
+  for (const [name, odd] of [['호로', 0], ['사신', 1]] as const) {
+    let first = 0, full = 0, n = 0;
+    const secs: [number[], number[]] = [[], []];
+    for (const f of files.filter((x) => x.player % 2 === odd)) {
+      const body = trialBody(f);
+      for (let k = 0; k < K; k++) {
+        const seed = 700000 + f.player * 1009 + k * 7919;
+        const a = playTrial(body, seed, 0), b = playTrial(body, seed + 5, T.hintAfter);
+        n++; if (a.win) first++; if (b.win) full++;
+        secs[0].push(...b.secs.slice(0, T.hintAfter)); secs[1].push(...a.secs);
+      }
+    }
+    const mid = (a: number[]): string => `${(a.sort((x, y) => x - y)[a.length >> 1] ?? 0).toFixed(0)}초`;
+    console.log(`  해방 도전 ${name}: 첫 판에 진짜 ${pct(first / n)} · 가짜 ${T.hintAfter} + 진짜 1 완주 ${pct(full / n)} · 전투 시간(가운데 값) 가짜 ${mid(secs[0])} 진짜 ${mid(secs[1])} (${n}판)`);
+    all.first += first; all.full += full; all.n += n;
+  }
+  if (all.first / all.n < 0.8) failures.push(`해방 도전 첫 판에 진짜 승률 ${pct(all.first / all.n)} < 80%`);
+  if (all.full / all.n < 0.4 || all.full / all.n > 0.75) failures.push(`해방 도전 완주 승률 ${pct(all.full / all.n)} (가드 40~75%)`);
   for (let i = 1; i < STAGES.length; i++) for (const d of ['normal', 'hard'] as const) if (stageRecommendedPower(STAGES[i]!.id, d) < stageRecommendedPower(STAGES[i - 1]!.id, d)) failures.push(`권장 전투력 ${d} ${STAGES[i]!.id} 가 앞 스테이지보다 낮음`);
 }
 

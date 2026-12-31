@@ -217,8 +217,26 @@ export const EVOLUTION = {
       'beonjineun-heomu': [{ kind: 'execLineRamp', every: 10, add: 0.02, max: 0.08, fallbackBelow: 0.15, fallbackPer: 0.03, fallbackMax: 0.12 }],
     } as Record<string, readonly Record<string, unknown>[]>,
   },
-  /** 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 미니게임이 정해질 때까지 보스전으로 임시 — 상대 보스·★ (provisional) */
-  ascension: { bossId: 'forest-lord', difficulty: 4 },
+  /** 아란칼화 / 만해 구상화 (GDD 8-5, C.1008 — 옛 임시 보스전 대체): 적 기준 ★ 와 '12개 중 진짜 찾기' 규칙. 흐름·12개·5번·10%·3번은 사용자 2026-12-31, 상대 세기는 전부 provisional */
+  ascension: {
+    difficulty: 4,
+    trial: {
+      /** 필드에 놓이는 대상 수 */
+      spots: 12,
+      /** 이만큼 싸우고도 못 찾았으면 진짜·가짜가 구별된다 */
+      hintAfter: 5,
+      /** 가짜를 이겼을 때 회복 (최대 체력 비율) */
+      healFraction: 0.1,
+      /** 소모품 — 도전 전체 합계 */
+      items: 3,
+      /** 자리 흩기 (칸 폭 비율 — 이웃 간격은 최소 1 − jitter 칸) */
+      jitter: 0.4,
+      /** 잰 값(C.1008, 4단계에 처음 닿은 봇 48명 × 5판, 소모품·펫 없음): 완주 호로 56%·사신 56%, 첫 판에 진짜 98%·96%, 가짜 17초·진짜 48초 */
+      /** 상대 (두 종족 공용): 체력·기본 공격·강공격 = 기본 공격 n회 분량 */
+      fake: { hpInAttacks: 120, attackInAttacks: 1, heavyInAttacks: 4 },
+      real: { hpInAttacks: 380, attackInAttacks: 1.2, heavyInAttacks: 5 },
+    },
+  },
   /** 진화체 고유 특성 7종 (GDD 20-3·v4.0, C.446 능력치 7종): 진화 순간 노력치가 가장 높은 능력치 방향. 이름은 src/data/evolution/abilities.json */
   abilities: {
     hp: { maxHp: 1.12 },

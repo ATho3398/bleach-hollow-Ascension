@@ -3,6 +3,7 @@
 import { sanitizeDays } from '../engine/dayStamp';
 import { T4_PREFIX, traitPoolDef } from '../engine/evolution/traitPool';
 import { getDetachTrait } from '../engine/traitShop';
+import { parseTrial } from '../engine/ascensionTrial';
 import { BALANCE } from '../config/balance';
 import { dropBasicBlockTraits, isBasicBlockTrait, newBuild, tidySlots, type BuildState } from '../engine/absorb';
 import { CARE_ACTIONS, newNest, homeHpOf, type CareAction, type NestState } from '../engine/nest';
@@ -268,6 +269,7 @@ function sanitizeEvolutionExtras(e: EvolutionState, rebirths: unknown, capBonus:
   }
   if (e.customStats !== true) delete e.customStats; // C.575 테스트 모드 직접 입력 표시 (true 만)
   if (e.ascended !== true) delete e.ascended;
+  if (e.trial !== undefined && (e.ascended || !parseTrial(e.trial))) delete e.trial; // 하던 아란칼화·구상화 도전 (C.1008): 모양이 어긋나면 버린다(잃는 것 없음)
   e.abilities = sanitizeLoadout(e.abilities, e.tierIndex, rebirths);
 }
 

@@ -1,0 +1,15 @@
+{
+  "_comment": "아란칼화 / 만해 구상화 도전의 상대 (GDD 8-5, C.1008): 두 종족이 같은 줄을 쓴다 — 이름·그림만 종족 설정 ascension.foe·trial. 체력·공격(기본 공격 n회 분량)은 balance ascension.trial.fake / real. 적 테이블·출현표·도감에는 없다. race 는 전설 고유 효과(종족별 피해)만 읽는다",
+  "id": "ascension-trial",
+  "race": "shinigami",
+  "hideRace": true,
+  "name": { "*": "시험 상대" },
+  "class": "elite",
+  "hpInAttacks": 1,
+  "attackInAttacks": 1,
+  "element": "normal",
+  "category": "mixed",
+  "ev": {},
+  "pattern": { "kind": "heavy-seal", "everySeconds": 7, "sequence": ["heavy"], "castSeconds": 2, "heavyInAttacks": 1, "sealSeconds": 1, "provisional": true },
+  "provisional": true
+}

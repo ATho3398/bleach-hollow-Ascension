@@ -541,7 +541,14 @@
       "keyring-bell": "bonebell"
     }
   },
-  "ascension": { "name": "아란칼화", "desc": "클리어 후 레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀝니다.", "foe": "내 안의 본능", "cutin": "아란칼화!", "completeText": ["아란칼화를 마쳤습니다.", "레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀌었습니다."], "noRelease": { "desc": "레스렉시온은 없지만 클리어 후 모습이 아란칼로 바뀌고 번호 쟁탈전이 열립니다.", "completeText": ["아란칼화를 마쳤습니다.", "모습이 아란칼로 바뀌었습니다. 레스렉시온은 없습니다."] }, "lookChange": true, "artTier": 5, "lookName": "아란칼", "formNameKey": "name" },
+  "ascension": { "name": "아란칼화", "desc": "클리어 후 레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀝니다.", "foe": "아이젠", "cutin": "아란칼화!", "completeText": ["아란칼화를 마쳤습니다.", "레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀌었습니다."], "noRelease": { "desc": "레스렉시온은 없지만 클리어 후 모습이 아란칼로 바뀌고 번호 쟁탈전이 열립니다.", "completeText": ["아란칼화를 마쳤습니다.", "모습이 아란칼로 바뀌었습니다. 레스렉시온은 없습니다."] }, "lookChange": true, "artTier": 5, "lookName": "아란칼", "formNameKey": "name",
+    "trial": {
+      "scene": "desert", "foeLook": "ascension-aizen", "spot": "아이젠",
+      "intro": "서 있는 아이젠 {n}명 중 진짜를 찾아 이깁니다.",
+      "same": "아이젠의 영압이 느껴진다...", "hint": "아이젠의 영압이 더 강하게 느껴진다.",
+      "real": "분명한 아이젠의 영압이다!", "fake": "자세히 보니 이질적인 영압이다.",
+      "beaten": "진짜 아이젠이 아니었습니다"
+    } },
   "liberation": {
     "baseName": "영력 해방",
     "baseCutin": "영력 해방!",
