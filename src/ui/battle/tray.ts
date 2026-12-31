@@ -60,7 +60,7 @@ export function setupTray(ctx: BattleCtx): void {
     const kb = kitBlockOf(s.params, b.traitId);
     if (kb) return v2BlockEl({ kind: kb.voidSlot?.riskGain ? 'void' : kb.counter || kb.releaseOnly ? 'release' : 'kit', label, text, uid: b.uid, weak: false });
     // 블록 색 = 그 블록의 실제 속성 (C.131, GDD 77장 ⑦·79장): 기본 블록은 내 속성이 아니라 노말.
-    // 안 그림 = 배정표 (GDD 7-6, C.998): 진화체 고유 블록 → 물공 → 블록 id → 계열 기본, 없으면 글자 (사신 노멀 권)
+    // 안 그림 = 배정표 (GDD 7-6, C.998): 진화체 고유 블록 → 물공 → 블록 id → 계열 기본, 없으면 글자
     const elId = isBasic ? NORMAL_ELEMENT : (b.element ?? blockElementOf(s.params, b));
     const src = sourceOf(s.params, b.traitId);
     const family = b.family ?? src?.family;

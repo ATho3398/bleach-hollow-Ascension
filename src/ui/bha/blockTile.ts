@@ -4,6 +4,7 @@
 // 전투 블록 바·체인 판·장착 칸·가방 블록 카드·흡수 후보 카드가 모두 이 함수 하나로 그린다.
 import BLOCK_ART from '../../data/blockArt.json';
 import { getElement } from '../../data/elements';
+import { FACTIONS } from '../../data/factions';
 import { artUrls } from '../../data/art/manifest';
 import { tagPlace, type ArtPlace } from './artPlace';
 
@@ -26,6 +27,10 @@ const ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL 
 export function isBlockArt(key: string | null | undefined): key is string {
   return !!key && Object.prototype.hasOwnProperty.call(BLOCK_ART.place, key);
 }
+
+/** 계열 기본 그림 키 (종족 설정 families[].blockArt) — 속성마다 그림이 같아 바탕 색으로 구분한다 (C.1014) */
+const BASE_ART: ReadonlySet<string> = new Set(FACTIONS.flatMap((f) => f.families.map((x) => x.blockArt)).filter((k): k is string => !!k));
+export const isBaseBlockArt = (key: string | null | undefined): boolean => !!key && BASE_ART.has(key);
 
 /** 그림 키 → 공용 그림 키 (파일 public/art/block-<키>.webp — 패치 툴 그림 바꾸기와 같은 이름) */
 export const blockArtKey = (key: string): string => `block.${key}`;
@@ -71,6 +76,7 @@ export function blockTileEl(kind: BlockTileKind, art: string | null | undefined,
   const url = blockArtUrl(art);
   if (url) {
     t.dataset.art = art!;
+    if (isBaseBlockArt(art) && kind !== 'normal') t.dataset.tint = '1'; // 속성 색 바탕을 진하게 (block-tile.css)
     t.append(blockTilePic(url));
   } else {
     const lines = blockTileLines(text);

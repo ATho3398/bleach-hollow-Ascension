@@ -12,7 +12,7 @@ import { studioCatalog } from '../src/studio/catalog';
 import { artUrls } from '../src/data/art/manifest';
 import { formMainTraitId } from '../src/engine/evolution/formBlock';
 import { blockArtUrls, blockArtUses, pickBlockArt, traitBlockArt } from '../src/ui/blockArt';
-import { blockArtUrl, isBlockArt } from '../src/ui/bha/blockTile';
+import { blockArtUrl, isBaseBlockArt, isBlockArt } from '../src/ui/bha/blockTile';
 
 const maps = MAP as unknown as Record<'forms' | 'phys' | 'traits', Record<string, Record<string, string>>>;
 const fileOf = (key: string) => `public/art/block-${key}.webp`;
@@ -75,6 +75,11 @@ describe('C.998 모든 블록이 그림으로', () => {
       const plain = plainT.map((t) => traitBlockArt(f, t.id));
       for (const b of TRAITS.filter((t) => t.boss)) expect(plain).not.toContain(traitBlockArt(f, b.id));
     }
+  });
+  it('계열 기본 그림을 쓰는 속성 칸만 바탕을 진하게 — 노멀·고유 그림 칸은 그대로 (C.1014)', () => {
+    for (const f of FACTIONS) for (const fam of f.families) expect(isBaseBlockArt(fam.blockArt)).toBe(true);
+    for (const k of ['water-gwi', 'fire-art-sun', 'poison-block', null]) expect(isBaseBlockArt(k)).toBe(false);
+    expect(readFileSync('src/ui/bha/block-tile.css', 'utf8')).toMatch(/\.bha-btile\[data-tint\]::before\{background:color-mix\(in srgb,var\(--blk\) 50%/);
   });
   it('미리 받을 목록에 그 몸의 고유 블록·해방·계열 기본이 들어 있다', () => {
     const urls = blockArtUrls(shin, ['t-water-a', null, 'blank'], 'h4:frenzy');
