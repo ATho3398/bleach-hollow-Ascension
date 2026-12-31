@@ -29,6 +29,8 @@ import { loadPixelFx, playPixelFx, type PixelFxPlay } from './bha/pixelFx';
 import { animOf } from './bha/animPlayer';
 import { prefersReducedMotion } from './fxSettings';
 import { confirmDialog } from './confirmDialog';
+import { getFaction } from '../data/factions';
+import { extraFxLines } from './uniqueText';
 
 const EV = BALANCE.provisional.evolution;
 
@@ -64,8 +66,9 @@ export interface EvoInvestNow {
 /** 4단계 진화체 고유 능력 줄 (GDD 8-7 1차, C.499): 고유 능력 · 특수 블록(있으면) · 해방(레스렉시온/만해) 변형 · 해방 없음. 데이터가 없는 진화체면 빈 목록.
  *  숫자는 하나만 (GDD 8-7 v6.195, C.535): invest(내 몸 투자율)가 있으면 지금 내 값, 없으면(도감 등) 기본값 — 능력치 투자 안내 괄호는 쓰지 않는다 */
 export function evoUniqueLines(formId: string | null | undefined, factionId: string, releaseName: string, invest?: EvoInvestNow): { label: string; text: string }[] {
+  const extra = extraFxLines('forms', formId, getFaction(factionId)).map((text) => ({ label: '추가 효과', text })); // 패치 툴로 붙인 것 (C.1003)
   const entry = evoFormEntry(formId, factionId);
-  if (!entry || !formId) return [];
+  if (!entry || !formId) return extra;
   const out: { label: string; text: string }[] = [];
   const n = evoNumsOf(formId, factionId);
   const base = Object.fromEntries(Object.entries(n).filter(([k]) => k !== 'release')) as Record<string, number>;
@@ -83,7 +86,7 @@ export function evoUniqueLines(formId: string | null | undefined, factionId: str
     if (a.releaseDescription) out.push({ label: releaseName, text: fill(evoText(a.releaseDescription, factionId), evoReleaseNums(n)) });
   }
   if (entry.release === 'none') out.push({ label: releaseName, text: '없음 — 해방하지 않습니다' });
-  return out;
+  return [...out, ...extra];
 }
 
 /** 상태 화면 고유 능력 문단 (C.499): 줄마다 "고유 능력 — 설명". 없으면 null. 진화 정보 칸(진화체 이름·단계·속성 줄 아래)에 붙는다 (C.535, GDD 8-7 v6.195) */

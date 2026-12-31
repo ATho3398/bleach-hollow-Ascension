@@ -1,6 +1,7 @@
 // 고유 효과 문구 (GDD 9-1 전설 고유 효과 · 11-3 칭호 효과): 효과 데이터(uniqueFx) → 화면 글. 이름은 종족 설정·종족표에서 읽는다
 import { statName } from '../data/elements';
 import { raceName } from '../data/enemies/races';
+import { extraFxOf } from '../data/extraFx';
 import type { UniqueFx } from '../data/uniqueFx';
 import type { FactionConfig } from '../engine/faction';
 import { engraveFx } from '../engine/weapon';
@@ -48,6 +49,10 @@ function line(f: UniqueFx, faction: TextFaction): string {
     case 'releaseHeal': return `해방하면 체력 ${f.pct}% 회복`;
     case 'winCondition': return `모험 전투에서 이기면 컨디션 +${f.amount}`;
     case 'goldGain': return `모험 골드 +${f.pct}%`;
+    case 'tickHeal': return `${f.seconds}초마다 체력 ${f.heal}% 회복`;
+    case 'winHeal': return `전투에서 이기면 체력 ${f.pct}% 회복`;
+    case 'crit': return `치명타 확률 +${f.pct}%`;
+    case 'critDamage': return `치명타 피해 +${f.pct}%`;
     case 'voidMult': return `${BLOCK_WORDS.void} 블록 확률 ×${f.mult}`;
   }
 }
@@ -56,6 +61,9 @@ function line(f: UniqueFx, faction: TextFaction): string {
 export function uniqueFxLines(list: readonly UniqueFx[], faction: TextFaction, hasOwn = true): string[] {
   return list.map((f) => `${line(f, faction)}${!hasOwn && NEEDS_OWN.has(f.kind) ? ` — ${NO_OWN_BLOCK_NOTE}` : ''}`);
 }
+
+/** 패치 툴로 붙인 추가 효과 줄 (펫·진화체, C.1003). 없으면 빈 목록 */
+export const extraFxLines = (box: 'pets' | 'forms', id: string | null | undefined, faction: TextFaction, hasOwn = true): string[] => uniqueFxLines(extraFxOf(box, id), faction, hasOwn);
 
 /** 발동형 각인석이 하는 일 한 줄 (능력치형 각인석은 이름이 곧 효과라 빈 목록) */
 export function engraveFxLines(stone: string, faction: TextFaction): string[] {

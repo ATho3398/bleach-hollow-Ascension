@@ -7,7 +7,7 @@ import { isBossId } from '../bosses';
 import { BOSS_RUSH, getBossRush } from '../bossRush';
 import { getGearLegend } from '../gear';
 import { RANK_COUNT } from '../ranks';
-import { parseUniqueFx } from '../uniqueFx';
+import { readUniqueFx } from '../uniqueFx';
 import { CHAPTERS } from '../adventure';
 import { BALANCE } from '../../config/balance';
 
@@ -80,7 +80,7 @@ export function parseTitle(r: unknown): TitleDef {
     const errors = validateCondition(t.condition);
     if (errors.length > 0) throw new Error(`칭호 데이터 오류 (${t.id}): ${errors.join(', ')}`);
   }
-  parseUniqueFx(t.effects, `칭호 ${t.id}`);
+  readUniqueFx(t.effects, `칭호 ${t.id}`);
   return { ...(t as TitleDef), condition: t.condition ?? null };
 }
 

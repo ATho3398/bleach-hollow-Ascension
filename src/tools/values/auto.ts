@@ -1,6 +1,5 @@
 // 저절로 계산되는 결과 (C.976, GDD 17-5): 고친 값이 게임에서 어떻게 보이는지. 게임이 쓰는 함수 그대로 부르므로 따로 고칠 수 없고, 값을 바꾸면 바로 따라 바뀐다.
 import { BALANCE } from '../../config/balance';
-import { PATCH_TREES } from '../../config/patch/runtime';
 import { FACTIONS } from '../../data/factions';
 import { GEAR_GRADES, GEAR_GRADE_NAMES, type GearGrade } from '../../data/gear';
 import { getForm } from '../../data/evolution';
@@ -13,7 +12,7 @@ import { WANDERER_ITEMS } from '../../data/shop';
 import { petUniqueText } from '../../inventory';
 import { engraveEffectText } from '../../weapon';
 import { evoUniqueLines } from '../../ui/evolutionPanel';
-import { uniqueFxLines } from '../../ui/uniqueText';
+import { extraFxLines } from '../../ui/uniqueText';
 import type { Item } from './catalog';
 
 export interface AutoLine { label: string; text: string }
@@ -45,13 +44,9 @@ export function autoLines(it: Item): AutoLine[] {
       }
       case 'gearGrade': return [{ label: '파는 값', text: gold(gearSellPrice(a.ref as GearGrade)) }];
       case 'engrave': return GEAR_GRADES.flatMap((g) => perFaction(GEAR_GRADE_NAMES[g], (f) => `${engraveEffectText(engraveId(a.ref as EngraveEffect, g), f)} · 파는 값 ${gold(engraveSellPrice(g))}`));
-      case 'legend': {
-        const raw = (PATCH_TREES.get('data/gear/gear') as { legends: { id: string; unique?: unknown[] }[] }).legends.find((x) => x.id === a.ref);
-        return FACTIONS.slice(0, 1).flatMap((f) => uniqueFxLines((raw?.unique ?? []) as Parameters<typeof uniqueFxLines>[0], f)).map((text, i) => ({ label: `효과 ${i + 1}`, text }));
-      }
       case 'trait': return [{ label: '게임에 보이는 효과', text: detachEffectText(BALANCE.provisional.traitShop[a.ref] as Parameters<typeof detachEffectText>[0]) }];
       case 'pool': return [{ label: '게임에 보이는 효과', text: traitDescription(a.ref) }];
-      case 'pet': return perFaction('게임에 보이는 효과', (id) => petUniqueText({ id: a.ref, level: 1, up: 0 } as Parameters<typeof petUniqueText>[0], { id }));
+      case 'pet': return perFaction('게임에 보이는 효과', (id) => [petUniqueText({ id: a.ref, level: 1, up: 0 } as Parameters<typeof petUniqueText>[0], { id }), ...extraFxLines('pets', a.ref, FACTIONS.find((f) => f.id === id)!)].join('\n'));
       case 'form': {
         const st = getForm(a.ref)?.stats;
         const sum = st ? Object.values(st).reduce((x: number, y) => x + (y as number), 0) : 0;

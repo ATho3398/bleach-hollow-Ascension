@@ -1,13 +1,15 @@
 // 값 검사 (C.976, GDD 17-5): 고친 값이 말이 되는지 그 자리에서 쉬운 말로. block = 게임이 망가질 값(반영 막음), warn = 알리고 허용.
 // 기준은 늘 '원래 기본값의 모양'이다 — 원래 합이 100 이던 묶음, 원래 등급대로 오르던 값만 본다. 툴과 CI(scripts/patch/check.ts)가 같이 쓴다.
 import type { PatchDoc, PatchValue } from '../../config/patch/core';
-import { pathOf, splitPath } from '../../config/patch/core';
+import { fxShadowed, isFxList, pathOf, splitPath } from '../../config/patch/core';
 import { checkText, isTextPath } from '../../config/patch/uiTextCore';
 import { GEAR_GRADES, GEAR_GRADE_NAMES } from '../../data/gear';
 import { WANDERER_ITEMS } from '../../data/shop';
 import { engraveSellPrice, gearSellPrice, listPrices, sellPriceOf } from '../../engine/sellPrice';
 import { wandererAmount, wandererPrice } from '../../engine/wanderer';
 import { BALANCE } from '../../config/balance';
+import { uniqueFxErrors } from '../../data/uniqueFx';
+import { fxText, fxWarnings } from './fxCatalog';
 import type { Leaf } from './leaves';
 
 export interface Issue { path: string | null; level: 'block' | 'warn'; text: string }
@@ -33,6 +35,14 @@ export function checkValue(leaf: Leaf, v: PatchValue): Issue[] {
   const add = (level: Issue['level'], text: string): void => void out.push({ path: leaf.path, level, text });
   const b = leaf.base;
   if (typeof v !== typeof b) return [{ path: leaf.path, level: 'block', text: typeof b === 'number' ? '숫자만 넣을 수 있습니다.' : '원래와 다른 종류의 값입니다.' }];
+  if (isFxList(b) || isFxList(v)) {
+    if (!isFxList(b) || !isFxList(v)) return [{ path: leaf.path, level: 'block', text: '원래와 다른 종류의 값입니다.' }];
+    v.forEach((f, i) => {
+      if (uniqueFxErrors(f).length) add('block', `옵션 ${i + 1}번 줄은 쓸 수 없는 값입니다. 수치를 고치거나 빼 주세요.`);
+      else for (const t of fxWarnings(f)) add('warn', `${fxText(f)}: ${t}`);
+    });
+    return out;
+  }
   if (isTextPath(leaf.path)) return checkText(String(b), String(v), reserved).map((i) => ({ ...i, path: leaf.path }));
   if (typeof v === 'string' && typeof b === 'string') {
     if (!v.trim() && b.trim()) add('warn', '글이 비었습니다. 게임에 빈칸으로 나옵니다.');
@@ -97,6 +107,10 @@ export function checkDoc(doc: PatchDoc, d: RuleData): Issue[] {
     }
     if (!l) {
       out.push({ path, level: 'block', text: '게임에서 없어졌거나 고칠 수 없는 칸입니다. 이 줄을 지워 주세요.' });
+      continue;
+    }
+    if (fxShadowed(path, doc.values)) {
+      out.push({ path, level: 'warn', text: '옵션 목록을 통째로 고친 줄이 따로 있어 이 줄은 쓰이지 않습니다.' });
       continue;
     }
     out.push(...checkValue(l, e.v));

@@ -1,18 +1,20 @@
 // 바뀐 것 목록 (C.976 · C.978): 아직 게임에 없는 수치·배치·그림을 한 줄씩. 누르면 그 탭으로 가고, 줄마다 버릴 수 있다.
-import type { PatchEntry } from '../../config/patch/core';
+import { fxListOf, isFxList, sameValue, type PatchEntry } from '../../config/patch/core';
 import { isTextPath } from '../../config/patch/uiTextCore';
 import { FACTIONS } from '../../data/factions';
 import { button, el } from '../../ui/bha/dom';
 import { layoutErrors } from '../../ui/bha/layoutFile';
 import type { ToolCtx } from '../ctx';
 import { fieldsOf, type Field, type Item } from '../values/catalog';
+import { fxDiffText, fxListText } from '../values/fxCatalog';
 import { checkDoc } from '../values/rules';
 import { issueLine } from '../values/view';
 
-export const say = (e: PatchEntry['v'] | undefined): string => (e === undefined ? '' : typeof e === 'number' ? e.toLocaleString('ko-KR', { maximumFractionDigits: 6 }) : typeof e === 'boolean' ? (e ? '켜짐' : '꺼짐') : e.length > 40 ? `${e.slice(0, 40)}…` : e);
+export const say = (e: PatchEntry['v'] | undefined): string => (e === undefined ? '' : typeof e === 'number' ? e.toLocaleString('ko-KR', { maximumFractionDigits: 6 }) : typeof e === 'boolean' ? (e ? '켜짐' : '꺼짐') : isFxList(e) ? fxListText(e) : e.length > 40 ? `${e.slice(0, 40)}…` : e);
 
 /** 경로 → 물건·칸 이름 */
 export function whereIs(ctx: Pick<ToolCtx, 'catalog'>, path: string): { item: Item; field: Field } | null {
+  path = fxListOf(path) ?? path; // 옵션 안의 옛 칸 줄도 그 물건의 '옵션'
   for (const it of ctx.catalog.items) if (it.leaves.some((l) => l.path === path)) {
     const field = fieldsOf(it).find((f) => f.paths.includes(path));
     if (field) return { item: it, field };
@@ -37,16 +39,16 @@ export function drawChanges(changes: HTMLElement, ctx: ToolCtx, draw: () => void
     if (seen.has(d.path)) continue;
     const at = whereIs(ctx, d.path);
     // 화면 글을 '모두 바꾸기'로 고친 것은 한 줄로
-    const paths = at?.item.screens ? diff.filter((x) => at.item.leaves.some((l) => l.path === x.path) && x.to?.v === d.to?.v && x.from?.v === d.from?.v).map((x) => x.path) : at?.field.paths ?? [d.path];
+    const paths = at?.item.screens ? diff.filter((x) => at.item.leaves.some((l) => l.path === x.path) && sameValue(x.to?.v, d.to?.v) && sameValue(x.from?.v, d.from?.v)).map((x) => x.path) : at?.field.paths ?? [d.path];
     for (const p of paths) seen.add(p);
     const base = at?.field.leaf.base ?? d.to?.base ?? d.from?.base;
     const li = el('li', 'bha-pt-change');
     const name = at ? `${at.item.name} — ${at.item.screens ? `화면 글${paths.length > 1 ? ` ${paths.length}곳` : ''}` : [at.field.head, at.field.name].filter(Boolean).join(' · ')}` : isTextPath(d.path) ? `코드에서 없어진 글 '${say(d.to?.base ?? d.from?.base)}'` : '게임에서 없어진 칸';
     const a = button({ label: name, variant: 'ghost', size: 'small', onClick: () => at && ctx.go('values', at.item.id) });
-    li.append(a, el('span', 'bha-pt-vals', `${say(d.from?.v ?? base)} → ${say(d.to?.v ?? base)}${d.to ? '' : ' (기본값)'}`));
+    li.append(a, el('span', 'bha-pt-vals', isFxList(base) ? `${fxDiffText((d.from?.v ?? base) as typeof base, (d.to?.v ?? base) as typeof base)}${d.to ? '' : ' (원래대로)'}` : `${say(d.from?.v ?? base)} → ${say(d.to?.v ?? base)}${d.to ? '' : ' (기본값)'}`));
     if (at) {
       // 게임에 지금 들어가 있는 값으로 (툴로 예전에 고친 값이면 그 값)
-      li.append(button({ label: '버리기', size: 'small', onClick: () => { if (d.from) draft.set(paths, d.from.v); else draft.revert(paths); draw(); } }));
+      li.append(button({ label: '버리기', size: 'small', onClick: () => { draft.discard(paths); draw(); } }));
     } else li.append(button({ label: '줄 지우기', size: 'small', onClick: () => { draft.revert([d.path]); draw(); } }));
     list.append(li);
   }

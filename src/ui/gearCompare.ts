@@ -1,6 +1,7 @@
 // 장비 비교 창 (GDD 9-3, 사용자 2026-12-23 "버튼 누르면 왼쪽에 착용장비, 오른쪽에 보고있는 장비 띄우고 각 스텟 리스트로 보여주면서 … 상승스텟은 위 초록 삼각형하고 옆에 오르는 수치, 하락 스텟은 아래 빨간 삼각형하고 내려가는 수치").
 // 전투력 차이·능력치·회피·공격속도 배율은 gearPower(실제 착용과 같은 셈 — 전설 고유 효과의 상시 능력치 포함), 그 밖 스탯 줄은 장비 줄 그대로. 색은 기존 토큰(--bha-good·--bha-danger), 색 없이도 삼각형 방향과 +/− 로 읽힌다. 종족 무관
-import { getGearLegend, slotsForKind, type GearSlot } from '../data/gear';
+import { slotsForKind, type GearSlot } from '../data/gear';
+import { gearFxOf } from '../data/extraFx';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { playerStatsOf } from '../engine/combat';
 import type { FactionConfig } from '../engine/faction';
@@ -69,7 +70,7 @@ export function openGearCompare(faction: FactionConfig, save: SaveData, uid: str
   const slots = slotsForKind(it.kind);
   const itemAt = (s: string): GearItem | undefined => (g.equipped[s as GearSlot] ? findGear(g, g.equipped[s as GearSlot]!) : undefined);
   const side = (x: GearItem): CompareSide => ({ name: gearName(x, faction), grade: x.grade, gradeName: gearGradeName(x), art: gearArt(x.kind, x.grade, x.legend, x.name, x.opt) });
-  const fxOf = (x: GearItem | undefined): string[] => (x?.legend ? uniqueFxLines(getGearLegend(x.legend)?.unique ?? [], faction, ownBlockOf(save)) : []);
+  const fxOf = (x: GearItem | undefined): string[] => uniqueFxLines(gearFxOf(x).fx, faction, ownBlockOf(save));
   openCompare({
     heading: '장비 비교', id: `gear-compare-${uid}`, nextTag: '보고 있는 장비',
     slots: slots.map((s) => ({ id: s, name: gearSlotName(s, faction) })),
@@ -78,7 +79,7 @@ export function openGearCompare(faction: FactionConfig, save: SaveData, uid: str
     cur: (s) => { const c = itemAt(s); return c && side(c); },
     power: { now: probe.now, at: (s) => probe.at(it, s as GearSlot) },
     rows: (s) => gearCompareRows(probe, s as GearSlot, it, itemAt(s), faction, save),
-    text: (s) => (it.legend || itemAt(s)?.legend ? { key: 'unique', label: '고유 효과', cur: fxOf(itemAt(s)), next: fxOf(it) } : null),
+    text: (s) => (it.legend || itemAt(s)?.legend || fxOf(it).length || fxOf(itemAt(s)).length ? { key: 'unique', label: '고유 효과', cur: fxOf(itemAt(s)), next: fxOf(it) } : null),
     why: save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : it.kind === 'accessory' && !gateOpen(save, 'accessory') ? gateHint(faction, 'accessory') : null,
     onWear: (s) => { if (equipGearItem(save, uid, s as GearSlot) !== null) onWorn(s as GearSlot); },
   });

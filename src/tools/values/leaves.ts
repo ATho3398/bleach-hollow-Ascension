@@ -2,7 +2,7 @@
 // 새 장비·블록·적이 데이터에 생기면 다음 배포 때 저절로 나온다. 고치면 안 되는 것(이어 주는 이름표·그림 자리·개발 메모)만 규칙으로 뺀다.
 import { PATCH_RAW, PATCH_TREES } from '../../config/patch/runtime';
 import { FACTIONS } from '../../data/factions';
-import { pathOf, walkTree, type PatchValue } from '../../config/patch/core';
+import { fxListOf, pathOf, walkTree, type PatchFxList, type PatchValue } from '../../config/patch/core';
 
 export interface Leaf {
   path: string;
@@ -11,6 +11,8 @@ export interface Leaf {
   /** 마지막 칸 이름 */
   key: string;
   base: PatchValue;
+  /** 효과 목록(옵션) 안의 칸 — 화면에는 목록 하나로 보인다. 예전에 칸 하나만 고친 줄을 읽을 때만 쓴다 (C.1003) */
+  inList?: true;
 }
 
 /** 글은 화면에 나오는 것만: 한글이 들었거나, 늘 화면 글인 칸 */
@@ -41,14 +43,29 @@ export function editable(tree: string, segs: readonly string[], v: PatchValue): 
 
 export function collectLeaves(trees: ReadonlyMap<string, unknown> = PATCH_TREES, raw: ReadonlyMap<string, string> = PATCH_RAW): Leaf[] {
   const out: Leaf[] = [];
-  for (const [tree, root] of trees) walkTree(raw.has(tree) ? JSON.parse(raw.get(tree)!) : root, (segs, base) => {
-    if (editable(tree, segs, base)) out.push({ path: pathOf(tree, segs), tree, segs, key: segs[segs.length - 1]!, base });
-  });
+  for (const [tree, root] of trees) {
+    const node: unknown = raw.has(tree) ? JSON.parse(raw.get(tree)!) : root;
+    walkTree(node, (segs, base) => {
+      if (!editable(tree, segs, base)) return;
+      const path = pathOf(tree, segs);
+      out.push({ path, tree, segs, key: segs[segs.length - 1]!, base, ...(fxListOf(path) ? { inList: true as const } : {}) });
+    });
+    for (const { segs, list } of FX_AT[tree]?.(node) ?? []) out.push({ path: pathOf(tree, segs), tree, segs, key: segs[segs.length - 1]!, base: JSON.parse(JSON.stringify(list)) as PatchFxList });
+  }
   return out;
 }
+
+/** 옵션을 넣고 뺄 수 있는 목록 (core.ts FX_LISTS 와 같은 자리): 비어 있거나 아직 없어도 칸 하나로 나온다 */
+type FxAt = { segs: string[]; list: PatchFxList }[];
+const FX_AT: Record<string, (root: unknown) => FxAt> = {
+  'data/gear/gear': (r) => (r as { legends: { id: string; unique: PatchFxList }[] }).legends.map((l) => ({ segs: ['legends', `@${l.id}`, 'unique'], list: l.unique })),
+  'data/titles/titles': (r) => (r as { id: string; effects?: PatchFxList }[]).map((t) => ({ segs: [`@${t.id}`, 'effects'], list: t.effects ?? [] })),
+  'data/extraFx': (r) => Object.entries(r as Record<string, Record<string, PatchFxList>>).flatMap(([box, lists]) => Object.entries(lists).map(([id, list]) => ({ segs: [box, id], list }))),
+};
 
 /** 모든 데이터를 불러온다 (나무 등록) — 편집기·검사가 맨 먼저 부른다 */
 export async function loadAllTrees(): Promise<void> {
   await import('../../config/balance');
+  await import('../../data/extraFx');
   import.meta.glob(['/src/data/**/*.json', '!/src/data/art/**', '!/src/data/**/*Profiles.json'], { eager: true });
 }

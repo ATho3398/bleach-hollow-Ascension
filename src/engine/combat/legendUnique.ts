@@ -1,7 +1,7 @@
 // 고유 효과 장치 (GDD 9-1 전설 고유 효과 · 11-3 칭호 효과): 장비·칭호가 준 효과 목록(data/uniqueFx)을 전투 수치 하나(params.unique)로 모으고,
 // 전투 엔진(combat.ts)이 시점마다 아래 함수를 부른다. 장비 id·칭호 id·종족 id 분기 없음 — params.unique 가 없으면 상태·난수·결과가 예전과 같다.
 // 능력치(stat·statAll)는 여기 오지 않는다 — 장비 % 줄과 같은 합(engine/gear GearCarry.pct)에 더한다. 엔진 안쪽 동작이 필요한 것(고유 블록 생성)은 부르는 쪽이 함수로 넘긴다.
-import { isTripFx, type FxContext, type UniqueFx } from '../../data/uniqueFx';
+import { isCarryFx, isTripFx, type FxContext, type UniqueFx } from '../../data/uniqueFx';
 import { raceOf } from '../../data/enemies/races';
 import { createRng, nextFloat, type Rng } from '../rng';
 import type { CombatParams, CombatState, PendingHit } from './combat';
@@ -44,6 +44,10 @@ export interface UniqueParams {
   voidGauge: number;
   releaseHeal: number;
   opener: { pct: number; seconds: number } | null;
+  // ── 패치 툴 옵션 (C.1003) ──
+  /** n초마다 회복 (저마다 따로 돈다) */
+  tickHeal: readonly { seconds: number; heal: number }[];
+  winHeal: number;
 }
 
 /** 전투 중 상태 (params.unique 가 있을 때만 생긴다) */
@@ -63,7 +67,7 @@ export interface UniqueState {
   survived: boolean;
   invulnUntil: number;
   /** 발동 횟수 (측정·결과용) */
-  procs: Record<'spawn' | 'repeat' | 'survive' | 'next' | 'startBlock' | 'hitHeal' | 'hurtBlock' | 'chainShield' | 'alternate' | 'releaseHeal', number>;
+  procs: Record<'spawn' | 'repeat' | 'survive' | 'next' | 'startBlock' | 'hitHeal' | 'hurtBlock' | 'chainShield' | 'alternate' | 'releaseHeal' | 'tickHeal' | 'winHeal', number>;
   /** 다음 블록 강화 대기: 치명타 뒤 (한 번 몫) */
   critOn: boolean;
   /** 직전에 쓴 블록 (종류 + 계열 — 폭주 블록은 안 센다) · 지금 쓰는 블록 */
@@ -84,12 +88,12 @@ const add = (m: Record<string, number>, k: string, v: number): void => { m[k] = 
 
 /** 효과 목록 → 전투 수치 합. 능력치 효과만 있거나 비었으면 null. 같은 종류끼리는 더하고, 배율·창은 큰 쪽 */
 export function compileUnique(list: readonly UniqueFx[], ctx: { factionId: string; risk: number }): UniqueParams | null {
-  const fx = list.filter((f) => f.kind !== 'stat' && f.kind !== 'statAll' && !isTripFx(f));
+  const fx = list.filter((f) => !isCarryFx(f) && !isTripFx(f));
   if (fx.length === 0) return null;
   const u: UniqueParams = {
     factionId: ctx.factionId, risk: ctx.risk, dealt: 0, lowHp: 0, heavyTaken: 0, raceTaken: {}, raceDealt: {}, raceExtra: {}, riskGain: 0, riskLow: null, chainNext: null,
     evadePower: null, dodge: 0, attackSpeed: 0, critSpawnSeconds: null, hurt: null, ownShare: 0, repeat: 0, survive: null, matchup: null, releaseSeconds: 0, voidMult: 1,
-    startBlock: 0, hitHeal: null, hurtBlock: 0, chainShield: null, critNext: 0, lowTaken: null, alternate: 0, voidGauge: 0, releaseHeal: 0, opener: null,
+    startBlock: 0, hitHeal: null, hurtBlock: 0, chainShield: null, critNext: 0, lowTaken: null, alternate: 0, voidGauge: 0, releaseHeal: 0, opener: null, tickHeal: [], winHeal: 0,
   };
   for (const f of fx) {
     switch (f.kind) {
@@ -123,6 +127,8 @@ export function compileUnique(list: readonly UniqueFx[], ctx: { factionId: strin
       case 'voidGauge': u.voidGauge += f.amount; break;
       case 'releaseHeal': u.releaseHeal += f.pct / 100; break;
       case 'opener': u.opener = { pct: (u.opener?.pct ?? 0) + f.pct / 100, seconds: Math.max(u.opener?.seconds ?? 0, f.seconds) }; break;
+      case 'tickHeal': u.tickHeal = [...u.tickHeal, { seconds: f.seconds, heal: f.heal / 100 }]; break;
+      case 'winHeal': u.winHeal += f.pct / 100; break;
     }
   }
   return u;
@@ -149,7 +155,7 @@ export function newUniqueState(p: Pick<CombatParams, 'unique'>, seed: number): U
   if (!p.unique) return null;
   return {
     rng: createRng((seed ^ UNIQUE_SEED_SALT) >>> 0), chainOn: false, powerUntil: -1, now: 0, seenEvades: 0, seenCrits: 0, spawnReady: 0, hurt: 0, survived: false, invulnUntil: -1,
-    procs: { spawn: 0, repeat: 0, survive: 0, next: 0, startBlock: 0, hitHeal: 0, hurtBlock: 0, chainShield: 0, alternate: 0, releaseHeal: 0 },
+    procs: { spawn: 0, repeat: 0, survive: 0, next: 0, startBlock: 0, hitHeal: 0, hurtBlock: 0, chainShield: 0, alternate: 0, releaseHeal: 0, tickHeal: 0, winHeal: 0 },
     critOn: false, lastBlock: null, nowBlock: null, hurtBlocks: 0, shield: { left: 0, until: -1 }, seenReleases: 0,
   };
 }
@@ -358,7 +364,12 @@ export function uniqueBlockEnd(s: CombatState, from: number): void {
   (s.pendingHits ??= []).push({ ...copy, event: { ...hit }, atTick: Math.max(copy.atTick, s.tick) + gap });
 }
 
-/** 틱마다: 회피 확인 · 해방 회복 · 피격 블록 · 치명타가 터졌으면 고유 블록 하나 (쉬는 시간마다 한 번).
+/** 이겼다: 체력 회복 (이긴 뒤 남은 체력이 다음 전투로 이어진다) */
+export function uniqueOnWin(s: CombatState): void {
+  if (s.ufx && !s.script && heal(s, s.params.unique?.winHeal ?? 0) > 0) s.ufx.procs.winHeal++;
+}
+
+/** 틱마다: 회피 확인 · 해방 회복 · 시간마다 회복 · 피격 블록 · 치명타가 터졌으면 고유 블록 하나 (쉬는 시간마다 한 번).
  *  spawnOwn = 엔진이 고유 블록을 놓는 함수(놓았으면 true) · grant = 평소 출현표에서 블록 n개를 놓는 함수(놓은 수) */
 export function uniqueTick(s: CombatState, spawnOwn: () => boolean, grant: (n: number) => number = () => 0): void {
   const f = s.ufx;
@@ -371,6 +382,9 @@ export function uniqueTick(s: CombatState, spawnOwn: () => boolean, grant: (n: n
   const releases = s.liberation.uses;
   if (releases > f.seenReleases && !s.script && heal(s, s.params.unique?.releaseHeal ?? 0) > 0) f.procs.releaseHeal++;
   f.seenReleases = releases;
+  if (!s.script) for (const h of s.params.unique?.tickHeal ?? []) {
+    if (s.tick > 0 && s.tick % Math.max(1, Math.round(h.seconds / s.params.tickSeconds)) === 0 && heal(s, h.heal) > 0) f.procs.tickHeal++;
+  }
   if (f.hurtBlocks > 0) {
     f.procs.hurtBlock += grant(f.hurtBlocks);
     f.hurtBlocks = 0;

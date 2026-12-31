@@ -2,6 +2,7 @@
 // 종족·장비·칭호 id 를 모른다 — 종류(kind)와 수치만. 전투에서 하는 일은 engine/combat/legendUnique.ts. 수치는 모두 provisional(pct = %)
 import { STAT_IDS, type StatId } from './schema';
 import { isRace, type RaceId } from './enemies/races';
+import { undoPatchedFx } from '../config/patch/runtime';
 
 /** 이 효과가 꺼지는 전투 (tower = 도전의 탑, rank = 번호 쟁탈전) */
 export const FX_CONTEXTS = ['tower', 'rank'] as const;
@@ -76,7 +77,16 @@ export type UniqueFx =
   /** 모험 전투에서 이기면 컨디션 +amount (전투 밖 — 모험이 읽는다) */
   | { kind: 'winCondition'; amount: number }
   /** 모험 골드 +pct% (전투 밖 — 모험이 읽는다) */
-  | { kind: 'goldGain'; pct: number };
+  | { kind: 'goldGain'; pct: number }
+  // ── 패치 툴 옵션 (GDD 9-1·17-5, C.1003): 아직 어떤 물건의 기본 효과도 아니다 ──
+  /** seconds 초마다 최대 체력 heal% 회복 (여러 개면 저마다 돈다) */
+  | { kind: 'tickHeal'; seconds: number; heal: number }
+  /** 전투에서 이기면 최대 체력 pct% 회복 (이어지는 모험의 남은 체력) */
+  | { kind: 'winHeal'; pct: number }
+  /** 치명타 확률 +pct%p (장비 치명과 같은 합 — 일반 공격·블록 둘 다) */
+  | { kind: 'crit'; pct: number }
+  /** 치명타 피해 배율 +pct%p (각인석 치명 피해와 같은 합) */
+  | { kind: 'critDamage'; pct: number };
 
 export type UniqueFxKind = UniqueFx['kind'];
 
@@ -105,18 +115,36 @@ const CHECK: Record<UniqueFxKind, (o: Record<string, unknown>) => string[]> = {
   opener: (o) => [...pct(o), ...(pos(o.seconds) ? [] : ['seconds: 양수'])],
   voidGauge: (o) => (pos(o.amount) ? [] : ['amount: 양수']),
   winCondition: (o) => (pos(o.amount) ? [] : ['amount: 양수']),
+  tickHeal: (o) => [...(pos(o.seconds) ? [] : ['seconds: 양수']), ...(pos(o.heal) ? [] : ['heal: 양수'])],
+  winHeal: pct, crit: pct, critDamage: pct,
 };
+export const UNIQUE_FX_KINDS = Object.keys(CHECK) as readonly UniqueFxKind[];
+/** 효과 한 줄에서 틀린 것 (없으면 빈 목록) */
+export function uniqueFxErrors(r: unknown): string[] {
+  const o = r as Record<string, unknown> | null;
+  const check = Object.prototype.hasOwnProperty.call(CHECK, o?.kind as string) ? CHECK[o!.kind as UniqueFxKind] : undefined;
+  return check ? check(o!) : [`없는 종류 ${String(o?.kind)}`];
+}
 
 /** 효과 목록 검증 (빈 목록 허용). where = 오류 글자에 쓸 자리 */
 export function parseUniqueFx(raw: unknown, where: string): readonly UniqueFx[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) throw new Error(`고유 효과 데이터 오류 (${where}): 목록이 아니다`);
   for (const r of raw as Record<string, unknown>[]) {
-    const check = CHECK[r?.kind as UniqueFxKind];
-    const errors = check ? check(r) : [`없는 종류 ${String(r?.kind)}`];
+    const errors = uniqueFxErrors(r);
     if (errors.length > 0) throw new Error(`고유 효과 데이터 오류 (${where} ${String(r?.kind)}): ${errors.join(', ')}`);
   }
   return raw as UniqueFx[];
+}
+
+/** 데이터에서 효과 목록을 읽는다: 패치 툴이 고친 목록이 틀렸으면 게임을 멈추지 않고 그 목록만 고치기 전으로 (C.1003). 데이터 자체가 틀렸으면 그대로 던진다 */
+export function readUniqueFx(raw: unknown, where: string): readonly UniqueFx[] {
+  try {
+    return parseUniqueFx(raw, where);
+  } catch (e) {
+    if (!undoPatchedFx(raw)) throw e;
+    return parseUniqueFx(raw, where);
+  }
 }
 
 /** 리스크 게이지 오르는 양 배율 (riskGain 합) */
@@ -125,6 +153,9 @@ export const riskGainMultOf = (list: readonly UniqueFx[] | undefined): number =>
 /** 전투가 아니라 모험이 읽는 효과 (전투 수치 params.unique 에는 싣지 않는다) */
 const TRIP_KINDS: ReadonlySet<UniqueFxKind> = new Set(['winCondition', 'goldGain']);
 export const isTripFx = (f: UniqueFx): boolean => TRIP_KINDS.has(f.kind);
+/** 능력치·치명처럼 장비 합계 칸에 더하는 효과 (engine/gear addUniqueFx — 전투 고유 효과 목록에는 싣지 않는다) */
+const CARRY_KINDS: ReadonlySet<UniqueFxKind> = new Set(['stat', 'statAll', 'crit', 'critDamage']);
+export const isCarryFx = (f: UniqueFx): boolean => CARRY_KINDS.has(f.kind);
 /** 모험 골드 배율 (goldGain 합) */
 export const goldGainMultOf = (list: readonly UniqueFx[] | undefined): number => 1 + (list ?? []).reduce((a, f) => a + (f.kind === 'goldGain' ? f.pct / 100 : 0), 0);
 /** 모험 전투에서 이길 때 오르는 컨디션 (winCondition 합) */

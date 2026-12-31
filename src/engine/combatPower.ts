@@ -70,7 +70,8 @@ function uniqueRatios(p: CombatParams): { dealt: number; taken: number } {
     + (u.opener?.pct ?? 0) * U.opener + u.critNext * U.critNext + u.alternate * U.alternate + u.startBlock * U.startBlock + u.hurtBlock * U.hurtBlock + (p.liberationEnabled ? u.voidGauge * U.voidGauge : 0)
     + u.releaseSeconds * U.releaseSecond - Math.max(0, u.voidMult - 1) * U.voidMult;
   const taken = Math.max(0.05, 1 - race(u.raceTaken) - u.heavyTaken * U.heavy - (u.survive ? U.survive : 0)
-    - (u.hitHeal ? u.hitHeal.chance * u.hitHeal.heal * U.hitHeal : 0) - (u.chainShield?.pct ?? 0) * U.chainShield - (p.liberationEnabled ? u.releaseHeal * U.releaseHeal : 0) - (u.lowTaken?.pct ?? 0) * U.lowTaken);
+    - (u.hitHeal ? u.hitHeal.chance * u.hitHeal.heal * U.hitHeal : 0) - (u.chainShield?.pct ?? 0) * U.chainShield - (p.liberationEnabled ? u.releaseHeal * U.releaseHeal : 0) - (u.lowTaken?.pct ?? 0) * U.lowTaken
+    - (u.tickHeal ?? []).reduce((a, h) => a + h.heal / h.seconds, 0) * U.tickHeal - (u.winHeal ?? 0) * U.winHeal);
   return { dealt: Math.max(MIN_RATIO, dealt), taken };
 }
 

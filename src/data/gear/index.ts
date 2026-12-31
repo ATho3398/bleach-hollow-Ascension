@@ -3,7 +3,8 @@
 // 칸 이름은 종족 설정(faction json gearSlotNames), 수치는 balance.ts provisional.gear, 그림 없으면 종류 아이콘(아이콘 스프라이트). 여기는 종류·칸·특수 효과 종류만.
 import raw from './gear.json';
 import { MATERIAL_IDS } from '../materials';
-import { parseUniqueFx, type UniqueFx } from '../uniqueFx';
+import { isPatchedFx } from '../../config/patch/runtime';
+import { readUniqueFx, type UniqueFx } from '../uniqueFx';
 
 export const GEAR_KINDS = ['weapon', 'armor', 'accessory'] as const;
 export type GearKind = (typeof GEAR_KINDS)[number];
@@ -135,8 +136,8 @@ export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unkn
   if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_ITEM_KINDS, r.kind) || !isIn(LEGEND_BASES, r.base) || armorBase !== (r.kind === 'armor')) {
     throw new Error(`장비 데이터 오류: legends ${String(r.id)}`);
   }
-  const unique = parseUniqueFx(r.unique, `legends ${r.id}`);
-  if (unique.length === 0) throw new Error(`장비 데이터 오류: legends ${r.id} unique 가 비었다`);
+  const unique = readUniqueFx(r.unique, `legends ${r.id}`);
+  if (unique.length === 0 && !isPatchedFx(r.unique)) throw new Error(`장비 데이터 오류: legends ${r.id} unique 가 비었다`);
   return { id: r.id, name: r.name, kind: r.kind, base: r.base, materials: mats, unique, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
 });
 /** 삭제된 전설 id (GDD 9-1 v6.384 비염각의 장화) — 옛 세이브 변환이 판매가 골드로 바꾼다 */

@@ -23,7 +23,7 @@ export function patchSmoke(): string[] {
       bad.push(`${what}에서 멈춥니다 (${e instanceof Error ? e.message : String(e)})`);
     }
   };
-  if (patchSkipped.length) bad.push(`게임에 없는 칸을 고친 줄이 ${patchSkipped.length}개 있습니다`);
+  if (patchSkipped.length) bad.push(`쓸 수 없는 줄(없어진 칸·틀린 효과)이 ${patchSkipped.length}개 있습니다`);
   for (const f of FACTIONS) {
     run(`${f.name} 새 게임 만들기`, () => {
       const save = newSaveData(f.id, 0);

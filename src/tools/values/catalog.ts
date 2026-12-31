@@ -30,12 +30,13 @@ import { gearIconId } from '../../ui/equipView';
 import { engraveEffectText } from '../../weapon';
 import type { FactionConfig } from '../../engine/faction';
 import { collectLeaves, type Leaf } from './leaves';
+import { samples } from './fxCatalog';
 import { idName, learnNames, nameId, segName } from './labels';
 import { PATCH_TREES } from '../../config/patch/runtime';
-import { pathOf } from '../../config/patch/core';
+import { isFxList, pathOf } from '../../config/patch/core';
 
 export const CATS = [
-  ['gear', '장비', 'i-guard'], ['form', '진화체', 'i-dex'], ['block', '스킬 블록', 'i-attack'], ['trait', '특성', 'i-slot'], ['pet', '펫', 'i-care-pet'], ['weapon', '각인석·무기', 'i-rare'],
+  ['gear', '장비', 'i-guard'], ['form', '진화체', 'i-dex'], ['block', '스킬 블록', 'i-attack'], ['trait', '특성', 'i-slot'], ['pet', '펫', 'i-care-pet'], ['title', '칭호', 'i-title'], ['weapon', '각인석·무기', 'i-rare'],
   ['shop', '상점 가격', 'i-shelf'], ['drop', '드롭·확률', 'i-special'], ['foe', '적·스테이지', 'i-risk'], ['text', '문구', 'i-basic'], ['rest', '그 밖 전체', 'i-practice'],
 ] as const;
 export type CatId = (typeof CATS)[number][0];
@@ -51,10 +52,12 @@ export interface Item {
   name: string;
   art: ArtRef;
   leaves: Leaf[];
+  /** 카드 맨 위 한 줄 안내 */
+  note?: string;
   /** 화면 글(uiTexts.ts): 이 글이 나오는 화면들 */
   screens?: string[];
   /** 저절로 계산되는 결과 (auto.ts 가 id·종류로 만든다) */
-  auto?: { kind: 'item' | 'gearGrade' | 'engrave' | 'legend' | 'form' | 'trait' | 'pool' | 'pet' | 'wanderer'; ref: string };
+  auto?: { kind: 'item' | 'gearGrade' | 'engrave' | 'form' | 'trait' | 'pool' | 'pet' | 'wanderer'; ref: string };
 }
 
 export interface Field {
@@ -76,8 +79,10 @@ export interface Catalog { items: Item[]; leaves: Leaf[]; byPath: Map<string, Le
 
 export function buildCatalog(): Catalog {
   learnNames(PATCH_TREES);
-  const leaves = collectLeaves();
-  const byPath = new Map(leaves.map((l) => [l.path, l]));
+  samples(); // 옵션 기본값·권장 범위는 고치기 전 값으로
+  const all = collectLeaves();
+  const byPath = new Map(all.map((l) => [l.path, l]));
+  const leaves = all.filter((l) => !l.inList); // 옵션 목록 안의 칸은 목록 하나로 (C.1003)
   const byId = new Map<string, Leaf[]>();
   for (const l of leaves) for (const s of new Set(l.segs.map(strip))) (byId.get(s) ?? byId.set(s, []).get(s)!).push(l);
   const items: Item[] = [];
@@ -89,17 +94,17 @@ export function buildCatalog(): Catalog {
     for (const id of ids) for (const l of byId.get(id) ?? []) if (within.some((w) => l.path.startsWith(w))) out.set(l.path, l);
     return [...out.values()];
   };
-  const add = (cat: CatId, group: string, id: string, name: string, art: ArtRef, list: Leaf[], auto?: Item['auto']): void => {
+  const add = (cat: CatId, group: string, id: string, name: string, art: ArtRef, list: Leaf[], auto?: Item['auto'], note?: string): void => {
     if (!list.length) return;
     const u = used.get(cat) ?? used.set(cat, new Set()).get(cat)!;
     for (const l of list) u.add(l.path);
-    items.push({ id: `${cat}:${id}`, cat, group, name, art, leaves: list, auto });
+    items.push({ id: `${cat}:${id}`, cat, group, name, art, leaves: list, auto, ...(note ? { note } : {}) });
   };
   /** 아직 안 쓴 칸을 위에서 depth 칸까지의 이름으로 묶는다 */
   const rest = (cat: CatId, group: string, within: readonly string[], depth: number, icon: string, keep: (l: Leaf) => boolean = () => true): void => {
     const box = new Map<string, Leaf[]>();
     for (const l of leaves) {
-      if (used.get(cat)?.has(l.path) || !within.some((w) => l.path.startsWith(w)) || !keep(l)) continue;
+      if (isFxList(l.base) || used.get(cat)?.has(l.path) || !within.some((w) => l.path.startsWith(w)) || !keep(l)) continue;
       const k = pathOf(l.tree, l.segs.slice(0, Math.min(depth, l.segs.length - 1)));
       (box.get(k) ?? box.set(k, []).get(k)!).push(l);
     }
@@ -127,16 +132,16 @@ export function buildCatalog(): Catalog {
 
   // ── 장비 ──
   const GEAR = ['balance/items#gear/', 'data/gear/gear#'];
-  for (const l of GEAR_LEGENDS) add('gear', '전설 장비', l.id, l.name, { icon: gearIconId(l.kind, 'legendary', l.id) }, own([l.id], [...GEAR, 'balance/items#']), { kind: 'legend', ref: l.id });
-  for (const g of GEAR_GRADES) add('gear', '등급별 수치', g, `${GEAR_GRADE_NAMES[g]} 장비`, { icon: gearIconId('armor', g) }, own([g], ['balance/items#gear/', 'balance/items#blueprint/', 'balance/items#smith/']), { kind: 'gearGrade', ref: g });
+  for (const l of GEAR_LEGENDS) add('gear', '전설 장비', l.id, l.name, { icon: gearIconId(l.kind, 'legendary', l.id) }, own([l.id], [...GEAR, 'balance/items#']));
+  for (const g of GEAR_GRADES) add('gear', '등급별 수치', g, `${GEAR_GRADE_NAMES[g]} 장비`, { icon: gearIconId('armor', g) }, own([g], ['balance/items#gear/', 'balance/items#blueprint/', 'balance/items#smith/']), { kind: 'gearGrade', ref: g }, '이 등급 장비의 옵션은 떨어질 때 무작위로 붙어서 넣고 뺄 수 없습니다. 수치만 고칠 수 있습니다.');
   for (const t of ARMOR_TYPES) add('gear', '방어구 종류', t, ARMOR_ITEM_NAMES[t] ?? `${ARMOR_TYPE_NAMES[t]} 방어구`, { icon: gearIconId('armor', 'epic', undefined, undefined, t) }, [...leaves.filter((l) => l.tree === 'balance/items' && l.segs[1] === 'armorLines' && l.segs[3] === t), ...own([t], ['data/gear/gear#armorTypes/'])]);
-  for (const n of GEAR_NAMED) if (isGearItemKind(n.kind)) add('gear', '이름 있는 장비', n.id, n.name, { icon: gearIconId(n.kind, n.grade, undefined, n.name) }, own([n.id], GEAR));
+  for (const n of GEAR_NAMED) if (isGearItemKind(n.kind)) add('gear', '이름 있는 장비', n.id, n.name, { icon: gearIconId(n.kind, n.grade, undefined, n.name) }, own([n.id], [...GEAR, 'data/extraFx#gear/']));
   for (const m of MATERIALS) add('gear', '재료', m.id, m.name, { icon: m.icon, item: m.id }, own([m.id], ['data/materials/', 'balance/items#']));
   rest('gear', '장비 공통', GEAR, 2, 'i-guard');
   rest('gear', '대장장이·설계도', ['balance/items#smith/', 'balance/items#blueprint/'], 2, 'i-practice');
 
   // ── 진화체 ──
-  const FORM = ['data/evolution/forms#', 'data/evolution/uniques#forms/', 'data/evolution/releases#', 'data/evolution/formBlocks#', 'balance/evoUniques#evoUniques/forms/'];
+  const FORM = ['data/evolution/forms#', 'data/evolution/uniques#forms/', 'data/evolution/releases#', 'data/evolution/formBlocks#', 'balance/evoUniques#evoUniques/forms/', 'data/extraFx#forms/'];
   for (const f of FORM_TABLE) add('form', `${f.tier}단계${f.hidden ? ' 히든' : ''}`, f.id, idName(f.id) ?? '', { icon: 'i-dex' }, own([f.id], FORM), { kind: 'form', ref: f.id });
   for (const t of TRANSCENDENTS) add('form', '초월자', t.id, t.name, { art: (t as { art?: string }).art, icon: 'i-dex' }, own([t.id], ['data/transcendents/', 'balance/transcend#transcendentKits/']));
   rest('form', '진화·성장 공통', ['balance/evolution#stats/', 'balance/evolution#evolution/', 'balance/evolution#statConvert', 'balance/evolution#evoAbilityCaps', 'balance/evolution#ascension', 'balance/transcend#', 'data/evolution/uniques#elementCommon/', 'data/evolution/releases#', 'data/evolution/cutscene#'], 2, 'i-dex');
@@ -160,11 +165,14 @@ export function buildCatalog(): Catalog {
   rest('trait', '특성 공통', ['balance/economy#traitEnhance/', 'balance/evolution#trait4/', 'balance/evolution#abilities/', 'balance/evolution#abilitySlots/', 'balance/evolution#abilityGain/', 'data/evolution/abilities#', 'data/evolution/uniques#traits/'], 2, 'i-slot');
 
   // ── 펫 ──
-  for (const p of PETS) if (!hiddenPets.has(p.id)) add('pet', '펫', p.id, idName(p.id) ?? '', { art: p.art, icon: 'i-care-pet' }, own([p.id], ['data/pets/', 'balance/items#pets/', 'data/factions/']), { kind: 'pet', ref: p.id });
+  for (const p of PETS) if (!hiddenPets.has(p.id)) add('pet', '펫', p.id, idName(p.id) ?? '', { art: p.art, icon: 'i-care-pet' }, own([p.id], ['data/pets/', 'balance/items#pets/', 'data/factions/', 'data/extraFx#pets/']), { kind: 'pet', ref: p.id });
   rest('pet', '펫 공통', ['balance/items#pets/'], 2, 'i-care-pet');
 
+  // ── 칭호 ──
+  for (const t of TITLES) add('title', '칭호', t.id, names((fc) => titleName(t, fc.id)), { icon: 'i-title' }, own([t.id], ['data/titles/']));
+
   // ── 각인석·무기 ──
-  for (const e of ENGRAVE_EFFECTS) add('weapon', '각인석', e, engraveLabel(e), { icon: 'i-rare', item: engraveId(e, 'rare') }, leaves.filter((l) => l.path.startsWith(pathOf('balance/items', ['weapon', 'engrave', e]))), { kind: 'engrave', ref: e });
+  for (const e of ENGRAVE_EFFECTS) add('weapon', '각인석', e, engraveLabel(e), { icon: 'i-rare', item: engraveId(e, 'rare') }, leaves.filter((l) => l.path.startsWith(pathOf('balance/items', ['weapon', 'engrave', e]))), { kind: 'engrave', ref: e }, '각인석은 종류가 곧 효과 하나라 옵션을 넣고 뺄 수 없습니다. 수치만 고칠 수 있습니다.');
   rest('weapon', '무기 공통', ['balance/items#weapon/'], 2, 'i-practice');
   add('weapon', '이름', 'names', '무기 이름', { icon: 'i-basic' }, leaves.filter((l) => /^data\/factions\//.test(l.tree) && /^weapon|refineStone/.test(l.segs[0]!)));
 
@@ -199,13 +207,12 @@ export function buildCatalog(): Catalog {
 
   // ── 문구: 화면에 나오는 글 전부 ──
   const isText = (l: Leaf): boolean => typeof l.base === 'string';
-  for (const t of TITLES) add('text', '칭호', t.id, names((fc) => titleName(t, fc.id)), { icon: 'i-title' }, own([t.id], ['data/titles/']).filter(isText));
   const TEXT: [string, string, number][] = [
     ['대사', 'data/tutorial/', 2], ['안내·도움말', 'data/help/', 2], ['안내·도움말', 'data/tutorials/', 2], ['물건 이름·설명', 'data/items/', 1], ['물건 이름·설명', 'data/foods/', 1], ['물건 이름·설명', 'data/shop/blurbs#', 2],
     ['종족마다 다른 글', 'data/factions/', 1], ['모험', 'data/adventure/', 2], ['모험', 'data/maze/', 2], ['모험', 'data/tiles/', 1], ['장면', 'data/evolution/cutscene#', 1], ['전투', 'data/statusMarks#', 1], ['장면', 'data/rooms/', 1],
   ];
   for (const [g, w, d] of TEXT) rest('text', g, [w], d, 'i-basic', isText);
-  rest('text', '그 밖의 글', ['data/'], 1, 'i-basic', isText);
+  rest('text', '그 밖의 글', ['data/'], 1, 'i-basic', (l) => isText(l) && !used.get('title')?.has(l.path));
 
   rest('rest', '모든 수치·글', ['balance/', 'data/'], 2, 'i-practice');
   for (const it of items) if (it.cat === 'rest') it.group = TREE_NAMES.find(([re]) => re.test(it.leaves[0]!.tree))?.[1] ?? '그 밖의 데이터';
@@ -262,6 +269,10 @@ export function fieldsOf(it: Item): Field[] {
   const linked = new Map<string, Field>();
   const depth = ref.includes('#') ? ref.split('#')[1]!.split('/').length : 0;
   for (const leaf of it.leaves) {
+    if (isFxList(leaf.base)) {
+      out.unshift({ name: '옵션', head: '', leaf, paths: [leaf.path], advanced: false });
+      continue;
+    }
     const segs = leaf.segs.map((_, i) => segName(leaf, i, sizeOf));
     const at = leaf.segs.findIndex((s) => ids.has(strip(s)));
     const root = depth && at < 0 ? depth : at + 1;

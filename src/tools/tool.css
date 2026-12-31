@@ -76,6 +76,66 @@ body { background: var(--bha-bg-0); color: var(--bha-text-1); }
 .bha-pt-adv { margin-top: var(--bha-sp-6); }
 .bha-pt-adv > summary { min-height: var(--bha-touch); display: flex; align-items: center; cursor: pointer; color: var(--bha-text-2); font-size: var(--bha-fs-sm); text-decoration: underline; }
 
+/* 옵션 넣고 빼기 (C.1003): 누르는 칸은 모두 40px 이상 */
+.bha-pt-itemnote { margin-top: var(--bha-sp-5); }
+.bha-pt-fx { container-type: inline-size; display: flex; flex-direction: column; gap: var(--bha-sp-4); margin-top: var(--bha-sp-5); padding: var(--bha-sp-5); border-radius: var(--bha-r-lg); background: var(--bha-bg-1); }
+.bha-pt-fxhead { display: flex; align-items: center; justify-content: space-between; gap: var(--bha-sp-4); min-height: var(--bha-touch); }
+.bha-pt-fxhelp > summary { cursor: pointer; padding: var(--bha-sp-3) 0; color: var(--bha-text-2); font-size: var(--bha-fs-sm); text-decoration: underline; }
+.bha-pt-fxhelp > p { margin: 0; white-space: pre-line; }
+.bha-pt-fxrows { display: flex; flex-direction: column; gap: var(--bha-sp-3); }
+.bha-pt-fxrow { display: grid; grid-template-columns: minmax(150px, 26%) 1fr auto; gap: var(--bha-sp-3) var(--bha-sp-4); align-items: end; padding: var(--bha-sp-4); border-radius: var(--bha-r-md); background: var(--bha-bg-2); }
+.bha-pt-fxrow.is-changed { box-shadow: inset 3px 0 0 var(--bha-warn); }
+.bha-pt button.bha-pt-fxkind, .bha-pt-fxpick button.bha-pt-fxopt { border: 0; font-family: inherit; text-align: left; cursor: pointer; }
+.bha-pt-fxkind { display: flex; align-items: center; gap: var(--bha-sp-3); min-width: 0; min-height: var(--bha-touch); padding: var(--bha-sp-2) var(--bha-sp-4); border-radius: var(--bha-r-md); background: var(--bha-bg-0); color: var(--bha-text-1); box-shadow: inset 0 0 0 1px var(--bha-line-2); }
+.bha-pt-fxkind__t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; overflow-wrap: anywhere; word-break: keep-all; }
+.bha-pt-fxkind__t small, .bha-pt-fxopt small { color: var(--bha-text-2); font-size: var(--bha-fs-xs); }
+.bha-pt-fxin { display: flex; flex-wrap: wrap; gap: var(--bha-sp-3) var(--bha-sp-4); min-width: 0; }
+.bha-pt-fxf { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+.bha-pt-fxf__name, .bha-pt-fxf__range { color: var(--bha-text-2); font-size: var(--bha-fs-xs); }
+.bha-pt-fxf__in { display: flex; align-items: center; gap: var(--bha-sp-2); }
+.bha-pt-fxf__in .bha-btn { min-width: 40px; min-height: var(--bha-touch); padding: 0; }
+.bha-pt-fxf__unit { color: var(--bha-text-2); font-size: var(--bha-fs-sm); white-space: nowrap; }
+.bha-pt-fxnum { width: 3.8em; min-height: var(--bha-touch); padding: var(--bha-sp-2) var(--bha-sp-3); text-align: center; }
+.bha-pt-fxnum[aria-invalid="true"] { border-color: var(--bha-danger); }
+.bha-pt-fxrace { min-height: var(--bha-touch); }
+.bha-pt-fxacts { display: flex; gap: var(--bha-sp-2); }
+.bha-pt-fxbtn { min-width: 40px; min-height: var(--bha-touch); }
+.bha-pt-fxline { grid-column: 1 / -1; margin: 0; font-weight: var(--bha-fw-bold); overflow-wrap: anywhere; }
+.bha-pt-fxwas { margin-left: var(--bha-sp-4); color: var(--bha-warn); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-regular, normal); }
+.bha-pt-fxrow > .bha-pt-issues { grid-column: 1 / -1; }
+.bha-pt-fxrow > .bha-pt-issues:empty { display: none; }
+.bha-pt-fxrow .bha-pt-issue { background: var(--bha-bg-0); }
+/* 카드가 좁으면(폰 가로·세로) 수치는 아랫줄로 */
+@container (max-width: 640px) {
+  .bha-pt-fxrow { grid-template-columns: 1fr auto; }
+  .bha-pt-fxin { grid-column: 1 / -1; grid-row: 2; }
+}
+.bha-pt-fxgone { display: flex; align-items: center; justify-content: space-between; gap: var(--bha-sp-4); padding: var(--bha-sp-3) var(--bha-sp-4); border: 1px dashed var(--bha-line-2); border-radius: var(--bha-r-md); color: var(--bha-text-2); }
+.bha-pt-fxgone .bha-btn { flex: none; min-height: var(--bha-touch); }
+.bha-pt-fxadd { min-height: var(--bha-touch); }
+.bha-pt-fxpick { position: fixed; inset: auto; margin: 0; width: min(560px, calc(100vw - 16px)); max-width: none; max-height: calc(100dvh - 16px); padding: var(--bha-sp-5); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-lg); background: var(--bha-bg-1); color: var(--bha-text-1); }
+.bha-pt-fxpick[open] { display: flex; flex-direction: column; gap: var(--bha-sp-4); }
+.bha-pt-fxpick::backdrop { background: var(--bha-scrim); }
+.bha-pt-fxpick > * { flex: none; }
+.bha-pt-fxpick [hidden] { display: none; }
+.bha-pt-fxpick__head { display: flex; align-items: center; gap: var(--bha-sp-3); }
+.bha-pt-fxpick__head > h3 { flex: 1; min-width: 0; }
+.bha-pt-fxpick__head > .bha-btn { min-width: var(--bha-touch); min-height: var(--bha-touch); }
+.bha-pt-fxrecent { display: flex; align-items: center; gap: var(--bha-sp-3); overflow-x: auto; }
+.bha-pt-fxrecent > * { flex: none; }
+.bha-pt-fxrecent .bha-btn { min-height: 40px; }
+.bha-pt-fxpick > .bha-pt-fxopts, .bha-pt-fxpick > .bha-pt-fxnums { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.bha-pt-fxopts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--bha-sp-2); padding: 2px; }
+.bha-pt-fxopts > p { grid-column: 1 / -1; }
+.bha-pt-fxopt { display: flex; align-items: center; gap: var(--bha-sp-4); min-height: 48px; padding: var(--bha-sp-2) var(--bha-sp-4); border-radius: var(--bha-r-md); background: var(--bha-bg-2); color: var(--bha-text-1); }
+.bha-pt-fxopt[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--bha-accent); }
+.bha-pt-fxopt:hover, .bha-pt-fxkind:hover { background: var(--bha-accent-soft); }
+.bha-pt-fxopt:focus-visible, .bha-pt-fxkind:focus-visible { outline: 2px solid var(--bha-focus); outline-offset: -2px; }
+.bha-pt-fxopt .bha-icon { flex: none; }
+.bha-pt-fxopt__t { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.bha-pt-fxnums { display: flex; flex-direction: column; gap: var(--bha-sp-3); }
+.bha-pt-fxsay { margin: 0; padding: var(--bha-sp-4) var(--bha-sp-5); border-radius: var(--bha-r-md); background: var(--bha-bg-0); font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-bold); }
+
 .bha-pt-pub { height: 100%; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-content: start; gap: var(--bha-sp-5); padding: var(--bha-sp-5) var(--bha-sp-6) var(--bha-sp-10); }
 .bha-pt-panel { display: flex; flex-direction: column; gap: var(--bha-sp-4); padding: var(--bha-sp-6); border-radius: var(--bha-r-lg); background: var(--bha-bg-1); min-width: 0; }
 .bha-pt-changes, .bha-pt-past { display: flex; flex-direction: column; gap: var(--bha-sp-2); max-height: 50dvh; overflow: auto; }
@@ -122,6 +182,7 @@ body { background: var(--bha-bg-0); color: var(--bha-text-1); }
   .bha-pt-uirow { grid-template-columns: 1fr; }
   .bha-pt-uirow > .bha-btn { grid-column: 1; }
   .bha-pt-field__meta { grid-column: 1; }
+  .bha-pt-fxopts { grid-template-columns: 1fr; }
 }
 /* 폰 가로: 위 막대를 얇게, 분류는 한 줄로 밀기 */
 @media (max-height: 480px) and (min-width: 701px) {

@@ -66,11 +66,11 @@ export function installRank(ctx: AppCtx): void {
     // 보유자마다 정해진 세기 R·A (GDD 11-2 v6.445, 코딩 F: No.10 R200 → No.1 R575 · A 2.0)
     params.refStat = holderRA(holder).R;
     params.liberationStartGauge = liberationStartGaugeOf();
-    // 장비 (GDD 91장): 등급전 상대는 강적으로 본다
-    applyGearToParams(params, loadoutCarry(s0), true);
     // 상대 규칙 (GDD 11-2): 막힌 펫·소모품은 싣지 않고, 나머지는 withDuelRule 이 전투 재료에 입힌다
     const rule = duelRuleOfHolder(holder.id);
     const allow = duelAllows(rule);
+    // 장비 (GDD 91장): 등급전 상대는 강적으로 본다
+    applyGearToParams(params, loadoutCarry(s0, allow.pet), true);
     uniqueContext(params, 'rank'); // 번호 쟁탈전에서 꺼지는 고유 효과 (의혼환)
     if (allow.pet) applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0)); // 빈사 (GDD 102장 수정): 지면 사망

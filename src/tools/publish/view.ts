@@ -1,6 +1,6 @@
 // '게임에 반영' 탭 (C.976 · C.978, GDD 17-5): 수치·문구 + UI 배치 + 그림을 한꺼번에. 바뀐 것 확인 → 점검 → 올리기(열쇠 없이 / 열쇠로 한 번에) → 배포 지켜보기 → 이력·되돌리기.
 import { button, el } from '../../ui/bha/dom';
-import { emptyPatch, parsePatch, patchHash, PATCH_PATH, type PatchDoc } from '../../config/patch/core';
+import { emptyPatch, fxListNow, isFxList, parsePatch, patchHash, PATCH_PATH, type PatchDoc, type PatchValue } from '../../config/patch/core';
 import { FACTIONS } from '../../data/factions';
 import { ARCHIVE_DIR, ART_PLACE_PATH, stampOf } from '../../studio/plan';
 import { LAYOUT_PATH, layoutErrors, parseLayout, printLayout, sameLayout } from '../../ui/bha/layoutFile';
@@ -70,6 +70,7 @@ export const publishTab: ToolTab = {
       if (bad.length) note(`반영을 멈췄습니다 — ${bad.slice(0, 3).join(' / ')}`);
       return !bad.length;
     }
+    const valueIn = (d: PatchDoc, p: string): PatchValue | undefined => { const b = catalog.byPath.get(p)?.base; return isFxList(b) ? fxListNow(p, b, d.values) : d.values[p]?.v ?? b; };
     /** 먼저 올라온 것과 합치기. 같은 칸을 서로 다르게 고쳤으면 묻는다 */
     async function merge(theirs: PatchDoc, spots: LayoutDraft): Promise<boolean> {
       const newer = patchHash(theirs) !== patchHash(draft.start);
@@ -81,7 +82,7 @@ export const publishTab: ToolTab = {
       ctx.undo.clear();
       const n = m.conflicts.length + l.conflicts.length;
       if (n) {
-        const lines = m.conflicts.slice(0, 6).map((p) => { const at = whereIs(ctx, p); return `${at ? `${at.item.name} · ${at.field.name}` : '칸'}: 먼저 올라온 값 ${say(theirs.values[p]?.v ?? catalog.byPath.get(p)?.base)}, 내 값 ${say(draft.mine.values[p]?.v ?? catalog.byPath.get(p)?.base)}`; });
+        const lines = m.conflicts.slice(0, 6).map((p) => { const at = whereIs(ctx, p); return `${at ? `${at.item.name} · ${at.field.name}` : '칸'}: 먼저 올라온 값 ${say(valueIn(theirs, p))}, 내 값 ${say(valueIn(draft.mine, p))}`; });
         if (l.conflicts.length) lines.push(...layout.changes().filter((c) => c.paths.some((p) => l.conflicts.includes(p))).slice(0, 6).map((c) => `${c.name}: ${c.what}`));
         const yes = await ctx.ask('다른 곳에서 같은 칸을 먼저 고쳤습니다', `${lines.join('\n')}${n > lines.length ? `\n그 밖 ${n - lines.length}개` : ''}\n\n내 값으로 올릴까요?`, '내 값으로');
         if (!yes) {

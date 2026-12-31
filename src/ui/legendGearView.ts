@@ -4,7 +4,8 @@
 // 왼쪽 = 고유 효과 칸 + 공통 효과 3줄(이름·수치·+n, 수치 색 = 노멀~전설 — 누르면 고름) / 오른쪽 = '공통 효과 N' · '<효과 이름> <수치>'(등급은 색만) · [변환][세공][강화].
 // 버튼 → 재료·골드 확인 칸 → [확인]. 머리 ⓘ = 도움말, 세공 확인 칸 ⓘ = 공통 효과 상세정보(효과마다 최소~최대, 누르면 등급별 구간). 아래 = [닫기][착용/해제]만(판매는 상점).
 // 수치는 전부 엔진(legendOptLines·legendOptRange·legendOptGradeRanges) 그대로. 종족 무관 — 이름은 종족 설정 statName·elementName.
-import { GEAR_GRADE_NAMES, getGearLegend } from '../data/gear';
+import { GEAR_GRADE_NAMES } from '../data/gear';
+import { gearFxOf } from '../data/extraFx';
 import type { Stats } from '../data/schema';
 import { currentStats } from '../engine/evolution';
 import { ownBlockOf } from '../home';
@@ -54,7 +55,8 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   // ── 위: 고유 효과 칸(전체 폭) / 아래 왼쪽: 공통 효과 3줄 (C.853 — 창 왼쪽은 큰 그림, 이 틀은 오른쪽 칸 안) ──
   const uniq = h('div', 'bha-lguniq');
   uniq.dataset.legendUnique = '';
-  uniq.append(h('b', 'bha-lguniq__label', '고유 효과'), ...uniqueFxLines(getGearLegend(it.legend)?.unique ?? [], faction, ownBlockOf(save)).map((t) => h('span', 'bha-lguniq__line', t)));
+  uniq.hidden = gearFxOf(it).fx.length === 0; // 패치 툴로 다 뺀 경우 (C.1003)
+  uniq.append(h('b', 'bha-lguniq__label', '고유 효과'), ...uniqueFxLines(gearFxOf(it).fx, faction, ownBlockOf(save)).map((t) => h('span', 'bha-lguniq__line', t)));
   const left = h('div', 'bha-lgleft');
   left.append(h('b', 'bha-lghead', '공통 효과'));
   opts.forEach((o, i) => {

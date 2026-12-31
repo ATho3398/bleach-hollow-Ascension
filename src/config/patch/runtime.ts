@@ -6,7 +6,7 @@
 //   try   [내 게임에서 해보기] 탭 = 이 브라우저에 저장한 편집본 (tryout.ts)
 //   off   편집기 화면(<html data-bha-patch="off">)과 node(테스트·밸런스 점검) = 기본값 그대로. node 에서 얹으려면 BHA_PATCH=on
 import committed from './patch.json';
-import { applyTo, emptyPatch, parsePatch, type PatchDoc } from './core';
+import { applyTo, emptyPatch, parsePatch, type PatchDoc, type PatchFx } from './core';
 import { patchTryOn, readTryDoc } from './tryout';
 
 export type PatchSource = 'file' | 'try' | 'draft' | 'off';
@@ -22,9 +22,16 @@ function resolveSource(): PatchSource {
   return patchTryOn() ? 'try' : 'file';
 }
 
+/** 못 얹은 경로 (없어진 칸 · 틀린 효과 등) — 게임은 그 칸만 기본값으로 돈다 */
+export const patchSkipped: string[] = [];
+function badLine(path: string): void {
+  patchSkipped.push(path);
+  console.warn(`[패치] 쓸 수 없는 줄이라 기본값으로 둔다: ${path}`);
+}
+
 function docOf(source: PatchSource): PatchDoc {
   try {
-    if (source === 'file') return parsePatch(committed);
+    if (source === 'file') return parsePatch(committed, badLine);
     if (source === 'try' || source === 'draft') return readTryDoc() ?? emptyPatch();
   } catch (e) {
     console.warn('[패치] 패치 파일을 못 읽어 기본값으로 켠다', e);
@@ -35,8 +42,18 @@ function docOf(source: PatchSource): PatchDoc {
 export const patchSource: PatchSource = resolveSource();
 const doc = docOf(patchSource);
 export const patchCount = Object.keys(doc.values).length;
-/** 못 얹은 경로 (없어진 칸 등) — 게임은 그 칸만 기본값으로 돈다 */
-export const patchSkipped: string[] = [];
+/** 패치가 고친 효과 목록 → 고치기 전 내용 (C.1003) */
+const patchedFx = new WeakMap<object, { path: string; was: PatchFx[] }>();
+export const isPatchedFx = (list: unknown): boolean => typeof list === 'object' && list !== null && patchedFx.has(list);
+/** 뜻이 틀린 효과 목록(없는 종류·종족 등)을 고치기 전으로. 패치가 고친 목록이 아니면 false (데이터 자체의 오류) */
+export function undoPatchedFx(list: unknown): boolean {
+  const p = typeof list === 'object' && list !== null ? patchedFx.get(list) : undefined;
+  if (!p) return false;
+  (list as PatchFx[]).splice(0, Infinity, ...p.was);
+  patchedFx.delete(list as object);
+  badLine(p.path);
+  return true;
+}
 /** 값 나무 전부 (id → 실제로 게임이 읽는 객체). 편집기가 목록을 여기서 만든다 */
 export const PATCH_TREES = new Map<string, unknown>();
 
@@ -46,6 +63,8 @@ export const PATCH_RAW = new Map<string, string>();
 export function patchTree<T>(id: string, tree: T, raw?: string): T {
   PATCH_TREES.set(id, tree);
   if (raw !== undefined && patchSource === 'off') PATCH_RAW.set(id, raw);
-  if (patchCount) patchSkipped.push(...applyTo(id, tree, doc.values));
+  if (patchCount) {
+    for (const p of applyTo(id, tree, doc.values, (path, list, was) => { if (!patchedFx.has(list)) patchedFx.set(list, { path, was }); })) badLine(p);
+  }
   return tree;
 }

@@ -12,6 +12,11 @@ import { statName } from './data/elements';
 import { numText } from './numText';
 import { featureUnlocked } from './engine/unlocks';
 import { wornTitleEffects } from './titleWear';
+import { extraFxOf } from './data/extraFx';
+import { getFaction } from './data/factions';
+import { combatEvolutionOf, kitActive } from './engine/evolution/evolution';
+import { petAllowed } from './engine/pet';
+import type { UniqueFx } from './data/uniqueFx';
 
 type WeaponsOf = Pick<SaveData, 'weapon' | 'factionId' | 'evolution'> & Partial<Pick<SaveData, 'transcendentId' | 'otherWeapons'>>;
 type WeaponSave = Partial<Pick<SaveData, 'otherWeapons'>> & Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'runLog' | 'activeExpedition'>;
@@ -61,23 +66,31 @@ export function weaponCarryOf(save: Pick<SaveData, 'shared'> & WeaponsOf): Carry
 
 type CarrySave = Partial<Pick<SaveData, 'otherWeapons'>> & Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'nest' | 'titles' | 'titleWorn'>;
 
-/** 장비 목록 + 고유 무기 + 단 칭호 효과 = 전투에 싣는 합계. 아무것도 없으면 null (비교 창은 칸을 바꾼 목록으로 부른다) */
-export function carryWith(save: CarrySave, gear: readonly GearItem[]): GearCarry | null {
+/** 지금 몸·펫의 추가 효과 (C.1003, 기본 빈 목록): 진화체 = 지금 전투에 쓰는 진화체(초월자 전용 몸이면 없음) · 펫 = 1번째 칸 펫(고유·공통 특성과 같은 칸) */
+function bodyExtraFx(save: CarrySave, pet: boolean): readonly UniqueFx[] {
+  const form = save.evolution && !kitActive(save.evolution) ? extraFxOf('forms', combatEvolutionOf(save.evolution).formId) : [];
+  const id = pet ? save.shared.pets?.active : null;
+  const petFx = extraFxOf('pets', id);
+  return petFx.length && featureUnlocked(save, 'pet') && petAllowed(id, getFaction(save.factionId).pets) ? [...form, ...petFx] : form;
+}
+
+/** 장비 목록 + 고유 무기 + 단 칭호 효과 + 진화체·펫 추가 효과 = 전투에 싣는 합계. 아무것도 없으면 null (비교 창은 칸을 바꾼 목록으로 부른다). pet = 펫을 데려가는 전투인가 */
+export function carryWith(save: CarrySave, gear: readonly GearItem[], pet = true): GearCarry | null {
   const items: CarrySource[] = [...gear, ...weaponCarryOf(save)];
-  const title = wornTitleEffects(save);
-  if (items.length === 0 && title.length === 0) return null;
+  const own = [...wornTitleEffects(save), ...bodyExtraFx(save, pet)];
+  if (items.length === 0 && own.length === 0) return null;
   const c = carryOfItems(items);
-  addUniqueFx(c, title);
+  addUniqueFx(c, own);
   c.factionId = save.factionId;
   c.risk = save.nest?.risk ?? 0;
   return c;
 }
 
-/** 전투에 싣는 합계 = 낀 장비 + 고유 무기(능력치 줄·각인석 — 무기가 열린 뒤만, GDD 9-1 v6.298 4단계) + 단 칭호 효과. 아무것도 없으면 null (gearCarry 자리를 대신한다) */
-export function loadoutCarry(save: CarrySave): GearCarry | null {
+/** 전투에 싣는 합계 = 낀 장비 + 고유 무기(능력치 줄·각인석 — 무기가 열린 뒤만, GDD 9-1 v6.298 4단계) + 단 칭호 효과 + 진화체·펫 추가 효과. 아무것도 없으면 null (gearCarry 자리를 대신한다) */
+export function loadoutCarry(save: CarrySave, pet = true): GearCarry | null {
   const g = save.shared.gear;
   return carryWith(save, GEAR_SLOTS.map((s) => g.equipped[s]).filter((u): u is string => u !== null)
-    .map((u) => findGear(g, u)).filter((i): i is GearItem => i !== undefined));
+    .map((u) => findGear(g, u)).filter((i): i is GearItem => i !== undefined), pet);
 }
 
 export type WeaponEnhanceResult = { ok: true; part: WeaponPart; level: number; gold: number; stones: number } | { ok: false; reason: 'max' | 'gold' | 'stones' | 'expedition' };

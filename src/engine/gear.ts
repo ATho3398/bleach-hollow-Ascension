@@ -13,6 +13,7 @@ import {
   type ArmorType, type GearGrade, type GearKind, type GearLegendDef, type GearSlot,
 } from '../data/gear';
 import type { UniqueFx } from '../data/uniqueFx';
+import { gearFxOf } from '../data/extraFx';
 import type { CombatParams } from './combat/combat';
 import { applyUniqueToParams, compileUnique } from './combat/legendUnique';
 import { refStatOf } from './evolution/evolution';
@@ -88,6 +89,9 @@ export interface CarrySource {
   flat?: boolean;
   /** 전설 장비 id — 고유 효과를 합계에 싣는다 */
   legend?: string;
+  /** 장비 종류·고정 이름 — 이름 있는 영웅 장비의 추가 효과를 찾는다 (C.1003) */
+  kind?: GearKind;
+  name?: string;
   /** 내 피해 + 비율 (무기 칼날 — GDD 9-1 v6.376) */
   damage?: number;
   /** 메인 블록 몫 보정 (무기 코등이 — GDD 7-6 v6.384) */
@@ -540,11 +544,13 @@ export function emptyCarry(): GearCarry {
   return { stats: {}, pct: {}, fx: [], crit: 0, dodge: 0, taken: 0, elem: {}, family: {}, elite: 0, critDamage: 0, shield: 0, damage: 0, blockShare: 0, motion: 0, ownElement: 0 };
 }
 
-/** 고유 효과(전설·칭호)를 합계에 더한다: 능력치는 장비 % 와 같은 합, 나머지는 fx 목록 */
+/** 고유 효과(전설·칭호)를 합계에 더한다: 능력치·치명은 장비 줄과 같은 합, 나머지는 fx 목록 */
 export function addUniqueFx(c: GearCarry, list: readonly UniqueFx[]): void {
   const pct = (c.pct ??= {});
   for (const f of list) {
-    if (f.kind === 'stat') pct[f.stat] = (pct[f.stat] ?? 0) + f.pct / 100;
+    if (f.kind === 'crit') c.crit += f.pct / 100;
+    else if (f.kind === 'critDamage') c.critDamage += f.pct / 100;
+    else if (f.kind === 'stat') pct[f.stat] = (pct[f.stat] ?? 0) + f.pct / 100;
     else if (f.kind === 'statAll') for (const s of STAT_IDS) pct[s] = (pct[s] ?? 0) + f.pct / 100;
     else (c.fx ??= []).push(f);
   }
@@ -563,11 +569,12 @@ export function carryStatBonus(c: Pick<GearCarry, 'stats' | 'pct'>, base: Stats)
 /** 장비·무기 몫 목록 → 전투 합계 (무기 칼날의 피해 배율 damage·코등이 장착 블록 몫 blockShare 포함) */
 export function carryOfItems(items: readonly CarrySource[]): GearCarry {
   const c = emptyCarry();
-  const legends = new Set<string>(); // 같은 이름 전설을 둘 이상 껴도 고유 효과는 한 번 (provisional)
+  const seen = new Set<string>(); // 같은 이름 장비를 둘 이상 껴도 고유 효과는 한 번 (provisional)
   for (const it of items) {
-    if (it.legend && !legends.has(it.legend)) {
-      legends.add(it.legend);
-      addUniqueFx(c, getGearLegend(it.legend)?.unique ?? []);
+    const own = gearFxOf(it);
+    if (own.fx.length && !seen.has(own.key)) {
+      seen.add(own.key);
+      addUniqueFx(c, own.fx);
     }
     if (it.fx) addUniqueFx(c, it.fx); // 발동형 각인석 — 같은 것을 여러 개 착용하면 모두 더한다
     if (it.damage) c.damage = (c.damage ?? 0) + it.damage;

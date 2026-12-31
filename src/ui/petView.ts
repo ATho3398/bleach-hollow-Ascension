@@ -9,6 +9,8 @@ import { affinityOf, petAttackOf, petTraitCount, petTraitGroup, petTraitTier, pe
 import { bulkPick } from './bha/bulkEnhance';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import type { SaveData } from '../game';
+import { ownBlockOf } from '../home';
+import { extraFxLines } from './uniqueText';
 import {
   choosePet, choosePet2, equipPetTrait, petAffinityProgress, petAffinityText, petName, petSlotOf, petTraitName, petUniqueName,
   petUniqueText, upgradePetBulk,
@@ -82,6 +84,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
         ui.slot = s;
         saved(`slot:${s}`);
       };
+      const extra = extraFxLines('pets', id, faction, ownBlockOf(save)); // 패치 툴로 붙인 효과 (C.1003, 기본 없음)
       const enhance = (): void => openPetBulk(faction, save, id, art, () => saved('act:pet-enhance'));
 
       // ── 왼쪽: 고정 3칸(강화만) · 펫 · 공통 특성 3칸 ──
@@ -92,6 +95,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
             can ? `바꿀 수 없음 · 강화 +${lv}/${max}` : '바꿀 수 없음 · 강화 없음',
             `효과: ${petUpValue(carry, key, faction)}`,
             ...(can ? [lv < max ? `강화 +${lv + 1}: ${petUpValue(withUp(carry, key, lv + 1), key, faction)}` : '최대 강화'] : []),
+            ...(key === 'uniq' ? extra.map((t) => `추가 효과: ${t}`) : []),
             ...(slot === 2 ? [second] : []),
           ];
           const close: () => void = itemDialog({
@@ -125,7 +129,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
       const fill = h('i', '');
       fill.style.right = `${Math.round((1 - petAffinityProgress(save, id)) * 1000) / 10}%`;
       gauge.append(fill);
-      const { left, doll } = wearLeft(colL, wearFigure(pic, [h('b', '', petName(id, faction)), h('small', '', petAffinityText(save, id)), gauge]), colR, locked ?? (slot === 2 ? second : null));
+      const { left, doll } = wearLeft(colL, wearFigure(pic, [h('b', '', petName(id, faction)), h('small', '', petAffinityText(save, id)), gauge, ...extra.map((t) => h('small', '', t))]), colR, locked ?? (slot === 2 ? second : null));
 
       // ── 오른쪽: 가진 공통 특성 ──
       const host = (): TraitHost => ({

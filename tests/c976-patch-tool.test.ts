@@ -1,7 +1,7 @@
 // C.976 (GDD 17-5): 패치 툴 — 빈 패치 = 지금과 같음 · 얹기 · 해보기 분리 · 합치기 · 값 검사 · 열쇠가 새지 않음 · 배포 지켜보기 (GitHub 는 가짜 응답, 실제 커밋 없음)
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyTo, emptyPatch, mergePatch, parsePatch, patchHash, pathOf, PATCH_PATH, printPatch, readAt, splitPath, walkTree, type PatchDoc } from '../src/config/patch/core';
+import { applyTo, emptyPatch, isFxList, mergePatch, parsePatch, patchHash, pathOf, PATCH_PATH, printPatch, readAt, splitPath, walkTree, type PatchDoc } from '../src/config/patch/core';
 import { PATCH_RAW, PATCH_TREES, patchSource, patchTree } from '../src/config/patch/runtime';
 import { TRY_DOC_KEY, TRY_TAB_KEY } from '../src/config/patch/tryout';
 import { BALANCE } from '../src/config/balance';
@@ -109,10 +109,10 @@ describe('해보기는 이 탭에만', () => {
 });
 
 describe('편집기 목록', () => {
-  it('분류 11개가 다 차 있고, 이름 없는 물건·영어 이름이 없다', () => {
+  it('분류 12개가 다 차 있고, 이름 없는 물건·영어 이름이 없다', () => {
     const byCat = new Map<string, number>();
     for (const it of cat.items) byCat.set(it.cat, (byCat.get(it.cat) ?? 0) + 1);
-    expect(byCat.size).toBe(11);
+    expect(byCat.size).toBe(12);
     const odd = cat.items.filter((it) => !it.name || /^[a-z0-9:_.-]+$/i.test(it.name)).map((it) => it.id);
     expect(odd).toEqual([]);
   });
@@ -128,7 +128,7 @@ describe('편집기 목록', () => {
   it('모든 칸은 패치 파일로 진짜 고칠 수 있는 자리다 (켜질 때 덧붙은 칸은 목록에 없다)', () => {
     const files = new Map([...PATCH_RAW].map(([k, v]) => [k, JSON.parse(v) as unknown]));
     for (const l of cat.leaves) {
-      if (!l.tree.startsWith('data/')) continue;
+      if (!l.tree.startsWith('data/') || isFxList(l.base)) continue; // 옵션 목록은 c1003 시험이 본다
       if (readAt(files.get(l.tree), l.segs) !== l.base) throw new Error(l.path);
     }
   });

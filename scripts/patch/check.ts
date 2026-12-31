@@ -1,6 +1,6 @@
 // 패치 파일 검사 (C.976, GDD 17-5) — `npm run patch:check` 앞쪽. 기본값 그대로 켜서 patch.json 의 모양·경로·범위를 본다. 막을 것이 하나라도 있으면 실패(배포 중단).
 import { readFileSync } from 'node:fs';
-import { applyTo, parsePatch, PATCH_PATH, type PatchDoc } from '../../src/config/patch/core';
+import { applyTo, parsePatch, PATCH_PATH, sameValue, type PatchDoc } from '../../src/config/patch/core';
 import { PATCH_TREES } from '../../src/config/patch/runtime';
 import { FACTIONS } from '../../src/data/factions';
 import { LAYOUT_PATH, layoutErrors, parseLayout } from '../../src/ui/bha/layoutFile';
@@ -25,7 +25,7 @@ if (Object.keys(doc.values).some(isTextPath)) {
   for (const u of s.units) leaves.push({ path: u.path, tree: `text/${u.file}`, segs: u.nth > 1 ? [u.base, String(u.nth)] : [u.base], key: 'text', base: u.base });
 }
 const byPath = new Map(leaves.map((l) => [l.path, l]));
-const moved = Object.entries(doc.values).filter(([p, e]) => byPath.has(p) && byPath.get(p)!.base !== e.base);
+const moved = Object.entries(doc.values).filter(([p, e]) => byPath.has(p) && !sameValue(byPath.get(p)!.base, e.base));
 for (const [id, tree] of PATCH_TREES) applyTo(id, tree, doc.values);
 const issues = checkDoc(doc, { leaves, byPath });
 for (const i of issues) console.log(`::${i.level === 'block' ? 'error' : 'warning'} file=${PATCH_PATH}::${i.path ? `${i.path} — ` : ''}${i.text}`);

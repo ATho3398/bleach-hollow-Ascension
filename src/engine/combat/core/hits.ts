@@ -1,7 +1,7 @@
 // 타격 반영 — 적·나 체력 깎기, 상태 이상, 가시·펫 막기, 날아가는 타격(strike)
 
 import { getElement } from '../../../data/elements';
-import { uniqueAbsorb, uniqueExtraRate, uniqueInvulnerable, uniqueOnHit, uniqueOnHurt, uniqueSurvive } from '../legendUnique';
+import { uniqueAbsorb, uniqueExtraRate, uniqueInvulnerable, uniqueOnHit, uniqueOnHurt, uniqueOnWin, uniqueSurvive } from '../legendUnique';
 import { t4AbsorbShield, t4AfterFoeHp, t4EnemySwing, t4Hurt, t4Incoming, t4Revive } from '../trait4';
 import { evoDamageAdjust, evoHpFloor, evoOnShield, evoOnHurt } from '../evoUnique';
 import type { BossState, CombatState, Finisher, PendingHit, SwingHit } from './stateTypes';
@@ -171,6 +171,7 @@ export function dealDamage(s: CombatState, amount: number, finisher: Finisher): 
   if (s.enemy.hp <= 0) {
     s.status = 'won';
     s.finisher = finisher;
+    uniqueOnWin(s);
     emit(s, { kind: 'end', status: 'won' });
     return;
   }

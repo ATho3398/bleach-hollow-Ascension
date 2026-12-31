@@ -106,7 +106,9 @@ export const EVOLUTION = {
      *  riskLow = 지금 리스크와 상관없는 정해진 몫 · voidMult 는 빼는 몫(폭주 블록 2배 = 봇 승률 −4%p) · critSpawn = 4초 간격 기준(C.971, 2초일 때 0.04) */
     unique: { raceShare: { hollow: 0.8, shinigami: 0.07, quincy: 0.07, human: 0.06 } as Record<string, number>, lowHp: 0.29, hurt: 0.42, chainNext: 0.02, evadePower: 0.05, repeat: 0.54, critSpawn: 0.03, matchup: 0.04, releaseSecond: 0.0035, voidMult: 0.13, heavy: 0.11, survive: 0.06, riskLow: 0.67,
       /** 각인석 (C.995, 어림 — 측정 전): opener·critNext·alternate = 피해 % 중 실제로 도는 몫 · startBlock·hurtBlock = 확률 1 당 피해 몫 · hitHeal·chainShield·releaseHeal·lowTaken = 받는 피해로 바꾼 몫 · voidGauge = 게이지 1 당 피해 몫 */
-      opener: 0.35, critNext: 0.15, alternate: 0.5, startBlock: 0.02, hurtBlock: 0.1, hitHeal: 15, chainShield: 0.3, releaseHeal: 0.2, lowTaken: 0.25, voidGauge: 0.0004 },
+      opener: 0.35, critNext: 0.15, alternate: 0.5, startBlock: 0.02, hurtBlock: 0.1, hitHeal: 15, chainShield: 0.3, releaseHeal: 0.2, lowTaken: 0.25, voidGauge: 0.0004,
+      /** 패치 툴 옵션 (C.1003, 어림 — 측정 전): 초당 회복 비율 1 · 승리 회복 비율 1 을 받는 피해로 바꾼 몫 */
+      tickHeal: 10, winHeal: 0.1 },
     /** 권장 전투력 비교 색 (GDD 14절): 내 전투력 ÷ 권장 ≥ 1 초록 · ≥ warnAt 노랑 · 그 아래 빨강 */
     warnAt: 0.8,
     /** 전투력이 바뀌면 +/− 숫자가 떠 있는 시간(ms) */

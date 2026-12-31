@@ -1,16 +1,17 @@
 // '수치·문구' 탭 (C.976, GDD 17-5): 분류 → 물건 목록 → 물건 카드(그림·이름·칸). 폰은 목록과 카드를 번갈아, PC 는 나란히.
 import { button, el, icon } from '../../ui/bha/dom';
-import type { PatchValue } from '../../config/patch/core';
+import { isFxList, type PatchScalar, type PatchValue } from '../../config/patch/core';
 import type { ToolTab, ToolCtx } from '../ctx';
 import { artOf } from './art';
 import { autoLines } from './auto';
 import { CATS, fieldsOf, matches, searchText, type CatId, type Field, type Item } from './catalog';
+import { fxCard } from './fxCard';
 import { checkDoc, checkValue, type Issue } from './rules';
 import { uiCard } from './uiCard';
 import { isUiItem, leafScreen, SCREEN_ORDER } from './uiTexts';
 
 const PAGE = 120;
-const show = (v: PatchValue): string => (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 6 }) : typeof v === 'boolean' ? (v ? '켜짐' : '꺼짐') : v);
+const show = (v: PatchScalar): string => (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 6 }) : typeof v === 'boolean' ? (v ? '켜짐' : '꺼짐') : v);
 /** 0~1 사이 비율이면 % 로 읽어 준다 */
 const asPct = (base: PatchValue, v: PatchValue): string => (typeof base === 'number' && typeof v === 'number' && !Number.isInteger(base) && Math.abs(base) < 3 ? `= ${Math.round(v * 10000) / 100}%` : '');
 
@@ -142,14 +143,16 @@ export const valuesTab: ToolTab = {
       const groupMsg = el('div', 'bha-pt-issues');
       const refresh = (): void => {
         const mine = new Set(it.leaves.map((l) => l.path));
-        const own = new Set(fields.flatMap((f) => checkValue(f.leaf, draft.get(f.leaf)).map((i) => i.text)));
+        const own = new Set(all.flatMap((f) => checkValue(f.leaf, draft.get(f.leaf)).map((i) => i.text)));
         const extra = checkDoc(draft.mine, catalog).filter((i) => (i.path === null || mine.has(i.path)) && !own.has(i.text));
         groupMsg.replaceChildren(...extra.map(issueLine));
         undo.disabled = !changedIn(ctx, it);
         drawAuto();
       };
 
-      const fields = fieldsOf(it);
+      const all = fieldsOf(it);
+      const options = all.filter((f) => isFxList(f.leaf.base));
+      const fields = all.filter((f) => !isFxList(f.leaf.base));
       const body = el('div', 'bha-pt-fields');
       const draw = (host: HTMLElement, fs: Field[]): void => {
         let sub = '';
@@ -172,10 +175,19 @@ export const valuesTab: ToolTab = {
         if (d.open) draw(inner, adv);
         body.append(d);
       }
-      card.replaceChildren(head, auto, groupMsg, body);
+      card.replaceChildren(head, ...(it.note ? [el('p', 'bha-pt-note bha-pt-itemnote', it.note)] : []), ...options.map((f) => fxCard(f.leaf, ctx, refresh)), auto, groupMsg, body);
       refresh();
     }
 
+    // 되돌리기·합치기로 값이 통째로 바뀌면 열려 있는 카드도 새 값으로 (C.1003)
+    let loads = draft.loads;
+    draft.onChange(() => {
+      if (loads === draft.loads) return;
+      loads = draft.loads;
+      const at = card.scrollTop;
+      drawCard();
+      card.scrollTop = at;
+    });
     draft.onChange(() => { clearTimeout(timer); timer = window.setTimeout(list, 200); });
     return {
       show(item) {
@@ -235,7 +247,8 @@ export function fieldRow(ctx: ToolCtx, f: Field, after: () => void): HTMLElement
     box.append(minus, t, plus);
   } else {
     const t = el('textarea', 'bha-pt-input bha-pt-text');
-    t.rows = Math.min(6, Math.max(1, Math.ceil(leaf.base.length / 34) + leaf.base.split('\n').length - 1));
+    const text = String(leaf.base);
+    t.rows = Math.min(6, Math.max(1, Math.ceil(text.length / 34) + text.split('\n').length - 1));
     input = t;
     box.append(t);
   }
@@ -258,11 +271,11 @@ export function fieldRow(ctx: ToolCtx, f: Field, after: () => void): HTMLElement
     else input.value = String(v);
   }
   function sync(): void {
-    const v = draft.get(leaf);
+    const v = draft.get(leaf) as PatchScalar;
     const changed = f.paths.some((p) => draft.changed(p));
     row.classList.toggle('is-changed', changed);
     undo.hidden = !changed;
-    const bits = [asPct(leaf.base, v), changed ? `원래 ${show(leaf.base)}` : '', f.paths.length > 1 ? `같은 값 ${f.paths.length}곳이 함께 바뀝니다` : ''].filter(Boolean);
+    const bits = [asPct(leaf.base, v), changed ? `원래 ${show(leaf.base as PatchScalar)}` : '', f.paths.length > 1 ? `같은 값 ${f.paths.length}곳이 함께 바뀝니다` : ''].filter(Boolean);
     meta.replaceChildren(...bits.map((t) => el('span', '', t)), undo);
     const issues: Issue[] = typed !== null ? [{ path: leaf.path, level: 'block', text: '숫자만 넣을 수 있습니다. 아직 안 바뀌었습니다.' }] : changed ? checkValue(leaf, v) : [];
     msg.replaceChildren(...issues.map(issueLine));

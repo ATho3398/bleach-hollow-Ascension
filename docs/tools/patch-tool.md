@@ -1,4 +1,4 @@
-# 패치 툴 (도구형) — 1단계 C.976, 2단계(툴 하나로) C.978, 화면 글 C.979
+# 패치 툴 (도구형) — 1단계 C.976, 2단계(툴 하나로) C.978, 화면 글 C.979, 옵션 넣고 빼기 C.1003
 - 용도: 사용자가 AI 세션 없이 수치·가격·문구·화면 배치·그림을 고쳐 게임에 올린다. 기획서 17-5.
 - 링크: https://atho3398.github.io/bleach-hollow-Ascension/tools/ (탭 바로 열기 = `#values`·`#layout`·`#art`·`#fx`·`#doll`·`#publish`). 옛 주소 `?layout`·`art-studio/`·`tools/patch/` 는 여기로 이어진다.
 - 빌드: `vite build --mode tools` → `dist/tools/`(게임 덩어리·서비스 워커 미리 캐시에 안 섞임). 개발 서버에서는 `/tools/index.html`. 빌드할 때만 게임 그림 주소 앞을 `../` 로 바꾼다(`vite.config.ts` toolBasePlugin).
@@ -15,13 +15,13 @@
 | 데이터 JSON 감싸기 · 밸런스 주석 → 칸 이름 | `scripts/patch/vitePlugin.ts` · `balanceLabels.ts` |
 | CI 검사 | `scripts/patch/check.ts` · `smoke.ts` (`npm run patch:check`) |
 | 툴 껍데기 · 탭 약속 | `src/tools/main.ts`(`TABS`) · `src/tools/ctx.ts` |
-| 수치·문구 탭 | `src/tools/values/` — `leaves`(고칠 수 있는 칸 규칙) · `labels`(낱말 사전) · `catalog`(분류·물건·칸) · `auto`(계산 결과) · `rules`(값 검사) · `draft`(편집본) · `view` |
+| 수치·문구 탭 | `src/tools/values/` — `leaves`(고칠 수 있는 칸 규칙) · `labels`(낱말 사전) · `catalog`(분류·물건·칸) · `auto`(계산 결과) · `rules`(값 검사) · `draft`(편집본) · `view` / 옵션: `fxCatalog`(고르는 목록·기본값·경고·전투력 어림) · `fxCard`(옵션 칸) · `fxPicker`(고르는 창) · `fxInputs`(수치 칸) |
 | UI 배치 탭 | `src/tools/layout/` — `view`(안쪽 화면을 띄움) · `frame`(안쪽 화면 `tools/layout.html`, 게임 CSS) · `store`(편집본) / 화면 `src/ui/bha/layoutTool.ts` · 모델 `layoutDraft.ts` · 파일 읽기·쓰기·합치기·검사 `layoutFile.ts` |
 | 그림 바꾸기 탭 | `src/tools/art/` — `view` · `read`(PNG 검사) · `history`(예전 그림) · `store`(편집본) / 목록·배치 편집·커밋 내용 `src/studio/` / 브라우저 보관함·해보기 적용 `src/config/patch/tryArt.ts` |
 | 이펙트·종이인형 탭, 맨 아래 링크 | `src/tools/links.ts` |
 | 게임에 반영 탭 | `src/tools/publish/` — `view` · `changes`(바뀐 것 목록) · `bundle`(한 커밋·붙여넣을 글) · `precheck` + `src/tools/check.ts` |
 | 같이 쓰는 것 | `src/tools/shared/` — `key`(열쇠) · `repo`(읽기·한 커밋·이력·실행 상태) · `live`(배포 지켜보기) · `undo`(되돌리기) · `root`(게임 주소) |
-| 테스트 | `tests/c976-patch-tool.test.ts` · `c978-one-tool` · `c258-layout-tool` · `c828-studio` (가짜 GitHub = `tests/helpers/fakeGitHub.ts`) |
+| 테스트 | `tests/c976-patch-tool.test.ts` · `c978-one-tool` · `c1003-fx-options` · `c258-layout-tool` · `c828-studio` (가짜 GitHub = `tests/helpers/fakeGitHub.ts`) |
 
 ## 새 탭 더하기
 1. `ToolTab { id, name, mount(box, ctx) → { show(item?) } }` 를 만들고 `src/tools/main.ts` 의 `TABS` 에 한 줄. `mount` 는 처음 열 때 한 번, `show` 는 볼 때마다.
@@ -43,6 +43,14 @@
 - 열쇠 글자는 저장소·기록·주소·오류 글에 남기지 않는다(`hideKey`).
 - 새 칸이 '고급'에 숨으면 밸런스 파일 그 칸 **윗줄 주석**을 짧은 한국어 이름으로 시작하거나 `labels.ts` 낱말을 더한다.
 - 이름을 물건 이름으로 알아보는 장비(이름 있는 영웅 장비)는 이름을 바꾸면 이미 가진 것은 옛 이름·기본 그림으로 남는다.
+
+## 옵션 넣고 빼기 (C.1003)
+- 쓰는 법: 물건 → [옵션 추가] → 큰 종류 → 세부 → 수치 → [이 옵션 넣기]. 줄 왼쪽 이름 = 다른 옵션으로 바꾸기, [빼기] 뒤 그 자리 [되돌리기], [원래대로] = 그 물건 옵션 전부.
+- 되는 목록(`core.ts` `FX_LISTS`): `data/gear/gear#legends/@id/unique` · `data/titles/titles#@id/effects` · `data/extraFx#gear|pets|forms/<id>`(추가 효과, `src/data/extraFx.ts` 가 빈 목록을 저절로 만든다). 다른 자리의 배열은 읽지 않는다.
+- 저장: `"경로": { "v": [효과…], "base": [효과…] }` 목록 하나가 한 줄(형식 번호는 1 그대로). 옛 줄 `…/unique/0/pct` 도 계속 읽는다. 둘이 같이 있으면 **목록 줄이 이긴다**(CI 경고). 툴에서 옵션을 고치는 순간 옛 줄은 목록 한 줄로 모인다.
+- 합치기: 한쪽이 목록, 다른 쪽이 그 안의 칸을 고쳤으면 부딪힘으로 묻는다.
+- 틀린 값: 모양이 틀리면 그 줄만 건너뛰고, 종류·종족·수치가 틀리면 그 목록만 원래대로(`readUniqueFx` → `undoPatchedFx`). 툴과 CI 는 막는다.
+- **새 효과 종류를 더할 때**: `src/data/uniqueFx.ts`(칸·검사) → `legendUnique.ts`(하는 일) → `uniqueText.ts`(글) → `combatPower.ts`(어림 몫) → `fxCatalog.ts` `FX_GROUPS` 에 한 줄. 빠지면 `c1003-fx-options` 가 실패한다.
 
 ## 화면 글 (C.979)
 | 무엇 | 어디 |
