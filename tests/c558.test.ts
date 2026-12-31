@@ -94,7 +94,7 @@ describe('C.558 모험 결산 우라하라 한 줄', () => {
     expect(app).toContain('remainingMs: () => wandererRemainingMs(ws.shared.wanderer, Date.now())');
     expect(app).toContain('}, growth, resultWanderer, rewardItemsOf('); // + 획득 보상 바둑판 (C.632)
     expect(app).toContain('wandererResultLine(resultWanderer.name, resultWanderer.remainingMs)');
-    expect(read('src/ui/resultView.ts')).toContain('right.append(...(storyBox ? [storyBox] : []), ...(wline ? [wline] : []), sum);');
+    expect(read('src/ui/resultView.ts')).toContain('right.append(...(storyBox ? [storyBox] : []), ...(powerRow ? [powerRow] : []), ...(wline ? [wline] : []), sum);');
   });
   it('결산 화면에서는 머리 줄 칩을 빼서 시계가 하나 (다른 화면 칩은 그대로)', () => {
     expect(app).toContain("const resultLine = !!root.querySelector('[data-wanderer-result]');");

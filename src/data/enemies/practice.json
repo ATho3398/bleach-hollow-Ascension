@@ -6,6 +6,7 @@
   "dummy": {
     "id": "training-dummy",
     "race": "hollow",
+    "hideRace": true,
     "name": { "*": "훈련 인형" },
     "class": "normal",
     "hpInAttacks": 30,

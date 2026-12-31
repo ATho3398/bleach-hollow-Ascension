@@ -6,6 +6,7 @@ import { createAutoPilot, myBlockRuleOf, type CombatState } from '../../engine/c
 import { tryGetForm } from '../../data/evolution';
 import { formCategoryOf, pickFaction } from '../../data/schema';
 import { abortExpedition, canReturnMidway, giveUpConditionLoss, battleTimeFailOf, autoAbsorb, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, startBattle, ticketDropOf, type ExpeditionState } from '../../engine/expedition';
+import { growthPowerOf } from '../../home';
 import { type FactionConfig, roomOf } from '../../engine/faction';
 import { markBattleEntry, restartBattleOnResume, departCareOf, departHpOf, artSkinOf, nextRunId, recordSpecialBattle, artTierIndexOf, type SaveData, statBonusOf, hogyokuDamageOfSave } from '../../game';
 import { armEnterFx } from '../bha/cosmeticFx';
@@ -221,7 +222,7 @@ export function installBattle(ctx: AppCtx): void {
       else next();
     };
     // 첫 원정 튜토리얼의 흡수 화면 (GDD 67장 2·3번): 4갈래 설명 + 시스템상 흡수가 아닌 '모든 능력치 +n'
-    if (exp.phase === 'absorb' && exp.tutorial) return tutorialAbsorbView(root, faction, exp, proceed);
+    if (exp.phase === 'absorb' && exp.tutorial) return tutorialAbsorbView(root, faction, exp, proceed, () => (ctx.save ? growthPowerOf(ctx.save, exp) : null));
     // 갈래 지도 자동 모드 = 자동 흡수 (GDD 6-17 자동 ③, C.601): 트랙의 자동 흡수 옵션(코딩363 C.600 autoAbsorb — 고른 속성·능력치 → 둘 다/속성만/능력치만/놓아주기)으로
     //   흡수 화면 없이 바로 처리한다. 엔진이 못 하면(튜토리얼 등) 흡수 화면을 사람이 고른다. 자동이 꺼진 지도·바퀴 원정은 흡수 화면 그대로
     if (exp.phase === 'absorb' && exp.branch?.auto && ctx.save && autoAbsorb(exp, ctx.save.autoAbsorb).ok) return proceed();

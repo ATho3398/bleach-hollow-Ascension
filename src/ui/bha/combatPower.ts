@@ -35,6 +35,17 @@ export function powerRow(power: number, key: string, cls: string): HTMLElement {
   return row;
 }
 
+/** 성장 결과의 전투력 한 줄 '전투력 1,000 → 1,026 (+26)' (GDD 8-1, C.1006). 안 바뀌었으면 null */
+export function powerGainRow(p: { from: number; to: number } | null | undefined): HTMLElement | null {
+  if (!p || p.from === p.to) return null;
+  const d = p.to - p.from;
+  const row = el('p', 'bha-powergain');
+  row.dataset.powerGain = String(d);
+  row.append(el('span', 'bha-power__label', '전투력'), ' ', el('span', 'bha-num', `${powerText(p.from)} → `), el('b', 'bha-power__num bha-num', powerText(p.to)), ' ',
+    el('b', `bha-powergain__delta bha-num ${d > 0 ? 'is-up' : 'is-down'}`, `(${d > 0 ? '+' : '−'}${powerText(Math.abs(d))})`));
+  return row;
+}
+
 /** 권장 전투력 줄 '권장 전투력 1,813' — 내 전투력과 비교 색(이상 초록 · 80~100% 노랑 · 그 아래 빨강). R = 그 난이도 적 기준 능력치 (같은 세기 스토리 스테이지의 권장 값, C.960) */
 export function recPowerLine(mine: number, R: number, cls = ''): HTMLElement {
   return recPowerLineOf(mine, contentRecommendedPower(R), cls);

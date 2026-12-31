@@ -10,6 +10,7 @@ import { GUIDES, guideVars, TUTORIAL_WOUND, type SceneGuideId } from '../data/he
 import { pickFaction, STAT_IDS } from '../data/schema';
 import { getTile, tileName } from '../data/tiles';
 import { tutorialAbsorb, type ExpeditionState } from '../engine/expedition';
+import { powerGainRow } from './bha/combatPower';
 import type { ArtUrls } from '../data/art/manifest';
 import type { FactionConfig } from '../engine/faction';
 import type { TextGuideId } from '../engine/tutorial';
@@ -47,7 +48,7 @@ export function showGuide(faction: FactionConfig, id: TextGuideId | SceneGuideId
 
 /** 튜토리얼 흡수 화면 (GDD 67장 2·3번 → 163장 4): 진짜 흡수 화면과 같은 갈래 버튼 4개 + 설명 칸(고르기 → 설명 → 설명 아래 [흡수] 버튼 = 실행, 172장).
  *  어느 갈래든 시스템상 흡수가 아닌 '모든 능력치 +n'(엔진 tutorialAbsorb, 설명 칸 값도 엔진 미리보기 그대로) → [계속] */
-export function tutorialAbsorbView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onDone: () => void): void {
+export function tutorialAbsorbView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onDone: () => void, powerOf?: () => { from: number; to: number } | null): void {
   const offer = exp.absorbOffer;
   if (!offer) return onDone();
   const act = faction.absorbActionName;
@@ -87,6 +88,7 @@ export function tutorialAbsorbView(root: HTMLElement, faction: FactionConfig, ex
     lcdPage(root, { cls: 'bha-absorbpage bha-tutabsorb', cols: 'minmax(0, 1fr) minmax(0, 1fr)' }, head('모든 능력치가 올랐습니다'), [
       el('p', 'bha-dim bha-absorb__lead', `첫 ${act} — 모든 능력치 노력치 +${BALANCE.provisional.tutorialRun.statEv}`),
       grid,
+      ...((row) => (row ? [row] : []))(powerGainRow(powerOf?.())), // 전투력 전 → 후 (C.1006)
     ], [
       next, // 다음 포식 설명 줄 삭제 (C.720 — 검수 1208 #9)
     ]);

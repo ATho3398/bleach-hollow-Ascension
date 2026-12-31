@@ -74,7 +74,7 @@ export function setupField(ctx: BattleCtx): void {
   const foeName = el('div', 'bha-v2foename');
   const foeTitle = el('h1', 'bha-display bha-lg bha-v2foename__text', enemyName);
   foeTitle.title = enemyName; // 칩에 밀려 말줄임이 되어도 전체 이름 (C.160)
-  foeName.append(foeTitle, raceTag(s.enemy.def, faction.id)); // 적 종족 글자 (GDD 6-7)
+  foeName.append(foeTitle, ...(s.enemy.def.hideRace ? [] : [raceTag(s.enemy.def, faction.id)])); // 적 종족 글자 (GDD 6-7)
   const isBoss = !!opts.boss || (!!s.boss && !s.boss.setup.rule); // 상대 규칙이 보스 장치만 빌린 전투는 보스가 아니다 (GDD 11-2)
   if (isBoss) foeName.append(v2Chip('보스', 'danger')); // 보스 기믹이 있으면 보스 (테스트 바로 전투는 opts.boss 없이 들어온다, C.160)
   else if (enemy.class === 'elite') foeName.append(v2Chip('강적', 'danger'));

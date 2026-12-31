@@ -130,7 +130,11 @@ export function setupPanel(ctx: BattleCtx): void {
   const gearBtn = actBtn('gear', 'i-attack', '장비');
   // 블록 생성 게이지는 삭제 (C.914 사용자 2026-12-17 "전투에서 블록 생성 속도 뜨는거 필요없나 싶다. 그냥 로드할 이미지만 늘어나고. 전투화면에서 없애") — 엔진 생성 타이머는 그대로, 봉인은 내 쪽 봉인 게이지
   const roles = el('div', 'bha-v2roles is-alone'); // 해방 카드가 캐릭터로 옮겨 가 버튼 줄은 오른쪽 끝 (C.216)
-  roles.append(guardBtn.root, itemBtn.root, gearBtn.root);
+  // [막기] 누르는 자리만 위아래로 넓힌 틀 (GDD 7-4, C.1006): 도트 스킨의 clip-path 가 버튼 밖을 잘라 버튼 안 ::before 로는 못 넓힌다
+  const guardHit = el('span', 'bha-v2rolehit');
+  guardHit.append(guardBtn.root);
+  guardHit.addEventListener('click', (e) => { if (e.target === guardHit) guardBtn.root.click(); });
+  roles.append(guardHit, itemBtn.root, gearBtn.root);
   // 발동 장비(방패 부적·폭발석)는 삭제 (GDD 9-1 v6.384) — 발동 효과가 없으면 [장비] 버튼을 숨긴다(엔진 activeGear 는 그대로, 언제나 null)
   if (!p.activeGear) gearBtn.root.style.display = 'none';
 

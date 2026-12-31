@@ -35,6 +35,10 @@
 .bha-power { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: var(--bha-sp-2); white-space: nowrap; }
 .bha-power__label { color: var(--bha-text-2); font-size: var(--bha-fs-xs); }
 .bha-power__num { color: var(--bha-text-1); font-weight: var(--bha-fw-bold); }
+.bha-powergain { margin: 0; text-align: center; font-size: var(--bha-fs-sm); color: var(--bha-text-2); word-break: keep-all; }
+.bha-powergain .bha-num { white-space: nowrap; }
+.bha-powergain__delta.is-up { color: var(--bha-good); }
+.bha-powergain__delta.is-down { color: var(--bha-danger); }
 .bha-power__delta { position: absolute; right: 0; bottom: 100%; pointer-events: none; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); animation: bha-power-rise 1.6s ease-out forwards; }
 .bha-power__delta.is-up { color: var(--bha-good); }
 .bha-power__delta.is-down { color: var(--bha-danger); }

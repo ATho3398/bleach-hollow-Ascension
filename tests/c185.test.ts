@@ -169,7 +169,7 @@ describe('111장 후속: 노멀 skill 특성 설명 = 기본 블록 (C.184 반�
 });
 
 describe('111장 후속 결정 2: 노멀 빈 칸 규칙 안내 한 줄', () => {
-  it('진화 조건 용어·진화 화면 요약·노멀 바스트로데 도감 힌트에 같은 줄', async () => {
+  it('진화 조건 용어·진화 화면 요약에 같은 줄 (도감 힌트에는 없음)', async () => {
     const { normalSlotNote } = await import('../src/data/help/textFormat');
     const { FORM_TABLE: FORMS, formHint } = await import('../src/data/evolution');
     for (const f of FACTIONS) {
@@ -180,7 +180,7 @@ describe('111장 후속 결정 2: 노멀 빈 칸 규칙 안내 한 줄', () => {
       expect(renderHelpText(SCREEN_HELPS.find((s) => s.id === 'evolution')!.body, vars)).toContain(note);
       const normalT4 = FORMS.find((x) => x.label.kind === 'element' && x.label.elements[0] === 'normal');
       expect(normalT4).toBeDefined();
-      expect(formHint(normalT4!, f.id)).toContain(note);
+      expect(formHint(normalT4!, f.id)).not.toMatch(/\(|개로 센다/); // C.1006: 도감 조건은 짧게, 셈법은 도움말에만
     }
     expect(read('src/ui/absorbView.ts')).not.toContain('normalSlotNote(faction.slotName)'); // C.720: 흡수 화면 설명 글 삭제 (도움말·용어에만)
     expect(read('src/data/help/screens.json')).toContain('{normalSlotNote}'); // C.406 (GDD 241-C 9): 상태 화면 진화 안내 글 → 도움말 [진화]

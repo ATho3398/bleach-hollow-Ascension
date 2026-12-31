@@ -47,7 +47,7 @@
 }
 .bha-hgauge[hidden] { display: none; }
 .bha-hgauge .bha-icon { position: relative; flex: none; width: 12px; height: 12px; color: var(--c); stroke-width: 2.4; }
-.bha-hgauge__label { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgb(0 0 0 / 0.9); }
+.bha-hgauge__label { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 1px var(--bha-sp-2); margin: -1px calc(var(--bha-sp-2) * -1); background: color-mix(in srgb, var(--bha-bg-0) 80%, transparent); text-shadow: 0 1px 2px rgb(0 0 0 / 0.9); } /* 차오르는 줄무늬 위에서도 읽히게 글자 뒤만 어둡게 — 글자 자리는 그대로 (C.1006) */
 .bha-hgauge__fill {
   position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--fill, 0));
   background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.22) 0 3px, transparent 3px 7px), color-mix(in srgb, var(--c) 78%, transparent);
@@ -169,8 +169,8 @@
 /* 가득 찬 순간 한 번 강조 (해방 버튼 = 캐릭터 칸): 몸이 한 번 번쩍 (옛 기운 터짐은 발밑 기운과 같이 삭제, C.473) */
 .bha-root .bha-unit__fig:has(.bha-v2herolib.is-ready-pop) .bha-hero__body { animation: bha-libready-flash 0.7s var(--bha-ease-out); }
 @keyframes bha-libready-flash { 0% { filter: brightness(1.9); } 100% { filter: none; } }
-/* '<해방 이름> 가능!' 알림: 장면 가운데 위쪽, 약 1.2초, 누름 통과 */
-.bha-libready { position: absolute; left: 0; right: 0; top: 16%; z-index: var(--bha-z-float); display: flex; justify-content: center; pointer-events: none; opacity: 0; }
+/* '<해방 이름> 가능!' 알림: 두 몸 사이 아래쪽(가운데 안내 칩 줄·크게 뜨는 블록 이름보다 아래 — C.1006), 약 1.2초, 누름 통과 */
+.bha-libready { position: absolute; left: 0; right: 0; top: 68%; z-index: var(--bha-z-float); display: flex; justify-content: center; pointer-events: none; opacity: 0; }
 .bha-libready.is-on { animation: bha-libready 1200ms var(--bha-ease-out) both; }
 .bha-libready__text { padding: var(--bha-sp-1) var(--bha-sp-4); border-radius: var(--bha-r-pill); background: linear-gradient(90deg, transparent, var(--bha-accent-soft) 15%, var(--bha-accent-soft) 85%, transparent); font-family: var(--bha-font-display); font-weight: var(--bha-fw-heavy); font-size: var(--bha-fs-xl); color: var(--bha-text-1); white-space: nowrap; text-shadow: 0 0 6px var(--bha-accent-hi), 0 2px 4px var(--bha-bg-0); }
 @keyframes bha-libready { 0% { opacity: 0; transform: translateY(8px) scale(0.85); } 14% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }

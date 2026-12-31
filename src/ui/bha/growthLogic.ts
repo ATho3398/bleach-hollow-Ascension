@@ -9,6 +9,8 @@ export interface GrowthInput {
   evolveGate?: string | null;
   /** 이번 원정에서 새로 해금된 칭호 이름 */
   newTitles: string[];
+  /** 이번 모험에서 흡수로 자란 전투력 전·후 (C.1006) — 화면은 바뀌었을 때만 한 줄 */
+  power?: { from: number; to: number };
   /** 이 귀환으로 사망했다(빈사 중 패배·탈진, GDD 3-6) — 결과 문구를 '빈사'가 아니라 사망으로 (C.511) */
   died?: boolean;
 }

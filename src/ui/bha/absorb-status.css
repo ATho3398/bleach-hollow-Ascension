@@ -112,7 +112,8 @@
 .bha-absorbv2 .bha-cand--card { overflow: hidden; }
 .bha-absorbv2 .bha-cand--card .bha-cand__body { flex: 1 1 auto; min-height: 0; }
 .bha-absorbv2 .bha-cand--card .bha-cand__enh { display: flex; flex-direction: column; font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
-.bha-absorbv2 .bha-cand--card .bha-cand__effect { color: var(--bha-text-1); }
+.bha-absorbv2 .bha-cand__effect { color: var(--bha-text-1); }
+.bha-absorbv2 .bha-absorb__sharedenh { flex: none; display: flex; justify-content: center; gap: var(--bha-sp-3); font-size: var(--bha-fs-sm); line-height: 1.3; color: var(--bha-text-2); white-space: nowrap; } /* 후보 모두 같은 강화 값 한 줄 (C.1006) */
 .bha-absorbv2 .bha-cand--card .bha-cand__desc { display: flex; flex-direction: column; gap: 2px; width: 100%; font-size: var(--bha-fs-sm); line-height: 1.3; color: var(--bha-text-1); word-break: keep-all; overflow-wrap: anywhere; }
 .bha-absorbv2 .bha-cand--card .bha-cand__numline { color: var(--bha-text-2); font-size: var(--bha-fs-xs); white-space: nowrap; }
 .bha-absorbv2 .bha-cand--card .bha-cand__descline + .bha-cand__numline { margin-top: var(--bha-sp-1); }
@@ -174,6 +175,7 @@
 .bha-resultv2 .bha-result__evolve .bha-growth__line { color: var(--bha-toast-ink); font-size: var(--bha-fs-xs); font-weight: 800; }
 .bha-resultv2 .bha-result__right { position: absolute; left: calc(var(--bha-gutter) + 170px + var(--bha-gutter)); right: var(--bha-gutter); top: 62px; bottom: calc(var(--bha-dock-h) + var(--bha-sp-4)); display: flex; flex-direction: column; gap: var(--bha-sp-3); min-width: 0; }
 .bha-resultv2 .bha-result__story { flex: none; padding: var(--bha-sp-3) var(--bha-sp-5); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); }
+.bha-resultv2 .bha-result__right > .bha-powergain { flex: none; padding: 0 var(--bha-sp-5); text-align: left; } /* 전투력 전 → 후 한 줄 — 왼쪽 판(170px)에서는 두 줄로 꺾여 요약 위에 (C.1006) */
 .bha-resultv2 .bha-result__story .bha-growth__line { text-align: left; font-size: var(--bha-fs-xs); }
 .bha-resultv2 .bha-result__sum { flex: 1 1 0; min-height: 0; padding: var(--bha-sp-2) var(--bha-sp-5) 0; gap: var(--bha-sp-1); }
 .bha-resultv2 .bha-result__sum .bha-panel__head, .bha-resultv2 .bha-result__sum > header { margin: 0; }

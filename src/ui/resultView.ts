@@ -26,6 +26,7 @@ import { expeditionEndVitals } from '../engine/nest';
 import { difficultyGoldMultiplier } from '../engine/difficulty';
 import { asBack } from './bha/screenBack';
 import { evChipRow, evGains } from './bha/evChips';
+import { powerGainRow } from './bha/combatPower';
 import { wandererResultLine } from './bha/wandererChip';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { ENDLESS_NAME } from './departWindow';
@@ -222,11 +223,12 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   big.append(icon(win ? 'i-return' : 'i-broken'));
   // 이번에 오른 노력치 칩 (GDD 217장 3): '힘 +3' · 상한에 막혔으면 '가득'
   const evRow = timeOver ? null : evChipRow(faction.id, evGains(exp.evStart, exp.evolution.ev, exp.evBlocked)); // 시간 초과 실패 = 노력치도 안 오름 (C.767)
+  const powerRow = timeOver ? null : powerGainRow(growth?.power); // 전투력 전 → 후 (C.1006)
   left.append(big, reasonP, ...(growthBox ? [growthBox] : []), ...(evRow ? [evRow] : []), ...(evolveNote ? [evolveNote] : []), side);
   const right = el('section', 'bha-result__right');
   // 우라하라 한 줄 (C.558): 얼굴 + '우라하라가 시장에 왔다' + 남은 시간 — 모험 요약 위
   const wline = wanderer ? wandererResultLine(wanderer.name, wanderer.remainingMs) : null;
-  right.append(...(storyBox ? [storyBox] : []), ...(wline ? [wline] : []), sum);
+  right.append(...(storyBox ? [storyBox] : []), ...(powerRow ? [powerRow] : []), ...(wline ? [wline] : []), sum);
   const app = mountApp(root, { cls: `bha-v2 bha-resultv2 bha-resultv2--${win ? 'win' : 'lose'}` }, band, head, left, right, dock);
   if (win) playCosmeticFx('win', app); // 승리 연출 꾸밈 (GDD 25-11)
 }

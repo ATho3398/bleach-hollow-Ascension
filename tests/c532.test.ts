@@ -252,10 +252,10 @@ function ended(s: SaveData, outcome: 'returned' | 'defeated' = 'returned', extra
 
 describe('⑤ 도감 힌트 (허무형 조건 표시와 같은 모양)', () => {
   it('혈·독 4단계: 종족 행위 이름 + balance 수치', () => {
-    expect(formHint(getForm('t4:blood:physical'), 'hollow')).toBe('혈 블록을 10개 포식하고, 빈사로 귀환한 뒤 진화');
-    expect(formHint(getForm('t4:blood:physical'), 'shinigami')).toBe('혈 블록을 10개 정화 흡수하고, 빈사로 귀환한 뒤 진화');
-    expect(formHint(getForm('t4:poison:special'), 'hollow')).toBe('독 블록을 10개 포식하고, 독 지속 피해로 적을 3번 쓰러뜨린 뒤 진화');
-    expect(formHint(getForm('t4:poison:special'), 'shinigami')).toBe('독 블록을 10개 정화 흡수하고, 독 지속 피해로 적을 3번 쓰러뜨린 뒤 진화');
+    expect(formHint(getForm('t4:blood:physical'), 'hollow')).toBe('혈 블록 10개 포식, 빈사로 귀환 뒤 진화');
+    expect(formHint(getForm('t4:blood:physical'), 'shinigami')).toBe('혈 블록 10개 정화 흡수, 빈사로 귀환 뒤 진화');
+    expect(formHint(getForm('t4:poison:special'), 'hollow')).toBe('독 블록 10개 포식, 독 지속 피해로 적 3번 처치 뒤 진화');
+    expect(formHint(getForm('t4:poison:special'), 'shinigami')).toBe('독 블록 10개 정화 흡수, 독 지속 피해로 적 3번 처치 뒤 진화');
   });
   it('다른 4단계 일반 진화체 힌트는 그대로(장착 최다) · 길이 없는 속성은 null', () => {
     expect(formHint(getForm('t4:fire:physical'), 'hollow')).toContain('가장 많이 가지고 진화'); // C.798 가진 블록 전부

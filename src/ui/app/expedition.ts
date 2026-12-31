@@ -1,11 +1,11 @@
 // 모험 걷기·진화 연출·결산 (app.ts 에서 나눔, C.940)
 
-import { evolutionStatSnapshot } from '../../home';
+import { evolutionStatSnapshot, growthPowerOf } from '../../home';
 import type { StatDisplay } from '../../statDisplay';
 import type { StatId } from '../../data/schema';
 import { baseStatsOf, formDisplayName, isFailLine, playerElementsOf, type EvolveResult } from '../../engine/evolution';
 import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from '../bha/growthLogic';
-import { hasLaps, giveUpConditionLoss, hpShownOf, autoRunStopReason, hpFractionOf, summarize, type ExpeditionState } from '../../engine/expedition';
+import { hasLaps, giveUpConditionLoss, hpShownOf, autoRunStopReason, hpFractionOf, summarize, isTimeOver, type ExpeditionState } from '../../engine/expedition';
 import { type FactionConfig, marketOf, roomOf, specialDungeonLabels } from '../../engine/faction';
 import { careBlock, artSkinOf, battleItemUnlocked, recordExpedition, artTierIndexOf, type SaveData, evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed, firstEvolutionGated, evolutionWaitsForChapter, meetWanderer, wandererHere } from '../../game';
 import { confirmDialog } from '../confirmDialog';
@@ -15,6 +15,7 @@ import { BALANCE } from '../../config/balance';
 import { breakthroughView } from '../breakthroughView';
 import { abortSummaryLine, resultView, type ResultAuto, type ResultWanderer } from '../resultView';
 import { evChipRow, evGains } from '../bha/evChips';
+import { powerGainRow } from '../bha/combatPower';
 import { expeditionView } from '../expeditionView';
 import { showTitleToasts } from '../titleDexView';
 import { evolutionView, gainExtra, type EvolveCutHooks } from '../evolutionPanel';
@@ -239,6 +240,7 @@ export function installExpedition(ctx: AppCtx): void {
       const petLog0 = ctx.save.runLog.pets.length;
       const gearLog0 = ctx.save.runLog.gear.length;
       // 진화 연출 (GDD 8-5 v6.254, C.568): 진화 기준에 닿았으면 결과 화면 뒤 묻지 않고 곧바로 연출(3번 터치 취소) — 튜토리얼 중이면 바로 진화(evo, 터치 취소 없음)
+      const power = growthPowerOf(ctx.save, exp); // 합치기 전에 잰다 (C.1006)
       const evo = recordExpedition(ctx.save, exp, Date.now(), { holdEvolution: true });
       const askEvolve = evo === null && pendingEvolution(ctx.save) !== null;
       ctx.persist();
@@ -250,6 +252,7 @@ export function installExpedition(ctx: AppCtx): void {
       petNotes.push(...(gearNotes.length > 4 ? [{ eyebrow: '장비', title: `장비 ${gearNotes.length}개를 가지고 돌아왔습니다`, meta: '가방 장비 탭에서 착용' }] : gearNotes));
       growth = {
         newTraits: summarize(exp).keptTraits.length,
+        power,
         evolvedTo: evo?.ok ? shownName(formDisplayName(ctx.save.evolution, faction.id)) : askEvolve ? EVOLVE_HINT : null,
         evolveGate: evolutionWaitsForChapter(ctx.save) ? evolveGateHint(BALANCE.provisional.evolution.firstGateChapter) : null,
         newTitles: ctx.save.titles.filter((t) => !had.has(t.titleId)).map((t) => titleLabel(t.titleId, faction.id)),
@@ -300,7 +303,8 @@ export function installExpedition(ctx: AppCtx): void {
       const wline = resultWanderer ? wandererResultLine(resultWanderer.name, resultWanderer.remainingMs) : null;
       // 얻은 것 = 공용 획득 보상 바둑판 (GDD 6-12 v6.350, C.633 — 옛 '골드 +n · 먹이 n · 타일 n장' 글)
       const got = rewardItemsOf(faction, ctx.save, expeditionRewardSpecs(exp, faction));
-      const parts = [...(got.length ? [rewardGrid(got)] : []), ...(evRow ? [evRow] : []), ...(wline ? [wline] : [])];
+      const powerRow = isTimeOver(exp) ? null : powerGainRow(growth?.power); // 전투력 전 → 후 (C.1006)
+      const parts = [...(got.length ? [rewardGrid(got)] : []), ...(evRow ? [evRow] : []), ...(powerRow ? [powerRow] : []), ...(wline ? [wline] : [])];
       let content: HTMLElement | null = parts[0] ?? null;
       if (parts.length > 1) {
         content = el('div', 'bha-stack bha-stack--tight');

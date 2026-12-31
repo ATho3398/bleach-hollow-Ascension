@@ -455,6 +455,9 @@
 .bha-root .bha-v2roles.is-alone{right:8px}
 .bha-root .bha-v2role{position:relative;display:flex;flex-direction:row;flex:none;width:auto;align-items:center;gap:5px;height:28px;padding:0 10px 0 6px;border-radius:14px;
   font-family:inherit;font-size:var(--bha-fs-sm);color:var(--bha-text-2);cursor:default;white-space:nowrap}
+/* [막기] 누르는 자리 (C.1006): 보이는 버튼 28px 그대로, 위아래 8px 씩 더 눌린다(블록 칸·소모품 쪽은 안 넘어감) */
+.bha-root .bha-v2rolehit{position:relative;display:flex;flex:none}
+.bha-root .bha-v2rolehit::before{content:"";position:absolute;inset:calc(var(--bha-sp-4)*-1) 0}
 .bha-root .bha-v2role .bha-icon{width:16px;height:16px;flex:none;color:var(--role)}
 .bha-root .bha-v2role--guard{--role:var(--bha-guard)}
 .bha-root .bha-v2role--item{--role:var(--bha-heal)}

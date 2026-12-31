@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { formHint, FORM_TABLE } from '../src/data/evolution';
+import { normalSlotNote } from '../src/data/help/textFormat';
 import { ENEMIES } from '../src/data/enemies';
 import { SEAT_TRAIT_IDS, addEnhance, buildCombatParams, gainTrait, heldElementCounts, newBuild, setBlank, setSlot, type BuildState } from '../src/engine/absorb';
 import { createCombat, step } from '../src/engine/combat';
@@ -28,7 +29,8 @@ describe('노멀 블록과 다른 규칙', () => {
       expect(heldElementCounts(b).normal ?? 0).toBe(0);
       if (n < 3) { setBlank(b, 2); expect(judgeElementCounts(b).normal ?? 0).toBe(3 - n - 1); }
     }
-    const hint = formHint(FORM_TABLE.find((f) => f.id === 't3:normal')!, 'hollow');
+    expect(formHint(FORM_TABLE.find((f) => f.id === 't3:normal')!, 'hollow')).toBe('노멀 블록을 가장 많이 가지고 진화'); // 셈법은 도움말에만 (C.1006)
+    const hint = normalSlotNote('블록 칸');
     expect(hint).toContain('착용한 노멀 블록 하나를 노멀 1개로');
     expect(hint).not.toMatch(/자리|빈 칸/);
     // 흡수 블록을 가방에 두고 노멀을 다시 착용 = 옛 해제와 같은 결과 (가진 블록은 그대로 센다)

@@ -1,8 +1,7 @@
 // 진화체 트리 (GDD 126장 4단계 개편, C.220): 2단계 1 → 3단계 속성 5 + 히든 2(망한 진화체·통로) → 4단계 속성 × 타입 18 + 히든 10. 데이터는 forms.json (생성기 결과를 커밋한 것 — 손으로 고칠 수 있다).
 // 생성기: generate.ts / `npm run gen:forms`. 이름은 자리 표시이며, 정식 이름은 진화체의 name 에 종족별로 넣으면 그것이 우선한다.
 import { BALANCE } from '../../config/balance';
-import { NORMAL_ELEMENT, categoryName, elementName, isElement } from '../elements';
-import { normalSlotNote } from '../help/textFormat';
+import { categoryName, elementName, isElement } from '../elements';
 import { getFaction } from '../factions';
 import { ATTACK_CATEGORIES, FORM_KINDS, STAT_IDS, formCategoryOf, pickFaction, type FormDef, type FormKind, type FormRelease } from '../schema';
 import { generateFormTable } from './build';
@@ -155,16 +154,16 @@ const H_VOID = BALANCE.provisional.evolution.hidden.void;
 /** 혈·독 일반 진화 길 수치 (GDD 8-5 v6.164 — 도감 힌트가 읽는다) */
 const SPECIAL_PATHS = BALANCE.provisional.evolution.specialPaths;
 
-/** 혈·독 일반 진화 길의 도감 힌트 (C.532): '혈 블록을 10개 포식하고, 빈사로 귀환한 뒤 진화' · '독 블록을 10개 포식하고, 독 지속 피해로 적을 3번 쓰러뜨린 뒤 진화'. 길이 없는 속성이면 null */
+/** 혈·독 일반 진화 길의 도감 힌트 (C.532): '혈 블록 10개 포식, 빈사로 귀환 뒤 진화' · '독 블록 10개 포식, 독 지속 피해로 적 3번 처치 뒤 진화' (상세 창 두 줄 안, C.1006). 길이 없는 속성이면 null */
 export function specialPathHint(element: string | undefined, factionId: string): string | null {
   const path = SPECIAL_PATHS.find((p) => p.element === element);
   if (!path) return null;
   const el = elementName(path.element, factionId);
   const extra = [
-    ...(path.collapsedReturns !== undefined ? [path.collapsedReturns > 1 ? `빈사로 ${path.collapsedReturns}번 귀환한` : '빈사로 귀환한'] : []),
-    ...(path.dotKills !== undefined ? [`${el} 지속 피해로 적을 ${path.dotKills}번 쓰러뜨린`] : []),
+    ...(path.collapsedReturns !== undefined ? [path.collapsedReturns > 1 ? `빈사로 ${path.collapsedReturns}번 귀환` : '빈사로 귀환'] : []),
+    ...(path.dotKills !== undefined ? [`${el} 지속 피해로 적 ${path.dotKills}번 처치`] : []),
   ];
-  return `${el} 블록을 ${path.absorbs}개 ${getFaction(factionId).absorbActionName}하고${extra.length > 0 ? `, ${extra.join(' · ')}` : ''} 뒤 진화`;
+  return `${[`${el} 블록 ${path.absorbs}개 ${getFaction(factionId).absorbActionName}`, ...extra].join(', ')} 뒤 진화`;
 }
 
 /** 도감 힌트 (해금된 진화체에만 보인다) */
@@ -172,7 +171,7 @@ export function formHint(form: FormDef, factionId: string): string {
   const els = form.label.elements.map((e) => elementName(e, factionId));
   const byKind: Record<FormKind, string> = {
     base: '정해진 만큼 방을 탐색하면 진화',
-    element: `${els[0]} 블록을 가장 많이 가지고 진화${form.label.elements[0] === NORMAL_ELEMENT ? ` (${normalSlotNote(getFaction(factionId).slotName)})` : ''}`,
+    element: `${els[0]} 블록을 가장 많이 가지고 진화`, // 노멀 셈법 줄은 도움말에만 (C.1006)
     // 공격 분류(물리·특수·혼합)는 화면에 안 보인다 (GDD 137장 1): 그 분류에 드는 블록 계열 이름으로 말한다
     // 혈·독 4단계 (C.532, GDD 8-5 v6.164): 장착 최다가 아니라 그 속성 블록 흡수 + 추가 조건
     arrancar: specialPathHint(form.label.elements[0], factionId) ?? `${els[0]} ${FORM_MAX_TIER - 1}단계에서 ${categoryFamilies(formCategoryOf(form, factionId), factionId)} 공격 블록을 가장 많이 가지고 진화`,

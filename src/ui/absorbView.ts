@@ -458,8 +458,18 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     return { title: `${act} 가능`, main: nodes, side, dock: [selLine, go] };
   }
 
+  /** 후보의 강화 두 값: 'n/100' · 고르면 오르는 값 */
+  const enhPair = (id: string): [string, string] => [`강화 ${enhanceFraction(exp.build, getTrait(id).element)}`, absorbCardDetail(faction, exp.build, id, formNow).effect];
+  const enhKey = (id: string): string => enhPair(id).join('|');
+  function enhLine(id: string): HTMLElement {
+    const [lv, effect] = enhPair(id);
+    const enh = el('span', 'bha-cand__enh');
+    enh.append(el('span', '', lv), el('span', 'bha-cand__effect', effect));
+    return enh;
+  }
+
   /** 특성 후보 카드 (2단계 고르기 = 버튼. 옛 3단계 교체의 article 은 C.312 에 삭제) */
-  function candCard(id: string): HTMLButtonElement {
+  function candCard(id: string, sharedEnh: string): HTMLButtonElement {
     const t = getTrait(id);
     // 카드형 (GDD 8-3 v6.525, C.801 — 사용자 2026-12-10 "이거도, 이제 흡수할 때, 카드형식으로 보여주자. 아이콘 보여주고 밑에 설명 쓰는 식으로"):
     //  위 = 블록 그림 크게(+ 속성 글자 배지) · 아래 = 이름 · 새 블록/가진 블록 · 종류 · (패시브 효과 한 줄) · 강화 n/100 · ✓ 고르기. 후보 2~3장 한 줄에 나란히
@@ -486,9 +496,8 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     if (det.desc) desc.append(el('span', 'bha-cand__descline', det.desc));
     for (const l of det.lines) desc.append(el('span', 'bha-cand__numline', l));
     // 강화 n/100 + 고르면 오르는 값은 한 덩어리로 붙여 둔다 (C.999)
-    const enh = el('span', 'bha-cand__enh');
-    enh.append(el('span', '', `강화 ${enhanceFraction(exp.build, t.element)}`), el('span', 'bha-cand__effect', det.effect));
-    desc.append(enh);
+    //  후보마다 같은 값은 카드 줄 위에 한 번만, 다른 카드에만 제 값 (C.1006)
+    if (enhKey(id) !== sharedEnh) desc.append(enhLine(id));
     const foot = el('span', 'bha-cand__foot');
     // 카드 자체가 고르기 버튼이라는 표시 (GDD 100장 #50)
     foot.append(el('b', 'bha-cand__pick', '✓ 고르기'));
@@ -609,14 +618,19 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       list.dataset.candCount = String(cands.length);
       many = cands.length > 3;
       if (cands.length > 4) { list.classList.add('is-scroll'); scrollArrowsSoon(list); } // 5장째부터는 아래 줄
+      // 강화 줄은 카드 위에 한 번 (C.1006): 가장 많은 후보가 가진 값. 자리는 후보 수와 상관없이 늘 같다
+      const same = (id: string): number => cands.filter((x) => enhKey(x) === enhKey(id)).length;
+      const lead = cands.reduce((a, b) => (same(b) > same(a) ? b : a));
+      const shared = enhLine(lead);
+      shared.classList.add('bha-absorb__sharedenh');
       for (const id of cands) {
-        const c = candCard(id);
+        const c = candCard(id, enhKey(lead));
         first ??= c;
         // 빈 슬롯이 있거나 가진 블록(강화만)이면 바로 (가득 + 새 블록은 위 full 한 화면)
         c.onclick = () => finish(chooseAbsorb(exp, id, undefined, mode), true);
         list.append(c);
       }
-      side.push(list);
+      side.push(shared, list);
     }
     // 후보 0개면 '0개 중 1개 고르기' 대신 (GDD 100장 #49). 아래 줄 = [돌아가기] (+ 실행·[포기] 버튼, 오른쪽 고정 자리)
     const title = cands.length === 0 ? '새 블록 없음 — 강화만' : full ? `블록 후보 ${cands.length}개 · 넣을 곳 고르기` : `블록 후보 ${cands.length}개 (1개 고르기)`;

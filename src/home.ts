@@ -15,6 +15,7 @@ import { combatPower } from './engine/combatPower';
 import { addFood } from './engine/food';
 import { applyGearToParams, type GearCarry } from './engine/gear';
 import { loadoutCarry } from './weapon';
+import type { ExpeditionState } from './engine/expedition';
 import type { FoodId } from './engine/faction';
 import { enterSpa, healHomeHp, homeHpCap, homeHpOf, leaveSpa, setHomeHp, soakSpa, type SpaEnd } from './engine/nest';
 import { logHomeHeal, logSpaEnd, statBonusOf, hogyokuDamageOfSave, tickIdle, type SaveData } from './game';
@@ -85,6 +86,13 @@ export function statusStatDisplay(save: SaveData): Record<StatId, StatDisplay> {
 /** 전투력 (GDD 8-1 v6.495, C.764): 상태 화면 능력치와 같은 출처(원정 전투 수치)로 계산한 한눈에 보는 숫자 */
 export function combatPowerOfSave(save: SaveData): number {
   return combatPower(expeditionParamsOf(save));
+}
+
+/** 이번 모험에서 흡수로 자란 전투력 전·후 (GDD 8-1, C.1006): 떠날 때 세이브(전) ↔ 그 세이브에 모험의 블록·노력치만 얹은 것(후) — 돌봄 상태·보상·진화 몫은 안 섞인다.
+ *  반드시 원정을 세이브에 합치기 전에 부른다 */
+export function growthPowerOf(save: SaveData, exp: Pick<ExpeditionState, 'build' | 'evolution'>): { from: number; to: number } {
+  const evolution = exp.evolution.abilities ? exp.evolution : { ...exp.evolution, abilities: save.evolution.abilities };
+  return { from: combatPowerOfSave(save), to: combatPowerOfSave({ ...save, build: exp.build, evolution }) };
 }
 
 /** 진화 결과 '달라진 점' 능력치 칩 값 (GDD 8-5 v6.477): 상태 화면 값과 같되, 방어·정신력은 받는 피해 배율(권장 단계 적 기준 — 진화하면 기준이 바뀌어
