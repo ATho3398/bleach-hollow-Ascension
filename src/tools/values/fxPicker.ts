@@ -2,7 +2,7 @@
 // 키보드: 화살표로 옮기고 Enter 로 고르고 Esc 로 한 단계 뒤로.
 import type { PatchFx, PatchFxList } from '../../config/patch/core';
 import { button, el, icon } from '../../ui/bha/dom';
-import { detailOf, freshFx, fxDetail, fxText, fxWarnings, FX_GROUPS, sameFx, searchFx, type FxDetail, type FxGroup } from './fxCatalog';
+import { detailOf, freshFx, fxDetail, fxText, fxWarnings, FX_GROUPS, newDetails, realSpeedPct, sameFx, searchFx, speedNote, type FxDetail, type FxGroup } from './fxCatalog';
 import { fxInputs } from './fxInputs';
 
 const RECENT_KEY = 'bha-patch-fx-recent';
@@ -78,9 +78,10 @@ export function openFxPicker(o: PickOpts): void {
   };
   const now = o.replace ? detailOf(o.replace) : undefined;
   const has = (det: FxDetail): boolean => o.list.some((f) => f !== o.replace && detailOf(f)?.detail === det);
+  const realText = (f: PatchFx): string => { const v = realSpeedPct(f); return v === null ? '' : `실제 약 ${v.toFixed(0)}%`; };
   const detailRow = (group: FxGroup, det: FxDetail, path: boolean, prev: () => void): HTMLButtonElement =>
-    row('', group.icon, path && group.details.length > 1 ? `${group.name} › ${det.name}` : det.name, [fxText(freshFx(det, o.replace)), has(det) ? '이미 있음' : ''].filter(Boolean).join(' · '), now?.detail === det, () => choose(group, det, prev));
-  const groupRow = (g: FxGroup): HTMLButtonElement => row('is-group', g.icon, g.name, g.desc, now?.group === g, () => (g.details.length === 1 ? choose(g, g.details[0]!, kinds) : details(g)));
+    row('', group.icon, path && group.details.length > 1 ? `${group.name} › ${det.name}` : det.name, [fxText(freshFx(det, o.replace)), realText(freshFx(det, o.replace)), has(det) ? '이미 있음' : ''].filter(Boolean).join(' · '), now?.detail === det, () => choose(group, det, prev));
+  const groupRow = (g: FxGroup): HTMLButtonElement => row('is-group', g.icon, g.name, g.desc, now?.group === g, () => (newDetails(g).length === 1 ? choose(g, newDetails(g)[0]!, kinds) : details(g)));
 
   /** 1단계: 찾기 · 최근 쓴 것 · 큰 종류 */
   function kinds(): void {
@@ -90,8 +91,8 @@ export function openFxPicker(o: PickOpts): void {
     find.setAttribute('aria-label', '옵션 찾기');
     const out = el('div', 'bha-pt-fxopts');
     const chips = el('div', 'bha-pt-fxrecent');
-    const last = recent().map((id) => fxDetail(id)!);
-    if (last.length) chips.append(el('span', 'bha-pt-note', '최근'), ...last.map((x) => button({ label: x.group.details.length > 1 && x.group.id !== 'stat' ? `${x.group.name} › ${x.detail.name}` : x.detail.name, onClick: () => choose(x.group, x.detail, kinds) })));
+    const last = recent().map((id) => fxDetail(id)!).filter((x) => !x.detail.old);
+    if (last.length) chips.append(el('span', 'bha-pt-note', '최근'), ...last.map((x) => button({ label: x.group.details.length > 1 && x.group.id !== 'stat' && x.group.id !== 'speed' ? `${x.group.name} › ${x.detail.name}` : x.detail.name, onClick: () => choose(x.group, x.detail, kinds) })));
     chips.hidden = !last.length;
     const fill = (): void => {
       const q = find.value.trim();
@@ -115,7 +116,7 @@ export function openFxPicker(o: PickOpts): void {
   /** 2단계: 세부 */
   function details(g: FxGroup): void {
     const out = el('div', 'bha-pt-fxopts');
-    out.append(...g.details.map((x) => detailRow(g, x, false, () => details(g))));
+    out.append(...newDetails(g).map((x) => detailRow(g, x, false, () => details(g))));
     page(g.name, kinds, out);
     (out.querySelector<HTMLElement>('[aria-current]') ?? out.querySelector('button'))?.focus();
   }
@@ -148,6 +149,7 @@ export function openFxPicker(o: PickOpts): void {
       const lines: [string, string][] = [
         ...(err ? [['is-block', err] as [string, string]] : []),
         ...(o.list.some((f) => sameFx(f, fx)) ? [['is-note', `${det.stack ?? '이미 있음 — 더해집니다'}.`] as [string, string]] : []),
+        ...(speedNote(fx) ? [['is-note', speedNote(fx)] as [string, string]] : []),
         ...(det.note ? [['is-note', `${det.note}.`] as [string, string]] : []),
         ...fxWarnings(fx).map((t) => ['is-warn', t] as [string, string]),
       ];

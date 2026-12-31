@@ -35,6 +35,6 @@ describe('올스탯 = 5종', () => {
       expect(uniqueFxDetailLines(fx, getFaction(id))).toEqual(['올스탯 +5% (체력·힘·지능·방어·정신력)']);
     }
     expect(fxText(fx[0])).toBe('올스탯 +5%');
-    expect(detailOf(fx[0])!.detail.note).toMatch(/^체력·힘·지능·방어·정신력만.*공격속도·블록속도는 따로/);
+    expect(detailOf(fx[0])!.detail.note).toMatch(/^체력·힘·지능·방어·정신력만.*공격속도·블록속도는 .*따로/);
   });
 });

@@ -8,7 +8,7 @@ import { getFaction } from '../src/data/factions';
 import { GEAR_LEGENDS, GEAR_NAMED, getGearLegend } from '../src/data/gear';
 import { TITLES } from '../src/data/titles';
 import { UNIQUE_FX_KINDS, uniqueFxErrors, type UniqueFx } from '../src/data/uniqueFx';
-import { createCombat, defaultCombatParams, step, type CombatParams, type CombatState } from '../src/engine/combat';
+import { baseSpawnSecondsOf, createCombat, defaultCombatParams, step, type CombatParams, type CombatState } from '../src/engine/combat';
 import { STAT_IDS, type Stats } from '../src/data/schema';
 import { worldRefStat } from '../src/engine/evolution/evolution';
 import { combatPower } from '../src/engine/combatPower';
@@ -17,7 +17,7 @@ import { newTestSave, setForm } from '../src/engine/testMode';
 import { autoLines } from '../src/tools/values/auto';
 import { buildCatalog, fieldsOf, type Catalog } from '../src/tools/values/catalog';
 import { Draft, type Store } from '../src/tools/values/draft';
-import { detailOf, freshFx, FX_DETAILS, FX_GROUPS, fxDiffText, fxPowerRatio, fxRange, fxText, fxWarnings, matchFx, searchFx } from '../src/tools/values/fxCatalog';
+import { detailOf, freshFx, FX_DETAILS, FX_GROUPS, fxDiffText, fxPowerRatio, fxRange, fxText, fxWarnings, matchFx, newDetails, realSpeedPct, searchFx, speedNote } from '../src/tools/values/fxCatalog';
 import { loadAllTrees } from '../src/tools/values/leaves';
 import { checkDoc, checkValue } from '../src/tools/values/rules';
 import { commitLine, say, whereIs } from '../src/tools/publish/changes';
@@ -120,14 +120,16 @@ describe('틀린 patch.json 에서도 게임이 켜진다', () => {
 });
 
 describe('고르는 목록', () => {
-  it('게임이 아는 효과 종류가 빠짐없이 한 번씩 있고, 앞 셋은 스탯 증가 · 공격속도 증가 · 회복', () => {
+  it('게임이 아는 효과 종류가 빠짐없이 한 번씩 있고, 앞 셋은 스탯 증가 · 속도 증가 · 회복', () => {
     const count = new Map<string, number>();
     for (const { detail } of FX_DETAILS) if (detail.kind !== 'stat') count.set(detail.kind, (count.get(detail.kind) ?? 0) + 1);
     expect([...count.keys(), 'stat'].sort()).toEqual([...UNIQUE_FX_KINDS].sort());
     expect([...count.values()].every((n) => n === 1)).toBe(true);
-    expect(FX_GROUPS.slice(0, 3).map((g) => g.name)).toEqual(['스탯 증가', '공격속도 증가', '회복']);
-    expect(FX_GROUPS[0]!.details.map((d) => d.name).slice(0, 2)).toEqual(['힘', '지능']);
-    expect(FX_GROUPS[0]!.details.map((d) => d.name)).toContain('올스탯');
+    expect(FX_GROUPS.slice(0, 3).map((g) => g.name)).toEqual(['스탯 증가', '속도 증가', '회복']);
+    expect(FX_GROUPS[0]!.details.map((d) => d.name)).toEqual(['힘', '지능', '체력', '방어', '정신력', '올스탯']);
+    expect(newDetails(FX_GROUPS[1]!).map((d) => d.name)).toEqual(['공격속도', '블록속도']);
+    expect(FX_DETAILS.filter((x) => x.detail.kind === 'stat').map((x) => x.detail.fixed!.stat).sort()).toEqual([...STAT_IDS].sort()); // 능력치 7종도 한 번씩
+    expect(FX_DETAILS.filter((x) => x.detail.old).map((x) => x.detail.id)).toEqual(['stat:aspd']);
   });
   it('기본값 그대로 넣으면 늘 쓸 수 있는 효과이고, 게임 글이 있고, 경고가 없다', () => {
     for (const { detail } of FX_DETAILS) {
@@ -141,6 +143,36 @@ describe('고르는 목록', () => {
   });
   it('지금 게임의 모든 물건 효과가 목록에 있다', () => {
     for (const f of [...GEAR_LEGENDS.flatMap((l) => l.unique), ...TITLES.flatMap((t) => t.effects ?? [])]) expect(detailOf(f as never), f.kind).toBeTruthy();
+  });
+  it('예전에 능력치 방식으로 넣은 공격속도 줄은 그대로 열리고 이름으로 구별된다 (C.1005)', () => {
+    const f = { kind: 'stat', stat: 'aspd', pct: 15 };
+    expect(uniqueFxErrors(f)).toEqual([]);
+    expect(detailOf(f)!.detail.name).toBe('공격속도(능력치)');
+    expect(fxText(f)).toBe('공격속도(능력치) +15%');
+    expect(fxText({ kind: 'attackSpeed', pct: 15 })).toBe('공격속도 +15%');
+    const c = emptyCarry();
+    addUniqueFx(c, [f as never]);
+    expect(c.pct).toEqual({ aspd: 0.15 });
+  });
+  it('블록속도: 실제로 빨라지는 몫 = 게임 계산과 같다 (C.1005)', () => {
+    const f = { kind: 'stat', stat: 'bspd', pct: 15 };
+    const w = worldRefStat();
+    const body = Object.fromEntries(STAT_IDS.map((s) => [s, w])) as never;
+    const sec = (list: never[]) => { const p = { ...defaultCombatParams(), playerRefStat: w, playerStats: body }; const c = emptyCarry(); addUniqueFx(c, list); applyGearToParams(p, c); return baseSpawnSecondsOf(p); };
+    const real = (sec([]) / sec([f as never]) - 1) * 100;
+    expect(Math.abs(realSpeedPct(f)! - real)).toBeLessThan(1);
+    expect(realSpeedPct(f)!).toBeLessThan(15);
+    expect(speedNote(f)).toMatch(/블록은 실제로 약 5% 빨라집니다/);
+    expect(speedNote({ kind: 'attackSpeed', pct: 15 })).toBe('');
+  });
+  it('찾기: 줄임말·흔한 표기 (C.1005)', () => {
+    const ids = (q: string) => searchFx(q).map((x) => x.detail.id);
+    for (const q of ['공속', '공속증가', '공속 증가', '공격 속도']) expect(ids(q)[0], q).toBe('attackSpeed');
+    for (const q of ['블속', '블속업', '블록 속도']) expect(ids(q)[0], q).toBe('stat:bspd');
+    for (const q of ['올스텟', '올스탯', '올스텟 증가']) expect(ids(q)[0], q).toBe('statAll');
+    for (const q of ['스텟', '스탯', '스텟증가']) expect(ids(q).sort(), q).toEqual(FX_GROUPS[0]!.details.map((x) => x.id).sort());
+    expect(ids('속도')).toEqual(['attackSpeed', 'stat:bspd']);
+    expect(ids('치확')[0]).toBe('crit');
   });
   it('찾기: 힘 · 회복 · 보호막', () => {
     expect(searchFx('힘')[0]!.detail.id).toBe('stat:atk');

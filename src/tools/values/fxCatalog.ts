@@ -8,7 +8,7 @@ import { RACE_IDS, raceName } from '../../data/enemies/races';
 import { GEAR_GRADES } from '../../data/gear';
 import { STAT_IDS, type Stats } from '../../data/schema';
 import { FX_CONTEXTS, uniqueFxErrors, type UniqueFx, type UniqueFxKind } from '../../data/uniqueFx';
-import { defaultCombatParams } from '../../engine/combat';
+import { defaultCombatParams, speedFactorOf } from '../../engine/combat';
 import { combatPower } from '../../engine/combatPower';
 import { worldRefStat } from '../../engine/evolution/evolution';
 import { addUniqueFx, applyGearToParams, emptyCarry } from '../../engine/gear';
@@ -39,6 +39,8 @@ export interface FxDetail {
   /** 같은 효과를 또 넣으면. 기본 = 더해진다 */
   stack?: string;
   note?: string;
+  /** 새로 넣는 목록·찾기에는 안 보인다. 이미 저장된 줄만 그대로 열고 고친다 (C.1005) */
+  old?: boolean;
   /** 늘 같은 칸 */
   fixed?: Record<string, string | readonly string[]>;
   /** 아직 이 효과를 가진 물건이 없는 종류의 기본값·권장 범위 (임시) */
@@ -58,13 +60,16 @@ const d = (kind: UniqueFxKind, name: string, words: string, fields: readonly FxF
 const stat = (s: string, name: string, words: string): FxDetail => ({ id: `stat:${s}`, kind: 'stat', name, words, fields: [PCT], fixed: { stat: s } });
 const NAME = (s: (typeof STAT_IDS)[number]): string => [...new Set(FACTIONS.map((f) => statName(s, f.id)))].join(' / ');
 
-/** 큰 종류 — 이 순서로 보인다. 앞의 셋(스탯·공격속도·회복)은 사용자가 정한 순서 */
+/** 큰 종류 — 이 순서로 보인다. 앞의 셋(스탯·속도·회복)은 사용자가 정한 순서 */
 export const FX_GROUPS: readonly FxGroup[] = [
-  { id: 'stat', name: '스탯 증가', desc: '힘·지능·체력 같은 능력치를 올립니다', icon: 'i-evolve', details: [
-    stat('atk', NAME('atk'), '힘 공격력 물리 스탯 스텟'), stat('int', NAME('int'), '지능 블록 피해 스탯 스텟'), stat('hp', NAME('hp'), '체력 피통 hp 스탯 스텟'), stat('def', NAME('def'), '방어 방어력 스탯 스텟'), stat('spr', NAME('spr'), '정신력 스탯 스텟'),
-    stat('bspd', NAME('bspd'), '블록속도 블속 스탯 스텟'), d('statAll', '올스탯', '올스탯 올스텟 모든 능력치 전체 스탯 스텟', [PCT], { note: `${allStatNames(FACTIONS[0]!.id)}만 오릅니다. 공격속도·블록속도는 따로 넣습니다` }), stat('aspd', `${NAME('aspd')} 능력치`, '공격속도 공속 능력치 스탯 스텟'),
+  { id: 'stat', name: '스탯 증가', desc: '힘·지능·체력·방어·정신력을 올립니다', icon: 'i-evolve', details: [
+    stat('atk', NAME('atk'), '힘 공격력 물리 스탯'), stat('int', NAME('int'), '지능 블록 피해 스탯'), stat('hp', NAME('hp'), '체력 피통 hp 스탯'), stat('def', NAME('def'), '방어 방어력 스탯'), stat('spr', NAME('spr'), '정신력 스탯'),
+    d('statAll', '올스탯', '올스탯 올스 모든 능력치 전체 스탯', [PCT], { note: `${allStatNames(FACTIONS[0]!.id)}만 오릅니다. 공격속도·블록속도는 '속도 증가'에서 따로 넣습니다` }),
   ] },
-  { id: 'aspd', name: '공격속도 증가', desc: '일반 공격이 빨라집니다', icon: 'i-speed', details: [d('attackSpeed', '공격속도', '공속 공격속도 빠르기')] },
+  { id: 'speed', name: '속도 증가', desc: '일반 공격이나 블록이 빨라집니다', icon: 'i-speed', details: [
+    d('attackSpeed', '공격속도', '공속 공격 속도 일반 공격 빠르기', [PCT], { note: '일반 공격이 적은 수치만큼 빨라집니다' }), stat('bspd', NAME('bspd'), '블속 블록 속도 블록 생성 빠르기'),
+    { ...stat('aspd', `${NAME('aspd')}(능력치)`, ''), old: true },
+  ] },
   { id: 'heal', name: '회복', desc: '타격·시간·해방·승리 때 체력을 채웁니다', icon: 'i-heal', details: [
     d('hitHeal', '타격 시 회복', '회복 흡혈 피흡 체력', [CHANCE, { key: 'heal', label: '최대 체력의', unit: '%' }], { stack: '이미 있음 — 확률은 더해지고 회복량은 큰 쪽이 쓰입니다' }),
     d('tickHeal', '시간마다 회복', '회복 재생 초마다 리젠 체력', [EVERY, { key: 'heal', label: '최대 체력의', unit: '%' }], { stack: '이미 있음 — 저마다 따로 회복합니다', seed: { seconds: [5, 3, 10], heal: [1, 0.5, 2] } }),
@@ -102,6 +107,8 @@ export const FX_GROUPS: readonly FxGroup[] = [
 ];
 
 export const FX_DETAILS: readonly { group: FxGroup; detail: FxDetail }[] = FX_GROUPS.flatMap((group) => group.details.map((detail) => ({ group, detail })));
+/** 새로 넣을 때 보이는 세부 */
+export const newDetails = (g: FxGroup): readonly FxDetail[] => g.details.filter((x) => !x.old);
 const BY_ID = new Map(FX_DETAILS.map((x) => [x.detail.id, x]));
 export const fxDetail = (id: string): { group: FxGroup; detail: FxDetail } | undefined => BY_ID.get(id);
 /** 효과 한 줄 → 어느 종류·세부인가 (모르는 종류면 undefined) */
@@ -162,6 +169,18 @@ export function fxWarnings(f: PatchFx): string[] {
   });
 }
 
+/** 속도 능력치 +%가 실제 빠르기로는 몇 %인가 (게임의 속도 곡선 그대로 — 능력치 15% 가 15% 빨라지는 것이 아니다). 속도 능력치가 아니면 null */
+export function realSpeedPct(f: PatchFx): number | null {
+  if (f.kind !== 'stat' || (f.stat !== 'bspd' && f.stat !== 'aspd') || typeof f.pct !== 'number') return null;
+  return (1 / speedFactorOf(100, 100 + f.pct) - 1) * 100;
+}
+const about = (v: number): string => v.toLocaleString('ko-KR', { maximumFractionDigits: v < 10 ? 1 : 0 });
+/** 속도 능력치 줄 밑에 붙는 설명 ('' = 없음) */
+export function speedNote(f: PatchFx): string {
+  const v = realSpeedPct(f);
+  return v === null ? '' : `능력치가 오르는 양입니다. ${f.stat === 'bspd' ? '블록은' : '일반 공격은'} 실제로 약 ${about(v)}% 빨라집니다.`;
+}
+
 /** 게임에 보이는 글 한 줄 */
 export const fxText = (f: PatchFx): string => (uniqueFxErrors(f).length ? '쓸 수 없는 옵션' : uniqueFxLines([f as unknown as UniqueFx], FACTIONS[0]!)[0]!);
 export const fxListText = (v: PatchFxList): string => (v.length ? v.map(fxText).join(' · ') : '옵션 없음');
@@ -204,12 +223,15 @@ export function fxPowerRatio(list: PatchFxList): number {
 /** 이만큼(배) 넘게 오르면 노란 경고 */
 export const STRONG_RATIO = 1.3;
 
-const fold = (s: string): string => s.replace(/\s+/g, '').toLowerCase();
+/** 흔한 다른 표기(스텟·스테이터스 = 스탯)도 같은 말로 */
+const fold = (s: string): string => s.replace(/\s+/g, '').toLowerCase().replace(/스텟|스테이터스|스텍/g, '스탯');
+/** '공속증가'·'블속업'처럼 붙여 쓴 꼬리말은 떼고도 찾는다 */
+const bare = (w: string): string => w.replace(/(증가|상승|추가|업)$/, '') || w;
 /** 검색: 이름·다른 말·큰 종류. 이름이 맞는 것이 앞 */
 export function searchFx(q: string): { group: FxGroup; detail: FxDetail }[] {
   const words = q.trim().split(/\s+/).filter(Boolean).map(fold);
   if (!words.length) return [];
-  const rank = (x: { group: FxGroup; detail: FxDetail }): number => (words.some((w) => fold(x.detail.name) === w) ? 0 : words.every((w) => fold(x.detail.name).includes(w)) ? 1 : 2);
-  return FX_DETAILS.filter(({ group, detail }) => { const hay = fold(`${group.name} ${detail.name} ${detail.words}`); return words.every((w) => hay.includes(w)); }).sort((a, b) => rank(a) - rank(b));
+  const rank = (x: { group: FxGroup; detail: FxDetail }): number => (words.some((w) => fold(x.detail.name) === w || fold(x.detail.name) === bare(w)) ? 0 : words.every((w) => fold(x.detail.name).includes(w)) ? 1 : 2);
+  return FX_DETAILS.filter(({ group, detail }) => { if (detail.old) return false; const hay = fold(`${group.name} ${detail.name} ${detail.words}`); return words.every((w) => hay.includes(w) || hay.includes(bare(w))); }).sort((a, b) => rank(a) - rank(b));
 }
 export const raceOptions = (): { id: string; name: string }[] => RACE_IDS.map((id) => ({ id, name: raceName(id) }));

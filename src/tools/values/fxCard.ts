@@ -2,7 +2,7 @@
 import type { PatchFx, PatchFxList } from '../../config/patch/core';
 import { button, el, icon } from '../../ui/bha/dom';
 import type { ToolCtx } from '../ctx';
-import { detailOf, fxPowerRatio, fxText, fxWarnings, matchFx, STRONG_RATIO } from './fxCatalog';
+import { detailOf, fxPowerRatio, fxText, fxWarnings, matchFx, speedNote, STRONG_RATIO } from './fxCatalog';
 import { fxInputs } from './fxInputs';
 import { openFxPicker } from './fxPicker';
 import type { Leaf } from './leaves';
@@ -66,7 +66,8 @@ export function fxCard(leaf: Leaf, ctx: ToolCtx, after: () => void): HTMLElement
       say.replaceChildren(fxText(f));
       if (changed) say.append(el('span', 'bha-pt-fxwas', was ? `원래 ${fxText(was)}` : '새로 넣음'));
       const err = inputs?.error();
-      msg.replaceChildren(...(err ? [el('p', 'bha-pt-issue is-block', `${err} 아직 안 바뀌었습니다.`)] : []), ...fxWarnings(f).map((x) => { const p = el('p', 'bha-pt-issue is-warn'); p.append(el('b', '', '주의'), ` ${x}`); return p; }));
+      const real = err ? '' : speedNote(f);
+      msg.replaceChildren(...(real ? [el('p', 'bha-pt-issue is-note', real)] : []), ...(err ? [el('p', 'bha-pt-issue is-block', `${err} 아직 안 바뀌었습니다.`)] : []), ...fxWarnings(f).map((x) => { const p = el('p', 'bha-pt-issue is-warn'); p.append(el('b', '', '주의'), ` ${x}`); return p; }));
     };
     const inputs = hit ? fxInputs(hit.detail, fx, {
       name,

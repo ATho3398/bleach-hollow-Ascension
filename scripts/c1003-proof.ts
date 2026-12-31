@@ -13,7 +13,7 @@ import { fakeGitHub } from '../tests/helpers/fakeGitHub';
 const { chromium } = createRequire(import.meta.url)('playwright');
 type Page = any; // eslint-disable-line
 const URL0 = process.env.URL0 ?? 'http://localhost:4399/';
-const OUT = 'docs/captures/c1003';
+const OUT = process.env.OUT ?? 'docs/captures/c1003';
 mkdirSync(OUT, { recursive: true });
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const FORM = 't4:blood:physical';
@@ -65,7 +65,7 @@ async function pick(tool: Page, group: string, detail: string | null, shot?: (n:
   await tool.getByRole('button', { name: '옵션 추가', exact: true }).click();
   const box = tool.locator('.bha-pt-fxpick');
   const ok = async (): Promise<void> => { const f = await fits(tool, '.bha-pt-fxpick'); assert(f.inside, `창이 화면 밖 ${f.box}`); assert.deepEqual(f.small, []); };
-  assert.deepEqual((await box.locator('.bha-pt-fxopt b').allTextContents()).slice(0, 3), ['스탯 증가', '공격속도 증가', '회복']);
+  assert.deepEqual((await box.locator('.bha-pt-fxopt b').allTextContents()).slice(0, 3), ['스탯 증가', '속도 증가', '회복']);
   await ok();
   await shot?.('kinds');
   await box.locator('.bha-pt-fxopt').filter({ has: tool.locator('b', { hasText: new RegExp(`^${group}$`) }) }).click();
@@ -156,7 +156,7 @@ async function run(browser: Page, phone: boolean): Promise<void> {
   await shot(phone ? '7-phone-card' : '2-pc-card');
 
   // 5) 칭호 · 펫 · 진화체 하나씩
-  const other: [string, string, string, string | null, string][] = [['title', '', `title:${TITLE}`, '치명타 확률', '치명'], ['pet', '', 'pet:pet-gold', null, '공격속도 증가'], ['form', '', `form:${FORM}`, '항상', '피해 증가']];
+  const other: [string, string, string, string | null, string][] = [['title', '', `title:${TITLE}`, '치명타 확률', '치명'], ['pet', '', 'pet:pet-gold', '공격속도', '속도 증가'], ['form', '', `form:${FORM}`, '항상', '피해 증가']];
   for (const [cat, , id, det, group] of other) {
     const back = tool.locator('.bha-pt-back');
     if (await back.isVisible()) await back.click();

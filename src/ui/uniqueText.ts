@@ -17,7 +17,7 @@ export const NO_OWN_BLOCK_NOTE = '고유 블록이 생기면 작동';
 
 function line(f: UniqueFx, faction: TextFaction): string {
   switch (f.kind) {
-    case 'stat': return `${statName(f.stat, faction.id)} +${f.pct}%`;
+    case 'stat': return `${statName(f.stat, faction.id)}${f.stat === 'aspd' ? '(능력치)' : ''} +${f.pct}%`; // 최종 공격속도 +%(attackSpeed)와 구별 (C.1005)
     case 'statAll': return `올스탯 +${f.pct}%`;
     case 'dealt': return `피해 +${f.pct}%`;
     case 'heavyTaken': return `적 강공격 피해 −${f.pct}%`;
