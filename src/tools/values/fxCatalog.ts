@@ -13,7 +13,7 @@ import { combatPower } from '../../engine/combatPower';
 import { worldRefStat } from '../../engine/evolution/evolution';
 import { addUniqueFx, applyGearToParams, emptyCarry } from '../../engine/gear';
 import { ENGRAVE_EFFECTS, engraveFx, engraveId } from '../../engine/weapon';
-import { uniqueFxLines } from '../../ui/uniqueText';
+import { allStatNames, uniqueFxLines } from '../../ui/uniqueText';
 
 export interface FxField {
   key: string;
@@ -62,7 +62,7 @@ const NAME = (s: (typeof STAT_IDS)[number]): string => [...new Set(FACTIONS.map(
 export const FX_GROUPS: readonly FxGroup[] = [
   { id: 'stat', name: '스탯 증가', desc: '힘·지능·체력 같은 능력치를 올립니다', icon: 'i-evolve', details: [
     stat('atk', NAME('atk'), '힘 공격력 물리 스탯 스텟'), stat('int', NAME('int'), '지능 블록 피해 스탯 스텟'), stat('hp', NAME('hp'), '체력 피통 hp 스탯 스텟'), stat('def', NAME('def'), '방어 방어력 스탯 스텟'), stat('spr', NAME('spr'), '정신력 스탯 스텟'),
-    stat('bspd', NAME('bspd'), '블록속도 블속 스탯 스텟'), d('statAll', '올스탯', '올스탯 올스텟 모든 능력치 전체 스탯 스텟'), stat('aspd', `${NAME('aspd')} 능력치`, '공격속도 공속 능력치 스탯 스텟'),
+    stat('bspd', NAME('bspd'), '블록속도 블속 스탯 스텟'), d('statAll', '올스탯', '올스탯 올스텟 모든 능력치 전체 스탯 스텟', [PCT], { note: `${allStatNames(FACTIONS[0]!.id)}만 오릅니다. 공격속도·블록속도는 따로 넣습니다` }), stat('aspd', `${NAME('aspd')} 능력치`, '공격속도 공속 능력치 스탯 스텟'),
   ] },
   { id: 'aspd', name: '공격속도 증가', desc: '일반 공격이 빨라집니다', icon: 'i-speed', details: [d('attackSpeed', '공격속도', '공속 공격속도 빠르기')] },
   { id: 'heal', name: '회복', desc: '타격·시간·해방·승리 때 체력을 채웁니다', icon: 'i-heal', details: [

@@ -26,7 +26,7 @@ const pct = (o: Partial<Record<(typeof STAT_IDS)[number], number>>): Put => (c) 
 const all = (v: number): Put => pct(Object.fromEntries(STAT_IDS.map((k) => [k, v])));
 /** 줄 옵션 = 전설 공통 효과 줄 큰 값 둘레 (표본 오차보다 크게) */
 const LIST: [string, Put][] = [
-  ['기준: 모든 능력치 +5%', all(0.05)], ['기준: 모든 능력치 +10%', all(0.1)],
+  ['기준: 능력치 7종 +5%', all(0.05)], ['기준: 능력치 7종 +10%', all(0.1)],
   ...(['hp', 'atk', 'int', 'def', 'spr'] as const).map((k): [string, Put] => [`줄 ${k} +20%`, pct({ [k]: 0.2 })]),
   ['줄 crit +6%', (c) => { c.crit += 0.06; }], ['줄 dodge +5%', (c) => { c.dodge += 0.05; }], ['줄 dodge +10%', (c) => { c.dodge += 0.1; }], ['줄 taken −8%', (c) => { c.taken += 0.08; }],
   ['줄 block +5%', (c) => { c.blockShare = (c.blockShare ?? 0) + 0.05; }], ['줄 block +10%', (c) => { c.blockShare = (c.blockShare ?? 0) + 0.1; }],

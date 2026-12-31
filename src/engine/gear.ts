@@ -22,7 +22,7 @@ import { createRng, nextFloat } from './rng';
 const GX = BALANCE.provisional.gear;
 const STAR_MAX = BALANCE.provisional.stats.tierTotals.length;
 
-/** 장비 옵션에 붙는 능력치 5종 (속도는 무기 손잡이 몫 — 장신구 '각 스텟'에서 뺌, 기획 초안 3-1) */
+/** 장비 옵션에 붙는 능력치 5종 = '올스탯'이 올리는 5종 (장신구 옵션·고유 효과·칭호 모두 이 목록 하나). 공격속도·블록속도는 따로 (사용자 2026-12-31 "올스텟에 공속, 블속은 안들어간다. 별개임.", C.1004) */
 export const GEAR_OPTION_STATS = ['hp', 'atk', 'int', 'def', 'spr'] as const satisfies readonly StatId[];
 /** 속성 피해 옵션이 붙는 속성 = 전투 속성 피해 칸 8종(노멀·물·불·흙·뇌·혈·독·허무 — GDD 7-5 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해") */
 export const GEAR_ELEMENT_IDS: readonly string[] = PLAYER_ELEMENT_IDS;
@@ -551,7 +551,7 @@ export function addUniqueFx(c: GearCarry, list: readonly UniqueFx[]): void {
     if (f.kind === 'crit') c.crit += f.pct / 100;
     else if (f.kind === 'critDamage') c.critDamage += f.pct / 100;
     else if (f.kind === 'stat') pct[f.stat] = (pct[f.stat] ?? 0) + f.pct / 100;
-    else if (f.kind === 'statAll') for (const s of STAT_IDS) pct[s] = (pct[s] ?? 0) + f.pct / 100;
+    else if (f.kind === 'statAll') for (const s of GEAR_OPTION_STATS) pct[s] = (pct[s] ?? 0) + f.pct / 100;
     else (c.fx ??= []).push(f);
   }
 }

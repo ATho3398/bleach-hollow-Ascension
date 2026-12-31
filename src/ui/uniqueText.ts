@@ -4,6 +4,7 @@ import { raceName } from '../data/enemies/races';
 import { extraFxOf } from '../data/extraFx';
 import type { UniqueFx } from '../data/uniqueFx';
 import type { FactionConfig } from '../engine/faction';
+import { GEAR_OPTION_STATS } from '../engine/gear';
 import { engraveFx } from '../engine/weapon';
 import { fixParticles } from '../engine/josa';
 import { BLOCK_WORDS } from './labels';
@@ -17,7 +18,7 @@ export const NO_OWN_BLOCK_NOTE = '고유 블록이 생기면 작동';
 function line(f: UniqueFx, faction: TextFaction): string {
   switch (f.kind) {
     case 'stat': return `${statName(f.stat, faction.id)} +${f.pct}%`;
-    case 'statAll': return `모든 능력치 +${f.pct}%`;
+    case 'statAll': return `올스탯 +${f.pct}%`;
     case 'dealt': return `피해 +${f.pct}%`;
     case 'heavyTaken': return `적 강공격 피해 −${f.pct}%`;
     case 'raceTaken': return `${raceName(f.race)}에게 받는 피해 −${f.pct}%`;
@@ -62,8 +63,17 @@ export function uniqueFxLines(list: readonly UniqueFx[], faction: TextFaction, h
   return list.map((f) => `${line(f, faction)}${!hasOwn && NEEDS_OWN.has(f.kind) ? ` — ${NO_OWN_BLOCK_NOTE}` : ''}`);
 }
 
+/** 올스탯이 올리는 능력치 이름 (체력·힘·지능·방어·정신력) */
+export const allStatNames = (factionId: string): string => GEAR_OPTION_STATS.map((s) => statName(s, factionId)).join('·');
+
+/** 상세 설명용: 올스탯 줄에 어떤 능력치인지 붙인다 (C.1004) */
+export function uniqueFxDetailLines(list: readonly UniqueFx[], faction: TextFaction, hasOwn = true): string[] {
+  const names = allStatNames(faction.id);
+  return uniqueFxLines(list, faction, hasOwn).map((t, i) => (list[i]!.kind === 'statAll' ? `${t} (${names})` : t));
+}
+
 /** 패치 툴로 붙인 추가 효과 줄 (펫·진화체, C.1003). 없으면 빈 목록 */
-export const extraFxLines = (box: 'pets' | 'forms', id: string | null | undefined, faction: TextFaction, hasOwn = true): string[] => uniqueFxLines(extraFxOf(box, id), faction, hasOwn);
+export const extraFxLines = (box: 'pets' | 'forms', id: string | null | undefined, faction: TextFaction, hasOwn = true): string[] => uniqueFxDetailLines(extraFxOf(box, id), faction, hasOwn);
 
 /** 발동형 각인석이 하는 일 한 줄 (능력치형 각인석은 이름이 곧 효과라 빈 목록) */
 export function engraveFxLines(stone: string, faction: TextFaction): string[] {

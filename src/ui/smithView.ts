@@ -16,7 +16,7 @@ import { blueprintCost, blueprintGearKind, blueprintName, legendBlueprintId, par
 import { gearArt } from './equipView';
 import { ownBlockOf } from '../home';
 import { showTitleToasts } from './titleDexView';
-import { uniqueFxLines } from './uniqueText';
+import { uniqueFxDetailLines } from './uniqueText';
 import type { Device } from './bha/device';
 import { h } from './bha/dom';
 import { categoryTabs, iconArt, itemCard, itemDialog, itemGrid } from './bha/itemUi';
@@ -60,7 +60,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     // 설명은 짧은 줄로, 재료는 블록 카드로 (C.823 — 사용자 2026-12-10 "블록 형식으로 쭉 리스트로 보여줘야 보이지")
     const lines = [
       `전설 ${gearKindName(def.kind, faction)} · ★${star}`,
-      ...uniqueFxLines(def.unique, faction, ownBlockOf(save)).map((t) => `고유 효과 · ${t}`),
+      ...uniqueFxDetailLines(def.unique, faction, ownBlockOf(save)).map((t) => `고유 효과 · ${t}`),
       '공통 효과 3줄 · 만들 때 무작위',
     ];
     const bpId = legendBlueprintId(def.id);

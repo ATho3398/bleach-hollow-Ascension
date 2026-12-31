@@ -121,7 +121,7 @@ describe('세이브·화면', () => {
   });
   it('시장 대장장이 = 화면 · 상세 창 고유 효과 글 · 종족 분기 없음', () => {
     const v = read('src/ui/smithView.ts');
-    expect(v).toContain('uniqueFxLines(def.unique');
+    expect(v).toContain('uniqueFxDetailLines(def.unique');
     for (const f of ['src/smith.ts', 'src/ui/smithView.ts']) expect(read(f)).not.toMatch(/'hollow'|'shinigami'/);
   });
 });

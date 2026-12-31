@@ -9,7 +9,7 @@ import { titleConditionText } from '../titleText';
 import { ownBlockOf } from '../home';
 import { wearTitle, wornTitle } from '../titleWear';
 import { button, h, icon, seg } from './bha/dom';
-import { uniqueFxLines } from './uniqueText';
+import { uniqueFxDetailLines } from './uniqueText';
 import { lcdHead, lcdPage, masterDetail, selectLast, type ListRow } from './bha/lcdpage';
 import { showToast } from './bha/nest';
 import { getOverlayHost } from './bha/overlayHost';
@@ -61,7 +61,7 @@ function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null, c
       const text = titleConditionText(def, ctl.faction);
       const cond = text ? [line(`조건 · ${text}`)] : [];
       // 단 효과 · 달기/해제 (GDD 11-3)
-      const fx = line(def.effects?.length ? `장착 효과: ${uniqueFxLines(def.effects, ctl.faction, ownBlockOf(ctl.save)).join(' · ')}` : '효과 없음');
+      const fx = line(def.effects?.length ? `장착 효과: ${uniqueFxDetailLines(def.effects, ctl.faction, ownBlockOf(ctl.save)).join(' · ')}` : '효과 없음');
       fx.dataset.titleFx = '';
       if (rk !== 'unlocked') return [head, ...cond, fx];
       const body = line(v.sub ?? '');

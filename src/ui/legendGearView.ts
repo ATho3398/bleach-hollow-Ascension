@@ -9,7 +9,7 @@ import { gearFxOf } from '../data/extraFx';
 import type { Stats } from '../data/schema';
 import { currentStats } from '../engine/evolution';
 import { ownBlockOf } from '../home';
-import { uniqueFxLines } from './uniqueText';
+import { uniqueFxDetailLines } from './uniqueText';
 import { getMaterial } from '../data/materials';
 import type { FactionConfig } from '../engine/faction';
 import {
@@ -56,7 +56,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   const uniq = h('div', 'bha-lguniq');
   uniq.dataset.legendUnique = '';
   uniq.hidden = gearFxOf(it).fx.length === 0; // 패치 툴로 다 뺀 경우 (C.1003)
-  uniq.append(h('b', 'bha-lguniq__label', '고유 효과'), ...uniqueFxLines(gearFxOf(it).fx, faction, ownBlockOf(save)).map((t) => h('span', 'bha-lguniq__line', t)));
+  uniq.append(h('b', 'bha-lguniq__label', '고유 효과'), ...uniqueFxDetailLines(gearFxOf(it).fx, faction, ownBlockOf(save)).map((t) => h('span', 'bha-lguniq__line', t)));
   const left = h('div', 'bha-lgleft');
   left.append(h('b', 'bha-lghead', '공통 효과'));
   opts.forEach((o, i) => {

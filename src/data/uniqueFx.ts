@@ -11,7 +11,7 @@ export type FxContext = (typeof FX_CONTEXTS)[number];
 export type UniqueFx =
   /** 능력치 하나 +pct% (내 능력치 기준 — 장비 % 줄과 같은 합에 더함) */
   | { kind: 'stat'; stat: StatId; pct: number }
-  /** 모든 능력치 +pct% */
+  /** 올스탯 +pct% = 체력·힘·지능·방어·정신력 (공격속도·블록속도는 따로 — engine/gear GEAR_OPTION_STATS) */
   | { kind: 'statAll'; pct: number }
   /** 내가 주는 피해 +pct% */
   | { kind: 'dealt'; pct: number }

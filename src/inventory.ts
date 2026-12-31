@@ -806,13 +806,13 @@ export function gearLineLabel(k: GearStat, v: number, factionId: string, base?: 
   }
 }
 
-/** 줄 묶음 문구 (다섯 능력치가 같은 값이면 '모든 능력치 +n' 한 줄) */
+/** 줄 묶음 문구 (다섯 능력치가 같은 값이면 '올스탯 +n' 한 줄) */
 export function gearLinesText(st: Partial<Record<GearStat, number>>, faction: Pick<FactionConfig, 'id'>, base?: Stats): string {
   const keys = Object.keys(st) as GearStat[];
   const five = GEAR_OPTION_STATS.map((k) => st[k]);
   const all = five.every((v) => v !== undefined && v === five[0]) ? five[0] : undefined;
   const parts: string[] = [];
-  if (all !== undefined) parts.push(`모든 능력치 +${pct(all)}`);
+  if (all !== undefined) parts.push(`올스탯 +${pct(all)}`);
   for (const k of keys) if (all === undefined || !(GEAR_OPTION_STATS as readonly string[]).includes(k)) parts.push(gearLineLabel(k, st[k]!, faction.id, base));
   return parts.join(' · ');
 }

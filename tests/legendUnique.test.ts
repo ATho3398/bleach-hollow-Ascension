@@ -17,7 +17,7 @@ import { statusMarksOf } from '../src/engine/combat/statusMarks';
 import { combatPower } from '../src/engine/combatPower';
 import { applyEvolutionToParams, newEvolution } from '../src/engine/evolution';
 import { FORM_TABLE } from '../src/data/evolution';
-import { applyGearToParams, carryOfItems, carryStatBonus } from '../src/engine/gear';
+import { addUniqueFx, applyGearToParams, carryOfItems, carryStatBonus } from '../src/engine/gear';
 import { buildCombatParams, newBuild } from '../src/engine/absorb';
 import { getFaction } from '../src/data/factions';
 import { uniqueFxLines } from '../src/ui/uniqueText';
@@ -72,11 +72,11 @@ describe('데이터', () => {
     expect(s.ufx).toBeUndefined();
     expect(uniqueDealtMult(s, true)).toBe(1);
   });
-  it('능력치 효과는 장비 % 합에 (왕건 방어 +25% · 영왕의 신체 모두 +5%), 같은 전설 둘은 고유 효과 한 번', () => {
+  it('능력치 효과는 장비 % 합에 (왕건 방어 +25% · 영왕의 신체 올스탯 5종 +5%, 공속·블속 제외), 같은 전설 둘은 고유 효과 한 번', () => {
     const base = { hp: 100, atk: 100, int: 100, def: 100, spr: 100, aspd: 100, bspd: 100 };
     const of = (...ids: string[]) => carryStatBonus(carryOfItems(ids.map((legend) => ({ stats: {}, plus: 0, legend }))), base);
     expect(of('lg-ouken')).toEqual({ def: 25 });
-    expect(of('lg-soul-king-body')).toEqual({ hp: 5, atk: 5, int: 5, def: 5, spr: 5, aspd: 5, bspd: 5 });
+    expect(of('lg-soul-king-body')).toEqual({ hp: 5, atk: 5, int: 5, def: 5, spr: 5 });
     expect(of('lg-super-armband', 'lg-super-armband')).toEqual({ atk: 25 });
     expect(of('lg-vandenreich-cloak')).toEqual({ spr: 20 });
     expect(of('lg-odd-dogi')).toEqual({ hp: 25 });
@@ -345,7 +345,7 @@ describe('칭호 효과 · 전투력', () => {
     applyEvolutionToParams(base, newEvolution(1), 'hollow');
     const on = structuredClone(base);
     const c = carryOfItems([]);
-    for (const f of effects) if (f.kind === 'statAll') c.pct = Object.fromEntries(Object.keys(base.playerStats!).map((k) => [k, f.pct / 100])); else (c.fx ??= []).push(f);
+    addUniqueFx(c, effects);
     applyGearToParams(on, c);
     expect(combatPower(on)).toBeGreaterThan(combatPower(base));
   });
